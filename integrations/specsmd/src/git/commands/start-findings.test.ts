@@ -1,8 +1,8 @@
 // EN: Repro tests of the review findings of round 1 for the start commands (f-3fe6c9569dce, f-c0f5c3a549bf,
-// EN: f-f46a82dc8661, f-3b09016aee5d, f-27fae6b0f7e0, f-0acd2b19546d, f-2901ef4e8902). Each test states the behavior
+// EN: f-f46a82dc8661, f-3b09016aee5d, f-27fae6b0f7e0, f-2901ef4e8902) for `bolt start --isolated`. Each test states the behavior
 // EN: required by the criterion; the commands run in process on temporary repositories with a bare local remote.
 // RU: Тесты-воспроизведения замечаний ревью раунда 1 для команд start (f-3fe6c9569dce, f-c0f5c3a549bf,
-// RU: f-f46a82dc8661, f-3b09016aee5d, f-27fae6b0f7e0, f-0acd2b19546d, f-2901ef4e8902). Каждый тест описывает поведение,
+// RU: f-f46a82dc8661, f-3b09016aee5d, f-27fae6b0f7e0, f-2901ef4e8902) для `bolt start --isolated`. Каждый тест описывает поведение,
 // RU: требуемое критерием; команды выполняются в процессе на временных репозиториях с локальным bare-remote.
 import {
   existsSync,
@@ -15,7 +15,6 @@ import {
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ExecTimeoutError } from "../../shared/errors.js";
-import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import {
   cleanupTempDirs,
   gitSync,
@@ -45,7 +44,6 @@ const clock = (): Date => new Date(NOW);
 const TOPIC = "feature/demo";
 const TOPIC_DIR = "feature-demo";
 const INCEPTION = `${TOPIC}--inception--${INTENT_ID}`;
-const OPERATIONS = `${TOPIC}--operations--${INTENT_ID}`;
 const REQUIREMENTS = `memory-bank/intents/${INTENT_ID}/requirements.md`;
 const CONSTRUCTION_LOG = `memory-bank/intents/${INTENT_ID}/units/core/construction-log.md`;
 const RENAMED = `${TOPIC}--construction--renamed--${INTENT_ID}`;
@@ -53,6 +51,7 @@ const BASE_ARGV = ["bolt", "start"];
 
 const workBranch = (segment: string): string =>
   `${TOPIC}--construction--${segment}--${INTENT_ID}`;
+const boltBranch = (id: string): string => `bolt/${id}`;
 
 function gitYaml(provider: "git" | "orca", root: string): string {
   return [
@@ -61,11 +60,6 @@ function gitYaml(provider: "git" | "orca", root: string): string {
     `worktree_root: ${JSON.stringify(root)}`,
     "",
   ].join("\n");
-}
-
-function blockOf(file: string): Record<string, unknown> {
-  const git = FrontmatterDocument.parse(readFileSync(file)).get("git");
-  return (git ?? {}) as Record<string, unknown>;
 }
 
 function boltMd(
@@ -249,7 +243,11 @@ describe("fallback from Orca to git is a warning", () => {
       reachable: false,
       reason: "the Orca app is not running",
     });
-    const result = await run(env, [...BASE_ARGV, "core-naming-1a2b3c4d"]);
+    const result = await run(env, [
+      ...BASE_ARGV,
+      "core-naming-1a2b3c4d",
+      "--isolated",
+    ]);
     expect(result.code, result.err).toBe(0);
     expect(result.err).toMatch(/^warn: .*the Orca app is not running/m);
     expect(env.orca.createCalls).toEqual([]);
@@ -260,18 +258,26 @@ describe("fallback from Orca to git is a warning", () => {
       provider: "orca",
       statusError: "orca status could not be run",
     });
-    const result = await run(env, [...BASE_ARGV, "core-naming-1a2b3c4d"]);
+    const result = await run(env, [
+      ...BASE_ARGV,
+      "core-naming-1a2b3c4d",
+      "--isolated",
+    ]);
     expect(result.code, result.err).toBe(0);
     expect(result.err).toMatch(/^warn: .*orca status could not be run/m);
   });
 
   it("f-3fe6c9569dce an Orca create that fails logs the reason at warn level without --log-level", async () => {
     const env = intentEnv({ provider: "orca", createModes: ["fail"] });
-    const result = await run(env, [...BASE_ARGV, "core-naming-1a2b3c4d"]);
+    const result = await run(env, [
+      ...BASE_ARGV,
+      "core-naming-1a2b3c4d",
+      "--isolated",
+    ]);
     expect(result.code, result.err).toBe(0);
     expect(result.err).toMatch(/^warn: .*orca worktree create failed/m);
-    expect(worktreeOf(env.repo, workBranch("core-naming"))).toBe(
-      join(env.root, `${TOPIC_DIR}--construction--core-naming--${INTENT_ID}`),
+    expect(worktreeOf(env.repo, boltBranch("core-naming-1a2b3c4d"))).toBe(
+      join(env.root, "bolt-core-naming-1a2b3c4d"),
     );
   });
 });
@@ -290,14 +296,14 @@ describe("log path that is a symlink", () => {
     symlinkSync(secret, join(env.topicDir, CONSTRUCTION_LOG));
     gitSync(env.topicDir, "add", "-A");
     gitSync(env.topicDir, "commit", "-q", "-m", "log as a symlink");
-    const result = await run(env, [...BASE_ARGV, "core-naming-1a2b3c4d"]);
+    const result = await run(env, [
+      ...BASE_ARGV,
+      "core-naming-1a2b3c4d",
+      "--isolated",
+    ]);
     expect(result.code, result.err).toBe(3);
     expect(readFileSync(secret, "utf8")).toBe("TOKEN=abc\n");
-    const log = join(
-      env.root,
-      `${TOPIC_DIR}--construction--core-naming--${INTENT_ID}`,
-      CONSTRUCTION_LOG,
-    );
+    const log = join(env.root, "bolt-core-naming-1a2b3c4d", CONSTRUCTION_LOG);
     if (lstatExists(log)) {
       expect(lstatSync(log).isSymbolicLink()).toBe(true);
     }
@@ -336,10 +342,14 @@ describe("bolt.md is read from the topic tip", () => {
         boltMd("core-new-1a2b3c4d"),
     });
     const before = snapshot(env.repo, env.root);
-    const result = await run(env, [...BASE_ARGV, "core-new-1a2b3c4d"], other);
+    const result = await run(
+      env,
+      [...BASE_ARGV, "core-new-1a2b3c4d", "--isolated"],
+      other,
+    );
     expect(result.code, result.err).toBe(3);
     expect(result.err).toContain("core-new-1a2b3c4d");
-    expect(hasBranch(env.repo, workBranch("core-new"))).toBe(false);
+    expect(hasBranch(env.repo, boltBranch("core-new-1a2b3c4d"))).toBe(false);
     expect(snapshot(env.repo, env.root)).toEqual(before);
   });
 
@@ -353,7 +363,7 @@ describe("bolt.md is read from the topic tip", () => {
     const before = snapshot(env.repo, env.root);
     const result = await run(
       env,
-      [...BASE_ARGV, "core-blocked-1a2b3c4d"],
+      [...BASE_ARGV, "core-blocked-1a2b3c4d", "--isolated"],
       other,
     );
     expect(result.code, result.err).toBe(3);
@@ -368,7 +378,11 @@ describe("bolt.md is read from the topic tip", () => {
         boltMd("core-rec-1a2b3c4d"),
     });
     const before = snapshot(env.repo, env.root);
-    const result = await run(env, [...BASE_ARGV, "core-rec-1a2b3c4d"], other);
+    const result = await run(
+      env,
+      [...BASE_ARGV, "core-rec-1a2b3c4d", "--isolated"],
+      other,
+    );
     expect(result.code, result.err).toBe(3);
     expect(result.err).toContain(RENAMED);
     expect(snapshot(env.repo, env.root)).toEqual(before);
@@ -382,13 +396,17 @@ describe("bolt.md is read from the topic tip", () => {
 describe("a bolt that is integrated is not started again", () => {
   it("f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing", async () => {
     const env = intentEnv();
-    expect(hasBranch(env.repo, workBranch("core-base"))).toBe(false);
+    expect(hasBranch(env.repo, boltBranch("core-base-1a2b3c4d"))).toBe(false);
     const before = snapshot(env.repo, env.root);
-    const result = await run(env, [...BASE_ARGV, "core-base-1a2b3c4d"]);
+    const result = await run(env, [
+      ...BASE_ARGV,
+      "core-base-1a2b3c4d",
+      "--isolated",
+    ]);
     expect(result.code, result.err).toBe(3);
     expect(result.err).toContain("core-base-1a2b3c4d");
     expect(result.err).toMatch(/integrated/);
-    expect(hasBranch(env.repo, workBranch("core-base"))).toBe(false);
+    expect(hasBranch(env.repo, boltBranch("core-base-1a2b3c4d"))).toBe(false);
     expect(snapshot(env.repo, env.root)).toEqual(before);
   });
 });
@@ -490,80 +508,25 @@ describe("only a definite failure of Orca create falls back to git", () => {
   it.each(AMBIGUOUS)(
     "f-27fae6b0f7e0 $label exits 3 and the git provider creates no second worktree",
     async ({ reply }) => {
-      const { repo } = makeRepoWithRemote();
-      const root = makeRealTempDir("aidlc-wtroot-");
-      writeFiles(repo, { "memory-bank/git.yaml": gitYaml("orca", root) });
-      const scripted = scriptedOrca(repo, reply);
-      const orca = createOrcaClient({ exec: scripted.exec, cwd: repo });
+      const env = intentEnv({ provider: "orca" });
+      const scripted = scriptedOrca(env.repo, reply);
+      const orca = createOrcaClient({ exec: scripted.exec, cwd: env.repo });
+      const branch = boltBranch("core-naming-1a2b3c4d");
       const result = await runGitCli(
-        repo,
-        [
-          "topic",
-          "start",
-          "--type",
-          "feature",
-          "--name",
-          "demo",
-          "--intent",
-          INTENT_ID,
-        ],
+        env.topicDir,
+        ["bolt", "start", "core-naming-1a2b3c4d", "--isolated"],
         {},
         { orca, now: clock },
       );
       expect(result.code, result.err).toBe(3);
       expect(scripted.creates()).toBe(1);
-      expect(worktreeOf(repo, TOPIC)).toBeUndefined();
-      expect(hasBranch(repo, TOPIC)).toBe(false);
-      expect(existsSync(join(root, TOPIC_DIR))).toBe(false);
+      expect(worktreeOf(env.repo, branch)).toBeUndefined();
+      expect(hasBranch(env.repo, branch)).toBe(false);
+      expect(existsSync(join(env.root, "bolt-core-naming-1a2b3c4d"))).toBe(
+        false,
+      );
     },
   );
-});
-
-// ---------------------------------------------------------------------------------------------------------------------
-// f-0acd2b19546d
-// ---------------------------------------------------------------------------------------------------------------------
-
-describe("stage start records the provider that created the stage worktree", () => {
-  it("f-0acd2b19546d a stage worktree created through Orca is recorded with provider orca when the topic records git", async () => {
-    const env = intentEnv({ provider: "orca", recordedProvider: "git" });
-    const result = await run(env, [
-      "stage",
-      "start",
-      "--intent",
-      INTENT_ID,
-      "--stage",
-      "operations",
-    ]);
-    expect(result.code, result.err).toBe(0);
-    const path = env.orca.created[0]?.path ?? "";
-    expect(worktreeOf(env.repo, OPERATIONS)).toBe(path);
-    expect(blockOf(join(path, REQUIREMENTS))).toMatchObject({
-      operations_branch: OPERATIONS,
-      operations_worktree: path,
-      operations_provider: "orca",
-      provider: "git",
-    });
-  });
-
-  it("f-0acd2b19546d a stage worktree created by the git provider is recorded with provider git when the topic records orca", async () => {
-    const env = intentEnv({ provider: "git", recordedProvider: "orca" });
-    const result = await run(env, [
-      "stage",
-      "start",
-      "--intent",
-      INTENT_ID,
-      "--stage",
-      "operations",
-    ]);
-    expect(result.code, result.err).toBe(0);
-    const path = worktreeOf(env.repo, OPERATIONS) ?? "";
-    expect(path).toBe(join(env.root, `${TOPIC_DIR}--operations--${INTENT_ID}`));
-    expect(blockOf(join(path, REQUIREMENTS))).toMatchObject({
-      operations_worktree: path,
-      operations_provider: "git",
-      provider: "orca",
-    });
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -616,7 +579,7 @@ describe("requires_bolts of an unexpected shape is refused", () => {
         files: { [`memory-bank/bolts/${id}/bolt.md`]: rawBolt(id, requires) },
       });
       const before = snapshot(env.repo, env.root);
-      const result = await run(env, [...BASE_ARGV, id]);
+      const result = await run(env, [...BASE_ARGV, id, "--isolated"]);
       expect(result.code, result.err).toBe(3);
       expect(result.err).toContain("requires_bolts");
       expect(snapshot(env.repo, env.root)).toEqual(before);

@@ -12,16 +12,10 @@ import {
   gitSync,
   writeFiles,
 } from "../../shared/test-helpers.js";
-import { appendGitEvent } from "../state/git-events.js";
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
-  INCEPTION_LOG_PATH,
   INTENT_ID,
-  NOW,
-  OPERATIONS_BRANCH,
-  REQUIREMENTS_PATH,
   TOPIC,
   WORK_BRANCH,
   boltMd,
@@ -29,7 +23,6 @@ import {
   headOf,
   makeWorkEnv,
   parseSingleJson,
-  requirementsMd,
   runGitCli,
   type WorkEnv,
   type WorkEnvOptions,
@@ -58,8 +51,6 @@ interface BoltJson extends BranchJson {
 
 interface IntentJson {
   readonly topic: BranchJson | null;
-  readonly inception: BranchJson | null;
-  readonly operations: BranchJson | null;
   readonly bolts: BoltJson[];
 }
 
@@ -117,37 +108,6 @@ function addSecondBolt(
   return dir;
 }
 
-// EN: The operations stage in its own worktree; the stage start has written its git block, which is not committed.
-// RU: Стадия operations в собственном worktree; запуск стадии записал ее блок git, он не закоммичен.
-function addOperations(env: WorkEnv): string {
-  const dir = join(env.root, `feature-demo--operations--${INTENT_ID}`);
-  gitSync(
-    env.repo,
-    "worktree",
-    "add",
-    "-q",
-    "-b",
-    OPERATIONS_BRANCH,
-    dir,
-    TOPIC,
-  );
-  writeFileSync(
-    join(dir, REQUIREMENTS_PATH),
-    requirementsMd({
-      topic_branch: TOPIC,
-      base_branch: "dev",
-      topic_worktree: env.topicDir,
-      inception_branch: INCEPTION_BRANCH,
-      inception_worktree: env.inceptionDir,
-      operations_branch: OPERATIONS_BRANCH,
-      operations_worktree: dir,
-      provider: "git",
-      operations_provider: "git",
-    }),
-  );
-  return dir;
-}
-
 const boltBlock = (
   env: WorkEnv,
   extra: Record<string, string | null> = {},
@@ -161,27 +121,14 @@ const boltBlock = (
 });
 
 describe("status sources", () => {
-  it("status-worktree-sources AC-1 every bolt and stage work branch with an uncommitted git block in its own worktree is listed from the topic worktree", async () => {
+  it("status-worktree-sources AC-1 every bolt work branch with an uncommitted git block in its own worktree is listed from the topic worktree", async () => {
     const env = sourceEnv({ block: "uncommitted" });
     const twoDir = addSecondBolt(env, "uncommitted");
-    const operationsDir = addOperations(env);
     const { code, err, intent } = await statusFrom(env.topicDir);
     expect(code, err).toBe(0);
     expect(intent.topic).toMatchObject({
       branch: TOPIC,
       worktree: env.topicDir,
-      provider: "git",
-      state: "unmerged",
-    });
-    expect(intent.inception).toMatchObject({
-      branch: INCEPTION_BRANCH,
-      worktree: env.inceptionDir,
-      provider: "git",
-      state: "unmerged",
-    });
-    expect(intent.operations).toMatchObject({
-      branch: OPERATIONS_BRANCH,
-      worktree: operationsDir,
       provider: "git",
       state: "unmerged",
     });
@@ -206,7 +153,6 @@ describe("status sources", () => {
 
   it("status-worktree-sources AC-1 the text output has a line per work branch with its state, provider, branch and worktree", async () => {
     const env = sourceEnv({ block: "uncommitted" });
-    const operationsDir = addOperations(env);
     const run = await runGitCli(env.topicDir, [
       "status",
       "--intent",
@@ -217,8 +163,7 @@ describe("status sources", () => {
       run.out.split("\n").find((item) => item.includes(needle)) ?? "";
     expect(line(BOLT_ID)).toContain("unmerged");
     expect(line(BOLT_ID)).toContain(env.workDir);
-    expect(line(OPERATIONS_BRANCH)).toContain(operationsDir);
-    expect(line(OPERATIONS_BRANCH)).toContain("git");
+    expect(line(BOLT_ID)).toContain("git");
   });
 
   it("status-worktree-sources AC-2 a work branch whose bolt.md has no git.branch anywhere is still reported with the worktree found through git worktree list", async () => {
@@ -303,11 +248,9 @@ describe("status unknown", () => {
     corruptHistory(env);
     const { code, err, intent, warnings } = await statusFrom(env.topicDir);
     expect(code, err).toBe(0);
-    expect(intent.inception?.state).toBe("unknown");
-    expect(
-      (warnings ?? []).some((text) => text.includes(INCEPTION_BRANCH)),
-    ).toBe(true);
-    expect(err).toContain(INCEPTION_BRANCH);
+    expect(intent.topic?.state).toBe("unknown");
+    expect((warnings ?? []).some((text) => text.includes(TOPIC))).toBe(true);
+    expect(err).toContain(TOPIC);
   });
 
   it("status-worktree-sources EC-1 a missing remote base makes the topic entry unknown with a warning naming the target, never unmerged", async () => {
@@ -319,16 +262,6 @@ describe("status unknown", () => {
     expect((warnings ?? []).some((text) => text.includes("origin/dev"))).toBe(
       true,
     );
-  });
-
-  it("status-worktree-sources EC-1 a missing topic branch makes a stage entry unknown with a warning naming the topic branch", async () => {
-    const env = makeWorkEnv();
-    gitSync(env.repo, "worktree", "remove", "--force", env.topicDir);
-    gitSync(env.repo, "branch", "-D", TOPIC);
-    const { code, err, intent, warnings } = await statusFrom(env.repo);
-    expect(code, err).toBe(0);
-    expect(intent.inception?.state).toBe("unknown");
-    expect((warnings ?? []).some((text) => text.includes(TOPIC))).toBe(true);
   });
 
   it("status-worktree-sources EC-5 the warnings of the JSON result are strings and all of them are also written to stderr", async () => {
@@ -349,73 +282,6 @@ describe("status unknown", () => {
     expect(code, err).toBe(0);
     expect(warnings).toEqual([]);
     expect(err).toBe("");
-  });
-});
-
-describe("status merge state of a stage", () => {
-  it("status-worktree-sources EC-2 a branch without own commits whose start commit was merged into another branch that reached the topic is unmerged, not integrated", async () => {
-    const env = makeWorkEnv({ changes: false, block: "none" });
-    writeFiles(env.topicDir, { "topic.txt": "topic\n" });
-    const start = commitAll(env.topicDir, "topic change");
-    gitSync(env.inceptionDir, "reset", "-q", "--hard", TOPIC);
-    expect(headOf(env.inceptionDir)).toBe(start);
-    const tree = gitSync(env.repo, "rev-parse", `${start}^{tree}`);
-    const other = gitSync(
-      env.repo,
-      "commit-tree",
-      tree,
-      "-p",
-      env.base,
-      "-m",
-      "other branch",
-    );
-    const merge = gitSync(
-      env.repo,
-      "commit-tree",
-      tree,
-      "-p",
-      other,
-      "-p",
-      start,
-      "-m",
-      "merge of the start commit into the other branch",
-    );
-    gitSync(env.topicDir, "merge", "-q", "--ff-only", merge);
-    // EN: The start commit of the branch is recorded by the git event of its creation.
-    // RU: Начальный коммит ветки записан событием git ее создания.
-    await appendGitEvent(join(env.topicDir, INCEPTION_LOG_PATH), {
-      timestamp: NOW,
-      event: "branch-created",
-      branch: INCEPTION_BRANCH,
-      worktree: env.inceptionDir,
-      commit: start,
-    });
-    const { code, err, intent } = await statusFrom(env.topicDir);
-    expect(code, err).toBe(0);
-    expect(intent.inception?.state).toBe("unmerged");
-  });
-
-  it("status-worktree-sources EC-2 a stage entry with a recorded <stage>_integrated_commit is integrated", async () => {
-    const env = makeWorkEnv();
-    writeFileSync(
-      join(env.topicDir, REQUIREMENTS_PATH),
-      requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: env.inceptionDir,
-        inception_integrated_commit: env.preMerge,
-        operations_branch: null,
-        provider: "git",
-      }),
-    );
-    const { code, err, intent } = await statusFrom(env.topicDir);
-    expect(code, err).toBe(0);
-    expect(intent.inception).toMatchObject({
-      branch: INCEPTION_BRANCH,
-      state: "integrated",
-    });
   });
 });
 

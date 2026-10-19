@@ -5,7 +5,6 @@
 // RU: ветка, совпадающая с topic или защищенной веткой (AC-1), запрещенные шаблоны в разделах MR/PR (AC-5) и повторный
 // RU: запуск при integrated_commit, не закоммиченном в topic (EC-7).
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanupTempDirs,
@@ -16,7 +15,6 @@ import {
   BOLT_ID,
   BOLT_PATH,
   INTENT_ID,
-  REQUIREMENTS_PATH,
   TOPIC,
   WORK_BRANCH,
   boltMd,
@@ -26,7 +24,6 @@ import {
   makeWorkEnv,
   parseSingleJson,
   porcelain,
-  requirementsMd,
   runGitCli,
   worktreeOf,
   type CliRun,
@@ -35,15 +32,6 @@ import {
 import { CO_AUTHORED, GENERATED } from "../test-helpers.js";
 
 afterEach(cleanupTempDirs);
-
-function integrateStage(env: WorkEnv, cwd: string): Promise<CliRun> {
-  return runGitCli(
-    cwd,
-    ["integrate", "--intent", INTENT_ID, "--stage", "inception", "--json"],
-    {},
-    env.deps,
-  );
-}
 
 function integrateBolt(
   env: WorkEnv,
@@ -58,61 +46,7 @@ function integrateBolt(
   );
 }
 
-// EN: requirements.md of the work worktree that names `branch` as the inception branch, committed there.
-// RU: requirements.md рабочего worktree, где `branch` назван веткой inception; закоммичен в этом worktree.
-function nameInceptionBranch(env: WorkEnv, dir: string, branch: string): void {
-  writeFiles(dir, {
-    [REQUIREMENTS_PATH]: requirementsMd({
-      topic_branch: TOPIC,
-      base_branch: "dev",
-      topic_worktree: env.topicDir,
-      inception_branch: branch,
-      inception_worktree: env.inceptionDir,
-      operations_branch: null,
-      provider: "git",
-    }),
-  });
-  commitAll(dir, "name the inception branch");
-}
-
 describe("integrate refuses a work branch that is the topic or a protected branch", () => {
-  it("integrate-work-branch AC-1 f-acd95368de47 a recorded inception branch equal to the topic branch is refused with exit 3 and the topic branch and worktree are kept", async () => {
-    const env = makeWorkEnv();
-    const first = await integrateStage(env, env.topicDir);
-    expect(first.code, first.err).toBe(0);
-    const tip = headOf(env.topicDir);
-    nameInceptionBranch(env, env.workDir, TOPIC);
-    const result = await integrateStage(env, env.workDir);
-    expect(result.code, result.err).toBe(3);
-    expect(hasBranch(env.repo, TOPIC)).toBe(true);
-    expect(existsSync(env.topicDir)).toBe(true);
-    expect(worktreeOf(env.repo, TOPIC)).toBe(env.topicDir);
-    expect(headOf(env.topicDir)).toBe(tip);
-  });
-
-  it("integrate-work-branch AC-1 f-acd95368de47 a recorded inception branch equal to a protected branch is refused with exit 3 and the protected branch and its worktree are kept", async () => {
-    const env = makeWorkEnv();
-    const first = await integrateStage(env, env.topicDir);
-    expect(first.code, first.err).toBe(0);
-    const protectedDir = join(env.root, "dev-checkout");
-    gitSync(
-      env.repo,
-      "worktree",
-      "add",
-      "-q",
-      "-b",
-      "dev",
-      protectedDir,
-      "origin/dev",
-    );
-    nameInceptionBranch(env, env.workDir, "dev");
-    const result = await integrateStage(env, env.workDir);
-    expect(result.code, result.err).toBe(3);
-    expect(hasBranch(env.repo, "dev")).toBe(true);
-    expect(existsSync(protectedDir)).toBe(true);
-    expect(worktreeOf(env.repo, "dev")).toBe(protectedDir);
-  });
-
   it("integrate-work-branch AC-1 f-acd95368de47 a bolt.md git.branch equal to the topic branch is refused with exit 3 and the topic branch and worktree are kept", async () => {
     const env = makeWorkEnv();
     const first = await integrateBolt(env, env.topicDir);

@@ -13,9 +13,7 @@ import { cleanupTempDirs, gitSync } from "../../shared/test-helpers.js";
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
-  REQUIREMENTS_PATH,
   WORK_BRANCH,
   gitBlockOf,
   hasBranch,
@@ -36,7 +34,7 @@ import type { GitCliDeps } from "../cli.js";
 
 afterEach(cleanupTempDirs);
 
-type Target = "bolt" | "inception";
+type Target = "bolt";
 
 function runIntegrate(
   env: WorkEnv,
@@ -46,13 +44,7 @@ function runIntegrate(
 ): Promise<CliRun> {
   return runGitCli(
     env.topicDir,
-    [
-      "integrate",
-      "--intent",
-      INTENT_ID,
-      ...(target === "bolt" ? ["--bolt", BOLT_ID] : ["--stage", "inception"]),
-      ...extra,
-    ],
+    ["integrate", "--intent", INTENT_ID, "--" + target, BOLT_ID, ...extra],
     {},
     deps,
   );
@@ -110,10 +102,6 @@ describe("the rerun after a completed integration", () => {
     await expectRerun("bolt", WORK_BRANCH);
   });
 
-  it("orca-provider-live-smoke#EC-2 rerun of a completed stage integration exits 0 as already integrated", async () => {
-    await expectRerun("inception", INCEPTION_BRANCH);
-  });
-
   it("orca-provider-live-smoke#EC-2 rerun of a completed bolt integration keeps the record of the first run", async () => {
     const env = makeWorkEnv();
     const first = await runIntegrate(env, "bolt", ["--json"]);
@@ -123,19 +111,6 @@ describe("the rerun after a completed integration", () => {
     expect(second.code, second.err).toBe(0);
     expect(gitBlockOf(join(env.topicDir, BOLT_PATH))).toEqual(record);
     expect(record["integrated_commit"]).toBe(resultOf(first)["merge_commit"]);
-  });
-
-  it("orca-provider-live-smoke#EC-2 rerun of a completed stage integration keeps the stage record", async () => {
-    const env = makeWorkEnv();
-    const first = await runIntegrate(env, "inception", ["--json"]);
-    expect(first.code, first.err).toBe(0);
-    const second = await runIntegrate(env, "inception", ["--json"]);
-    expect(second.code, second.err).toBe(0);
-    expect(
-      gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
-        "inception_integrated_commit"
-      ],
-    ).toBe(resultOf(first)["merge_commit"]);
   });
 });
 

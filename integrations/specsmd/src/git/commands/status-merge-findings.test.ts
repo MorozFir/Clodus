@@ -1,10 +1,10 @@
-// EN: Repro tests of the review findings f-bd6fd24f2ead and f-c1b2ecf5bf77: a stage branch is `integrated` when its tip
-// EN: is a parent of a merge commit reachable from the topic branch, the topic branch when its tip is a parent of a
-// EN: merge commit reachable from the remote base; a fast-forward or a rebase is not an integration, and a branch
+// EN: Repro tests of the review finding f-c1b2ecf5bf77 (the stage branch tests of f-bd6fd24f2ead were removed with the
+// EN: stage branches): the topic branch is `integrated` when its tip is a parent of a merge commit reachable from the
+// EN: remote base; a fast-forward or a rebase is not an integration, and a branch
 // EN: checked out from a remote-tracking branch is judged by its commits, not by its reflog.
-// RU: Тесты-воспроизведения замечаний ревью f-bd6fd24f2ead и f-c1b2ecf5bf77: ветка стадии `integrated`, если ее
-// RU: вершина - родитель merge-коммита, достижимого из ветки topic, ветка topic - если ее вершина - родитель
-// RU: merge-коммита, достижимого из удаленной базы; fast-forward и rebase не являются интеграцией, а ветка, выбранная
+// RU: Тесты-воспроизведения замечания ревью f-c1b2ecf5bf77 (тесты веток стадий f-bd6fd24f2ead удалены вместе с
+// RU: ветками стадий): ветка topic `integrated`, если ее вершина - родитель merge-коммита, достижимого из удаленной
+// RU: базы; fast-forward и rebase не являются интеграцией, а ветка, выбранная
 // RU: из remote-tracking ветки, оценивается по коммитам, а не по reflog.
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -71,9 +71,7 @@ function commitIn(dir: string, file: string): void {
   gitSync(dir, "commit", "-q", "-m", `add ${file}`);
 }
 
-async function states(
-  repo: string,
-): Promise<{ topic: string | undefined; inception: string | undefined }> {
+async function states(repo: string): Promise<{ topic: string | undefined }> {
   const result = await runGitCli(repo, [
     "status",
     "--intent",
@@ -85,11 +83,10 @@ async function states(
     parseSingleJson(result.out)["result"] as {
       intents: Array<{
         topic: { state: string } | null;
-        inception: { state: string } | null;
       }>;
     }
   ).intents[0];
-  return { topic: intent?.topic?.state, inception: intent?.inception?.state };
+  return { topic: intent?.topic?.state };
 }
 
 // EN: Publishes `branch` and makes the remote `dev` a merge commit that has the tip of `branch` as its second parent.
@@ -123,30 +120,6 @@ function recheckoutFromRemote(repo: string, branch: string, dir: string): void {
 }
 
 describe("status integrated is decided by merge commits", () => {
-  it("f-bd6fd24f2ead an inception branch that the topic branch only fast-forwarded to is unmerged", async () => {
-    const e = env();
-    commitIn(e.inceptionDir, "inception.txt");
-    gitSync(e.topicDir, "merge", "-q", "--ff-only", INCEPTION);
-    expect((await states(e.repo)).inception).toBe("unmerged");
-  });
-
-  it("f-bd6fd24f2ead an inception branch rebased onto the topic branch and fast-forwarded is unmerged", async () => {
-    const e = env();
-    commitIn(e.topicDir, "topic.txt");
-    commitIn(e.inceptionDir, "inception.txt");
-    gitSync(e.inceptionDir, "rebase", "-q", TOPIC);
-    gitSync(e.topicDir, "merge", "-q", "--ff-only", INCEPTION);
-    expect((await states(e.repo)).inception).toBe("unmerged");
-  });
-
-  it("f-bd6fd24f2ead an inception branch merged into the topic branch stays integrated after a fresh-clone style checkout", async () => {
-    const e = env();
-    commitIn(e.inceptionDir, "inception.txt");
-    gitSync(e.topicDir, "merge", "-q", "--no-ff", "-m", "merge", INCEPTION);
-    recheckoutFromRemote(e.repo, INCEPTION, e.inceptionDir);
-    expect((await states(e.repo)).inception).toBe("integrated");
-  });
-
   it("f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged", async () => {
     const e = env();
     commitIn(e.topicDir, "topic.txt");

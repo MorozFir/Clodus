@@ -19,7 +19,6 @@ afterEach(cleanupTempDirs);
 // RU: Значения по умолчанию заданы явно, чтобы проверка не зависела от таблицы, проверяемой в другом месте.
 const CONFIG: GitConfig = {
   ...DEFAULT_GIT_CONFIG,
-  base_branch: "dev",
   protected_branches: ["main", "dev"],
   remote: "origin",
   name_max_length: 120,

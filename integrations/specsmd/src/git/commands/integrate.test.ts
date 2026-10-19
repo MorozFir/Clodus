@@ -15,11 +15,9 @@ import {
   BOLT_ID,
   BOLT_PATH,
   INCEPTION_BRANCH,
-  INCEPTION_LOG_PATH,
   INTENT_ID,
   LOG_PATH,
   NOW,
-  OPERATIONS_BRANCH,
   REQUIREMENTS_PATH,
   TOPIC,
   WORK_BRANCH,
@@ -143,27 +141,6 @@ function hasMergeHead(dir: string): boolean {
   } catch {
     return false;
   }
-}
-
-// EN: An operations stage branch with its worktree and a committed change, started from the topic branch.
-// RU: Ветка стадии operations с worktree и закоммиченным изменением, начатая от ветки topic.
-function addOperations(env: WorkEnv): string {
-  const dir = join(env.root, `feature-demo--operations--${INTENT_ID}`);
-  gitSync(
-    env.repo,
-    "worktree",
-    "add",
-    "-q",
-    "-b",
-    OPERATIONS_BRANCH,
-    dir,
-    TOPIC,
-  );
-  writeFiles(dir, {
-    [`memory-bank/intents/${INTENT_ID}/operations-log.md`]: "# Operations\n",
-  });
-  commitAll(dir, "operations work");
-  return dir;
 }
 
 // EN: A conflicting change of `shared.txt` and `other.txt` on the topic branch and on the bolt branch.
@@ -307,82 +284,6 @@ describe("integrate of a bolt", () => {
     expect(result.err).toMatch(/forbidden/i);
     expect(headOf(env.topicDir)).toBe(env.preMerge);
     expect(isIntact(env)).toBe(true);
-  });
-});
-
-describe("integrate of a stage", () => {
-  it("integrate-work-branch EC-9 the inception stage record holds inception_integrated_commit and a stage-integrated event in one commit after the merge", async () => {
-    const env = makeWorkEnv();
-    const result = await runIntegrate(
-      env,
-      env.topicDir,
-      { "--bolt": null, "--stage": "inception" },
-      ["--json"],
-    );
-    expect(result.code, result.err).toBe(0);
-    const json = mergeOf(result);
-    expect(json).toMatchObject({
-      target: { kind: "stage", id: "inception" },
-      mode: "local-merge",
-      branch: INCEPTION_BRANCH,
-      removed: true,
-    });
-    const merge = json.merge_commit;
-    expect(parentsOf(env.topicDir, merge)).toEqual([
-      env.preMerge,
-      env.inceptionTip,
-    ]);
-    expect(commitMessage(env.topicDir, merge).split("\n")[0]).toBe(
-      `merge(${INTENT_ID}): integrate stage inception`,
-    );
-    expect(
-      gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
-        "inception_integrated_commit"
-      ],
-    ).toBe(merge);
-    expect(committedPaths(env.topicDir)).toEqual([
-      `A\t${INCEPTION_LOG_PATH}`,
-      `M\t${REQUIREMENTS_PATH}`,
-    ]);
-    expect(commitMessage(env.topicDir).split("\n")[0]).toBe(
-      `docs(${INTENT_ID}): record integration of stage inception`,
-    );
-    expect(
-      eventRows(readFileSync(join(env.topicDir, INCEPTION_LOG_PATH), "utf8")),
-    ).toContainEqual({
-      timestamp: NOW,
-      event: "stage-integrated",
-      branch: INCEPTION_BRANCH,
-      worktree: env.inceptionDir,
-      commit: merge,
-    });
-    expect(existsSync(env.inceptionDir)).toBe(false);
-    expect(hasBranch(env.repo, INCEPTION_BRANCH)).toBe(false);
-    expect(isIntact(env)).toBe(true);
-  });
-
-  it("integrate-work-branch EC-9 the operations stage is found through the branch name built from the topic, the stage and the intent", async () => {
-    const env = makeWorkEnv();
-    const dir = addOperations(env);
-    const result = await runIntegrate(
-      env,
-      env.topicDir,
-      { "--bolt": null, "--stage": "operations" },
-      ["--json"],
-    );
-    expect(result.code, result.err).toBe(0);
-    const json = mergeOf(result);
-    expect(json.branch).toBe(OPERATIONS_BRANCH);
-    expect(
-      gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
-        "operations_integrated_commit"
-      ],
-    ).toBe(json.merge_commit);
-    expect(commitMessage(env.topicDir, json.merge_commit).split("\n")[0]).toBe(
-      `merge(${INTENT_ID}): integrate stage operations`,
-    );
-    expect(existsSync(dir)).toBe(false);
-    expect(hasBranch(env.repo, OPERATIONS_BRANCH)).toBe(false);
   });
 });
 
@@ -570,15 +471,6 @@ describe("integrate refusals", () => {
       },
       arrange: () => undefined,
       pattern: /ghost-0a0a0a0a/,
-    },
-    {
-      label: "an inception branch that does not exist",
-      overrides: { "--bolt": null, "--stage": "inception" },
-      arrange: (env: WorkEnv) => {
-        gitSync(env.repo, "worktree", "remove", "--force", env.inceptionDir);
-        gitSync(env.repo, "branch", "-D", INCEPTION_BRANCH);
-      },
-      pattern: new RegExp(INCEPTION_BRANCH),
     },
   ])(
     "integrate-work-branch EC-2 $label exits 3 naming the cause and nothing is merged",

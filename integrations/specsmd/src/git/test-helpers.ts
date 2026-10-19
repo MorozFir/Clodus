@@ -5,8 +5,11 @@
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
+  readlinkSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -25,8 +28,9 @@ import {
   makeTempDir,
   writeFiles,
 } from "../shared/test-helpers.js";
+import { createGateCli } from "../gate/loop/gate-cli.js";
 import { createGitCli, type GitCliDeps } from "./cli.js";
-import { FakeOrca } from "./worktree/test-helpers.js";
+import { FakeOrca, type FakeOrcaOptions } from "./worktree/test-helpers.js";
 
 export const INTENT_ID = "alpha-1a2b3c4d";
 
@@ -919,4 +923,279 @@ export async function assertProperty(
       { cause: error },
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the tests of the branch model: the topic branch `feature/x` checked out in the main work tree of the
+// EN: repository (the terminal of the developer), an intent with a `git:` block of schema `aidlc-git-state/v2` and two
+// EN: planned bolts committed on the topic tip.
+// RU: Фикстура тестов модели веток: ветка topic `feature/x`, выбранная в основном рабочем дереве репозитория (терминал
+// RU: разработчика), интент с блоком `git:` схемы `aidlc-git-state/v2` и два запланированных болта, закоммиченных на
+// RU: вершине topic.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const STATE_V2 = "aidlc-git-state/v2";
+export const TOPIC_X = "feature/x";
+export const PLANNED_BOLT = "core-naming-1a2b3c4d";
+export const OTHER_BOLT = "core-other-1a2b3c4d";
+
+/**
+ * EN: Repository-relative path of the `bolt.md` of a bolt.
+ * RU: Путь `bolt.md` болта относительно корня репозитория.
+ */
+export function boltFileOf(id: string): string {
+  return `memory-bank/bolts/${id}/bolt.md`;
+}
+
+/**
+ * EN: Text of a `bolt.md` of the branch model fixture: status, `requires_bolts`, `owned_paths` and an optional block.
+ * RU: Текст `bolt.md` фикстуры модели веток: статус, `requires_bolts`, `owned_paths` и необязательный блок.
+ */
+export function plannedBoltMd(
+  id: string,
+  options: {
+    intent?: string;
+    status?: string;
+    requires?: readonly string[];
+    ownedPaths?: readonly string[];
+    git?: Record<string, string | null>;
+  } = {},
+): string {
+  const requires = options.requires ?? [];
+  return [
+    "---",
+    `id: ${id}`,
+    `unit: ${UNIT}`,
+    `intent: ${options.intent ?? INTENT_ID}`,
+    "type: tdd-verified-construction-bolt",
+    `status: ${options.status ?? "planned"}`,
+    ...(requires.length === 0
+      ? ["requires_bolts: []"]
+      : ["requires_bolts:", ...requires.map((item) => `  - ${item}`)]),
+    "owned_paths:",
+    ...(options.ownedPaths ?? ["src/**"]).map(
+      (entry) => `  - ${JSON.stringify(entry)}`,
+    ),
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Bolt ${id}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: Text of a `requirements.md` of an intent with an optional `git:` block.
+ * RU: Текст `requirements.md` интента с необязательным блоком `git:`.
+ */
+export function intentRequirementsMd(
+  git?: Record<string, string | null>,
+  intent: string = INTENT_ID,
+): string {
+  return [
+    "---",
+    `intent: ${intent}`,
+    "phase: inception",
+    "status: draft",
+    ...(git === undefined ? [] : blockLines(git)),
+    "---",
+    "",
+    `# Requirements: ${intent}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: The `git:` block of a started intent in schema `aidlc-git-state/v2`.
+ * RU: Блок `git:` начатого интента в схеме `aidlc-git-state/v2`.
+ */
+export function v2IntentBlock(
+  topicWorktree: string,
+  overrides: Record<string, string | null> = {},
+): Record<string, string | null> {
+  return {
+    schema: STATE_V2,
+    topic_branch: TOPIC_X,
+    target_branch: "dev",
+    topic_worktree: topicWorktree,
+    ...overrides,
+  };
+}
+
+/**
+ * EN: Configuration of the verification loop for `aidlc-gate init` in a fixture work tree.
+ * RU: Конфигурация цикла проверки для `aidlc-gate init` в рабочем дереве фикстуры.
+ */
+export const VERIFICATION_YAML = [
+  "schema: aidlc-verification/v1",
+  "default_profile: ts",
+  "profiles:",
+  "  ts:",
+  "    detect: [package.json]",
+  '    production_globs: ["src/**/*.ts"]',
+  '    test_globs: ["**/*.test.ts"]',
+  "    commands:",
+  "      build: null",
+  "      typecheck: null",
+  "      lint: null",
+  '      test: [node, "tools/fake-test.mjs", "{out}"]',
+  "      test_selected: null",
+  "      coverage: null",
+  "      mutation: null",
+  "    report_format: vitest-json",
+  "    coverage_format: lcov",
+  "    sentinel: NotImplementedError",
+  "thresholds:",
+  "  stability_runs: 1",
+  "mutation:",
+  "  mode: off",
+  "loop: {}",
+  "checkpoints:",
+  "  implement: auto",
+  "",
+].join("\n");
+
+export interface TopicEnvOptions {
+  /** EN: Provider of `worktree_provider`; `git` by default. RU: Провайдер `worktree_provider`; по умолчанию `git`. */
+  readonly provider?: "git" | "orca";
+  /** EN: Lines appended to `memory-bank/git.yaml`. RU: Строки, добавляемые в `memory-bank/git.yaml`. */
+  readonly configExtra?: readonly string[];
+  /** EN: The `git:` block of the intent; `null` writes none; the v2 block by default. RU: Блок `git:` интента; `null` - без блока; по умолчанию блок v2. */
+  readonly intentBlock?: Record<string, string | null> | null;
+  /** EN: Files committed on the topic tip in addition to the defaults. RU: Файлы, коммитимые на вершине topic сверх стандартных. */
+  readonly files?: Record<string, string>;
+  /** EN: Add `package.json` and `memory-bank/verification.yaml` for the gate. RU: Добавить `package.json` и `memory-bank/verification.yaml` для gate. */
+  readonly gate?: boolean;
+  /** EN: Options of the Orca double. RU: Параметры двойника Orca. */
+  readonly orca?: Omit<FakeOrcaOptions, "repo" | "root">;
+}
+
+export interface TopicEnv {
+  /** EN: Main work tree, checked out on the topic branch. RU: Основное рабочее дерево, выбранное на ветке topic. */
+  readonly repo: string;
+  readonly bare: string;
+  /** EN: `worktree_root` of the git provider. RU: `worktree_root` провайдера git. */
+  readonly root: string;
+  /** EN: The topic worktree (the main work tree). RU: Worktree topic (основное рабочее дерево). */
+  readonly topicDir: string;
+  /** EN: Tip of the topic branch with the committed artifacts. RU: Вершина ветки topic с закоммиченными артефактами. */
+  readonly tip: string;
+  readonly orca: FakeOrca;
+  readonly deps: GitCliDeps;
+}
+
+/**
+ * EN: Builds the branch model fixture; the main work tree is on `feature/x` from `origin/dev` and clean.
+ * RU: Строит фикстуру модели веток; основное рабочее дерево на `feature/x` от `origin/dev` и чистое.
+ */
+export function makeTopicEnv(options: TopicEnvOptions = {}): TopicEnv {
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const made = makeRepoWithRemote();
+  const repo = realpathSync(made.repo);
+  gitSync(repo, "config", "user.name", "Test");
+  gitSync(repo, "config", "user.email", "test@example.invalid");
+  gitSync(repo, "checkout", "-q", "-b", TOPIC_X, "origin/dev");
+  writeFiles(repo, {
+    "memory-bank/git.yaml": [
+      "schema: aidlc-git/v1",
+      `worktree_provider: ${options.provider ?? "git"}`,
+      `worktree_root: ${JSON.stringify(root)}`,
+      ...(options.configExtra ?? []),
+      "",
+    ].join("\n"),
+    [REQUIREMENTS_PATH]: intentRequirementsMd(
+      options.intentBlock === null
+        ? undefined
+        : (options.intentBlock ?? v2IntentBlock(repo)),
+    ),
+    [LOG_PATH]: "# Construction Log\n",
+    [boltFileOf(PLANNED_BOLT)]: plannedBoltMd(PLANNED_BOLT),
+    [boltFileOf(OTHER_BOLT)]: plannedBoltMd(OTHER_BOLT),
+    ...(options.gate === true
+      ? {
+          "package.json": '{"name":"fixture"}\n',
+          "memory-bank/verification.yaml": VERIFICATION_YAML,
+        }
+      : {}),
+    ...options.files,
+  });
+  const tip = commitAll(repo, "record artifacts");
+  const orca = new FakeOrca({
+    repo,
+    root: makeRealTempDir("aidlc-orca-"),
+    ...options.orca,
+  });
+  return {
+    repo,
+    bare: made.bare,
+    root,
+    topicDir: repo,
+    tip,
+    orca,
+    deps: { orca, now: fixedClock },
+  };
+}
+
+/**
+ * EN: Every file of a work tree outside `.git` with its content (a symbolic link as `-> <target>`), sorted by path.
+ * RU: Каждый файл рабочего дерева вне `.git` с содержимым (символическая ссылка как `-> <цель>`), по порядку путей.
+ */
+export function workTreeFiles(dir: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  const walk = (relative: string): void => {
+    const absolute = join(dir, relative);
+    for (const name of readdirSync(absolute).sort()) {
+      if (relative === "" && name === ".git") {
+        continue;
+      }
+      const path = relative === "" ? name : `${relative}/${name}`;
+      const stat = lstatSync(join(dir, path));
+      if (stat.isSymbolicLink()) {
+        files[path] = `-> ${readlinkSync(join(dir, path))}`;
+      } else if (stat.isDirectory()) {
+        walk(path);
+      } else {
+        files[path] = readFileSync(join(dir, path), "utf8");
+      }
+    }
+  };
+  walk("");
+  return files;
+}
+
+/**
+ * EN: Output of `git for-each-ref refs/heads` and `git worktree list --porcelain` of a repository.
+ * RU: Вывод `git for-each-ref refs/heads` и `git worktree list --porcelain` репозитория.
+ */
+export function headsAndWorktrees(repo: string): {
+  heads: string;
+  worktrees: string;
+} {
+  return {
+    heads: gitSync(repo, "for-each-ref", "refs/heads"),
+    worktrees: gitSync(repo, "worktree", "list", "--porcelain"),
+  };
+}
+
+/**
+ * EN: Runs `aidlc-gate` in process with `cwd` and the fixed clock of the fixtures.
+ * RU: Запускает `aidlc-gate` в процессе с `cwd` и фиксированными часами фикстур.
+ */
+export async function runGateCli(
+  cwd: string,
+  argv: readonly string[],
+): Promise<CliRun> {
+  let out = "";
+  let err = "";
+  const code = await runCli(createGateCli({ now: fixedClock }), argv, {
+    stdout: (text) => {
+      out += text;
+    },
+    stderr: (text) => {
+      err += text;
+    },
+    env: { ...gitTestEnv(), AIDLC_GATE_LOCK_TIMEOUT_MS: "400" },
+    cwd,
+  });
+  return { code, out, err };
 }
