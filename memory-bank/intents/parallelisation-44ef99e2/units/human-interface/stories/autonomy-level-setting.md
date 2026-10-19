@@ -14,7 +14,7 @@ implemented: false
 ## User Story
 
 **As a** developer running intents through the coordinator session
-**I want** to set an autonomy level once per project, override it per intent and switch it during an intent
+**I want** to choose the autonomy level of each intent when it is created, with the project level as the recommended default, and switch it during the intent
 **So that** the coordinator applies one recorded policy instead of per-intent automation notes in personal memory
 
 ## Acceptance Criteria
@@ -37,6 +37,10 @@ implemented: false
   `memory-bank/autonomy.yaml` is written atomically with `default_level: assisted` and an entry
   `{from, to, set_by, reason, at}` appended to its `history:` list; the file is created with `schema: aidlc-autonomy/v1`
   when absent
+- [ ] **Given** two intents of one project with `autonomy: supervised` and `autonomy: autonomous` in their
+  `requirements.md`, **When** `aidlc-run autonomy get` runs for each, **Then** each prints its own level with
+  `"source":"intent"`, and `aidlc-run autonomy get --project --json` prints the project default with the field
+  `"recommended":true`
 - [ ] **Given** a set to the level already in effect at that scope, **When** the command runs, **Then** it exits 0,
   prints `unchanged`, and neither the file nor `events.jsonl` changes
 - [ ] **Given** an unknown level (for example `full`), a missing `--set-by`, both or neither of `--intent` and
@@ -46,6 +50,7 @@ implemented: false
   `history` and `notify`, or an invalid `default_level`, or an
   intent frontmatter `autonomy:` value outside the three levels, **When** `autonomy get` or any command that resolves
   the level runs, **Then** it exits 5 naming the file and the key, and never falls back silently to another level
+- [ ] **Given** this repository after the bolt, **When** `memory-bank/autonomy.yaml` is read, **Then** it exists with `schema: aidlc-autonomy/v1` and `default_level: assisted` (CP3 decision 1)
 
 ## Technical Notes
 

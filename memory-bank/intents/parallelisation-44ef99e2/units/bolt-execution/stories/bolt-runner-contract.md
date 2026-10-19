@@ -48,6 +48,7 @@ implemented: false
   [--orca-dispatch <id>] [--observed-model <model>]` runs, **Then** exactly one `aidlc-model-run/v1` line is appended to
   `memory-bank/bolts/<bolt-id>/model-runs.jsonl` with `executor` equal to the backend, `outcome` as given and a note
   `backend-rule:<rule>`, and the run is marked ended in the loop state; a second `finish` for the same run exits 3
+- [ ] **Given** `.specsmd/aidlc/model-catalog.yaml`, **When** a whole-bolt worker is started, **Then** its model and effort resolve from the stage key `construction.worker`, added to the catalogue by this bolt (CP3 decision 13)
 
 ## Technical Notes
 

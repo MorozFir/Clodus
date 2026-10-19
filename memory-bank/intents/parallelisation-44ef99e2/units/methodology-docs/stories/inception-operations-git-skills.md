@@ -20,6 +20,10 @@ implemented: false
 
 ## Acceptance Criteria
 
+- [ ] **Given** `intent-create.md`, **When** a new intent is created, **Then** the skill asks the developer for the
+  autonomy level of this intent (options `supervised`, `assisted`, `autonomous`; recommended option = the project
+  default from `aidlc-run autonomy get --project`) and records the answer with
+  `aidlc-run autonomy set --intent <intent-id> --level <level> --set-by "<developer>"` before requirements are gathered
 - [ ] **Given** `intent-create.md` step 0 (`:156-164`), **When** a new intent is created, **Then** the step runs
   `aidlc-git intent start --intent <intent-id>` in the coordinator terminal, passes `--type`/`--name` only when the
   checked-out branch is protected and `--target <branch>` only to override the project target, creates the artifacts in

@@ -44,6 +44,7 @@ intent is in a verify loop, and bolt branches never to receive merges
 - [ ] **Given** the Bash guard and a worktree on a branch classified `bolt`, **When** a hook input runs
   `git merge <any-ref>` or `git pull`, **Then** it is denied with a message that bolt branches receive no merges and
   conflicts are resolved on the topic branch after the bolt is complete
+- [ ] **Given** a bolt whose verify loop is `complete` but whose isolated branch is not yet integrated, **When** `aidlc-git sync --intent <id>` runs, **Then** sync is allowed; only a bolt with an active verify loop (phase not `complete` or `aborted`) refuses sync (CP3 decision 10; supersedes any criterion of this story that refuses sync for a complete but unintegrated bolt)
 
 ## Technical Notes
 

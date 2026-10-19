@@ -43,6 +43,7 @@ implemented: false
 - [ ] **Given** `AIDLC_ROLE=worker`, **When** `aidlc-run ask` runs, **Then** it does not write `events.jsonl` in the
   worker worktree; it hands the event to the backend bridge named by the run environment (`orca-question-bridge`,
   `subagent-needs-decision`) and exits 2 when no bridge is named
+- [ ] **Given** `aidlc-run finish <bolt>` or `aidlc-git intent finish` on the topic branch, **When** `events.jsonl` of the intent has uncommitted lines, **Then** the coordinator commits the file on the topic branch with a Conventional Commit `chore(<intent-id>): record coordinator events` before the command returns (CP3 decision 5)
 
 ## Technical Notes
 

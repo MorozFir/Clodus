@@ -47,6 +47,7 @@ implemented: false
   `next`, `start`, `finish`, integration and `next` again, with a simulated coordinator restart after A and B started,
   **Then** the recorded state shows A and B with overlapping `started`/`ended` intervals, C started after both were
   integrated, and `cleanup` leaves no worktree or branch
+- [ ] **Given** the repository `.gitignore`, **When** `git check-ignore memory-bank/intents/<intent>/run-state.json` runs, **Then** the file is ignored; the loop state is local to the machine of the coordinator (CP3 decision 6)
 
 ## Technical Notes
 

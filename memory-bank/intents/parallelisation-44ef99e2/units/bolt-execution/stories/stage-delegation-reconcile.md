@@ -43,6 +43,7 @@ documented model with one implementation of probe, selection and launch
 - [ ] **Given** `src/hook/agent-rules.ts`, which imports `nativeModelPattern` from the delegate module (`:6`), **When**
   the delegate module is changed, **Then** the hook still forces the resolved model and effort of `aidlc-*` roles and
   its existing tests pass unchanged
+- [ ] **Given** the personal setting `executor` in `memory-bank/model-selection.local.yaml`, **When** a backend is selected, **Then** it acts as a personal override of the backend preference (`orca` or `subagent`) between the intent setting and `execution.yaml`, and the selection reports rule `personal-override` (CP3 decision 14)
 
 ## Technical Notes
 

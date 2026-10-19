@@ -19,8 +19,9 @@ the coordinator decides alone, and keep human decisions out of reach of workers.
 ## Scope
 
 ### In Scope
-- Autonomy levels `supervised`, `assisted`, `autonomous`: project file `memory-bank/autonomy.yaml`, intent override
-  (`autonomy:` in `requirements.md` frontmatter), switch during an intent, rules per decision kind
+- Autonomy levels `supervised`, `assisted`, `autonomous` chosen per intent at intent creation (`autonomy:` in
+  `requirements.md` frontmatter); project file `memory-bank/autonomy.yaml` holds the recommended default; switch during
+  an intent; rules per decision kind
 - Decision record with `decided-by: human|coordinator`, level and rule; refusal of a coordinator decision outside the
   level
 - Human-only guard for workers: hook refuses human-only `aidlc-gate` commands and `--approved-by` when

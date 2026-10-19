@@ -46,8 +46,29 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 | 2026-10-19T17:50:45Z | Bolt branches integrate into the human's branch; target branch configurable | Developer requirement | Yes (CP1) |
 | 2026-10-19T18:05:00Z | Default `max_parallel_bolts: 5` | Developer change at CP2 | Yes (CP2) |
 | 2026-10-19T18:05:00Z | `bolt_branches: when-isolated` default; docs keep the term "topic branch" | Recommendations accepted | Yes (CP2) |
-| 2026-10-19T18:50:00Z | `bolt-execution-runner` requires `human-interface-autonomy` and `git-model-branches` | CLI wiring of autonomy commands; shared `git/worktree/orca-client.ts` | Pending (CP3) |
+| 2026-10-19T18:50:00Z | `bolt-execution-runner` requires `human-interface-autonomy` and `git-model-branches` | CLI wiring of autonomy commands; shared `git/worktree/orca-client.ts` | Yes (CP3) |
 | 2026-10-19T17:50:45Z | Metrics derived from a measured baseline, targets fixed afterwards | Developer requirement ("look at the facts") | Yes (CP1) |
+
+### Checkpoint 3 decisions (2026-10-19T19:05:00Z, approved by the developer)
+
+| # | Decision |
+|---|----------|
+| A | Autonomy is chosen per intent at intent creation; `memory-bank/autonomy.yaml` holds the recommended default |
+| B | This intent runs at `autonomy: autonomous` |
+| 1 | Repository ships `memory-bank/autonomy.yaml` with `default_level: assisted`; missing file -> `supervised` |
+| 2 | Raising a level is human-only (terminal `!`); the coordinator may lower it |
+| 3 | `budget` / `--extra-round` at `autonomous`: coordinator decides, except open load-bearing findings with no round left -> human |
+| 4 | Decisions recorded in the gate state and in `events.jsonl` |
+| 5 | `events.jsonl` committed by the coordinator on the topic branch at `aidlc-run finish` and `intent finish` |
+| 6 | `run-state.json` is git-ignored machine-local state |
+| 7 | A session bolt is integrated when its `complete` commit carries `Bolt:`/`Intent:` trailers |
+| 8 | Historical bolts recognised by the subject `integrate bolt <id>`; no extra field written |
+| 9 | `intent start` on a protected branch runs `git switch -c <type>/<name>` in the coordinator terminal |
+| 10 | `sync` refused only while a verify loop is active |
+| 11 | `bolt-complete.cjs` stops integrating; the coordinator integrates via `aidlc-run finish` |
+| 12 | Creating old long work branches denied; commit/push on existing ones still allowed |
+| 13 | Stage key `construction.worker` for whole-bolt workers |
+| 14 | Personal `executor` stays as a personal backend override (`personal-override` rule) |
 
 ## Units Breakdown
 
@@ -72,4 +93,4 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 - [x] Units decomposed
 - [x] Stories created for all units
 - [x] Bolts planned
-- [ ] Human review complete
+- [x] Human review complete (CP3)

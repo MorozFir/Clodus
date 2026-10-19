@@ -54,6 +54,7 @@ of `aidlc-run`, its backends, question routing and autonomy rules
 - [ ] **Given** a coordinator restart in the middle of a DAG, **When** the skill is followed, **Then** it runs
   `aidlc-run state --intent <intent-id>` and `aidlc-run inbox --intent <intent-id>` before any `start`, shows pending
   questions again and continues the loop from the recorded state
+- [ ] **Given** `.specsmd/aidlc/scripts/bolt-complete.cjs`, **When** a bolt completes, **Then** the script commits in the bolt worktree but no longer runs `aidlc-git integrate`; integration is done by the coordinator through `aidlc-run finish <bolt>` (CP3 decision 11)
 
 ## Technical Notes
 

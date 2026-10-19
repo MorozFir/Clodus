@@ -44,6 +44,7 @@ implemented: false
 - [ ] **Given** the list of human-only commands, **When** the hook and the docs read it, **Then** there is one list:
   `HUMAN_ONLY_GATE_COMMANDS` in `src/hook/types.ts` and `humanOnlyCommand` in `src/hook/bash-rules.ts` no longer
   diverge (the list in `types.ts` lacks `budget` and `lock --upstream` today)
+- [ ] **Given** any Bash tool call, including the coordinator session, **When** it runs `aidlc-run autonomy set` with a level higher than the level in effect (`supervised` < `assisted` < `autonomous`), **Then** the hook denies it as human-only with a message to run it from the terminal (`!`); lowering the level is allowed to the coordinator (CP3 decision 2)
 
 ## Technical Notes
 

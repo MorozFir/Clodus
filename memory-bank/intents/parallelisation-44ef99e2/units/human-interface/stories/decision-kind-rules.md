@@ -47,6 +47,7 @@ implemented: false
 - [ ] **Given** `aidlc-run autonomy get --intent <intent> --json`, **When** it runs, **Then** its output includes
   `"rules"`: the map of the seven kinds to `coordinator|human` for the effective level, produced from the same table
   that `decide-allowed` uses
+- [ ] **Given** `aidlc-gate budget` or `aidlc-gate resume --extra-round` at level `autonomous`, **When** `decide-allowed` is asked while at least one load-bearing finding is open and no round of the budget is left, **Then** it returns `ask-human` with rule `always-human.budget-exhausted-load-bearing`; otherwise it returns `allow` with rule `autonomous.disposition` (CP3 decision 3)
 
 ## Technical Notes
 

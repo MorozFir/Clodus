@@ -2,8 +2,9 @@
 intent: parallelisation-44ef99e2
 phase: inception
 status: approved
+autonomy: autonomous
 created: 2026-10-19T17:50:45Z
-updated: 2026-10-19T17:50:45Z
+updated: 2026-10-19T19:00:00Z
 git:
   topic_branch: feature/parallelisation
   base_branch: dev
@@ -73,7 +74,7 @@ branch per isolated bolt, and every integration is one merge commit.
 |------|----------------|----------|
 | Parallel bolts with and without Orca | Independent bolts of one intent run concurrently on both backends; wall time of a wave < sum of its bolt times | Must |
 | One human interface | 100% of questions to the human appear in the coordinator terminal; 0 local prompts in workers | Must |
-| Selectable autonomy | 3 levels, switchable per project and per intent, applied by the coordinator and audited | Must |
+| Selectable autonomy | 3 levels chosen per intent (project default as recommendation), switchable, applied by the coordinator and audited | Must |
 | Simpler git | No stage branches, no record commits, at most 1 merge commit per isolated bolt; measured against the baseline | Must |
 | Fact-based metrics | Baseline from history before the change, the same metrics after, targets fixed from the baseline | Must |
 
@@ -157,16 +158,18 @@ branch per isolated bolt, and every integration is one merge commit.
 - **Priority**: Must
 
 ### FR-8: Three autonomy levels
-- **Description**: The human selects a level per project (default) and per intent (override), and can switch it
-  during an intent:
+- **Description**: The autonomy level is a property of each intent: the developer chooses it when the intent is
+  created (the project file `memory-bank/autonomy.yaml` only supplies the recommended default) and can switch it during
+  the intent; different intents of one project run at different levels:
   - `supervised`: every checkpoint, disposition and procedural approval goes to the human.
   - `assisted`: the coordinator approves procedural decisions (lint, test structure, consequent conflicts) by
     recommendation and reports them; checkpoints and findings go to the human.
   - `autonomous`: the coordinator approves checkpoints and dispositions by recommendation; only push/MR, spec-wrong,
     abort and scope changes go to the human.
   Decisions taken by the coordinator are recorded with the level and the rule that allowed them.
-- **Acceptance Criteria**: the level is stored in a project file and in the intent; the five per-intent automation
-  memory files are replaced by this setting; each decision record states `decided-by: human|coordinator` and the
+- **Acceptance Criteria**: intent creation asks the developer for the level (recommended: project default) and
+  records it as `autonomy:` in the intent's `requirements.md`; two intents of one project resolve to their own levels;
+  the project file holds only the default; the five per-intent automation memory files are replaced by this setting; each decision record states `decided-by: human|coordinator` and the
   level; a decision outside the level is refused.
 - **Priority**: Must
 
@@ -319,3 +322,5 @@ branch per isolated bolt, and every integration is one merge commit.
 | `bolt_branches` default: `when-isolated` or `always` | developer | Checkpoint 2 | Resolved: `when-isolated` |
 | Name of the host-branch concept in docs ("host branch" vs "topic branch") | developer | Checkpoint 2 | Resolved: "topic branch", redefined as the branch of the coordinator terminal |
 | Default number of concurrent workers | developer | Checkpoint 2 | Resolved: `max_parallel_bolts: 5` |
+| Autonomy scope | developer | Checkpoint 3 | Resolved: chosen per intent at creation; project file is the recommended default |
+| Fourteen open points of the story drafts | developer | Checkpoint 3 | Resolved: recommendations accepted, recorded in inception-log.md |
