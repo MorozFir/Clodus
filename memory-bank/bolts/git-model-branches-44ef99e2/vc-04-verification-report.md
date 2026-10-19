@@ -16,7 +16,8 @@ Written from `aidlc-gate report --bolt git-model-branches-44ef99e2 --json`; the 
 - **Reviewed tree**: 3542476de7ffbb68f571d61dd06c80790d996ff2
 - **Rounds**: 2 (extra rounds granted: 1, max_rounds 3, max_extra_rounds 1, effective 4)
 - **Last decision**: done (clean)
-- **Findings**: 2 OPEN (advisory), 4 FIXED, 1 REFUTED, 7 ACCEPTED (4 accepted, 3 deferred)
+- **Findings**: 0 OPEN, 4 FIXED, 1 REFUTED, 9 ACCEPTED (4 accepted, 5 deferred)
+- **CP-C**: approved by Egor Morozov at 2026-10-19T22:17:27Z; `aidlc-gate complete-check` exit 0
 
 ## Rounds
 
@@ -48,12 +49,7 @@ host reboot interrupted the first run; its report was written once and ingested 
 
 ### OPEN
 
-Both are advisory: `low` findings first reported in round 2, not load-bearing, no decision needed.
-
-- `f-a57d6bff14e3` (low, functional, missing-test): the fail-closed refusal on a `bolt.md` that cannot be parsed at
-  all (`start.ts:620`) is not reached by a test; the repro tests use records that parse but are invalid.
-- `f-f2956cc39b06` (low, edge-case, silent-failure): session-bolt exclusivity still skips an unparsable record of a
-  bolt whose id lacks the intent hash, and every record of a legacy intent without a hash (`start.ts:601`).
+None. The two advisory `low` findings of round 2 were deferred at CP-C (see ACCEPTED).
 
 ### FIXED
 
@@ -89,6 +85,11 @@ Both are advisory: `low` findings first reported in round 2, not load-bearing, n
   `bolt/<bolt-id>` branches); approved by Egor Morozov
 - `f-5e3d88dd1043` (low): deferred; follow-up `git-model-migration-44ef99e2` (v1 `base_branch` read as fallback or
   migrated before `status` compares); approved by Egor Morozov
+- `f-a57d6bff14e3` (low, advisory, missing-test): deferred; the fail-closed refusal on a `bolt.md` that cannot be
+  parsed at all (`start.ts:620`) has no test; follow-up `git-model-integration-44ef99e2`; approved by Egor Morozov
+- `f-f2956cc39b06` (low, advisory, silent-failure): deferred; session-bolt exclusivity still skips unparsable records
+  of bolts without the intent hash (`start.ts:601`); follow-up `git-model-migration-44ef99e2` (legacy-path-removal);
+  approved by Egor Morozov
 
 ### Pre-existing
 
@@ -112,7 +113,7 @@ Lock epoch 3 covers 490 files.
   `target_branch` and `remote`; the green gate passed with this cost, hook latency was not measured separately.
 - `methodology-docs-skills-44ef99e2` must drop `integrate --stage inception` from the vendored review skill and revisit
   `test/vendored-git-wiring-inception.test.ts` (conflict c-1a0d0a77ee26).
-- The two OPEN advisory findings and the deferred findings above.
+- The deferred findings above, tracked in `git-model-integration-44ef99e2` and `git-model-migration-44ef99e2`.
 
 ## Manual Criteria
 

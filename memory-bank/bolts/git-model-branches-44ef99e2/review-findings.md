@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 2 |
+| OPEN | 0 |
 | FIXED | 4 |
 | REFUTED | 1 |
-| ACCEPTED | 7 |
+| ACCEPTED | 9 |
 
 | Severity | Count |
 |---|---|
@@ -41,29 +41,7 @@ none
 
 ## Open advisory
 
-### f-a57d6bff14e3
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/commands/start.ts:620 (assertNoActiveSession)`
-- **Title:** Refusal on an unparsable session record of the intent is untested
-- **Spec:** `session-bolt-on-topic#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f2956cc39b06
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/commands/start.ts:601 (assertNoActiveSession)`
-- **Title:** Session exclusivity still skips unreadable records of bolts without the intent hash
-- **Spec:** `session-bolt-on-topic#AC-5`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -179,6 +157,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Recoverable: rerunning intent start without --type/--name on the created branch adopts it and writes the block
 
+### f-a57d6bff14e3
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/commands/start.ts:620 (assertNoActiveSession)`
+- **Title:** Refusal on an unparsable session record of the intent is untested
+- **Spec:** `session-bolt-on-topic#AC-5`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Test gap only; the fail-closed branch is in place and session-bolt state is reworked in git-model-integration (follow-up: git-model-integration-44ef99e2: test the refusal on a bolt.md of the intent that cannot be parsed)
+
 ### f-dd5044302d9f
 
 - **Status:** ACCEPTED
@@ -202,6 +192,18 @@ none
 - **Spec:** `intent-start-on-current-branch#EC-6`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Requires an attacker-committed directory symlink, the same trust level as repository hooks and scripts; the EC-6 file symlink check is met
+
+### f-f2956cc39b06
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/commands/start.ts:601 (assertNoActiveSession)`
+- **Title:** Session exclusivity still skips unreadable records of bolts without the intent hash
+- **Spec:** `session-bolt-on-topic#AC-5`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: Hashed bolt ids are mandatory; legacy ids without the intent hash are refused by legacy-path-removal (follow-up: git-model-migration-44ef99e2: fail closed on unparsable records of bolts without the intent hash or refuse such ids)
 
 ### f-f21c92d9c8b5
 
