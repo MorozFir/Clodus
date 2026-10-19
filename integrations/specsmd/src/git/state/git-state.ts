@@ -12,6 +12,12 @@ import {
 // RU: Блок `git:` во frontmatter `requirements.md` и `bolt.md`: чтение и атомарная запись.
 
 /**
+ * EN: Value of the `schema` key of the blocks written by `intent start` and `bolt start`.
+ * RU: Значение ключа `schema` блоков, записываемых `intent start` и `bolt start`.
+ */
+export const GIT_STATE_V2 = "aidlc-git-state/v2";
+
+/**
  * EN: Values of the `git:` block; a key that is recorded as empty is null.
  * RU: Значения блока `git:`; ключ, записанный пустым, равен null.
  */
@@ -47,10 +53,12 @@ export async function readGitBlock(
   return parseGitBlock((await readFrontmatter(file)).get("git"));
 }
 
-// EN: Refuses (exit 3) a target that is a symbolic link, also a dangling one: the write must not leave its directory.
-// RU: Отклоняет (код 3) цель, являющуюся символической ссылкой, в том числе висячей: запись не должна выходить за
-// RU: свой каталог.
-async function assertNotSymlink(file: string): Promise<void> {
+/**
+ * EN: Refuses (exit 3) a target that is a symbolic link, also a dangling one: the write must not leave its directory.
+ * RU: Отклоняет (код 3) цель, являющуюся символической ссылкой, в том числе висячей: запись не должна выходить за
+ * RU: свой каталог.
+ */
+export async function assertNotSymlink(file: string): Promise<void> {
   try {
     if ((await lstat(file)).isSymbolicLink()) {
       throw new RefusalError(
@@ -65,14 +73,16 @@ async function assertNotSymlink(file: string): Promise<void> {
 }
 
 /**
- * EN: Sets the keys of `patch` in the `git:` block atomically; every other key and comment keeps its bytes.
- * EN: A missing file is created with a frontmatter that holds only the block.
- * RU: Атомарно задает ключи `patch` в блоке `git:`; остальные ключи и комментарии сохраняют свои байты.
- * RU: Отсутствующий файл создается с frontmatter, содержащим только блок.
+ * EN: Sets the keys of `patch` in the `git:` block atomically; every other key and comment keeps its bytes. With
+ * EN: `replace` the block holds exactly the keys of `patch`. A missing file is created with a frontmatter that holds
+ * EN: only the block.
+ * RU: Атомарно задает ключи `patch` в блоке `git:`; остальные ключи и комментарии сохраняют свои байты. С `replace`
+ * RU: блок содержит ровно ключи `patch`. Отсутствующий файл создается с frontmatter, содержащим только блок.
  */
 export async function writeGitBlock(
   file: string,
   patch: GitBlock,
+  options: { readonly replace?: boolean } = {},
 ): Promise<void> {
   await assertNotSymlink(file);
   let document: FrontmatterDocument;
@@ -82,6 +92,11 @@ export async function writeGitBlock(
     await mkdir(dirname(file), { recursive: true });
     document = FrontmatterDocument.parse("---\n---\n", { file });
   }
-  document.set("git", { ...parseGitBlock(document.get("git")), ...patch });
+  document.set(
+    "git",
+    options.replace === true
+      ? { ...patch }
+      : { ...parseGitBlock(document.get("git")), ...patch },
+  );
   await writeFrontmatter(file, document);
 }

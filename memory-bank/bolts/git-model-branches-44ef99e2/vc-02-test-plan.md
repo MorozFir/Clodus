@@ -192,3 +192,12 @@ None.
 ## Extensions
 
 None yet.
+
+### Amendments
+
+- `integrations/specsmd/test/vendored-git-wiring-inception.test.ts::inception skills call aidlc-git > review integrates the inception stage after Checkpoint 4`
+  (conflict `c-1a0d0a77ee26`, resolved test-wrong): removed the assertion
+  `expectAccepted(callsOf(text, "integrate"), ["integrate"], "review")`. It checked that `integrate` accepts the
+  options of the review skill's `integrate --stage inception` call, a form removed by story remove-stage-branches and
+  hidden from `integrate --help` by locked test remove-stage-branches#AC-7. The skill text is rewritten by bolt
+  methodology-docs-skills. All other assertions of the test are unchanged.

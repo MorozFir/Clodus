@@ -3,11 +3,10 @@ import { join } from "node:path";
 import { formatError } from "../../shared/errors.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
-import { RefusalError } from "../errors.js";
 import type { Change } from "../messages/changes.js";
 import { branchChanges } from "../messages/diff.js";
 import { classifyBranchName } from "../rules/branch-names.js";
-import { parseGitBlock, readGitBlock } from "../state/git-state.js";
+import { parseGitBlock } from "../state/git-state.js";
 import { defaultGitRun, gitText } from "../worktree/git-run.js";
 
 // EN: Completion checks of `intent finish`: a pure collection of failures.
@@ -38,10 +37,6 @@ export interface FinishReport {
 }
 
 const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
-const STAGES: readonly ("inception" | "operations")[] = [
-  "inception",
-  "operations",
-];
 
 /**
  * EN: Paths that the pattern scan never reads: directories end with `/`, files are exact root names.
@@ -212,51 +207,15 @@ async function checkUnits(
   }
 }
 
-async function checkStages(
-  input: FinishInput,
-  failures: FinishFailure[],
-): Promise<void> {
-  const file = join(
-    input.root,
-    "memory-bank",
-    "intents",
-    input.intent,
-    "requirements.md",
-  );
-  let block: Awaited<ReturnType<typeof readGitBlock>>;
-  try {
-    block = await readGitBlock(file);
-  } catch (error) {
-    throw new RefusalError(`intent ${input.intent}: cannot read ${file}`, {
-      cause: error,
-    });
-  }
-  for (const stage of STAGES) {
-    const branch = filled(block?.[`${stage}_branch`]);
-    if (branch === undefined) {
-      continue;
-    }
-    const commit = filled(block?.[`${stage}_integrated_commit`]);
-    if (commit === undefined || !(await containedInHead(input.root, commit))) {
-      failures.push({
-        check: "integration",
-        branch,
-        message: `${stage} stage ${branch} of intent ${input.intent} is not integrated: ${stage}_integrated_commit ${commit === undefined ? "is not recorded" : `${commit} is not contained in HEAD`}`,
-      });
-    }
-  }
-}
-
 /**
- * EN: Bolts and units of the intent and the integration records of its stages.
- * RU: Болты и модули интента и записи интеграции его стадий.
+ * EN: Bolts and units of the intent; stage branches no longer exist, so old stage keys of the block are not checked.
+ * RU: Болты и модули интента; веток стадий больше нет, поэтому старые ключи стадий блока не проверяются.
  */
 export async function checkBolts(input: FinishInput): Promise<FinishReport> {
   const failures: FinishFailure[] = [];
   const warnings: string[] = [];
   await checkBoltRecords(input, failures, warnings);
   await checkUnits(input, failures);
-  await checkStages(input, failures);
   return { failures, warnings };
 }
 

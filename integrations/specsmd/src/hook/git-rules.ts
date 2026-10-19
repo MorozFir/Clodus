@@ -46,8 +46,8 @@ const BRANCH_PREFIX = "refs/heads/";
  * RU: Текст со списком имен веток, разрешенных FR-4; общий с хуками git репозитория.
  */
 export const EXPECTED_NAMES =
-  "expected feature/<name>, fix/<name>, hotfix/<name>, release/<major>.<minor>.<patch> or a work branch " +
-  "<topic>--<stage>[--<bolt>]--<intent> with <name> in lowercase kebab-case";
+  "expected feature/<name>, fix/<name>, hotfix/<name>, release/<major>.<minor>.<patch>, bolt/<bolt-id> or a work " +
+  "branch <topic>--<stage>[--<bolt>]--<intent> with <name> and <bolt-id> in lowercase kebab-case";
 
 const baseName = (word: string): string =>
   word.slice(word.lastIndexOf("/") + 1);

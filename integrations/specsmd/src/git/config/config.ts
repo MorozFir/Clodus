@@ -36,7 +36,10 @@ export interface CommitRules {
  * RU: Действующая конфигурация git после применения значений по умолчанию.
  */
 export interface GitConfig {
-  readonly base_branch: string;
+  /** EN: Branch that intents are delivered to; `base_branch` is read as its alias. RU: Ветка, в которую доставляются интенты; `base_branch` читается как ее псевдоним. */
+  readonly target_branch: string;
+  /** EN: `when-isolated`: a bolt gets `bolt/<bolt-id>` only with `--isolated`; `always`: every bolt. RU: `when-isolated`: болт получает `bolt/<bolt-id>` только с `--isolated`; `always`: каждый болт. */
+  readonly bolt_branches: "when-isolated" | "always";
   readonly protected_branches: readonly string[];
   readonly remote: string;
   readonly worktree_provider: "orca" | "git";
@@ -70,7 +73,8 @@ const DEFAULT_STYLE = [
  * RU: Конфигурация по умолчанию, если `memory-bank/git.yaml` или его ключ отсутствует.
  */
 export const DEFAULT_GIT_CONFIG: GitConfig = {
-  base_branch: "dev",
+  target_branch: "dev",
+  bolt_branches: "when-isolated",
   protected_branches: ["main", "dev"],
   remote: "origin",
   worktree_provider: "orca",
@@ -225,6 +229,22 @@ const REF_NAME = {
   regex: /^[A-Za-z0-9][A-Za-z0-9._/-]*$/,
   hint: "must be a name of letters, digits, '.', '_', '-' and '/' that does not start with '-'",
 };
+
+// EN: `target_branch`, or the old key `base_branch` as its alias; both keys with different values are an error that
+// EN: names `target_branch`.
+// RU: `target_branch` либо старый ключ `base_branch` как его псевдоним; оба ключа с разными значениями - ошибка с
+// RU: названием `target_branch`.
+function pickTargetBranch(raw: Json, issues: Issues, fallback: string): string {
+  const target = pickString(raw, "target_branch", "", issues, "", REF_NAME);
+  const alias = pickString(raw, "base_branch", "", issues, "", REF_NAME);
+  if (target !== "" && alias !== "" && target !== alias) {
+    issues.add(
+      "target_branch",
+      `"${target}" differs from the old key base_branch "${alias}"; keep only target_branch`,
+    );
+  }
+  return target !== "" ? target : alias !== "" ? alias : fallback;
+}
 
 function validateCommit(raw: unknown, issues: Issues): CommitRules {
   const defaults = DEFAULT_GIT_CONFIG.commit;
@@ -394,12 +414,14 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     raw,
     [
       "schema",
+      "target_branch",
       "base_branch",
       "protected_branches",
       "remote",
       "worktree_provider",
       "worktree_root",
       "bolt_integration",
+      "bolt_branches",
       "merge_strategy",
       "pr_tool",
       "name_max_length",
@@ -411,14 +433,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
   if (raw["schema"] !== undefined && raw["schema"] !== SCHEMA) {
     issues.add("schema", `must be ${SCHEMA}`);
   }
-  const baseBranch = pickString(
-    raw,
-    "base_branch",
-    "",
-    issues,
-    defaults.base_branch,
-    REF_NAME,
-  );
+  const targetBranch = pickTargetBranch(raw, issues, defaults.target_branch);
   const protectedBranches = pickStringList(
     raw,
     "protected_branches",
@@ -464,6 +479,14 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     ["local-merge", "pr"] as const,
     defaults.bolt_integration,
   );
+  const boltBranches = pickEnum(
+    raw,
+    "bolt_branches",
+    "",
+    issues,
+    ["when-isolated", "always"] as const,
+    defaults.bolt_branches,
+  );
   const mergeStrategy = pickEnum(
     raw,
     "merge_strategy",
@@ -503,7 +526,8 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     throw new GitConfigError(issues.list);
   }
   return {
-    base_branch: baseBranch,
+    target_branch: targetBranch,
+    bolt_branches: boltBranches,
     protected_branches: protectedBranches,
     remote,
     worktree_provider: provider,

@@ -54,7 +54,7 @@ export async function openEnvironment(
 ): Promise<StartEnvironment> {
   const root = await repositoryRoot(context);
   const config = await loadGitConfig(root);
-  await assertConfigRefName(config.base_branch, "base_branch");
+  await assertConfigRefName(config.target_branch, "target_branch");
   await assertConfigRefName(config.remote, "remote");
   return {
     root,
@@ -63,6 +63,20 @@ export async function openEnvironment(
     now: deps.now ?? ((): Date => new Date()),
     logger: context.logger,
   };
+}
+
+/**
+ * EN: Guidance of the removed stage forms (`stage start`, `integrate --stage`): inception and operations are committed
+ * EN: on the topic branch; `intent` is named when it is a valid id, otherwise a placeholder.
+ * RU: Подсказка удаленных форм стадий (`stage start`, `integrate --stage`): inception и operations коммитятся в ветку
+ * RU: topic; `intent` называется, если это допустимый id, иначе заполнитель.
+ */
+export function stageBranchesRemoved(intent: string | undefined): string {
+  const id =
+    intent !== undefined && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(intent)
+      ? intent
+      : "<intent-id>";
+  return `stage branches no longer exist: commit the stage on the topic branch of the intent with aidlc-git commit --intent ${id} --stage inception|operations --summary <text>`;
 }
 
 /**

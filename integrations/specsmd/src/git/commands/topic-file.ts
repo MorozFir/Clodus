@@ -13,7 +13,9 @@ import {
 } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
 import { branchChanges } from "../messages/diff.js";
+import type { GitBlock } from "../state/git-state.js";
 import { defaultGitRun } from "../worktree/git-run.js";
+import { assertRefName } from "../worktree/refs.js";
 import { refusing } from "./common.js";
 import {
   openEnvironment,
@@ -23,9 +25,9 @@ import {
 } from "./start-context.js";
 
 // EN: Shared part of `intent finish` and `pr prepare`: the checks of the repository and the branch, the diff against the
-// EN: base branch and the MR/PR file of the topic branch.
-// RU: Общая часть `intent finish` и `pr prepare`: проверки репозитория и ветки, diff относительно базовой ветки и файл
-// RU: MR/PR ветки topic.
+// EN: target branch of the intent and the MR/PR file of the topic branch.
+// RU: Общая часть `intent finish` и `pr prepare`: проверки репозитория и ветки, diff относительно целевой ветки интента
+// RU: и файл MR/PR ветки topic.
 
 /**
  * EN: Options of the MR/PR text shared by the commands that write an MR/PR file.
@@ -85,6 +87,22 @@ export async function currentBranch(root: string): Promise<string> {
   return ref.slice("refs/heads/".length);
 }
 
+/**
+ * EN: Target branch of an intent: `target_branch` of its block, otherwise the project `target_branch`. A recorded name
+ * EN: that git refuses is refused (exit 3).
+ * RU: Целевая ветка интента: `target_branch` его блока, иначе `target_branch` проекта. Записанное имя, которое
+ * RU: отвергает git, отклоняется (код 3).
+ */
+export async function intentTarget(
+  block: GitBlock,
+  fallback: string,
+): Promise<string> {
+  const value = block["target_branch"];
+  return value === undefined || value === null || value === ""
+    ? fallback
+    : assertRefName(value, "target_branch of the intent");
+}
+
 export type TopicFileMode = "finish" | "prepare";
 
 /**
@@ -109,7 +127,7 @@ export async function runTopicFile(
   return refusing(context, async () => {
     const environment = await openEnvironment(context, deps);
     const { root, config } = environment;
-    const { topic } = await readIntentGit(environment, intent);
+    const { block, topic } = await readIntentGit(environment, intent);
     const current = await currentBranch(root);
     if (current !== topic) {
       throw new RefusalError(
@@ -124,10 +142,10 @@ export async function runTopicFile(
         );
       }
     }
-    const base = config.base_branch;
+    const base = await intentTarget(block, config.target_branch);
     const range = `${config.remote}/${base}`;
     if (!(await refExists(root, `refs/remotes/${range}`))) {
-      throw new RefusalError(`base branch ${range} does not exist`);
+      throw new RefusalError(`target branch ${range} does not exist`);
     }
     let warnings: readonly string[] = [];
     if (mode === "finish") {

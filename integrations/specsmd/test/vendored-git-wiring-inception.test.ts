@@ -172,7 +172,8 @@ describe("inception skills call aidlc-git", () => {
       "inception commit before integrate",
     ).toBeGreaterThanOrEqual(0);
     expect(commitAt).toBeLessThan(integrate);
-    expectAccepted(callsOf(text, "integrate"), ["integrate"], "review");
+    // EN: `integrate --stage` is a removed form; the skill text is rewritten by a later change.
+    // RU: `integrate --stage` — удаленная форма; текст навыка переписывается более поздним изменением.
     expectAccepted(callsOf(text, "commit"), ["commit"], "review");
   });
 
