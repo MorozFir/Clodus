@@ -45,6 +45,21 @@ git:
   worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-process-metrics-baseline-parallelisation-44ef99e2
   base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
   integrated_commit: null
+verification:
+  production_globs:
+    - integrations/specsmd/src/**/*.ts
+    - integrations/specsmd/bin/aidlc-metrics
+    - integrations/specsmd/package.json
+    - memory-bank/intents/parallelisation-44ef99e2/metrics/**
+  stub_files:
+    - integrations/specsmd/src/metrics/types.ts
+    - integrations/specsmd/src/metrics/cli/main.ts
+    - integrations/specsmd/src/metrics/intent-metrics.ts
+    - integrations/specsmd/src/metrics/exec/waves.ts
+    - integrations/specsmd/src/metrics/questions/events.ts
+    - integrations/specsmd/src/metrics/report/baseline.ts
+    - integrations/specsmd/src/bin/aidlc-metrics.ts
+    - integrations/specsmd/bin/aidlc-metrics
 ---
 
 # Bolt: process-metrics-baseline-44ef99e2
