@@ -44,7 +44,7 @@ git:
   branch: feature/parallelisation--construction--process-metrics-baseline--parallelisation-44ef99e2
   worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-process-metrics-baseline-parallelisation-44ef99e2
   base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
-  integrated_commit: null
+  integrated_commit: 5cd2f4674bc090093176ddd5c2717841c929b192
 verification:
   production_globs:
     - integrations/specsmd/src/**/*.ts
