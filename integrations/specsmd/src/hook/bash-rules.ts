@@ -26,6 +26,9 @@ export interface BashContext {
   readonly views: readonly GuardView[];
   readonly caller: Caller;
   readonly warn: (message: string) => void;
+  // EN: Environment of the hook process passed in by the caller; the rules never read `process.env`.
+  // RU: Окружение процесса хука, переданное вызывающим; правила никогда не читают `process.env`.
+  readonly vars?: Readonly<Record<string, string | undefined>>;
 }
 
 const baseName = (word: string): string =>

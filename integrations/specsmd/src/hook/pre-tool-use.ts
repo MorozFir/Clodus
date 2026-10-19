@@ -20,6 +20,9 @@ export interface HookEnv {
   // EN: Wait for `verification/.lock` in milliseconds (default 3000).
   // RU: Ожидание `verification/.lock` в миллисекундах (по умолчанию 3000).
   readonly lockTimeoutMs?: number;
+  // EN: Snapshot of the hook process environment (`AIDLC_ROLE`, ...); filled from `process.env` only in `hook-cli.ts`.
+  // RU: Снимок окружения процесса хука (`AIDLC_ROLE`, ...); заполняется из `process.env` только в `hook-cli.ts`.
+  readonly vars?: Readonly<Record<string, string | undefined>>;
 }
 
 function targetPath(input: HookInput): string | undefined {
