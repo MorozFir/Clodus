@@ -129,3 +129,60 @@ None.
 - An end-to-end run with the built CLI on a temporary repository (intent start from `dev`, inception commit, isolated
   bolt with implement and complete commits, integrate from the topic worktree, status) succeeded; the complete commit
   ended with the two trailers.
+
+## Fix round 2
+
+Lock epoch 3; repro tests of findings `f-9b00f85f831a`, `f-17ef6e6127d1`, `f-69a49d4b5915`, `f-55f32264e34a`.
+
+### Files Changed
+
+- `integrations/specsmd/src/git/worktree/ref-format.ts` (new): `gitAcceptsBranchName`, the
+  `git check-ref-format --branch` check moved out of `refs.ts` with no dependency on any error type, so that both
+  `config.ts` and `refs.ts` use it without a circular import.
+- `integrations/specsmd/src/git/worktree/refs.ts`: `assertRefName` and `assertConfigRefName` call
+  `gitAcceptsBranchName`; their behaviour and messages are unchanged.
+- `integrations/specsmd/src/git/config/config.ts`: `loadGitConfig` checks `target_branch` and `remote` with git after
+  the schema validation, for a present and for an absent `git.yaml`; every value that git refuses is reported in one
+  `GitConfigError` (exit 7) naming its key (configurable-target-branch#AC-7). `validateGitConfig` stays synchronous
+  and unchanged.
+- `integrations/specsmd/src/git/commands/start-context.ts`: `openEnvironment` no longer repeats the two
+  `assertConfigRefName` calls, since `loadGitConfig` performs the same check.
+- `integrations/specsmd/src/git/commands/commit.ts`: the refusal on a protected branch appends the recorded branch of
+  the target (the topic branch for `--stage inception|operations`, `git.branch` for a bolt stage) and "nothing
+  committed" (remove-stage-branches#AC-5).
+- `integrations/specsmd/src/git/commands/start.ts`: `assertNotStarted` also tests the work branch of the previous
+  branch model, `<topic>--construction--<bolt-segment>--<intent-id>` (segment from `boltSegment`), locally and on the
+  remote, and refuses "already started" naming it and its worktree (short-bolt-branches#AC-4). The session exclusivity
+  check moved to `assertNoActiveSession`, which scans `memory-bank/bolts/*/bolt.md` itself instead of
+  `listIntentBolts` (session-bolt-on-topic#AC-5).
+
+### Decisions
+
+- The git check sits in `loadGitConfig`, the single loader used by every command (`status`, `id check`, the commands
+  of `openEnvironment`, the hook rules), instead of being added per command. `remote` is checked together with
+  `target_branch`, as `openEnvironment` already did for the commands that create refs.
+- The recorded branch in the protected-branch refusal is a hint: when the target cannot be resolved in the current
+  tree (no intent record, no `git.branch`, unreadable file), the refusal keeps its previous text and exit 3.
+- The session scan fails closed: it reads only `intent`, `status` and `git.branch`, so a record that is invalid in
+  other keys (`owned_paths`, `unit`) still counts as an active session bolt. A record that cannot be parsed at all, or
+  that has no string `intent`, counts as a bolt of the intent when its directory name ends with the hash of the intent
+  id; a parse failure then refuses with exit 3 naming the bolt and suggesting `--isolated`. A missing
+  `memory-bank/bolts` directory means no session bolt; any other listing error refuses with exit 3.
+- The old-form branch name is built from the topic, the bolt id and the intent id; no id is parsed from branch names.
+
+### Deviations
+
+None from the plan; all changed files are within the owned paths and requested extensions (`src/git/worktree/*`
+covers the new `ref-format.ts`).
+
+### Verification
+
+- `npx vitest run` of the four new test files: 14 passed.
+- `npx vitest run integrations/specsmd/src/git integrations/specsmd/src/hook`: 134 files, 2299 passed, 1 skipped.
+- `npx vitest run integrations/specsmd/src/git/commands/start integrations/specsmd/test`: 324 files, 4603 passed,
+  1 skipped.
+- `npm run typecheck -w integrations/specsmd` and `npm run lint -w integrations/specsmd`: no errors, no warnings.
+
+### Dependencies Added
+
+None.

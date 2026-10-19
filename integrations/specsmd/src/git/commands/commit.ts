@@ -156,6 +156,24 @@ async function resolveTarget(
   };
 }
 
+// EN: The recorded branch of the target as a suffix of a refusal (`: <branch>`), so that a refusal on a protected
+// EN: branch names where to commit; empty when the target cannot be resolved in the current tree: the refusal of the
+// EN: protected branch is the outcome whatever the reason, the branch name is only a hint.
+// RU: Записанная ветка цели как окончание отказа (`: <ветка>`), чтобы отказ на защищенной ветке называл, где
+// RU: коммитить; пусто, если цель нельзя разрешить в текущем дереве: результатом при любой причине остается отказ
+// RU: защищенной ветки, имя ветки - лишь подсказка.
+async function recordedHint(
+  environment: StartEnvironment,
+  intent: string,
+  target: Target,
+): Promise<string> {
+  try {
+    return `: ${(await resolveTarget(environment, intent, target)).recorded}`;
+  } catch {
+    return "";
+  }
+}
+
 // EN: Path of the index file of the work tree.
 // RU: Путь файла индекса рабочего дерева.
 async function indexFile(root: string): Promise<string> {
@@ -303,15 +321,13 @@ async function runCommit(context: CommandContext): Promise<CommandOutcome> {
     if (branch === undefined) {
       throw new RefusalError(`HEAD of ${root} is detached; nothing committed`);
     }
+    const spec: Target = { stage, ...(bolt === undefined ? {} : { bolt }) };
     if (config.protected_branches.includes(branch)) {
       throw new RefusalError(
-        `branch ${branch} is protected; commit on the branch recorded for the stage`,
+        `branch ${branch} is protected; commit on the branch recorded for the stage${await recordedHint(environment, intent, spec)}; nothing committed`,
       );
     }
-    const target = await resolveTarget(environment, intent, {
-      stage,
-      ...(bolt === undefined ? {} : { bolt }),
-    });
+    const target = await resolveTarget(environment, intent, spec);
     if (branch !== target.recorded) {
       throw new RefusalError(
         `the checked-out branch ${branch} is not the recorded branch ${target.recorded}; nothing committed`,

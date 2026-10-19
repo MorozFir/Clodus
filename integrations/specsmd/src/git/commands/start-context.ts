@@ -9,7 +9,6 @@ import { readGitBlock, type GitBlock } from "../state/git-state.js";
 import { createOrcaClient, OrcaCreateError } from "../worktree/orca-client.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { gitWorktreePath } from "../worktree/git-provider.js";
-import { assertConfigRefName } from "../worktree/refs.js";
 import {
   gitWorktreeRoot,
   providerFor,
@@ -43,10 +42,10 @@ export interface StartEnvironment {
 }
 
 /**
- * EN: Repository root and validated configuration; a base branch or remote that git refuses is a configuration error
- * EN: (exit 7) raised before any git side effect.
- * RU: Корень репозитория и проверенная конфигурация; имя базовой ветки или remote, отвергнутое git, - ошибка
- * RU: конфигурации (код 7), вызываемая до любого побочного эффекта git.
+ * EN: Repository root and validated configuration; a target branch or remote that git refuses is a configuration error
+ * EN: (exit 7) raised by `loadGitConfig` before any git side effect.
+ * RU: Корень репозитория и проверенная конфигурация; имя целевой ветки или remote, отвергнутое git, - ошибка
+ * RU: конфигурации (код 7), вызываемая `loadGitConfig` до любого побочного эффекта git.
  */
 export async function openEnvironment(
   context: CommandContext,
@@ -54,8 +53,6 @@ export async function openEnvironment(
 ): Promise<StartEnvironment> {
   const root = await repositoryRoot(context);
   const config = await loadGitConfig(root);
-  await assertConfigRefName(config.target_branch, "target_branch");
-  await assertConfigRefName(config.remote, "remote");
   return {
     root,
     config,

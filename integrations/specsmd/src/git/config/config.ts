@@ -12,6 +12,7 @@ import {
 import { parse as parseYaml } from "yaml";
 import { AidlcError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
+import { gitAcceptsBranchName } from "../worktree/ref-format.js";
 
 // EN: Configuration `memory-bank/git.yaml` (schema `aidlc-git/v1`): loading, validation and defaults.
 // RU: Конфигурация `memory-bank/git.yaml` (схема `aidlc-git/v1`): загрузка, проверка и значения по умолчанию.
@@ -540,9 +541,37 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
   };
 }
 
+// EN: Branch names of the configuration that git itself must accept: the pattern of the schema lets through names such
+// EN: as `de..v`, `dev/` or `dev.lock` that git refuses as refs. Every refused key is reported at once (exit 7).
+// RU: Имена веток конфигурации, которые должен принимать сам git: шаблон схемы пропускает имена вроде `de..v`, `dev/`
+// RU: или `dev.lock`, которые git отвергает как ссылки. Обо всех отвергнутых ключах сообщается сразу (код 7).
+async function assertGitBranchNames(config: GitConfig): Promise<GitConfig> {
+  const checked: readonly (readonly [string, string])[] = [
+    ["target_branch", config.target_branch],
+    ["remote", config.remote],
+  ];
+  const accepted = await Promise.all(
+    checked.map(([, value]) => gitAcceptsBranchName(value)),
+  );
+  const problems = checked
+    .filter((_, index) => accepted[index] !== true)
+    .map(
+      ([key, value]) =>
+        `${key}: "${value}" is not a valid git branch name (git check-ref-format --branch refuses it)`,
+    );
+  if (problems.length > 0) {
+    throw new GitConfigError(problems);
+  }
+  return config;
+}
+
 /**
- * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults.
- * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию.
+ * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults; `target_branch`
+ * EN: and `remote` must also be branch names that git accepts, so every command that loads the configuration exits 7
+ * EN: on a name that git refuses.
+ * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию;
+ * RU: `target_branch` и `remote` также должны быть именами веток, которые принимает git, поэтому каждая команда,
+ * RU: загружающая конфигурацию, завершается с кодом 7 на имени, которое git отвергает.
  */
 export async function loadGitConfig(root: string): Promise<GitConfig> {
   const file = join(root, ...CONFIG_PATH);
@@ -551,7 +580,7 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
     text = await readFile(file, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return validateGitConfig({}, root);
+      return assertGitBranchNames(validateGitConfig({}, root));
     }
     throw new GitConfigError([`${file}: cannot be read`], { cause: error });
   }
@@ -564,5 +593,5 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
       { cause: error },
     );
   }
-  return validateGitConfig(document ?? {}, root);
+  return assertGitBranchNames(validateGitConfig(document ?? {}, root));
 }

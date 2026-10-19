@@ -1,17 +1,23 @@
+import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type {
   CommandContext,
   CommandOutcome,
   CommandSpec,
 } from "../../shared/cli.js";
-import { UsageError } from "../../shared/errors.js";
+import { formatError, UsageError } from "../../shared/errors.js";
 import {
   FrontmatterDocument,
   readFrontmatter,
 } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
 import { RefusalError } from "../errors.js";
-import { assertIdentifier, parseIntentId, validateSlug } from "../ids/ids.js";
+import {
+  assertIdentifier,
+  boltSegment,
+  parseIntentId,
+  validateSlug,
+} from "../ids/ids.js";
 import {
   buildBoltBranchName,
   classifyBranchName,
@@ -29,12 +35,7 @@ import { listGitWorktrees } from "../worktree/git-provider.js";
 import { commitOf, defaultGitRun } from "../worktree/git-run.js";
 import { assertRefName } from "../worktree/refs.js";
 import type { WorktreeRecord } from "../worktree/types.js";
-import {
-  currentBranch,
-  gitOutput,
-  listIntentBolts,
-  readBoltRecord,
-} from "./commit-files.js";
+import { currentBranch, gitOutput, readBoltRecord } from "./commit-files.js";
 import { refusing } from "./common.js";
 import {
   ProviderSession,
@@ -57,6 +58,7 @@ const TOPIC_TYPES: readonly string[] = ["feature", "fix", "hotfix"];
 const RELEASE_BRANCH = "main";
 const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
 const HASHED_BOLT = /^.+-([0-9a-f]{8})$/;
+const BOLT_DIRECTORY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ACCEPTED_TOPICS = "feature/<name>, fix/<name> or hotfix/<name>";
 const CREATE_OPTIONS = "--type feature|fix|hotfix --name <kebab-name>";
 
@@ -487,12 +489,27 @@ async function readPlannedBolt(
   };
 }
 
+// EN: Work branch of the bolt in the previous branch model, `<topic>--construction--<bolt-segment>--<intent-id>`; a bolt
+// EN: started then has its `git:` block only on that branch, so the branch itself marks the bolt as started.
+// RU: Рабочая ветка болта в прежней модели веток, `<topic>--construction--<сегмент болта>--<id интента>`; у болта,
+// RU: начатого тогда, блок `git:` есть только в этой ветке, поэтому сама ветка отмечает болт как начатый.
+function legacyWorkBranch(bolt: PlannedBolt): string {
+  return [
+    bolt.topic,
+    "construction",
+    boltSegment(bolt.id, bolt.intent),
+    bolt.intent,
+  ].join("--");
+}
+
 // EN: Refuses (exit 3) a bolt that is integrated or started: an `integrated_commit` in the record at the topic tip or
-// EN: in the current tree, an existing recorded branch (for a session bolt the topic branch), or an existing
-// EN: `bolt/<bolt-id>`, locally or on the remote. The message names the branch and its worktree.
+// EN: in the current tree, an existing recorded branch (for a session bolt the topic branch), an existing
+// EN: `bolt/<bolt-id>` or an existing work branch of the previous branch model, locally or on the remote. The message
+// EN: names the branch and its worktree.
 // RU: Отказывает (код 3) болту, который интегрирован или начат: `integrated_commit` в записи на вершине topic или в
-// RU: текущем дереве, существующая записанная ветка (для болта сессии - ветка topic) или существующая `bolt/<bolt-id>`
-// RU: локально либо на remote. Сообщение называет ветку и ее worktree.
+// RU: текущем дереве, существующая записанная ветка (для болта сессии - ветка topic), существующая `bolt/<bolt-id>`
+// RU: или существующая рабочая ветка прежней модели веток, локально либо на remote. Сообщение называет ветку и ее
+// RU: worktree.
 async function assertNotStarted(
   environment: StartEnvironment,
   bolt: PlannedBolt,
@@ -516,9 +533,10 @@ async function assertNotStarted(
       candidates.set(branch, filled(record?.["worktree"]));
     }
   }
-  const isolated = `bolt/${bolt.id}`;
-  if (!candidates.has(isolated)) {
-    candidates.set(isolated, undefined);
+  for (const branch of [`bolt/${bolt.id}`, legacyWorkBranch(bolt)]) {
+    if (!candidates.has(branch)) {
+      candidates.set(branch, undefined);
+    }
   }
   for (const [branch, recorded] of candidates) {
     if (await branchTaken(environment, branch)) {
@@ -552,18 +570,72 @@ async function assertSessionPossible(
       `bolt ${bolt.id} without --isolated runs as a session bolt on topic branch ${bolt.topic}, but ${current === undefined ? "HEAD is detached" : `the current branch is ${current}`}; run bolt start in the topic worktree ${worktree} or pass --isolated for a bolt branch and worktree`,
     );
   }
-  for (const other of await listIntentBolts(root, bolt.intent)) {
-    if (other === bolt.id) {
+  await assertNoActiveSession(environment, bolt);
+}
+
+// EN: Refuses (exit 3) when another bolt of the intent holds a session record (`git.branch` = topic branch, `status`
+// EN: other than `complete`). The scan fails closed: a record is read only for `intent`, `status` and `git.branch`, so a
+// EN: record that is invalid in other keys still counts, and a record that cannot be read at all counts when the bolt id
+// EN: carries the hash of the intent.
+// RU: Отказывает (код 3), если другой болт интента имеет запись сессии (`git.branch` = ветка topic, `status` не
+// RU: `complete`). Проверка отказывает при сомнении: из записи читаются только `intent`, `status` и `git.branch`, поэтому
+// RU: запись, неверная в других ключах, все равно учитывается, а запись, которую нельзя прочитать вовсе, учитывается,
+// RU: если id болта содержит хеш интента.
+async function assertNoActiveSession(
+  environment: StartEnvironment,
+  bolt: PlannedBolt,
+): Promise<void> {
+  const directory = join(environment.root, "memory-bank", "bolts");
+  let names: string[];
+  try {
+    names = await readdir(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return;
+    }
+    throw new RefusalError(
+      `cannot list ${directory} to check the session bolts of intent ${bolt.intent}: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+  const parsed = parseIntentId(bolt.intent);
+  const hash = "legacy" in parsed ? undefined : parsed.hash;
+  const hashed = (other: string): boolean =>
+    hash !== undefined && HASHED_BOLT.exec(other)?.[1] === hash;
+  for (const other of names.sort()) {
+    if (other === bolt.id || !BOLT_DIRECTORY.test(other)) {
       continue;
     }
-    const record = await readBoltRecord(root, other);
+    const file = join(directory, other, "bolt.md");
+    let document: Awaited<ReturnType<typeof readFrontmatter>>;
+    try {
+      document = await readFrontmatter(file);
+    } catch (error) {
+      if (
+        (error as NodeJS.ErrnoException).code === "ENOENT" ||
+        !hashed(other)
+      ) {
+        continue;
+      }
+      throw new RefusalError(
+        `bolt ${other} of intent ${bolt.intent} has a record that cannot be read (${file}: ${formatError(error)}), so it may be an active session bolt on topic branch ${bolt.topic}; start bolt ${bolt.id} with --isolated or repair the record of ${other} first`,
+        { cause: error },
+      );
+    }
+    const intent = document.get("intent");
     if (
-      record !== undefined &&
-      filled(record.git?.["branch"]) === bolt.topic &&
-      record.status !== "complete"
+      intent !== bolt.intent &&
+      (typeof intent === "string" || !hashed(other))
+    ) {
+      continue;
+    }
+    const status = document.get("status");
+    if (
+      filled(parseGitBlock(document.get("git"))?.["branch"]) === bolt.topic &&
+      status !== "complete"
     ) {
       throw new RefusalError(
-        `bolt ${other} of intent ${bolt.intent} is an active session bolt on topic branch ${bolt.topic} (status ${record.status ?? "missing"}); start bolt ${bolt.id} with --isolated or complete ${other} first`,
+        `bolt ${other} of intent ${bolt.intent} is an active session bolt on topic branch ${bolt.topic} (status ${typeof status === "string" ? status : "missing"}); start bolt ${bolt.id} with --isolated or complete ${other} first`,
       );
     }
   }
