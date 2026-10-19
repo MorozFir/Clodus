@@ -251,7 +251,7 @@ branch per isolated bolt, and every integration is one merge commit.
 | Branches per intent | branches created | 1 host + concurrent bolts only |
 | Merge overhead | merge commits per isolated bolt | 1 |
 | Record commits | commits per integration besides the merge | 0 |
-| Branch name length | max characters | baseline-derived, expected < 60 |
+| Branch name length | max characters | < 60 (baseline median 95) |
 | Parallel speedup | wave wall time / sum of bolt times | < 1 for waves of >= 2 bolts |
 | Question latency | asked -> shown in coordinator terminal | < 60 s while coordinator active |
 
@@ -318,7 +318,7 @@ branch per isolated bolt, and every integration is one merge commit.
 
 | Question | Owner | Due Date | Resolution |
 |----------|-------|----------|------------|
-| Final targets of NFR "Process" | developer | checkpoint of the baseline bolt | Pending (FR-1) |
+| Final targets of NFR "Process" | developer | checkpoint of the baseline bolt | Resolved at CP-C of process-metrics-baseline-44ef99e2: `metrics/targets.yaml` (baseline min/median/max: branches 4/8/18, merges per bolt 1.5/2/3.5, record commits 0/1/1, branch name 82/95/114, speedup 0.34/0.54/0.79) |
 | `bolt_branches` default: `when-isolated` or `always` | developer | Checkpoint 2 | Resolved: `when-isolated` |
 | Name of the host-branch concept in docs ("host branch" vs "topic branch") | developer | Checkpoint 2 | Resolved: "topic branch", redefined as the branch of the coordinator terminal |
 | Default number of concurrent workers | developer | Checkpoint 2 | Resolved: `max_parallel_bolts: 5` |
