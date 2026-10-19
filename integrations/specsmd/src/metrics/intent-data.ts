@@ -99,6 +99,18 @@ export function listIntentIds(root: string): Promise<string[]> {
   return readDirectory(join(root, "memory-bank", "intents"));
 }
 
+// EN: A bolt id usable as one path segment: a slug without separators or parent segments.
+// RU: Идентификатор болта, пригодный как один сегмент пути: slug без разделителей и родительских сегментов.
+const SAFE_BOLT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+function boltIdOf(declared: string | null, directory: string): string {
+  return declared !== null &&
+    SAFE_BOLT_ID.test(declared) &&
+    !declared.includes("..")
+    ? declared
+    : directory;
+}
+
 /**
  * EN: Bolt documents of `memory-bank/bolts`, sorted by id.
  * RU: Документы болтов из `memory-bank/bolts`, по возрастанию идентификатора.
@@ -118,7 +130,7 @@ export async function readAllBolts(root: string): Promise<BoltDoc[]> {
     }
     const git = record(data["git"]);
     bolts.push({
-      id: text(data["id"]) ?? directory,
+      id: boltIdOf(text(data["id"]), directory),
       intent,
       status: text(data["status"]),
       started: data["started"],

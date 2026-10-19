@@ -1,7 +1,7 @@
 # Baseline report
 
 - Schema: `aidlc-metrics-report/v1`
-- Generated: 2026-10-19T19:15:11.849Z
+- Generated: 2026-10-19T20:51:29.215Z
 - Command: `aidlc-metrics report --intent gate-round-budget-0d16ae8f --intent gate-stability-scope-e4146226 --intent git-workflow-followups-ba4ddd98 --intent model-selection --intent researcher-agent --out memory-bank/intents/parallelisation-44ef99e2/metrics/baseline.md`
 - Aggregate: min / median / max over the intents where the metric is available; a latency summary contributes its p50
 

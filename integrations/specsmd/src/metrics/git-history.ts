@@ -83,6 +83,12 @@ export async function readLog(
   named: string,
 ): Promise<LogCommit[]> {
   assertRevision(expression);
+  const shallow = await git(cwd, ["rev-parse", "--is-shallow-repository"]);
+  if (shallow.status === 0 && shallow.stdout.trim() === "true") {
+    throw new MetricsRefusalError(
+      `history of ${named} is incomplete: the repository is a shallow clone`,
+    );
+  }
   const result = await git(cwd, [
     "log",
     `--format=%H${FIELD}%P${FIELD}%s${RECORD}`,

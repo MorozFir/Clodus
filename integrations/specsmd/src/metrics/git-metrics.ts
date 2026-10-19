@@ -58,10 +58,8 @@ function mergeKindOf(rest: string): MergeKind {
 // RU: Имена веток, упомянутые в теме слияния с областью.
 function branchesOfScopedMerge(rest: string): string[] {
   const names: string[] = [];
-  const integrated = /^integrate (\S+) with\b/.exec(rest);
-  if (integrated?.[1] !== undefined) {
-    names.push(integrated[1]);
-  }
+  // EN: The word after `integrate` in `integrate <x> with` is a placeholder, not a branch name.
+  // RU: Слово после `integrate` в `integrate <x> with` - заполнитель, а не имя ветки.
   const merged = /^merge (\S+) into (\S+)/.exec(rest);
   if (merged !== null) {
     names.push(merged[1] ?? "", merged[2] ?? "");
