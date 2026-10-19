@@ -44,8 +44,6 @@ interface IntentEntry {
   readonly intent: string;
   readonly legacy: boolean;
   readonly topic: BranchEntry | null;
-  readonly inception: BranchEntry | null;
-  readonly operations: BranchEntry | null;
   readonly bolts: BoltEntry[];
 }
 
@@ -61,8 +59,6 @@ interface BoltRecords {
   readonly id: string;
   readonly blocks: (GitBlock | undefined)[];
 }
-
-type Stage = "topic" | "inception" | "operations";
 
 async function directories(path: string): Promise<string[]> {
   let names: string[];
@@ -203,10 +199,9 @@ async function mergedBy(
 async function branchState(
   collected: Collected,
   intent: string,
-  stage: Stage,
   branch: string,
   worktree: string | null,
-  target: { readonly ref: string; readonly label: string } | undefined,
+  target: { readonly ref: string; readonly label: string },
 ): Promise<State> {
   const { root, warn } = collected;
   if (worktree !== null && !existsSync(worktree)) {
@@ -215,12 +210,9 @@ async function branchState(
   if (!collected.branches.includes(branch)) {
     return "missing";
   }
-  if (
-    target === undefined ||
-    (await commitOf(defaultGitRun, root, target.ref)) === undefined
-  ) {
+  if ((await commitOf(defaultGitRun, root, target.ref)) === undefined) {
     warn(
-      `${stage} branch ${branch}: the merge target ${target?.label ?? "(none recorded)"} is missing or unreadable; the state is unknown`,
+      `topic branch ${branch}: the merge target ${target.label} is missing or unreadable; the state is unknown`,
     );
     return "unknown";
   }
@@ -232,52 +224,41 @@ async function branchState(
   const merged = await mergedBy(root, branch, target.ref);
   if (merged.kind === "failed") {
     warn(
-      `${stage} branch ${branch}: cannot decide whether it is merged into ${target.label} (${merged.reason}); the state is unknown`,
+      `topic branch ${branch}: cannot decide whether it is merged into ${target.label} (${merged.reason}); the state is unknown`,
     );
     return "unknown";
   }
   return merged.kind === "merged" ? "integrated" : "unmerged";
 }
 
-async function entryOf(
+// EN: The topic entry of the intent: the recorded topic branch, its worktree and its merge state against the remote
+// EN: target branch (`target_branch` of the block, otherwise the project `target_branch`). Stage branches no longer
+// EN: exist; old stage keys of the block are not reported.
+// RU: Запись topic интента: записанная ветка topic, ее worktree и состояние слияния относительно удаленной целевой
+// RU: ветки (`target_branch` блока, иначе `target_branch` проекта). Веток стадий больше нет; старые ключи стадий блока
+// RU: не выводятся.
+async function topicEntry(
   collected: Collected,
   intent: string,
   block: GitBlock,
-  stage: Stage,
 ): Promise<BranchEntry | null> {
-  const branch = value(block, `${stage}_branch`);
+  const branch = value(block, "topic_branch");
   if (branch === null) {
     return null;
   }
   const worktree =
-    value(block, `${stage}_worktree`) ??
+    value(block, "topic_worktree") ??
     collected.reader.worktrees.find((entry) => entry.branch === branch)?.path ??
     null;
-  const provider =
-    // EN: Each entry has its own provider key; blocks without it fall back to `provider`.
-    // RU: У каждой записи свой ключ провайдера; блоки без него используют `provider`.
-    (stage === "topic" ? null : value(block, `${stage}_provider`)) ??
-    value(block, "provider");
-  const topic = value(block, "topic_branch");
-  // EN: Stage branches are integrated into the topic branch, the topic branch into the remote base.
-  // RU: Ветки стадий интегрируются в ветку topic, ветка topic - в удаленную базу.
-  const base = `${collected.config.remote}/${value(block, "base_branch") ?? collected.config.base_branch}`;
-  const target =
-    stage === "topic"
-      ? { ref: `refs/remotes/${base}`, label: base }
-      : topic === null
-        ? undefined
-        : { ref: `refs/heads/${topic}`, label: topic };
-  const integrated =
-    stage === "topic" ? null : value(block, `${stage}_integrated_commit`);
+  const base = `${collected.config.remote}/${value(block, "target_branch") ?? collected.config.target_branch}`;
   return {
     branch,
     worktree,
-    provider,
-    state:
-      integrated !== null
-        ? "integrated"
-        : await branchState(collected, intent, stage, branch, worktree, target),
+    provider: value(block, "provider"),
+    state: await branchState(collected, intent, branch, worktree, {
+      ref: `refs/remotes/${base}`,
+      label: base,
+    }),
   };
 }
 
@@ -295,6 +276,14 @@ async function boltRecords(
     const id = boltIdOfBranch(collected, intent, branch);
     if (id !== undefined) {
       ids.add(id);
+      tipsOf.set(id, [...(tipsOf.get(id) ?? []), { kind: "tip", branch }]);
+    }
+  }
+  // EN: The branch `bolt/<bolt-id>` is built from each known id; no id is parsed out of a branch name.
+  // RU: Ветка `bolt/<bolt-id>` строится по каждому известному id; id из имени ветки не извлекается.
+  for (const id of ids) {
+    const branch = `bolt/${id}`;
+    if (collected.branches.includes(branch)) {
       tipsOf.set(id, [...(tipsOf.get(id) ?? []), { kind: "tip", branch }]);
     }
   }
@@ -331,6 +320,10 @@ function boltEntry(
 ): BoltEntry | undefined {
   const merged = mergeBlocks(record.blocks);
   let branch = merged === undefined ? null : value(merged, "branch");
+  if (branch === null) {
+    const isolated = `bolt/${record.id}`;
+    branch = collected.branches.includes(isolated) ? isolated : null;
+  }
   if (branch === null && topic !== null) {
     try {
       const built = buildBranchName(
@@ -406,8 +399,6 @@ async function intentEntry(
       intent,
       legacy: true,
       topic: null,
-      inception: null,
-      operations: null,
       bolts: records.map((record) => ({
         bolt: record.id,
         provider: null,
@@ -430,9 +421,7 @@ async function intentEntry(
   return {
     intent,
     legacy: false,
-    topic: await entryOf(collected, intent, block, "topic"),
-    inception: await entryOf(collected, intent, block, "inception"),
-    operations: await entryOf(collected, intent, block, "operations"),
+    topic: await topicEntry(collected, intent, block),
     bolts,
   };
 }
@@ -443,16 +432,11 @@ function textOf(entries: readonly IntentEntry[]): string {
   const lines: string[] = [];
   for (const intent of entries) {
     lines.push(`intent ${intent.intent}${intent.legacy ? " (legacy)" : ""}`);
-    for (const [stage, entry] of [
-      ["topic", intent.topic],
-      ["inception", intent.inception],
-      ["operations", intent.operations],
-    ] as const) {
-      if (entry !== null) {
-        lines.push(
-          `  ${stage} ${entry.state} ${cell(entry.provider)} ${entry.branch} ${cell(entry.worktree)}`,
-        );
-      }
+    const topic = intent.topic;
+    if (topic !== null) {
+      lines.push(
+        `  topic ${topic.state} ${cell(topic.provider)} ${topic.branch} ${cell(topic.worktree)}`,
+      );
     }
     for (const bolt of intent.bolts) {
       lines.push(

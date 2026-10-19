@@ -20,14 +20,16 @@ export interface BranchSpec {
 }
 
 export type BranchKind =
-  "topic" | "work" | "release" | "hotfix" | "protected" | "invalid";
+  "topic" | "work" | "bolt" | "release" | "hotfix" | "protected" | "invalid";
 
 /**
- * EN: Classification of a branch name; work names carry their parts (`segment` is the bolt segment).
- * RU: Классификация имени ветки; рабочие имена содержат свои части (`segment` - сегмент болта).
+ * EN: Classification of a branch name; work names carry their parts (`segment` is the bolt segment), bolt names the
+ * EN: bolt id.
+ * RU: Классификация имени ветки; рабочие имена содержат свои части (`segment` - сегмент болта), имена болтов - id болта.
  */
 export interface BranchClassification {
   readonly kind: BranchKind;
+  readonly bolt?: string;
   readonly topic?: string;
   readonly stage?: Stage;
   readonly segment?: string;
@@ -40,6 +42,7 @@ const TOPIC = new RegExp(`^(?:feature|fix)/${KEBAB}$`);
 const HOTFIX = new RegExp(`^hotfix/${KEBAB}$`);
 const RELEASE = /^release\/\d+\.\d+\.\d+$/;
 const IDENTIFIER = new RegExp(`^${KEBAB}$`);
+const BOLT_PREFIX = "bolt/";
 const STAGES: readonly Stage[] = ["inception", "construction", "operations"];
 
 function isStage(value: string): value is Stage {
@@ -83,13 +86,30 @@ export function buildBranchName(spec: BranchSpec, config: GitConfig): string {
   return name;
 }
 
+/**
+ * EN: Builds the branch `bolt/<bolt-id>` of an isolated bolt from its id; refuses (exit 3) a name longer than
+ * EN: `name_max_length`, naming the bolt id to shorten.
+ * RU: Строит ветку `bolt/<bolt-id>` изолированного болта по его id; отказывает (код 3) при длине больше
+ * RU: `name_max_length`, называя id болта, который нужно сократить.
+ */
+export function buildBoltBranchName(bolt: string, config: GitConfig): string {
+  assertIdentifier(bolt, "bolt id");
+  const name = `${BOLT_PREFIX}${bolt}`;
+  if (name.length > config.name_max_length) {
+    throw new RefusalError(
+      `branch name "${name}" has ${String(name.length)} characters, name_max_length is ${String(config.name_max_length)}; shorten the bolt id "${bolt}"`,
+    );
+  }
+  return name;
+}
+
 function invalid(name: string, reason: string): BranchClassification {
   return { kind: "invalid", problems: [`"${name}": ${reason}`] };
 }
 
 /**
- * EN: Classifies any branch name as topic, work, release, hotfix, protected or invalid.
- * RU: Классифицирует любое имя ветки: topic, work, release, hotfix, protected или invalid.
+ * EN: Classifies any branch name as topic, work, bolt, release, hotfix, protected or invalid.
+ * RU: Классифицирует любое имя ветки: topic, work, bolt, release, hotfix, protected или invalid.
  */
 export function classifyBranchName(
   name: string,
@@ -106,6 +126,15 @@ export function classifyBranchName(
   }
   if (RELEASE.test(name)) {
     return { kind: "release", topic: name };
+  }
+  if (name.startsWith(BOLT_PREFIX)) {
+    const bolt = name.slice(BOLT_PREFIX.length);
+    return IDENTIFIER.test(bolt)
+      ? { kind: "bolt", bolt }
+      : invalid(
+          name,
+          "bolt branch names are bolt/<bolt-id> with a lowercase kebab-case bolt id",
+        );
   }
   const parts = name.split("--");
   const [topic = "", stage = ""] = parts;

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-17ef6e6127d1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:306-310",
+      "note": "on a branch in protected_branches the command throws RefusalError with 'branch ${branch} is protected; commit on the branch recorded for the stage', which does not name the topic branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:311-319",
+      "note": "resolveTarget and the message naming target.recorded run only after the protected check, so they are never reached on dev or main"
+    },
+    {
+      "ref": "memory-bank/git.yaml:14",
+      "note": "protected_branches: [main, dev], so a checkout of dev takes the early refusal"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/remove-stage-branches.md:35-37",
+      "note": "AC-5: any checked-out branch that is not the recorded topic_branch must exit 3 naming the topic branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/errors.ts:11-14",
+      "note": "RefusalError exits with GIT_EXIT.REFUSED, so the exit code is right and only the naming of the topic branch is missing"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that AC-5 is not met when the checked-out branch is protected: the refusal still exits 3 but does not name the recorded topic branch. In runCommit the protected-branch check at commit.ts:306-310 throws before resolveTarget runs, so the only message that names target.recorded (lines 315-318) is never reached on dev or main, which git.yaml:14 lists as protected. AC-5 covers any branch that is not the recorded topic_branch, dev included, so the guidance it requires is missing on this path; nothing is committed, so the low severity fits."
+}

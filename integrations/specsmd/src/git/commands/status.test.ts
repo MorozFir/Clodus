@@ -139,8 +139,6 @@ interface IntentJson {
   readonly intent: string;
   readonly legacy: boolean;
   readonly topic: Record<string, unknown> | null;
-  readonly inception: Record<string, unknown> | null;
-  readonly operations: Record<string, unknown> | null;
   readonly bolts: Record<string, unknown>[];
 }
 
@@ -179,9 +177,10 @@ describe("status", () => {
         provider: "git",
         state: "unmerged",
       },
-      inception: { branch: INCEPTION, worktree: env.inceptionDir },
-      operations: null,
     });
+    // EN: Stage entries no longer exist (remove-stage-branches). RU: Записей стадий больше нет (remove-stage-branches).
+    expect(intent).not.toHaveProperty("inception");
+    expect(intent).not.toHaveProperty("operations");
     expect(intent?.bolts).toHaveLength(3);
     expect(intent?.bolts[0]).toMatchObject({
       bolt: "core-done-1a2b3c4d",
@@ -246,9 +245,9 @@ describe("status", () => {
       intent: LEGACY,
       legacy: true,
       topic: null,
-      inception: null,
-      operations: null,
     });
+    expect(intents[0]).not.toHaveProperty("inception");
+    expect(intents[0]).not.toHaveProperty("operations");
     expect(intents[0]?.bolts.map((item) => item["state"])).toEqual(["legacy"]);
     const text = await runGitCli(env.repo, ["status", "--intent", LEGACY]);
     expect(text.code, text.err).toBe(0);

@@ -8,7 +8,6 @@ import { classifyBranchName } from "./branch-names.js";
 // RU: Нужные значения по умолчанию заданы явно, независимо от таблицы из git-config-schema.
 const CONFIG: GitConfig = {
   ...DEFAULT_GIT_CONFIG,
-  base_branch: "dev",
   protected_branches: ["main", "dev"],
   remote: "origin",
   name_max_length: 120,

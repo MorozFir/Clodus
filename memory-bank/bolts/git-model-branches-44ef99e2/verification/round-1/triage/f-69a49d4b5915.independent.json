@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-69a49d4b5915",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:500-503",
+      "note": "records are read only from the bolt.md at the topic tip and in the current tree; an old-model bolt keeps its git block only in its own work-branch worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:512-531",
+      "note": "candidates are the recorded branches plus bolt/<bolt-id> only; the old name <topic>--construction--<segment>--<intent> is never built or checked, so no exit 3 for it"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:111-122",
+      "note": "branchTaken checks only the exact ref passed in, local or remote; no other legacy-name lookup happens"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:304-315",
+      "note": "integrate still falls back to buildBranchName for a bolt with no record and no bolt/<id>, so the old work branch is still treated as the bolt's live branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/ids/check.ts:189-210",
+      "note": "id check still counts the old construction work branch as taking the bolt id, which bolt start no longer does"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:199-209",
+      "note": "plan constraint: existing old-form work branches stay supported and other bolts of this intent still run on them until integrated"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that assertNotStarted no longer refuses a bolt whose old-form construction work branch exists while its git block lives only in that branch's worktree. At base_commit, runBoltStart built the old name with buildBranchName and refused with exit 3 when branchTaken found it, but the new assertNotStarted (start.ts:500-531) checks only branches recorded at the topic tip or in the current tree, plus bolt/<bolt-id>, so `bolt start --isolated` creates bolt/<id> next to the in-flight old branch, and without --isolated it writes a session block. AC-4 names only bolt/<bolt-id>, but the plan's compatibility constraint and the unchanged integrate-resolve and id-check fallbacks still treat the old branch as the bolt's live branch, so dropping this guard is a real regression, and medium fits a missing check that only triggers when someone restarts an in-flight bolt."
+}

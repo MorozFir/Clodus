@@ -12,6 +12,7 @@ import {
 import { parse as parseYaml } from "yaml";
 import { AidlcError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
+import { gitAcceptsBranchName } from "../worktree/ref-format.js";
 
 // EN: Configuration `memory-bank/git.yaml` (schema `aidlc-git/v1`): loading, validation and defaults.
 // RU: Конфигурация `memory-bank/git.yaml` (схема `aidlc-git/v1`): загрузка, проверка и значения по умолчанию.
@@ -36,7 +37,10 @@ export interface CommitRules {
  * RU: Действующая конфигурация git после применения значений по умолчанию.
  */
 export interface GitConfig {
-  readonly base_branch: string;
+  /** EN: Branch that intents are delivered to; `base_branch` is read as its alias. RU: Ветка, в которую доставляются интенты; `base_branch` читается как ее псевдоним. */
+  readonly target_branch: string;
+  /** EN: `when-isolated`: a bolt gets `bolt/<bolt-id>` only with `--isolated`; `always`: every bolt. RU: `when-isolated`: болт получает `bolt/<bolt-id>` только с `--isolated`; `always`: каждый болт. */
+  readonly bolt_branches: "when-isolated" | "always";
   readonly protected_branches: readonly string[];
   readonly remote: string;
   readonly worktree_provider: "orca" | "git";
@@ -70,7 +74,8 @@ const DEFAULT_STYLE = [
  * RU: Конфигурация по умолчанию, если `memory-bank/git.yaml` или его ключ отсутствует.
  */
 export const DEFAULT_GIT_CONFIG: GitConfig = {
-  base_branch: "dev",
+  target_branch: "dev",
+  bolt_branches: "when-isolated",
   protected_branches: ["main", "dev"],
   remote: "origin",
   worktree_provider: "orca",
@@ -225,6 +230,22 @@ const REF_NAME = {
   regex: /^[A-Za-z0-9][A-Za-z0-9._/-]*$/,
   hint: "must be a name of letters, digits, '.', '_', '-' and '/' that does not start with '-'",
 };
+
+// EN: `target_branch`, or the old key `base_branch` as its alias; both keys with different values are an error that
+// EN: names `target_branch`.
+// RU: `target_branch` либо старый ключ `base_branch` как его псевдоним; оба ключа с разными значениями - ошибка с
+// RU: названием `target_branch`.
+function pickTargetBranch(raw: Json, issues: Issues, fallback: string): string {
+  const target = pickString(raw, "target_branch", "", issues, "", REF_NAME);
+  const alias = pickString(raw, "base_branch", "", issues, "", REF_NAME);
+  if (target !== "" && alias !== "" && target !== alias) {
+    issues.add(
+      "target_branch",
+      `"${target}" differs from the old key base_branch "${alias}"; keep only target_branch`,
+    );
+  }
+  return target !== "" ? target : alias !== "" ? alias : fallback;
+}
 
 function validateCommit(raw: unknown, issues: Issues): CommitRules {
   const defaults = DEFAULT_GIT_CONFIG.commit;
@@ -394,12 +415,14 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     raw,
     [
       "schema",
+      "target_branch",
       "base_branch",
       "protected_branches",
       "remote",
       "worktree_provider",
       "worktree_root",
       "bolt_integration",
+      "bolt_branches",
       "merge_strategy",
       "pr_tool",
       "name_max_length",
@@ -411,14 +434,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
   if (raw["schema"] !== undefined && raw["schema"] !== SCHEMA) {
     issues.add("schema", `must be ${SCHEMA}`);
   }
-  const baseBranch = pickString(
-    raw,
-    "base_branch",
-    "",
-    issues,
-    defaults.base_branch,
-    REF_NAME,
-  );
+  const targetBranch = pickTargetBranch(raw, issues, defaults.target_branch);
   const protectedBranches = pickStringList(
     raw,
     "protected_branches",
@@ -464,6 +480,14 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     ["local-merge", "pr"] as const,
     defaults.bolt_integration,
   );
+  const boltBranches = pickEnum(
+    raw,
+    "bolt_branches",
+    "",
+    issues,
+    ["when-isolated", "always"] as const,
+    defaults.bolt_branches,
+  );
   const mergeStrategy = pickEnum(
     raw,
     "merge_strategy",
@@ -503,7 +527,8 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     throw new GitConfigError(issues.list);
   }
   return {
-    base_branch: baseBranch,
+    target_branch: targetBranch,
+    bolt_branches: boltBranches,
     protected_branches: protectedBranches,
     remote,
     worktree_provider: provider,
@@ -516,9 +541,37 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
   };
 }
 
+// EN: Branch names of the configuration that git itself must accept: the pattern of the schema lets through names such
+// EN: as `de..v`, `dev/` or `dev.lock` that git refuses as refs. Every refused key is reported at once (exit 7).
+// RU: Имена веток конфигурации, которые должен принимать сам git: шаблон схемы пропускает имена вроде `de..v`, `dev/`
+// RU: или `dev.lock`, которые git отвергает как ссылки. Обо всех отвергнутых ключах сообщается сразу (код 7).
+async function assertGitBranchNames(config: GitConfig): Promise<GitConfig> {
+  const checked: readonly (readonly [string, string])[] = [
+    ["target_branch", config.target_branch],
+    ["remote", config.remote],
+  ];
+  const accepted = await Promise.all(
+    checked.map(([, value]) => gitAcceptsBranchName(value)),
+  );
+  const problems = checked
+    .filter((_, index) => accepted[index] !== true)
+    .map(
+      ([key, value]) =>
+        `${key}: "${value}" is not a valid git branch name (git check-ref-format --branch refuses it)`,
+    );
+  if (problems.length > 0) {
+    throw new GitConfigError(problems);
+  }
+  return config;
+}
+
 /**
- * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults.
- * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию.
+ * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults; `target_branch`
+ * EN: and `remote` must also be branch names that git accepts, so every command that loads the configuration exits 7
+ * EN: on a name that git refuses.
+ * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию;
+ * RU: `target_branch` и `remote` также должны быть именами веток, которые принимает git, поэтому каждая команда,
+ * RU: загружающая конфигурацию, завершается с кодом 7 на имени, которое git отвергает.
  */
 export async function loadGitConfig(root: string): Promise<GitConfig> {
   const file = join(root, ...CONFIG_PATH);
@@ -527,7 +580,7 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
     text = await readFile(file, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return validateGitConfig({}, root);
+      return assertGitBranchNames(validateGitConfig({}, root));
     }
     throw new GitConfigError([`${file}: cannot be read`], { cause: error });
   }
@@ -540,5 +593,5 @@ export async function loadGitConfig(root: string): Promise<GitConfig> {
       { cause: error },
     );
   }
-  return validateGitConfig(document ?? {}, root);
+  return assertGitBranchNames(validateGitConfig(document ?? {}, root));
 }

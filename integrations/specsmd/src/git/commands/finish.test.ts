@@ -366,7 +366,7 @@ describe("intent finish completeness", () => {
     }
   });
 
-  it("finish-intent-gate EC-4 a recorded inception branch without an integrated commit is refused as an unintegrated stage", async () => {
+  it("remove-stage-branches a recorded inception branch without an integrated commit no longer blocks intent finish", async () => {
     const { env } = completeEnv();
     writeAndCommit(env.topicDir, {
       [REQUIREMENTS_PATH]: requirementsMd({
@@ -379,17 +379,11 @@ describe("intent finish completeness", () => {
         provider: "git",
       }),
     });
-    const run = await expectRefused(env);
-    expect(failuresOf(run)).toEqual([
-      expect.objectContaining({
-        check: "integration",
-        branch: INCEPTION_BRANCH,
-      }),
-    ]);
-    expect(problemsOf(run)[0]).toContain("inception");
+    const run = await runFinish(env, ["--json"]);
+    expect(run.code, run.err).toBe(0);
   });
 
-  it("finish-intent-gate EC-4 an operations integrated commit that is not an ancestor of HEAD is refused", async () => {
+  it("remove-stage-branches an operations integrated commit that is not an ancestor of HEAD no longer blocks intent finish", async () => {
     const { env } = completeEnv();
     writeAndCommit(env.topicDir, {
       [REQUIREMENTS_PATH]: requirementsMd({
@@ -403,14 +397,8 @@ describe("intent finish completeness", () => {
         provider: "git",
       }),
     });
-    const run = await expectRefused(env);
-    expect(failuresOf(run)).toEqual([
-      expect.objectContaining({
-        check: "integration",
-        branch: OPERATIONS_BRANCH,
-      }),
-    ]);
-    expect(problemsOf(run)[0]).toContain("operations");
+    const run = await runFinish(env, ["--json"]);
+    expect(run.code, run.err).toBe(0);
   });
 
   it("finish-intent-gate EC-2 property: every failing condition is reported, a failure never hides another and no file is written", async () => {

@@ -57,9 +57,13 @@ describe("config init without options", () => {
     const repo = makeRepo();
     const run = await runInit(repo);
     expect(run.code, run.err).toBe(0);
-    expect(written(repo)).toEqual({
+    // EN: `bolt_branches` may be written with its default; `base_branch` is replaced by `target_branch`.
+    // RU: `bolt_branches` может быть записан со значением по умолчанию; `base_branch` заменен на `target_branch`.
+    const { bolt_branches: boltBranches, ...file } = written(repo);
+    expect([undefined, "when-isolated"]).toContain(boltBranches);
+    expect(file).toEqual({
       schema: "aidlc-git/v1",
-      base_branch: DEFAULT_GIT_CONFIG.base_branch,
+      target_branch: "dev",
       protected_branches: DEFAULT_GIT_CONFIG.protected_branches,
       remote: DEFAULT_GIT_CONFIG.remote,
       worktree_provider: DEFAULT_GIT_CONFIG.worktree_provider,
@@ -220,7 +224,7 @@ describe("config init with options", () => {
     expect(run.code, run.err).toBe(0);
     const file = written(repo);
     expect(file["worktree_root"]).toBeNull();
-    expect(file["base_branch"]).toBe("dev");
+    expect(file["target_branch"]).toBe("dev");
     expect(file["protected_branches"]).toEqual(["main", "dev"]);
     expect(file["pr_tool"]).toBe("gh");
     const config = await loadGitConfig(repo);

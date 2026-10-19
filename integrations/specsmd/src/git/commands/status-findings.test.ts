@@ -1,10 +1,9 @@
-// EN: Repro tests of the review findings f-1e46c1866d1e and f-f48f9f3a0f70 (report-git-status AC-1): `integrated` of
-// EN: the topic, inception and operations branches means merged into the integration target of the branch (stage
-// EN: branches into the topic branch, the topic branch into the remote base); a branch without own commits is never
-// EN: `integrated`.
-// RU: Тесты-воспроизведения замечаний ревью f-1e46c1866d1e и f-f48f9f3a0f70 (report-git-status AC-1): `integrated`
-// RU: для веток topic, inception и operations означает слияние в целевую ветку интеграции (ветки стадий - в topic,
-// RU: topic - в удаленную базу); ветка без собственных коммитов никогда не `integrated`.
+// EN: Repro test of the review finding f-f48f9f3a0f70 (report-git-status AC-1): `integrated` of the topic branch means
+// EN: merged into the remote base; a branch without own commits is never `integrated`. The stage branch tests were
+// EN: removed with the stage branches (remove-stage-branches).
+// RU: Тест-воспроизведение замечания ревью f-f48f9f3a0f70 (report-git-status AC-1): `integrated` для ветки topic
+// RU: означает слияние в удаленную базу; ветка без собственных коммитов никогда не `integrated`. Тесты веток стадий
+// RU: удалены вместе с ветками стадий (remove-stage-branches).
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -17,7 +16,6 @@ import {
   makeRealTempDir,
   makeRepoWithRemote,
   parseSingleJson,
-  requirementsFor,
   runGitCli,
 } from "../test-helpers.js";
 
@@ -35,8 +33,6 @@ interface BranchJson {
 
 interface IntentJson {
   readonly topic: BranchJson | null;
-  readonly inception: BranchJson | null;
-  readonly operations: BranchJson | null;
 }
 
 async function statusOf(cwd: string): Promise<IntentJson> {
@@ -106,67 +102,12 @@ function branchesEnv(): Env {
   return { repo, topicDir, inceptionDir, operationsDir };
 }
 
-function commitIn(dir: string, file: string): void {
-  writeFiles(dir, { [file]: `${file}\n` });
-  gitSync(dir, "add", "-A");
-  gitSync(dir, "commit", "-q", "-m", `add ${file}`);
-}
-
 describe("status integrated means merged into the integration target", () => {
-  it("f-1e46c1866d1e a freshly started topic and inception branch without own commits are not integrated", async () => {
-    const root = makeRealTempDir("aidlc-wtroot-");
-    const { repo } = makeRepoWithRemote({
-      [REQUIREMENTS]: requirementsFor(INTENT_ID),
-      "memory-bank/git.yaml": `schema: aidlc-git/v1\nworktree_provider: git\nworktree_root: ${JSON.stringify(root)}\n`,
-    });
-    const started = await runGitCli(
-      repo,
-      [
-        "topic",
-        "start",
-        "--type",
-        "feature",
-        "--name",
-        "demo",
-        "--intent",
-        INTENT_ID,
-      ],
-      {},
-      { now: () => new Date("2026-10-10T12:00:00Z") },
-    );
-    expect(started.code, started.err).toBe(0);
-    const intent = await statusOf(
-      join(root, `feature-demo--inception--${INTENT_ID}`),
-    );
-    expect(intent.topic?.state).toBe("unmerged");
-    expect(intent.inception?.state).toBe("unmerged");
-  });
-
-  it("f-f48f9f3a0f70 topic, inception and operations branches that start at origin/dev are not integrated", async () => {
+  it("f-f48f9f3a0f70 a topic branch that starts at origin/dev is not integrated and the old stage branches give no entry", async () => {
     const env = branchesEnv();
     const intent = await statusOf(env.repo);
     expect(intent.topic?.state).toBe("unmerged");
-    expect(intent.inception?.state).toBe("unmerged");
-    expect(intent.operations?.state).toBe("unmerged");
-  });
-
-  it("f-1e46c1866d1e an inception branch with own commits that is merged into the topic branch is integrated while the topic branch is not", async () => {
-    const env = branchesEnv();
-    commitIn(env.inceptionDir, "inception.txt");
-    gitSync(env.topicDir, "merge", "-q", "--no-ff", "-m", "merge", INCEPTION);
-    const intent = await statusOf(env.repo);
-    expect(intent.inception?.state).toBe("integrated");
-    expect(intent.topic?.state).toBe("unmerged");
-    expect(intent.operations?.state).toBe("unmerged");
-  });
-
-  it("f-f48f9f3a0f70 an operations branch with own commits that is merged into the topic branch is integrated while the topic branch is not", async () => {
-    const env = branchesEnv();
-    commitIn(env.operationsDir, "operations.txt");
-    gitSync(env.topicDir, "merge", "-q", "--no-ff", "-m", "merge", OPERATIONS);
-    const intent = await statusOf(env.repo);
-    expect(intent.operations?.state).toBe("integrated");
-    expect(intent.topic?.state).toBe("unmerged");
-    expect(intent.inception?.state).toBe("unmerged");
+    expect(intent).not.toHaveProperty("inception");
+    expect(intent).not.toHaveProperty("operations");
   });
 });

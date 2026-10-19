@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-422ce6813629",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:196-214",
+      "note": "With a recorded topic_branch equal to the current branch, intentStart returns already_started: true with the recorded target_branch and never reaches resolveTarget at line 238; the code does drop --target as described, and the result carries the recorded target."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/intent-start-on-current-branch.md:46-48",
+      "note": "AC-7 (the finding's spec_ref): a repeated intent start on the same topic branch exits 0 reporting \"already started\" and leaves the file byte-identical; it names no refusal or warning for a differing --target."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/configurable-target-branch.md:79",
+      "note": "Out of Scope: \"A command to change the target of a started intent (the block can be edited by the developer)\"."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a repeated intent start with a different --target must be refused or must warn, rather than report the plain already-started success. start.ts:196-214 does return exit 0 without looking at --target, which is exactly what AC-7 asks for (exit 0, \"already started\", byte-identical file), and the configurable-target-branch story puts changing the target of a started intent out of scope. The behavior is accurately described, but no criterion asks for it to be different, and the refusal the finding recommends (exit 3) would break AC-7's exit 0 on the same topic branch."
+}

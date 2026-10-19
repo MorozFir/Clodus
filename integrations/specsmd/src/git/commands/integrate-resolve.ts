@@ -217,10 +217,11 @@ function providerOf(...blocks: (GitBlock | undefined)[]): ProviderName {
   return "git";
 }
 
-// EN: Refuses (exit 3) a recorded branch that is not the work branch of this target: the classification must give kind
-// EN: work with the topic branch, the intent, the stage and (for a bolt) the bolt segment of the target.
-// RU: Отказывает (код 3), если записанная ветка не является рабочей веткой этой цели: классификация должна дать вид
-// RU: work с веткой topic, интентом, стадией и (для болта) сегментом болта цели.
+// EN: Refuses (exit 3) a recorded branch that is not the work branch of this target: `bolt/<bolt-id>` built from the id
+// EN: of a bolt target, or a name of kind work with the topic branch, the intent, the stage and (for a bolt) the bolt
+// EN: segment of the target.
+// RU: Отказывает (код 3), если записанная ветка не является рабочей веткой этой цели: `bolt/<bolt-id>`, построенная по
+// RU: id цели-болта, либо имя вида work с веткой topic, интентом, стадией и (для болта) сегментом болта цели.
 function assertOwnWorkBranch(
   recorded: string,
   target: IntegrationTarget,
@@ -228,6 +229,9 @@ function assertOwnWorkBranch(
   topic: string,
   environment: StartEnvironment,
 ): void {
+  if (target.kind === "bolt" && recorded === `bolt/${target.id}`) {
+    return;
+  }
   const stage = target.kind === "bolt" ? "construction" : target.id;
   const segment =
     target.kind === "bolt" ? boltSegment(target.id, intent) : undefined;
@@ -287,8 +291,19 @@ export async function resolveWorkBranch(
   } else {
     recordedBranch = filled(block[`${target.id}_branch`]);
   }
+  // EN: Without a record in the current tree the branch is built from the ids: `bolt/<bolt-id>` of an isolated bolt
+  // EN: when it exists, otherwise the old work branch name.
+  // RU: Без записи в текущем дереве ветка строится по идентификаторам: `bolt/<bolt-id>` изолированного болта, если
+  // RU: она существует, иначе старое имя рабочей ветки.
+  const isolated =
+    target.kind === "bolt" &&
+    recordedBranch === undefined &&
+    (await branchExists(defaultGitRun, root, `bolt/${target.id}`))
+      ? `bolt/${target.id}`
+      : undefined;
   const branch =
     recordedBranch ??
+    isolated ??
     buildBranchName(
       {
         topic: topic.topic,

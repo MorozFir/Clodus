@@ -170,12 +170,14 @@ interface Matcher {
   matches(branch: string): boolean;
 }
 
-// EN: A branch name matches a plain id when one of its segments equals the id. A hashed bolt matches only its work
-// EN: branch `<topic>--construction--<segment>--<intent>` (segment = bolt id without hash, intent ending with the
-// EN: bolt hash, or equal to `--intent`), or a branch recorded in a `git:` block of the bolt.
-// RU: Имя ветки совпадает с обычным id, если один из ее сегментов равен id. Болт с хешем совпадает только со своей
-// RU: рабочей веткой `<topic>--construction--<segment>--<intent>` (сегмент - id болта без хеша, интент оканчивается
-// RU: хешем болта либо равен `--intent`) или с веткой, записанной в блоке `git:` болта.
+// EN: A branch name matches a plain id when one of its segments equals the id. A bolt matches its branch
+// EN: `bolt/<bolt-id>` built from the id; a hashed bolt also matches its old work branch
+// EN: `<topic>--construction--<segment>--<intent>` (segment = bolt id without hash, intent ending with the bolt hash,
+// EN: or equal to `--intent`), or a branch recorded in a `git:` block of the bolt.
+// RU: Имя ветки совпадает с обычным id, если один из ее сегментов равен id. Болт совпадает со своей веткой
+// RU: `bolt/<bolt-id>`, построенной по id; болт с хешем также совпадает со своей старой рабочей веткой
+// RU: `<topic>--construction--<segment>--<intent>` (сегмент - id болта без хеша, интент оканчивается хешем болта либо
+// RU: равен `--intent`) или с веткой, записанной в блоке `git:` болта.
 function matcherOf(
   options: CheckIdOptions,
   recorded: ReadonlySet<string>,
@@ -184,9 +186,10 @@ function matcherOf(
   const hashed = kind === "bolt" ? HASHED_BOLT.exec(id) : null;
   const slug = hashed?.[1];
   const hash = hashed?.[2];
+  const boltBranch = kind === "bolt" ? `bolt/${id}` : undefined;
   return {
     matches: (branch) => {
-      if (recorded.has(branch)) {
+      if (recorded.has(branch) || branch === boltBranch) {
         return true;
       }
       if (slug === undefined || hash === undefined) {
@@ -340,7 +343,7 @@ export async function checkId(options: CheckIdOptions): Promise<CheckIdResult> {
 
   locations.push(...(await treeLocations(root, target)));
 
-  const baseRef = `${config.remote}/${config.base_branch}`;
+  const baseRef = `${config.remote}/${config.target_branch}`;
   const baseFull = `refs/remotes/${baseRef}`;
   const refs = await listRefs(root);
   if (refs.some((ref) => ref.full === baseFull)) {

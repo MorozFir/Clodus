@@ -2,6 +2,7 @@ import type {
   CliSpec,
   CommandContext,
   CommandOutcome,
+  CommandSpec,
   OptionSpec,
 } from "../shared/cli.js";
 import { GIT_EXIT } from "../shared/exit-codes.js";
@@ -16,7 +17,10 @@ import { createIntegrateCommand } from "./commands/integrate.js";
 import { createPrCommand } from "./commands/pr.js";
 import { createPublishCommand } from "./commands/publish.js";
 import { createReleaseCommand } from "./commands/release.js";
-import { createStartCommands } from "./commands/start.js";
+import {
+  createIntentStartCommand,
+  createStartCommands,
+} from "./commands/start.js";
 import type { GitCliDeps } from "./commands/start-context.js";
 import { createStatusCommand } from "./commands/status.js";
 import { checkId, type IdKind } from "./ids/check.js";
@@ -117,6 +121,15 @@ async function runCheck(context: CommandContext): Promise<CommandOutcome> {
   });
 }
 
+// EN: The `intent` command group with `intent start` before the subcommands it already has (`intent finish`).
+// RU: Группа команд `intent` с `intent start` перед уже имеющимися подкомандами (`intent finish`).
+function withIntentStart(group: CommandSpec, deps: GitCliDeps): CommandSpec {
+  return {
+    ...group,
+    subcommands: [createIntentStartCommand(deps), ...(group.subcommands ?? [])],
+  };
+}
+
 /**
  * EN: Command line specification of `aidlc-git`; command data goes under `result`, refusals under `problems`.
  * RU: Описание командной строки `aidlc-git`; данные команды помещаются в `result`, отказы - в `problems`.
@@ -191,7 +204,7 @@ export function createGitCli(deps: GitCliDeps = {}): CliSpec {
       createCommitCommand(),
       createIntegrateCommand(deps),
       createStatusCommand(),
-      createFinishCommand(deps),
+      withIntentStart(createFinishCommand(deps), deps),
       createPrCommand(deps),
       createPublishCommand(deps),
       createReleaseCommand(deps),

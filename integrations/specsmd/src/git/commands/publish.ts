@@ -150,7 +150,7 @@ async function prepare(
   const selectors: MergeRequestSelector[] =
     selection.kind === "topic"
       ? [{ kind: "topic", intent: selection.intent }]
-      : [...new Set([MAIN_BRANCH, config.base_branch])].map((target) =>
+      : [...new Set([MAIN_BRANCH, config.target_branch])].map((target) =>
           selection.kind === "release"
             ? { kind: "release", version: selection.version, target }
             : { kind: "hotfix", name: selection.name, target },

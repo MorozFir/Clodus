@@ -15,7 +15,6 @@ import {
 function configWith(overrides: Partial<GitConfig> = {}): GitConfig {
   return {
     ...DEFAULT_GIT_CONFIG,
-    base_branch: "dev",
     protected_branches: ["main", "dev"],
     remote: "origin",
     name_max_length: 120,

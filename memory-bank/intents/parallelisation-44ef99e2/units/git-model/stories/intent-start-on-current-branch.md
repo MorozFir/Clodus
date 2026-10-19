@@ -2,11 +2,11 @@
 id: intent-start-on-current-branch
 unit: git-model
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: must
-created: 2026-10-19T18:15:00Z
+created: 2026-10-19T18:15:00.000Z
 assigned_bolt: git-model-branches-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: intent-start-on-current-branch

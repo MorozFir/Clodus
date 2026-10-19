@@ -1,20 +1,17 @@
 // EN: Repro test of the review finding f-46b5c4ed9abb: an `orca worktree create` terminated by a signal (exit status
-// EN: null) has an unknown outcome, so the command exits 3 and does not fall back to the git provider.
+// EN: null) has an unknown outcome, so `bolt start --isolated` exits 3 and does not fall back to the git provider.
 // RU: Тест-воспроизведение замечания ревью f-46b5c4ed9abb: `orca worktree create`, завершенный сигналом (статус
-// RU: завершения null), имеет неизвестный результат, поэтому команда завершается с кодом 3 без перехода на провайдер git.
+// RU: завершения null), имеет неизвестный результат, поэтому `bolt start --isolated` завершается с кодом 3 без перехода
+// RU: на провайдер git.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { cleanupTempDirs, gitSync } from "../../shared/test-helpers.js";
 import {
-  cleanupTempDirs,
-  gitSync,
-  writeFiles,
-} from "../../shared/test-helpers.js";
-import {
-  INTENT_ID,
+  PLANNED_BOLT,
   hasBranch,
   makeRealTempDir,
-  makeRepoWithRemote,
+  makeTopicEnv,
   runGitCli,
   worktreeOf,
 } from "../test-helpers.js";
@@ -23,12 +20,8 @@ import { createOrcaClient, type OrcaExec } from "../worktree/orca-client.js";
 afterEach(cleanupTempDirs);
 
 describe("orca create terminated by a signal", () => {
-  it("f-46b5c4ed9abb topic start exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal", async () => {
-    const { repo } = makeRepoWithRemote();
-    const root = makeRealTempDir("aidlc-wtroot-");
-    writeFiles(repo, {
-      "memory-bank/git.yaml": `schema: aidlc-git/v1\nworktree_provider: orca\nworktree_root: ${JSON.stringify(root)}\n`,
-    });
+  it("f-46b5c4ed9abb bolt start --isolated exits 3 and the git provider creates no worktree when orca worktree create is killed by a signal", async () => {
+    const env = makeTopicEnv({ provider: "orca" });
     let creates = 0;
     const exec: OrcaExec = (argv) => {
       if (argv[1] === "status") {
@@ -44,7 +37,7 @@ describe("orca create terminated by a signal", () => {
       creates += 1;
       const path = join(makeRealTempDir("aidlc-orca-wt-"), "wt");
       gitSync(
-        repo,
+        env.repo,
         "worktree",
         "add",
         "-q",
@@ -55,26 +48,18 @@ describe("orca create terminated by a signal", () => {
       );
       return Promise.resolve({ status: null, stdout: "", stderr: "" });
     };
-    const orca = createOrcaClient({ exec, cwd: repo });
+    const orca = createOrcaClient({ exec, cwd: env.repo });
+    const branch = `bolt/${PLANNED_BOLT}`;
     const result = await runGitCli(
-      repo,
-      [
-        "topic",
-        "start",
-        "--type",
-        "feature",
-        "--name",
-        "demo",
-        "--intent",
-        INTENT_ID,
-      ],
+      env.topicDir,
+      ["bolt", "start", PLANNED_BOLT, "--isolated"],
       {},
       { orca, now: () => new Date("2026-10-10T12:00:00Z") },
     );
     expect(result.code, result.err).toBe(3);
     expect(creates).toBe(1);
-    expect(worktreeOf(repo, "feature/demo")).toBeUndefined();
-    expect(hasBranch(repo, "feature/demo")).toBe(false);
-    expect(existsSync(join(root, "feature-demo"))).toBe(false);
+    expect(worktreeOf(env.repo, branch)).toBeUndefined();
+    expect(hasBranch(env.repo, branch)).toBe(false);
+    expect(existsSync(join(env.root, `bolt-${PLANNED_BOLT}`))).toBe(false);
   });
 });

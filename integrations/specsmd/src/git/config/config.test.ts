@@ -41,7 +41,8 @@ const COMMIT_TYPES = [
 const FORBIDDEN_PATTERNS = ["Co-[Aa]uthored-[Bb]y:", "[Gg]enerated (with|by)"];
 
 const EXPECTED_DEFAULTS = {
-  base_branch: "dev",
+  target_branch: "dev",
+  bolt_branches: "when-isolated",
   protected_branches: ["main", "dev"],
   remote: "origin",
   worktree_provider: "orca",
@@ -116,7 +117,7 @@ describe("loadGitConfig", () => {
       scope: "optional",
       types: ["feat", "fix"],
     });
-    expect(config.base_branch).toBe("dev");
+    expect(config).toMatchObject({ target_branch: "dev" });
   });
 
   it("git-config-schema AC-1 worktree_root defaults to the parent directory of the work tree", async () => {
@@ -132,7 +133,7 @@ describe("loadGitConfig", () => {
     const config = await loadGitConfig(root);
     expect(config).toMatchObject({
       ...EXPECTED_DEFAULTS,
-      base_branch: "develop",
+      target_branch: "develop",
       name_max_length: 90,
     });
   });

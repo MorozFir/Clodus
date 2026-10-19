@@ -185,15 +185,6 @@ function topicStartLayout(env: WorkEnv): void {
   commitAll(env.inceptionDir, "inception work");
 }
 
-function integrateInception(env: WorkEnv, cwd: string): Promise<CliRun> {
-  return runGitCli(
-    cwd,
-    ["integrate", "--intent", INTENT_ID, "--stage", "inception", "--json"],
-    {},
-    env.deps,
-  );
-}
-
 function addBrokenWorktree(env: WorkEnv): string {
   const other = join(env.root, "other-wt");
   gitSync(
@@ -215,9 +206,9 @@ describe("the fallback search of the intent record", () => {
     const env = makeWorkEnv();
     topicStartLayout(env);
     addBrokenWorktree(env);
-    const run = await integrateInception(env, env.topicDir);
+    const run = await runIntegrate(env, env.topicDir);
     expect(run.code, run.err).toBe(0);
-    expect(existsSync(env.inceptionDir)).toBe(false);
+    expect(existsSync(env.workDir)).toBe(false);
   });
 
   it("deferred-findings-git-cli#EC-20 when no record is found the refusal mentions the skipped worktree", async () => {
@@ -225,8 +216,13 @@ describe("the fallback search of the intent record", () => {
     topicStartLayout(env);
     gitSync(env.inceptionDir, "rm", "-q", REQUIREMENTS_PATH);
     commitAll(env.inceptionDir, "drop the record");
+    // EN: No registered worktree keeps a readable record. RU: Ни один зарегистрированный worktree не хранит читаемую запись.
+    for (const dir of [env.workDir, env.repo]) {
+      gitSync(dir, "rm", "-q", REQUIREMENTS_PATH);
+      commitAll(dir, "drop the record");
+    }
     const other = addBrokenWorktree(env);
-    const run = await integrateInception(env, env.topicDir);
+    const run = await runIntegrate(env, env.topicDir);
     expect(run.code, run.err).toBe(3);
     expect(run.err).toContain(other);
   });

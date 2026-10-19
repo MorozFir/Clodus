@@ -43,6 +43,7 @@ import {
 import {
   eventTimestamp,
   openEnvironment,
+  stageBranchesRemoved,
   type GitCliDeps,
   type StartEnvironment,
 } from "./start-context.js";
@@ -62,8 +63,6 @@ function withDocsType(config: GitConfig): GitConfig {
 
 // EN: Command `integrate`: merges a work branch into the topic branch and removes it.
 // RU: Команда `integrate`: сливает рабочую ветку в ветку topic и удаляет ее.
-
-const INTENT_STAGES: readonly string[] = ["inception", "operations"];
 
 interface Options {
   readonly intent: string;
@@ -649,23 +648,20 @@ async function integrate(
 }
 
 function parseOptions(context: CommandContext): Options {
+  // EN: `--stage` is a removed form: it is refused with guidance before any other check, also next to `--bolt`.
+  // RU: `--stage` - удаленная форма: она отклоняется с подсказкой до любой другой проверки, в том числе рядом с `--bolt`.
+  if (context.getString("stage") !== undefined) {
+    throw new UsageError(stageBranchesRemoved(context.getString("intent")));
+  }
   const intent = assertIdentifier(context.requireString("intent"), "intent id");
-  const stage = context.getString("stage");
   const bolt = context.getString("bolt");
-  if ((stage === undefined) === (bolt === undefined)) {
-    throw new UsageError("exactly one of --stage and --bolt is required");
+  if (bolt === undefined) {
+    throw new UsageError("missing required option --bolt");
   }
-  let target: IntegrationTarget;
-  if (stage !== undefined) {
-    if (!INTENT_STAGES.includes(stage)) {
-      throw new UsageError(
-        `invalid --stage "${stage}": expected inception or operations (construction branches are integrated per bolt)`,
-      );
-    }
-    target = { kind: "stage", id: stage };
-  } else {
-    target = { kind: "bolt", id: assertIdentifier(bolt ?? "", "bolt id") };
-  }
+  const target: IntegrationTarget = {
+    kind: "bolt",
+    id: assertIdentifier(bolt, "bolt id"),
+  };
   const summary = context.getString("summary")?.trim();
   return {
     intent,
@@ -688,8 +684,9 @@ export function createIntegrateCommand(deps: GitCliDeps): CommandSpec {
       },
       stage: {
         type: "string",
-        description: "Stage to integrate",
+        description: "Removed: stage branches no longer exist",
         valueName: "inception|operations",
+        hidden: true,
       },
       bolt: {
         type: "string",

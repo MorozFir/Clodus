@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-9b00f85f831a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:48", "note": "AC-7: a target_branch that is not a valid ref name makes any aidlc-git command that loads the config exit 7 naming the key" },
+    { "ref": "integrations/specsmd/src/git/config/config.ts:228-231", "note": "REF_NAME regex /^[A-Za-z0-9][A-Za-z0-9._/-]*$/ accepts dev.lock, de..v and dev/" },
+    { "ref": "integrations/specsmd/src/git/config/config.ts:237-246", "note": "pickTargetBranch applies only REF_NAME; no check-ref-format rule in the loader" },
+    { "ref": "integrations/specsmd/src/git/config/config.ts:547-568", "note": "loadGitConfig only parses and validates through validateGitConfig" },
+    { "ref": "integrations/specsmd/src/git/commands/start-context.ts:56-57", "note": "assertConfigRefName (git check-ref-format, exit 7) runs only inside openEnvironment" },
+    { "ref": "integrations/specsmd/src/git/cli.ts:85-87", "note": "id check calls loadGitConfig and passes the config to checkId without assertConfigRefName" },
+    { "ref": "integrations/specsmd/src/git/ids/check.ts:346-356", "note": "invalid target becomes origin/dev.lock and only yields an incomplete warning" },
+    { "ref": "integrations/specsmd/src/git/commands/status.ts:484-485", "note": "status calls loadGitConfig without assertConfigRefName" },
+    { "ref": "integrations/specsmd/src/git/commands/status.ts:253", "note": "status uses config.target_branch to build the remote ref" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether every config-loading command rejects a target_branch that git check-ref-format refuses with exit 7. The loader validates target_branch only with the REF_NAME regex (config.ts:228-231, 237-246), which accepts dev.lock, and the git-level assertConfigRefName runs only in openEnvironment (start-context.ts:56-57), while id check (cli.ts:85-87) and status (status.ts:484-485) call loadGitConfig directly and continue, id check ending as incomplete with a warning (check.ts:346-356). AC-7 of this bolt requires exit 7 naming the key for any command, so the criterion is not met for the case it names; the same gap existed for base_branch at base_commit, but the criterion and key are new in this bolt, so it counts as introduced."
+}
