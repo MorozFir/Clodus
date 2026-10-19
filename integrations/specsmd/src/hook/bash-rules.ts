@@ -1,7 +1,8 @@
-// EN: Bash rules of design 6.3: completion gate, human-only commands inside role runs, write-like commands against guarded
-// EN: paths and the read-only allowlist. Best effort: interpreter one-liners and indirect writes are not detected, the
-// EN: test lock hash of `aidlc-gate green` and `complete-check` is the backstop.
-// RU: Правила Bash из дизайна 6.3: ворота завершения, команды только для человека внутри запусков ролей, команды записи против
+// EN: Bash rules of design 6.3: completion gate, human-only commands in workers and role runs, the autonomy level raise
+// EN: guard, write-like commands against guarded paths and the read-only allowlist. Best effort: interpreter one-liners and
+// EN: indirect writes are not detected, the test lock hash of `aidlc-gate green` and `complete-check` is the backstop.
+// RU: Правила Bash из дизайна 6.3: ворота завершения, команды только для человека в рабочих и запусках ролей, защита от
+// RU: повышения уровня автономии, команды записи против
 // RU: охраняемых путей и список разрешенных команд для ролей только для чтения. По возможности: однострочники
 // RU: интерпретаторов и косвенная запись не обнаруживаются, страховка - хеш блокировки тестов в `aidlc-gate green`
 // RU: и `complete-check`.
@@ -14,11 +15,21 @@ import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
   parseCommandLine,
+  type ParsedCommandLine,
   type Redirect,
   type SimpleCommand,
 } from "./shell.js";
-import { ALLOW, deny, type Decision } from "./types.js";
-import { listDirectories, relativeToRoot } from "./worktree.js";
+import {
+  ALLOW,
+  HUMAN_ONLY_GATE_COMMANDS,
+  deny,
+  type Decision,
+} from "./types.js";
+import {
+  findWorktreeRoot,
+  listDirectories,
+  relativeToRoot,
+} from "./worktree.js";
 
 export interface BashContext {
   readonly root: string;
@@ -128,7 +139,7 @@ async function checkCompletion(
 
 // EN: Arguments of an `aidlc-gate` invocation (direct, through a path, or through `node`), else `null`.
 // RU: Аргументы вызова `aidlc-gate` (напрямую, по пути или через `node`), иначе `null`.
-function gateArguments(words: readonly string[]): string[] | null {
+export function gateArguments(words: readonly string[]): string[] | null {
   const first = words[0] ?? "";
   if (GATE_WORD.test(baseName(first))) {
     return words.slice(1);
@@ -142,35 +153,557 @@ function gateArguments(words: readonly string[]): string[] | null {
   return null;
 }
 
-function humanOnlyCommand(args: readonly string[]): string | null {
-  for (const name of ["checkpoint", "resume", "abort", "budget"]) {
-    if (args.includes(name)) {
-      return name;
-    }
-  }
-  // EN: The upstream form of `lock` records a human approval; plain `lock` does not.
-  // RU: Форма `lock` с `--upstream` фиксирует решение человека; обычный `lock` - нет.
-  // EN: An argument with `upstream`, `$` or a backtick may build the flag at run time, so it is treated the same way.
-  // RU: Аргумент с `upstream`, `$` или обратной кавычкой может собрать флаг при запуске, поэтому он трактуется так же.
-  if (
-    args.includes("lock") &&
-    args.some(
-      (word) =>
-        word.includes("upstream") || word.includes("$") || word.includes("`"),
-    )
-  ) {
-    return "lock --upstream";
-  }
-  for (const [first, second] of [
-    ["finding", "accept"],
-    ["conflict", "resolve"],
-  ] as const) {
-    const position = args.indexOf(first);
-    if (position !== -1 && args[position + 1] === second) {
-      return `${first} ${second}`;
+// EN: Name of the human-decision command in the arguments of `aidlc-gate` (an entry of `HUMAN_ONLY_GATE_COMMANDS`), else
+// EN: `null`. A one-word entry matches anywhere in the arguments, a subcommand pair matches as adjacent words.
+// RU: Имя команды решения человека в аргументах `aidlc-gate` (запись `HUMAN_ONLY_GATE_COMMANDS`), иначе `null`. Запись из
+// RU: одного слова совпадает в любом месте аргументов, пара подкоманд - как соседние слова.
+export function humanOnlyCommand(args: readonly string[]): string | null {
+  for (const entry of HUMAN_ONLY_GATE_COMMANDS) {
+    const [first = "", second] = entry.split(" ");
+    if (second === undefined) {
+      if (args.includes(first)) {
+        return entry;
+      }
+    } else if (second.startsWith("--")) {
+      // EN: The option form (`lock --upstream`) records a human approval; the command without the option does not.
+      // RU: Форма с опцией (`lock --upstream`) фиксирует решение человека; команда без опции - нет.
+      // EN: An argument with the option name, `$` or a backtick may build the option at run time, so it is treated the same way.
+      // RU: Аргумент с именем опции, `$` или обратной кавычкой может собрать опцию при запуске, поэтому он трактуется так же.
+      const option = second.slice(2);
+      if (
+        args.includes(first) &&
+        args.some(
+          (word) =>
+            word.includes(option) || word.includes("$") || word.includes("`"),
+        )
+      ) {
+        return entry;
+      }
+    } else {
+      const position = args.indexOf(first);
+      if (position !== -1 && args[position + 1] === second) {
+        return entry;
+      }
     }
   }
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// EN: Worker guard and level raise guard (story worker-human-only-guard).
+// RU: Защита рабочих и защита от повышения уровня (история worker-human-only-guard).
+// ---------------------------------------------------------------------------
+
+const RUN_WORD = /^aidlc-run(?:\.js|\.ts)?$/;
+// EN: The text names a gate or run command; quotes and backslashes are removed first, as the shell removes them.
+// RU: Текст называет команду ворот или запуска; кавычки и обратные косые черты сначала удаляются, как их удаляет оболочка.
+const GATE_OR_RUN = /aidlc-(?:gate|run)/;
+const RUN_MENTION = /aidlc-run/;
+const SHELL_NAMES = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish"]);
+// EN: A command word known only at run time: an expansion, a substitution, a glob or a brace expansion.
+// RU: Слово команды, известное только при запуске: подстановка, подстановка команды, шаблон или фигурные скобки.
+const EXPANDING = /[$`*?[{]/;
+const SUBSTITUTED = /[$`]/;
+const APPROVAL_OPTION = /^--(?:approved-by|decided-by)(?:=|$)/;
+// EN: `aidlc-run` commands that answer or route a question; only the coordinator session runs them.
+// RU: Команды `aidlc-run`, отвечающие на вопрос или распределяющие его; их выполняет только сессия координатора.
+const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox"]);
+// EN: Commands that run the command given in their arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <script>`).
+// RU: Команды, запускающие команду из своих аргументов (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <скрипт>`).
+const LAUNCHERS = new Set([
+  "env",
+  "nice",
+  "nohup",
+  "timeout",
+  "stdbuf",
+  "setsid",
+  "sudo",
+  "doas",
+  "command",
+  "exec",
+  "time",
+  "ionice",
+  "chrt",
+  "taskset",
+  "flock",
+  "npx",
+  "node",
+  "nodejs",
+  "tsx",
+]);
+// EN: Commands that append arguments at run time to the command they run.
+// RU: Команды, добавляющие при запуске аргументы к запускаемой команде.
+const FILLING_LAUNCHERS = new Set(["xargs", "find"]);
+const FIND_EXEC = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
+const MAX_NESTING = 2;
+const ROLE_VARIABLE = "AIDLC_ROLE";
+const COORDINATOR_ROLE = "coordinator";
+
+/**
+ * EN: Inputs of the worker guard and the raise guard. `root` is the work tree of the hook call, `null` when the working
+ * EN: directory lies outside any work tree; `vars` is the environment of the hook process.
+ * RU: Входные данные защиты рабочих и защиты от повышения уровня. `root` - рабочее дерево вызова хука, `null`, если рабочий
+ * RU: каталог вне рабочих деревьев; `vars` - окружение процесса хука.
+ */
+export interface DecisionContext {
+  readonly root: string | null;
+  readonly cwd: string;
+  readonly caller: Caller;
+  readonly vars?: Readonly<Record<string, string | undefined>>;
+}
+
+// EN: One `aidlc-gate` or `aidlc-run` invocation found in a simple command.
+// RU: Один вызов `aidlc-gate` или `aidlc-run`, найденный в простой команде.
+interface Invocation {
+  readonly tool: "aidlc-gate" | "aidlc-run";
+  readonly args: readonly string[];
+  // EN: More arguments are appended at run time (`xargs`, `find -exec`).
+  // RU: Дополнительные аргументы добавляются при запуске (`xargs`, `find -exec`).
+  readonly filled: boolean;
+}
+
+interface Scan {
+  readonly invocations: Invocation[];
+  // EN: A command string given to a launcher names a gate or run command but cannot be parsed or read as an invocation.
+  // RU: Строка команды, переданная запускающей программе, называет команду ворот или запуска, но не разбирается как вызов.
+  hidden: boolean;
+}
+
+const unquoted = (text: string): string => text.replace(/["'\\]/g, "");
+
+/**
+ * EN: True for a worker: a role run (`agentId` set) or a hook process whose `AIDLC_ROLE` is non-empty and not exactly
+ * EN: `coordinator`; any other value fails closed.
+ * RU: True для рабочего: запуск роли (задан `agentId`) или процесс хука, у которого `AIDLC_ROLE` непуст и не равен в
+ * RU: точности `coordinator`; любое другое значение трактуется как рабочий.
+ */
+export function isWorker(
+  caller: Caller,
+  vars: Readonly<Record<string, string | undefined>> | undefined,
+): boolean {
+  if (caller.agentId !== undefined) {
+    return true;
+  }
+  const role = vars?.[ROLE_VARIABLE];
+  return role !== undefined && role !== "" && role !== COORDINATOR_ROLE;
+}
+
+function toolAt(
+  words: readonly string[],
+  position: number,
+  filled: boolean,
+): Invocation | null {
+  const name = baseName(words[position] ?? "");
+  if (GATE_WORD.test(name)) {
+    return { tool: "aidlc-gate", args: words.slice(position + 1), filled };
+  }
+  if (RUN_WORD.test(name)) {
+    return { tool: "aidlc-run", args: words.slice(position + 1), filled };
+  }
+  return null;
+}
+
+// EN: Position of the command run by `xargs` or `find -exec`, or -1.
+// RU: Позиция команды, запускаемой `xargs` или `find -exec`, либо -1.
+function filledCommandPosition(words: readonly string[]): number {
+  if (baseName(words[0] ?? "") === "find") {
+    const exec = words.findIndex((word) => FIND_EXEC.has(word));
+    return exec === -1 ? -1 : exec + 1;
+  }
+  const position = xargsCommandIndex(words.slice(1));
+  return position === -1 ? -1 : position + 1;
+}
+
+// EN: Collects the gate and run invocations of one simple command, looking past launchers, their options and assignments.
+// RU: Собирает вызовы ворот и запуска одной простой команды, пропуская запускающие программы, их опции и присваивания.
+function collectInvocations(
+  words: readonly string[],
+  depth: number,
+  filled: boolean,
+  scan: Scan,
+): void {
+  const direct = toolAt(words, 0, filled);
+  if (direct !== null) {
+    scan.invocations.push(direct);
+    return;
+  }
+  const name = baseName(words[0] ?? "");
+  if (FILLING_LAUNCHERS.has(name)) {
+    const position = filledCommandPosition(words);
+    if (position !== -1) {
+      collectInvocations(words.slice(position), depth, true, scan);
+    }
+    return;
+  }
+  if (!LAUNCHERS.has(name)) {
+    return;
+  }
+  for (let position = 1; position < words.length; position += 1) {
+    const word = words[position] ?? "";
+    if (FILLING_LAUNCHERS.has(baseName(word))) {
+      collectInvocations(words.slice(position), depth, filled, scan);
+      return;
+    }
+    const found = toolAt(words, position, filled);
+    if (found !== null) {
+      scan.invocations.push(found);
+      return;
+    }
+    // EN: A command string given to the launcher (`env -S`, `flock -c`, `sudo bash -c`) is read as a command line.
+    // RU: Строка команды, переданная запускающей программе (`env -S`, `flock -c`, `sudo bash -c`), читается как командная строка.
+    if (/\s/.test(word) && GATE_OR_RUN.test(unquoted(word))) {
+      const nested = parseCommandLine(word);
+      const before = scan.invocations.length;
+      if (depth < MAX_NESTING && !nested.unparsable) {
+        for (const command of nested.commands) {
+          collectInvocations(command.words, depth + 1, filled, scan);
+        }
+      }
+      if (scan.invocations.length === before) {
+        scan.hidden = true;
+      }
+    }
+  }
+}
+
+// EN: A shell whose script is not on the command line: read from input, a heredoc or a here-string, or a wrapper left unread.
+// RU: Оболочка, скрипт которой не в командной строке: читается из ввода, heredoc или here-string, либо непрочитанная обертка.
+function hidesScript(command: SimpleCommand): boolean {
+  if (command.opaque) {
+    return true;
+  }
+  if (!SHELL_NAMES.has(baseName(command.words[0] ?? ""))) {
+    return false;
+  }
+  if (command.redirects.some((redirect) => redirect.op.startsWith("<<"))) {
+    return true;
+  }
+  return operands(command.words.slice(1)).length === 0;
+}
+
+// EN: Positions of the command words: words that are neither options nor the value of the option before them.
+// RU: Позиции слов команды: слова, не являющиеся ни опциями, ни значением предшествующей опции.
+function commandWordPositions(args: readonly string[]): number[] {
+  const positions: number[] = [];
+  args.forEach((word, position) => {
+    const previous = position === 0 ? "" : (args[position - 1] ?? "");
+    const isValue = previous.startsWith("-") && !previous.includes("=");
+    if (!word.startsWith("-") && !isValue) {
+      positions.push(position);
+    }
+  });
+  return positions;
+}
+
+// EN: A word known only at run time that may change the command: a command word, or an option whose name is built.
+// RU: Слово, известное только при запуске и способное изменить команду: слово команды или опция с собираемым именем.
+function runTimeWord(args: readonly string[]): string | null {
+  const commands = new Set(commandWordPositions(args));
+  for (const [position, word] of args.entries()) {
+    if (commands.has(position) && EXPANDING.test(word)) {
+      return word;
+    }
+    if (word.startsWith("-") && SUBSTITUTED.test(word.split("=")[0] ?? "")) {
+      return word;
+    }
+  }
+  return null;
+}
+
+const recordedByCoordinator = (what: string): string =>
+  `${what}; a worker or role run does not record it, it is recorded by the coordinator session (a worker asks with aidlc-run ask)`;
+
+// EN: Deny reason for a worker running a gate command that records a human decision, else `null`.
+// RU: Причина запрета для рабочего, выполняющего команду ворот с решением человека, иначе `null`.
+function workerGateProblem(invocation: Invocation): string | null {
+  const { args } = invocation;
+  const human = humanOnlyCommand(args);
+  if (human !== null) {
+    return recordedByCoordinator(
+      `aidlc-gate ${human} records a human decision`,
+    );
+  }
+  const approval = args.find((arg) => APPROVAL_OPTION.test(arg));
+  if (approval !== undefined) {
+    const name = args[commandWordPositions(args)[0] ?? -1] ?? "";
+    return recordedByCoordinator(
+      `aidlc-gate ${name} with ${approval.split("=")[0] ?? approval} records a human decision`,
+    );
+  }
+  if (invocation.filled) {
+    return recordedByCoordinator(
+      "aidlc-gate with arguments supplied at run time (xargs, find -exec) may record a human decision",
+    );
+  }
+  const dynamic = runTimeWord(args);
+  if (dynamic !== null) {
+    return recordedByCoordinator(
+      `aidlc-gate with the word ${dynamic}, known only at run time, may record a human decision`,
+    );
+  }
+  return null;
+}
+
+// EN: Deny reason for a worker running an `aidlc-run` command of the coordinator session, else `null`.
+// RU: Причина запрета для рабочего, выполняющего команду `aidlc-run` сессии координатора, иначе `null`.
+function workerRunProblem(invocation: Invocation): string | null {
+  const { args } = invocation;
+  if (invocation.filled) {
+    return recordedByCoordinator(
+      "aidlc-run with arguments supplied at run time (xargs, find -exec) may answer a question or set the autonomy level",
+    );
+  }
+  const words = commandWordPositions(args).map(
+    (position) => args[position] ?? "",
+  );
+  const routed = words.find((word) => COORDINATOR_RUN_COMMANDS.has(word));
+  if (routed !== undefined) {
+    return recordedByCoordinator(
+      `aidlc-run ${routed} answers or routes a question for a human decision`,
+    );
+  }
+  const autonomy = words.indexOf("autonomy");
+  if (autonomy !== -1 && words[autonomy + 1] !== "get") {
+    const sub = words[autonomy + 1];
+    return recordedByCoordinator(
+      `${sub === undefined ? "aidlc-run autonomy" : `aidlc-run autonomy ${sub}`} sets the autonomy level, a human decision`,
+    );
+  }
+  const dynamic = runTimeWord(args);
+  if (dynamic !== null) {
+    return recordedByCoordinator(
+      `aidlc-run with the word ${dynamic}, known only at run time, may answer a question or set the autonomy level`,
+    );
+  }
+  return null;
+}
+
+const fromTerminal = (what: string): string =>
+  `${what}; raising the autonomy level is a human decision: run the command from the terminal with the ! prefix`;
+
+// EN: Arguments of `aidlc-run autonomy set` without the two command words when the invocation may set a level, `null`
+// EN: for any other command, or a deny reason when the command words are known only at run time.
+// RU: Аргументы `aidlc-run autonomy set` без двух слов команды, если вызов может задать уровень, `null` для любой другой
+// RU: команды или причина запрета, если слова команды известны только при запуске.
+function levelSetArguments(
+  invocation: Invocation,
+): readonly string[] | string | null {
+  const { args } = invocation;
+  const positions = commandWordPositions(args);
+  const dynamic = positions.find((position) =>
+    EXPANDING.test(args[position] ?? ""),
+  );
+  if (dynamic !== undefined) {
+    return fromTerminal(
+      `aidlc-run with the word ${args[dynamic] ?? ""}, known only at run time, may set the autonomy level`,
+    );
+  }
+  const index = positions.findIndex(
+    (position) => args[position] === "autonomy",
+  );
+  const autonomy = positions[index];
+  const sub = positions[index + 1];
+  if (
+    invocation.filled &&
+    (positions.length === 0 ||
+      (autonomy !== undefined && (sub === undefined || args[sub] === "set")))
+  ) {
+    return fromTerminal(
+      "aidlc-run with arguments supplied at run time (xargs, find -exec) may set the autonomy level",
+    );
+  }
+  if (autonomy === undefined || sub === undefined || args[sub] !== "set") {
+    return null;
+  }
+  return args.filter(
+    (_, position) => position !== autonomy && position !== sub,
+  );
+}
+
+// EN: Deny reason when `aidlc-run autonomy set` raises the level in effect at its scope in any of `roots`, or when a
+// EN: raise cannot be ruled out: a word known only at run time, an unknown level or scope, a level that cannot be resolved.
+// RU: Причина запрета, если `aidlc-run autonomy set` повышает действующий уровень своей области в любом из `roots`, или
+// RU: если повышение нельзя исключить: слово, известное только при запуске, неизвестный уровень или область, неразрешимый уровень.
+async function raiseProblem(
+  args: readonly string[],
+  roots: readonly string[],
+): Promise<string | null> {
+  for (const [position, word] of args.entries()) {
+    const previous = position === 0 ? "" : (args[position - 1] ?? "");
+    const freeText =
+      previous === "--set-by" ||
+      previous === "--reason" ||
+      /^--(?:set-by|reason)=/.test(word);
+    if (!freeText && EXPANDING.test(word)) {
+      return fromTerminal(
+        `aidlc-run autonomy set: the word ${word} is known only at run time, so a raise of the level cannot be ruled out`,
+      );
+    }
+  }
+  // EN: Loaded lazily and only for this command: the level modules read YAML and must not slow every Bash call.
+  // RU: Загружаются лениво и только для этой команды: модули уровня читают YAML и не должны замедлять каждый вызов Bash.
+  const [rules, levels] = await Promise.all([
+    import("../autonomy/rules.js"),
+    import("../autonomy/level.js"),
+  ]);
+  const level = rules.optionValue(args, "level");
+  if (level === undefined || !rules.isAutonomyLevel(level)) {
+    return fromTerminal(
+      `aidlc-run autonomy set: the requested level ${level ?? "(missing)"} is not one of ${rules.AUTONOMY_LEVELS.join("|")}, so a raise cannot be ruled out`,
+    );
+  }
+  const intent = rules.optionValue(args, "intent");
+  if ((intent === undefined) === !rules.hasOption(args, "project")) {
+    return fromTerminal(
+      "aidlc-run autonomy set: the scope is not exactly one of --intent <id> and --project, so a raise cannot be ruled out",
+    );
+  }
+  const scope =
+    intent === undefined ? "the project default" : `intent ${intent}`;
+  for (const root of roots) {
+    let current: string;
+    try {
+      current =
+        intent === undefined
+          ? (await levels.resolveProjectLevel(root)).level
+          : (await levels.resolveLevel(root, intent)).level;
+    } catch (error) {
+      return fromTerminal(
+        `aidlc-run autonomy set: the level in effect for ${scope} cannot be resolved (${error instanceof Error ? error.message : String(error)})`,
+      );
+    }
+    if (
+      !rules.isAutonomyLevel(current) ||
+      rules.levelRank(level) > rules.levelRank(current)
+    ) {
+      return fromTerminal(
+        `aidlc-run autonomy set raises the level of ${scope} from ${current} to ${level}`,
+      );
+    }
+  }
+  return null;
+}
+
+// EN: Work trees whose level files `aidlc-run autonomy set` may read: the work tree of the hook call and the one of the
+// EN: working directory reached through `cd`; `null` when that directory is unknown.
+// RU: Рабочие деревья, файлы уровня которых может читать `aidlc-run autonomy set`: дерево вызова хука и дерево рабочего
+// RU: каталога после `cd`; `null`, если этот каталог неизвестен.
+function levelRoots(cwd: string | null, ctx: DecisionContext): string[] | null {
+  if (cwd === null) {
+    return null;
+  }
+  const roots = ctx.root === null ? [] : [ctx.root];
+  if (cwd !== ctx.cwd) {
+    const other = findWorktreeRoot(cwd, ctx.vars?.["CLAUDE_PROJECT_DIR"] ?? "");
+    if (other !== null && !roots.includes(other)) {
+      roots.push(other);
+    }
+  }
+  return roots;
+}
+
+// EN: Raise guard for one `aidlc-run` invocation, run for every caller.
+// RU: Защита от повышения уровня для одного вызова `aidlc-run`, выполняется для любого вызывающего.
+async function levelProblem(
+  invocation: Invocation,
+  cwd: string | null,
+  ctx: DecisionContext,
+): Promise<string | null> {
+  const args = levelSetArguments(invocation);
+  if (args === null || typeof args === "string") {
+    return args;
+  }
+  const roots = levelRoots(cwd, ctx);
+  if (roots === null) {
+    return fromTerminal(
+      "aidlc-run autonomy set runs after a cd with a non-static target, so the level in effect cannot be resolved",
+    );
+  }
+  if (roots.length === 0) {
+    return fromTerminal(
+      "aidlc-run autonomy set runs outside a work tree, so the level in effect cannot be resolved",
+    );
+  }
+  return raiseProblem(args, roots);
+}
+
+async function decisionGuard(
+  command: string,
+  parsed: ParsedCommandLine,
+  ctx: DecisionContext,
+): Promise<Decision> {
+  const worker = isWorker(ctx.caller, ctx.vars);
+  // EN: The coordinator is checked only for `aidlc-run` (the raise guard), a worker for `aidlc-gate` and `aidlc-run`.
+  // RU: Координатор проверяется только для `aidlc-run` (защита от повышения), рабочий - для `aidlc-gate` и `aidlc-run`.
+  const named = (worker ? GATE_OR_RUN : RUN_MENTION).test(unquoted(command));
+  if (!named) {
+    return ALLOW;
+  }
+  const unreadable = (what: string): Decision =>
+    deny(
+      worker
+        ? recordedByCoordinator(
+            `${what} and names aidlc-gate or aidlc-run, so a human decision cannot be ruled out`,
+          )
+        : fromTerminal(
+            `${what} and names aidlc-run, so a raise of the level cannot be ruled out`,
+          ),
+    );
+  if (parsed.unparsable) {
+    return unreadable("the command cannot be parsed");
+  }
+  let cwd: string | null = ctx.cwd;
+  for (const simple of parsed.commands) {
+    const words = simple.words;
+    if (words[0] === "cd" || words[0] === "pushd" || words[0] === "popd") {
+      cwd = nextDirectory(cwd, words);
+      continue;
+    }
+    if (hidesScript(simple)) {
+      return unreadable(
+        "a shell that reads its script from input or a nested wrapper cannot be inspected",
+      );
+    }
+    const scan: Scan = { invocations: [], hidden: false };
+    collectInvocations(words, 0, false, scan);
+    if (scan.hidden) {
+      return unreadable(
+        "a command string given to a launcher cannot be parsed",
+      );
+    }
+    for (const invocation of scan.invocations) {
+      if (invocation.tool === "aidlc-run") {
+        const level = await levelProblem(invocation, cwd, ctx);
+        if (level !== null) {
+          return deny(level);
+        }
+      }
+      const problem = !worker
+        ? null
+        : invocation.tool === "aidlc-gate"
+          ? workerGateProblem(invocation)
+          : workerRunProblem(invocation);
+      if (problem !== null) {
+        return deny(problem);
+      }
+    }
+  }
+  return ALLOW;
+}
+
+/**
+ * EN: Worker guard and raise guard for a Bash command line, independent of active bolts: a worker may not run the
+ * EN: human-only `aidlc-gate` commands, approval options or the coordinator commands of `aidlc-run`, and no caller may
+ * EN: raise the autonomy level with `aidlc-run autonomy set`.
+ * RU: Защита рабочих и защита от повышения уровня для командной строки Bash, независимо от активных болтов: рабочий не
+ * RU: может выполнять команды `aidlc-gate` только для человека, опции одобрения и команды координатора `aidlc-run`, и
+ * RU: никакой вызывающий не может повысить уровень автономии через `aidlc-run autonomy set`.
+ */
+export async function checkDecisions(
+  command: string,
+  ctx: DecisionContext,
+): Promise<Decision> {
+  return decisionGuard(command, parseCommandLine(command), ctx);
 }
 
 // ---------------------------------------------------------------------------
@@ -256,19 +789,26 @@ const WRITER_COMMANDS = new Set([
   "patch",
 ]);
 
-// EN: `xargs [options] <command>`: the command name, or `null`.
-// RU: `xargs [опции] <команда>`: имя команды либо `null`.
-function xargsCommand(args: readonly string[]): string | null {
+// EN: `xargs [options] <command>`: index of the command in `args` (the words after `xargs`), or -1.
+// RU: `xargs [опции] <команда>`: индекс команды в `args` (слова после `xargs`) либо -1.
+function xargsCommandIndex(args: readonly string[]): number {
   const withValue = new Set(["-I", "-n", "-P", "-L", "-s", "-d", "-E", "-a"]);
   for (let position = 0; position < args.length; position += 1) {
     const arg = args[position] ?? "";
     if (withValue.has(arg)) {
       position += 1;
     } else if (!arg.startsWith("-")) {
-      return baseName(arg);
+      return position;
     }
   }
-  return null;
+  return -1;
+}
+
+// EN: `xargs [options] <command>`: the command name, or `null`.
+// RU: `xargs [опции] <команда>`: имя команды либо `null`.
+function xargsCommand(args: readonly string[]): string | null {
+  const position = xargsCommandIndex(args);
+  return position === -1 ? null : baseName(args[position] ?? "");
 }
 
 function gitWrites(args: readonly string[]): Writes {
@@ -838,12 +1378,18 @@ export async function checkBash(
   if (localSettings.kind === "deny") {
     return localSettings;
   }
+  const parsed = parseCommandLine(command);
+  // EN: The worker guard and the raise guard run before the "no active bolt" return: a worker work tree may hold no bolt.
+  // RU: Защита рабочих и защита от повышения уровня выполняются до возврата "нет активного болта": в дереве рабочего может не быть болта.
+  const decisions = await decisionGuard(command, parsed, ctx);
+  if (decisions.kind === "deny") {
+    return decisions;
+  }
   // EN: With no active bolt only the git rules apply.
   // RU: Без активного болта действуют только правила git.
   if (ctx.views.length === 0) {
     return checkGit(command, gitContext(ctx));
   }
-  const parsed = parseCommandLine(command);
   const { role } = ctx.caller;
   const readOnly = role !== null;
   if (parsed.unparsable) {
@@ -863,20 +1409,12 @@ export async function checkBash(
       "arithmetic text or an open parameter expansion holding a git or gh word hides what runs; read-only roles may run only simple allowlisted commands",
     );
   }
-  // EN: Pass 1 over the whole line: completion gate and human-only commands, whose messages take precedence.
-  // RU: Проход 1 по всей строке: ворота завершения и команды только для человека, их сообщения приоритетны.
+  // EN: Pass 1 over the whole line: the completion gate, whose message takes precedence over the git and write rules.
+  // RU: Проход 1 по всей строке: ворота завершения, их сообщение приоритетнее правил git и записи.
   for (const simple of parsed.commands) {
     const completion = await checkCompletion(simple.words, ctx.views);
     if (completion.kind === "deny") {
       return completion;
-    }
-    if (ctx.caller.agentId !== undefined) {
-      const human = humanOnlyCommand(gateArguments(simple.words) ?? []);
-      if (human !== null) {
-        return deny(
-          `aidlc-gate ${human} records a human decision; a role run does not record it, the main session does after the human approves`,
-        );
-      }
     }
   }
   // EN: Git rules (FR-16) after the messages of pass 1 and before the write guard.

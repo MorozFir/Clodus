@@ -272,4 +272,5 @@ Part A (autonomy module):
 
 ## Extensions
 
-None yet.
+- `c-fd29d0ae2a73` (epoch 2): test-wrong amendment of commands-checkpoint-reject.test.ts AC-1 for the decision fields
+- `c-20d9a304f86c` (epoch 3): test-wrong amendments of commands-checkpoint-reject.test.ts AC-4, report.golden.json and commands-checkpoint-reject-findings.test.ts f-4838a64ecacb for the decision records

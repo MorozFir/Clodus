@@ -7,13 +7,15 @@ import { writeAtomic } from "../../shared/fs-atomic.js";
 import { sha256Parts, shortId } from "../../shared/hash.js";
 import { canonicalJson } from "../tests/canonical-json.js";
 import { Shape } from "../tests/shape.js";
-import { StateInvalidError } from "./state.js";
+import { checkDecisionMark, StateInvalidError } from "./state.js";
 import {
   CONFLICTS_SCHEMA,
   CONFLICT_RESOLUTIONS,
+  DECISION_MARK_KEYS,
   type ConflictRecord,
   type ConflictResolution,
   type ConflictsFile,
+  type DecisionMark,
 } from "./types.js";
 
 export function emptyConflicts(bolt: string): ConflictsFile {
@@ -63,7 +65,7 @@ export function validateConflicts(value: unknown): string[] {
     const resolution = shape.object(
       record["resolution"],
       `${path}.resolution`,
-      RESOLUTION_KEYS,
+      [...RESOLUTION_KEYS, ...DECISION_MARK_KEYS],
     );
     if (resolution === null) {
       return;
@@ -80,6 +82,7 @@ export function validateConflicts(value: unknown): string[] {
     if (typeof resolution["amendment_consumed"] !== "boolean") {
       shape.fail(`${path}.resolution.amendment_consumed`, "must be a boolean");
     }
+    checkDecisionMark(shape, resolution, `${path}.resolution`);
   });
   return shape.issues;
 }
@@ -187,6 +190,9 @@ export function resolveConflict(
     as: ConflictResolution;
     approvedBy: string;
     now: string;
+    // EN: Decision keys of the resolution (story decision-record).
+    // RU: Ключи решения резолюции (история decision-record).
+    mark?: DecisionMark;
   },
 ): { file: ConflictsFile; record: ConflictRecord } {
   const approver = nonBlank(input.approvedBy, "--approved-by");
@@ -209,6 +215,7 @@ export function resolveConflict(
       at: input.now,
       files: input.as === "test-wrong" ? [testFile] : [],
       amendment_consumed: false,
+      ...(input.mark ?? {}),
     },
   };
   return {

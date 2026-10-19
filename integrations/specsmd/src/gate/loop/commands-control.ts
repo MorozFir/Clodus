@@ -1,10 +1,11 @@
 // EN: Handlers of decide, escalate, resume, finding accept and abort (design 4.8, 4.9).
 // RU: Обработчики decide, escalate, resume, finding accept и abort (дизайн 4.8, 4.9).
+import type { BudgetSnapshot } from "../../autonomy/rules.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { readFrontmatter, writeFrontmatter } from "../../shared/frontmatter.js";
 import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
-import { accept, recordDecision } from "../ledger/ledger.js";
+import { accept, loadBearingSet, recordDecision } from "../ledger/ledger.js";
 import { openConflicts, readConflicts } from "./conflicts.js";
 import {
   buildDecideInput,
@@ -12,6 +13,8 @@ import {
   notWorkReason,
 } from "./decide.js";
 import {
+  authorizeGateDecision,
+  decisionRequest,
   escalated,
   loadState,
   locked,
@@ -20,6 +23,7 @@ import {
   openContext,
   repoPath,
   reply,
+  recordGateDecision,
   requirePhase,
   saveState,
   type Clock,
@@ -29,10 +33,31 @@ import { logEvent, moveTo } from "./state.js";
 import {
   FINAL_PHASES,
   PHASES,
+  type DecisionMark,
   type FixSelection,
   type LoopState,
   type Phase,
 } from "./types.js";
+
+/**
+ * EN: Budget facts of the bolt for the budget exception (interpretation 4): round counters of the loaded state and the
+ * EN: open load-bearing findings of the ledger.
+ * RU: Факты бюджета болта для исключения бюджета (интерпретация 4): счетчики раундов загруженного состояния и открытые
+ * RU: несущие замечания журнала.
+ */
+export async function budgetSnapshot(
+  ctx: GateContext,
+  state: LoopState,
+): Promise<BudgetSnapshot> {
+  const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+  return {
+    round: state.round,
+    maxRounds: state.config.loop.max_rounds,
+    extraRoundsUsed: state.extra_rounds_used,
+    maxExtraRounds: state.config.loop.max_extra_rounds,
+    openLoadBearing: loadBearingSet(ledger).length,
+  };
+}
 
 export async function runDecide(
   cmd: CommandContext,
@@ -177,12 +202,20 @@ export async function runResume(
     throw new UsageError("--fix is valid only together with --extra-round");
   }
   const fixIds = fixOption === undefined ? null : parseFixList(fixOption);
+  const request = decisionRequest(
+    cmd,
+    "resume",
+    extra ? ["--extra-round"] : [],
+  );
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     requirePhase(
       state,
       extra ? ["awaiting-human", "reporting"] : ["awaiting-human"],
       "resume",
+    );
+    const decision = await authorizeGateDecision(ctx, request, () =>
+      budgetSnapshot(ctx, state),
     );
     const now = nowOf(ctx);
     const { escalation } = state;
@@ -252,7 +285,12 @@ export async function runResume(
         now,
         "resume",
         `extra round ${String(used)} granted by ${approvedBy}`,
+        decision.fields,
       );
+      await recordGateDecision(ctx, decision, {
+        approver: approvedBy,
+        at: now,
+      });
       await saveState(ctx, next);
       return reply(ctx, next, "resume", {
         artifacts: [repoPath(ctx, ctx.paths.statePath)],
@@ -287,7 +325,9 @@ export async function runResume(
       now,
       "resume",
       `approved by ${approvedBy}`,
+      decision.fields,
     );
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await saveState(ctx, next);
     return reply(ctx, next, "resume", {
       artifacts: [repoPath(ctx, ctx.paths.statePath)],
@@ -315,9 +355,11 @@ export async function runFindingAccept(
   ) {
     throw new UsageError("a deferred finding needs --follow-up");
   }
+  const request = decisionRequest(cmd, "finding accept", []);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     requirePhase(state, ["awaiting-human", "reporting"], "finding accept");
+    const decision = await authorizeGateDecision(ctx, request);
     const now = nowOf(ctx);
     const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
     const updated = accept(ledger, {
@@ -328,7 +370,9 @@ export async function runFindingAccept(
       ...(followUp === undefined ? {} : { followUp }),
       ...(cmd.getFlag("force-critical") ? { forceCritical: true } : {}),
       now,
+      decision: decision.fields,
     });
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await writeLedger(ctx.paths.ledgerPath, updated);
     const next = logEvent(
       state,
@@ -349,19 +393,26 @@ export async function runFindingAccept(
 }
 
 /**
- * EN: Stops the bolt: phase `aborted`, abort record, `status: blocked` in `bolt.md`. The caller holds the lock.
- * RU: Останавливает болт: фаза `aborted`, запись об остановке, `status: blocked` в `bolt.md`. Блокировку держит вызывающий.
+ * EN: Stops the bolt: phase `aborted`, abort record (with the decision keys of `mark`), `status: blocked` in
+ * EN: `bolt.md`. The caller holds the lock and has recorded the decision line.
+ * RU: Останавливает болт: фаза `aborted`, запись об остановке (с ключами решения из `mark`), `status: blocked` в
+ * RU: `bolt.md`. Блокировку держит вызывающий, строку решения он уже записал.
  */
 export async function abortBolt(
   ctx: GateContext,
   state: LoopState,
-  input: { reason: string; approvedBy: string },
+  input: { reason: string; approvedBy: string; mark: DecisionMark; at: string },
 ): Promise<LoopState> {
-  const now = nowOf(ctx);
+  const now = input.at;
   const next: LoopState = {
     ...moveTo(state, "aborted" satisfies Phase, now, "abort", input.reason),
     escalation: null,
-    abort: { reason: input.reason, approved_by: input.approvedBy, at: now },
+    abort: {
+      reason: input.reason,
+      approved_by: input.approvedBy,
+      at: now,
+      ...input.mark,
+    },
   };
   await saveState(ctx, next);
   const bolt = await readFrontmatter(ctx.paths.boltFile);
@@ -383,12 +434,21 @@ export async function runAbort(
     cmd.requireString("approved-by"),
     "--approved-by",
   );
+  const request = decisionRequest(cmd, "abort", []);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     if (FINAL_PHASES.includes(state.phase)) {
       throw new UsageError(`bolt ${ctx.bolt} is already ${state.phase}`);
     }
-    const next = await abortBolt(ctx, state, { reason, approvedBy });
+    const decision = await authorizeGateDecision(ctx, request);
+    const now = nowOf(ctx);
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
+    const next = await abortBolt(ctx, state, {
+      reason,
+      approvedBy,
+      mark: decision.fields,
+      at: now,
+    });
     return reply(ctx, next, "abort", {
       next: ABORT_NEXT(ctx.bolt),
       artifacts: [

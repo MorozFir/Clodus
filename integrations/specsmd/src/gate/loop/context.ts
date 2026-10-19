@@ -2,9 +2,33 @@
 // RU: Общая часть обработчиков команд: корень репозитория, часы, файл болта, состояние, блокировка и результат.
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
+import {
+  authorizeDecision,
+  decisionLine,
+  type DecisionFields,
+} from "../../autonomy/decisions.js";
+import { HumanDecisionError } from "../../autonomy/errors.js";
+import { appendEvent, eventsPath } from "../../autonomy/events.js";
+import {
+  assertIntentId,
+  coordinatorRoot,
+  displayPath,
+  intentExists,
+  resolveLevel,
+  resolveProjectLevel,
+} from "../../autonomy/level.js";
+import {
+  classifyGateCommand,
+  DECIDERS,
+  type AutonomyLevel,
+  type BudgetSnapshot,
+  type Decider,
+  type DecisionKind,
+  type GateDecisionCommand,
+} from "../../autonomy/rules.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { AidlcError, GitError, UsageError } from "../../shared/errors.js";
-import { GATE_EXIT } from "../../shared/exit-codes.js";
+import { EXIT_ERROR, GATE_EXIT } from "../../shared/exit-codes.js";
 import { withLock } from "../../shared/fs-atomic.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
 import { showToplevel } from "../../shared/git.js";
@@ -272,4 +296,218 @@ export async function highestNumbered(
     }
   }
   return highest;
+}
+
+// ---------------------------------------------------------------------------
+// EN: Decision records of the human-decision commands (story decision-record).
+// RU: Записи решений команд, требующих решения человека (история decision-record).
+// ---------------------------------------------------------------------------
+
+// EN: The only kind a gate command may declare with `--declared-kind` (interpretation 6).
+// RU: Единственный вид, который команда ворот может объявить через `--declared-kind` (интерпретация 6).
+export const DECLARED_KINDS = ["procedural"] as const;
+
+/**
+ * EN: The decision line cannot be appended to `events.jsonl` (exit 1); the command writes nothing else.
+ * RU: Строку решения нельзя дописать в `events.jsonl` (код 1); команда больше ничего не записывает.
+ */
+export class DecisionLogError extends AidlcError {
+  constructor(message: string, options: { cause?: unknown } = {}) {
+    super("decision-log", message, { exitCode: EXIT_ERROR, ...options });
+  }
+}
+
+// EN: Options `--decided-by`, `--declared-kind`, `--question` and the classification of the command.
+// RU: Опции `--decided-by`, `--declared-kind`, `--question` и классификация команды.
+export interface DecisionRequest {
+  readonly decidedBy: Decider;
+  readonly kind: DecisionKind;
+  // EN: Command as recorded in the decision line (`checkpoint plan --reject`, `conflict resolve test-wrong`).
+  // RU: Команда в строке решения (`checkpoint plan --reject`, `conflict resolve test-wrong`).
+  readonly command: string;
+  readonly isBudgetRaise: boolean;
+  readonly question: string | null;
+}
+
+/**
+ * EN: Reads the decision options of a human-decision command before anything is read or written. `name` is the
+ * EN: command (`GATE_DECISION_COMMANDS`), `args` the options that select its kind (`--name`, `--reject`,
+ * EN: `--extra-round`, `--as`). `--declared-kind procedural` needs `--decided-by coordinator` and a command that allows
+ * EN: it (resume, conflict resolve test-wrong|implementation-wrong); otherwise exit 2.
+ * RU: Читает опции решения команды, требующей решения человека, до любого чтения и записи. `name` - команда
+ * RU: (`GATE_DECISION_COMMANDS`), `args` - опции, выбирающие ее вид (`--name`, `--reject`, `--extra-round`, `--as`).
+ * RU: `--declared-kind procedural` требует `--decided-by coordinator` и команды, которая его допускает (resume,
+ * RU: conflict resolve test-wrong|implementation-wrong); иначе код 2.
+ */
+export function decisionRequest(
+  cmd: CommandContext,
+  name: GateDecisionCommand,
+  args: readonly string[],
+): DecisionRequest {
+  const decidedBy = cmd.getString("decided-by") ?? "human";
+  if (!(DECIDERS as readonly string[]).includes(decidedBy)) {
+    throw new UsageError(
+      `invalid value "${decidedBy}" for --decided-by; expected one of ${DECIDERS.join(", ")}`,
+    );
+  }
+  const declared = cmd.getString("declared-kind");
+  if (
+    declared !== undefined &&
+    !(DECLARED_KINDS as readonly string[]).includes(declared)
+  ) {
+    throw new UsageError(
+      `invalid value "${declared}" for --declared-kind; expected one of ${DECLARED_KINDS.join(", ")}`,
+    );
+  }
+  const questionOption = cmd.getString("question");
+  const question =
+    questionOption === undefined
+      ? null
+      : nonBlank(questionOption, "--question");
+  const classified = classifyGateCommand(name, args);
+  if (!classified.ok) {
+    throw new UsageError(classified.reason);
+  }
+  const { value } = classified;
+  if (declared !== undefined) {
+    if (decidedBy !== "coordinator") {
+      throw new UsageError(
+        `--declared-kind ${declared} is valid only with --decided-by coordinator`,
+      );
+    }
+    if (!value.isProceduralAllowed) {
+      throw new UsageError(
+        `--declared-kind ${declared} is valid only for resume and conflict resolve --as test-wrong|implementation-wrong, not for ${value.command}`,
+      );
+    }
+  }
+  return {
+    decidedBy: decidedBy as Decider,
+    kind: declared === undefined ? value.kind : "procedural",
+    command: value.command,
+    isBudgetRaise: value.isBudgetRaise,
+    question,
+  };
+}
+
+// EN: An authorised decision: the record fields and where its line goes (`null`: no event line).
+// RU: Проверенное решение: поля записи и место его строки (`null`: строки события нет).
+export interface AuthorizedDecision {
+  readonly request: DecisionRequest;
+  readonly fields: DecisionFields;
+  readonly log: { readonly root: string; readonly intent: string } | null;
+}
+
+// EN: `intent` of `bolt.md`; `null` when the key is absent or empty. A value that is not a kebab-case slug exits 2.
+// RU: `intent` из `bolt.md`; `null`, если ключа нет или он пуст. Значение, не являющееся kebab-case, дает код 2.
+async function boltIntent(ctx: GateContext): Promise<string | null> {
+  const value: unknown = (await readFrontmatter(ctx.paths.boltFile)).get(
+    "intent",
+  );
+  if (value === undefined || value === null || value === "") {
+    return null;
+  }
+  if (typeof value !== "string") {
+    throw new UsageError(
+      `intent of bolt ${ctx.bolt} must be a string, got ${JSON.stringify(value)}`,
+    );
+  }
+  assertIntentId(value);
+  return value;
+}
+
+/**
+ * EN: Authorises a decision before the command writes anything. The intent comes from `bolt.md`; the level and the
+ * EN: event log are read in the coordinator work tree (interpretation 7) at this call (decision-record EC-2). A bolt
+ * EN: without intent records a human decision with level `unknown` and no event line, and refuses a coordinator
+ * EN: decision; an intent whose directory is absent records a human decision with the project level and no event line,
+ * EN: and refuses a coordinator decision. `budget` is read only for a coordinator budget raise. Refusals exit 2 with
+ * EN: `<kind> is a human decision at level <level> (rule <rule>)`.
+ * RU: Проверяет решение до того, как команда что-либо запишет. Намерение берется из `bolt.md`; уровень и журнал
+ * RU: событий читаются в рабочем дереве координатора (интерпретация 7) при этом вызове (decision-record EC-2). Болт без
+ * RU: намерения записывает решение человека с уровнем `unknown` без строки события и отклоняет решение координатора;
+ * RU: намерение без каталога записывает решение человека с уровнем проекта без строки события и отклоняет решение
+ * RU: координатора. `budget` читается только для увеличения бюджета координатором. Отказ - код 2 с
+ * RU: `<kind> is a human decision at level <level> (rule <rule>)`.
+ */
+export async function authorizeGateDecision(
+  ctx: GateContext,
+  request: DecisionRequest,
+  budget?: () => Promise<BudgetSnapshot>,
+): Promise<AuthorizedDecision> {
+  const intent = await boltIntent(ctx);
+  if (intent === null) {
+    return {
+      request,
+      fields: authorizeDecision({
+        decidedBy: request.decidedBy,
+        level: null,
+        kind: request.kind,
+      }),
+      log: null,
+    };
+  }
+  const root = await coordinatorRoot(ctx.root, intent);
+  let level: AutonomyLevel;
+  let log: AuthorizedDecision["log"] = null;
+  if (await intentExists(root, intent)) {
+    level = (await resolveLevel(root, intent)).level;
+    log = { root, intent };
+  } else if (request.decidedBy === "coordinator") {
+    throw new HumanDecisionError(
+      `a ${request.kind} decision by the coordinator needs the autonomy level of intent ${intent}, and memory-bank/intents/${intent} does not exist in ${root}`,
+      null,
+    );
+  } else {
+    level = (await resolveProjectLevel(root)).level;
+  }
+  const snapshot =
+    request.decidedBy === "coordinator" &&
+    request.isBudgetRaise &&
+    budget !== undefined
+      ? await budget()
+      : undefined;
+  const fields = authorizeDecision({
+    decidedBy: request.decidedBy,
+    level,
+    kind: request.kind,
+    ...(snapshot === undefined ? {} : { budget: snapshot }),
+  });
+  return { request, fields, log };
+}
+
+/**
+ * EN: Appends the `decision` line of an authorised decision to `events.jsonl` of the coordinator work tree; nothing
+ * EN: when the decision has no event log. Runs before the state write: a failure exits 1 and nothing else is written.
+ * RU: Дописывает строку `decision` проверенного решения в `events.jsonl` рабочего дерева координатора; ничего, если у
+ * RU: решения нет журнала. Выполняется до записи состояния: сбой дает код 1, и больше ничего не записывается.
+ */
+export async function recordGateDecision(
+  ctx: GateContext,
+  decision: AuthorizedDecision,
+  input: { approver: string; at: string },
+): Promise<void> {
+  if (decision.log === null) {
+    return;
+  }
+  const { root, intent } = decision.log;
+  const line = decisionLine({
+    intent,
+    bolt: ctx.bolt,
+    kind: decision.request.kind,
+    command: decision.request.command,
+    fields: decision.fields,
+    approver: input.approver,
+    question: decision.request.question,
+    at: input.at,
+  });
+  try {
+    await appendEvent(root, intent, { ...line });
+  } catch (error) {
+    const path = displayPath(ctx.root, eventsPath(root, intent));
+    throw new DecisionLogError(
+      `append decision ${line.id} to ${path}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
+  }
 }

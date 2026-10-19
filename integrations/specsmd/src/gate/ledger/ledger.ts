@@ -1,3 +1,4 @@
+import type { DecisionFields } from "../../autonomy/decisions.js";
 import { TransitionError } from "./errors.js";
 import {
   baselineStates,
@@ -574,6 +575,9 @@ export function accept(
     followUp?: string;
     forceCritical?: boolean;
     now: string;
+    // EN: Decision keys of the resolution (`decided_by`, `level`, `rule`, story decision-record).
+    // RU: Ключи решения резолюции (`decided_by`, `level`, `rule`, история decision-record).
+    decision?: DecisionFields;
   },
 ): Ledger {
   const next = cloneLedger(ledger);
@@ -606,6 +610,13 @@ export function accept(
     by: approver,
     rationale,
     follow_up: input.followUp?.trim() ?? "",
+    ...(input.decision === undefined
+      ? {}
+      : {
+          decided_by: input.decision.decided_by,
+          level: input.decision.level,
+          rule: input.decision.rule,
+        }),
   };
   finding.load_bearing = false;
   appendHistory(finding, input.now, round, "accepted", input.kind);

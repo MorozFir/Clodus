@@ -57,7 +57,13 @@ export async function runHook(
     );
     return 1;
   }
-  const env: HookEnv = { stderr: io.stderr, now: io.now ?? defaultNow };
+  // EN: The only place where the hook reads the process environment; the rules get the snapshot through `HookEnv.vars`.
+  // RU: Единственное место, где хук читает окружение процесса; правила получают снимок через `HookEnv.vars`.
+  const env: HookEnv = {
+    stderr: io.stderr,
+    now: io.now ?? defaultNow,
+    vars: { ...process.env },
+  };
   try {
     const input = parseHookInput(await io.stdin());
     if (entry === "pre-tool-use") {
