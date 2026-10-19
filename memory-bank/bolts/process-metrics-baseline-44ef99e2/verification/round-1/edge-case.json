@@ -1,0 +1,337 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
+  "reviewed_tree": "856bcb73145d20b2f456458aded64c42d7af5fd3",
+  "coverage": [
+    { "file": "integrations/specsmd/bin/aidlc-metrics", "verdict": "reviewed", "note": "Same contract as bin/aidlc-models (exit 5 with hint when dist entry is missing)." },
+    { "file": "integrations/specsmd/package.json", "verdict": "reviewed", "note": "Single bin line added." },
+    { "file": "integrations/specsmd/src/bin/aidlc-metrics.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/metrics/cli/main.ts", "verdict": "reviewed", "note": "Duplicate --intent exits 2 (baseline-report EC-1); existing baseline.md is overwritten through writeAtomic (baseline-report EC-5); intent ids are validated before any write (baseline-report AC-6). --out symlink handling left to the security role." },
+    { "file": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts", "verdict": "reviewed", "note": "Read the shallow-clone test (lines 83-108): it only covers ranges whose start commit is missing from the clone." },
+    { "file": "integrations/specsmd/src/metrics/cli/render.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/metrics/errors.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/metrics/exec-metrics.ts", "verdict": "reviewed", "note": "Excluding bolts with completed < started follows execution-question-metrics EC-1; ignoring intent-level records of other intents' bolts follows EC-6." },
+    { "file": "integrations/specsmd/src/metrics/exec-question-metrics.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." },
+    { "file": "integrations/specsmd/src/metrics/exec/waves.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." },
+    { "file": "integrations/specsmd/src/metrics/exec/waves.ts", "verdict": "reviewed", "note": "Touching intervals form separate waves and do not count as concurrent (execution-question-metrics EC-2); a single bolt gives max_concurrent 1 and unavailable speedup (EC-3)." },
+    { "file": "integrations/specsmd/src/metrics/git-history.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/metrics/git-metrics.ts", "verdict": "reviewed", "note": "Unknown scoped verb counted as other (git-process-metrics EC-3); operations_branch null ignored (EC-6); same branch from several sources counted once (EC-5)." },
+    { "file": "integrations/specsmd/src/metrics/intent-data.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/metrics/intent-metrics.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." },
+    { "file": "integrations/specsmd/src/metrics/intent-metrics.ts", "verdict": "reviewed", "note": "Range syntax checks (no '..', empty side, '...') give exit 2 (git-process-metrics AC-6)." },
+    { "file": "integrations/specsmd/src/metrics/metric.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/metrics/question-metrics.ts", "verdict": "reviewed", "note": "Missing events.jsonl makes every question metric unavailable (execution-question-metrics AC-5); empty log gives counts 0 and unavailable latencies (EC-4); shown_at missing excludes only latency_shown_s (EC-5)." },
+    { "file": "integrations/specsmd/src/metrics/questions/events.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." },
+    { "file": "integrations/specsmd/src/metrics/questions/events.ts", "verdict": "reviewed", "note": "Record shape follows the fields of units/human-interface/unit-brief.md, as the execution-question-metrics technical notes allow; adaptation is deferred to bolt process-metrics-report-44ef99e2 (see the info finding)." },
+    { "file": "integrations/specsmd/src/metrics/report/baseline-files.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." },
+    { "file": "integrations/specsmd/src/metrics/report/baseline.ts", "verdict": "reviewed", "note": "Metric unavailable in every set gives aggregate n/a and target 'no baseline' (baseline-report EC-2); ordering is deterministic (AC-7)." },
+    { "file": "integrations/specsmd/src/metrics/report/report.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." },
+    { "file": "integrations/specsmd/src/metrics/test-helpers.ts", "verdict": "skipped", "note": "Test support code; only the exported names used by metrics-cli.test.ts were read." },
+    { "file": "integrations/specsmd/src/metrics/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/shared/launchers.test.ts", "verdict": "skipped", "note": "Locked test code; not analyzed beyond the call sites the compiler checks." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "git-process-metrics#AC-4",
+      "title": "Placeholder word 'topic' in 'integrate topic with ...' is counted as a branch",
+      "claim": "branchesOfScopedMerge takes the word after 'integrate' as a branch name for every 'integrate <x> with' subject, so the placeholder 'topic' (which mergeKindOf itself treats as a placeholder) is added to the intent's branches and claimed as a branch owner.",
+      "trigger": "Repository history contains the two-parent merge 'merge(gate-test-scan-each): integrate topic with root vitest configuration' (git log --merges); `aidlc-metrics intent gate-test-scan-each --json` adds the name 'topic' to git.branches.",
+      "impact": "git.branches of the intent is one higher than the real number of branches, and the value is reported with status ok. The same happens for any later intent whose sync subjects use the placeholder, so before/after comparisons of branches per intent drift. Would be higher if the intent were in the baseline set; today it is not.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+        "line_start": 59,
+        "line_end": 70,
+        "symbol": "branchesOfScopedMerge",
+        "snippet": "  const integrated = /^integrate (\\S+) with\\b/.exec(rest);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:49", "role": "source", "note": "mergeKindOf recognises 'integrate topic (branch )?(into|with)' as a placeholder form, but branchesOfScopedMerge does not." },
+        { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:160-162", "role": "sink", "note": "Every name returned is added to the intent's mentioned branches." },
+        { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:345", "role": "sink", "note": "Mentioned names are part of git.branches." },
+        { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:69", "role": "missing-guard", "note": "Guard: `return names.filter((name) => isBranch(name) && name !== \"topic\");` or accept only names that contain '/' or are already declared by the intent." }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "git-process-metrics#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { expect, it } from \"vitest\";\nimport { attributeCommits, layoutMetrics } from \"./git-metrics.js\";\n\nit(\"does not count the placeholder topic of 'integrate topic with' as a branch\", () => {\n  const intent = { id: \"legacy-intent\", git: null, bolts: [], events: [] };\n  const log = [\n    { sha: \"a\".repeat(40), parents: 2, subject: \"merge(legacy-intent): integrate topic with root vitest configuration\" },\n  ];\n  const { branches } = attributeCommits(log, [intent]);\n  const layout = branches.get(\"legacy-intent\");\n  expect(layout).toBeDefined();\n  const metrics = layoutMetrics(intent, layout!);\n  expect(metrics.find((m) => m.name === \"git.branches\")?.value).toBe(0);\n});"
+      },
+      "recommendation": "Treat 'topic' (and 'topic branch') after 'integrate' as the placeholder it is in mergeKindOf, so only real branch names reach git.branches and the owner map.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": "git-process-metrics#EC-7",
+      "title": "Truncated history of a shallow clone is measured as complete",
+      "claim": "readLog runs `git log` without checking whether the repository is shallow, so in a shallow clone the intent command (and a range whose endpoints both exist but whose side branches cross the shallow boundary) returns counts of a truncated history with status ok instead of refusing.",
+      "trigger": "A CI checkout made with `git clone --depth 1` (the default of common CI checkout actions) runs `aidlc-metrics intent gate-round-budget-0d16ae8f --json`: resolveCommit(HEAD) succeeds, `git log HEAD` returns one commit and exits 0, and git.merge_commits is reported as 0 with status ok (expected 7 per baseline-report AC-3).",
+      "impact": "Process metrics computed in a shallow clone are silently wrong; a comparison report run in CI would show a large drop in merge and record commits that never happened. The existing EC-7 test only covers ranges whose start commit is missing, which already fails in resolveCommit. Would be high if the metrics were consumed automatically from CI.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/git-history.ts",
+        "line_start": 86,
+        "line_end": 96,
+        "symbol": "readLog",
+        "snippet": "  const result = await git(cwd, ["
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/git-history.ts:60-74", "role": "source", "note": "resolveCommit only checks that the revision resolves; HEAD always resolves in a shallow clone." },
+        { "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:78-79", "role": "sink", "note": "The intent command measures the whole log of HEAD with no completeness check." },
+        { "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:98-107", "role": "test", "note": "Shallow test covers only `<missing commit>..HEAD` and `HEAD~3..HEAD`, both refused by resolveCommit." },
+        { "ref": "integrations/specsmd/src/metrics/git-history.ts:92", "role": "missing-guard", "note": "Guard before reading the log: `const shallow = await git(cwd, [\"rev-parse\", \"--is-shallow-repository\"]); if (shallow.stdout.trim() === \"true\") { throw new MetricsRefusalError(`history of ${named} is incomplete: the repository is a shallow clone`); }`" },
+        { "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-01-plan.md:35", "role": "spec", "note": "EC-7: shallow clone missing part of the range -> exit 3, revision named on stderr." }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "git-process-metrics#EC-7",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"refuses an intent run in a shallow clone instead of reporting truncated counts\", async () => {\n  const { root } = makeFixtureRepo();\n  const parent = makeTempDir(\"aidlc-metrics-shallow-intent-\");\n  gitSync(parent, \"clone\", \"-q\", \"--depth\", \"1\", \"--branch\", \"dev\", `file://${root}`, \"clone\");\n\n  const run = await runMetrics(join(parent, \"clone\"), [\"intent\", FX_INTENT, \"--json\"]);\n\n  expect(run.code).toBe(3);\n  expect(run.stderr).toMatch(/shallow/);\n  expect(run.stdout).toBe(\"\");\n});"
+      },
+      "recommendation": "Detect a shallow repository (or grafted history) before measuring and refuse with exit 3, as EC-7 asks for the range case, so the intent and range commands never report counts of an incomplete history as ok.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unnormalized-path",
+      "rule": "git-process-metrics#AC-3",
+      "title": "Same worktree written as relative and absolute path is counted twice",
+      "claim": "declaredWorktrees compares worktree strings literally, so one worktree recorded as a relative or short name in one source and a longer path in another counts as two worktrees.",
+      "trigger": "`aidlc-metrics intent gate-checkpoint-reject-eaffd9bd`: requirements.md has `topic_worktree: workspaces/Clodus/fix-gate-checkpoint-reject` and inception-log.md:41 records the same worktree as `fix-gate-checkpoint-reject`; git.worktrees is 4 although the intent used 3 worktrees (topic, inception, one bolt). git-workflow-87d7fac1 mixes forms the same way (inception-log.md:68).",
+      "impact": "git.worktrees is too high for legacy intents whose logs use short names; the five baseline intents use absolute paths throughout and are not affected. Would be medium if newly written logs mixed forms.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+        "line_start": 115,
+        "line_end": 130,
+        "symbol": "declaredWorktrees",
+        "snippet": "    add(event.worktree);"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:10", "role": "source", "note": "topic_worktree: workspaces/Clodus/fix-gate-checkpoint-reject" },
+        { "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/inception-log.md:41", "role": "source", "note": "Worktree cell `fix-gate-checkpoint-reject` for the topic branch row." },
+        { "ref": "integrations/specsmd/src/metrics/git-metrics.ts:117-121", "role": "missing-guard", "note": "Guard: key the set by `basename(path.replace(/\\/+$/, \"\"))` (worktree directory names are unique under the Orca workspace) or resolve relative paths against a known workspace root before adding." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "git-process-metrics#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"counts one worktree written in two forms once\", () => {\n  const intent = {\n    id: \"legacy-intent\",\n    git: { topic_branch: \"fix/x\", base_branch: \"dev\", topic_worktree: \"workspaces/Clodus/fix-x\", inception_branch: null, operations_branch: null },\n    bolts: [],\n    events: [{ timestamp: \"2026-10-09T12:38:28Z\", event: \"branch-created\", branch: \"fix/x\", worktree: \"fix-x\", commit: \"a2b44db\" }],\n  };\n  const metrics = layoutMetrics(intent, { declared: new Set([\"fix/x\"]), mentioned: new Set() });\n  expect(metrics.find((m) => m.name === \"git.worktrees\")?.value).toBe(1);\n});"
+      },
+      "recommendation": "Normalise worktree paths before counting so that one worktree recorded in two forms counts once.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Bolt or requirements document with unparseable frontmatter silently disappears",
+      "claim": "parseDocument swallows every parse error, so a bolt.md with a YAML error (including the duplicate keys refused by uniqueKeys) is dropped from its intent and a broken requirements.md is reported as 'no git: block'; hidden error types: YAML syntax error, duplicate key, non-mapping frontmatter.",
+      "trigger": "A bolt.md of intent X has a duplicated `status:` key after a hand edit; FrontmatterDocument.parse throws, readAllBolts skips the bolt, and X reports exec.bolts and git.merge_commits_per_bolt over one bolt fewer with status ok and no mention of the skipped file.",
+      "impact": "Per-bolt ratios and bolt counts are wrong without any signal, and a broken git: block is reported with a misleading reason. The file header says such documents 'carry no metric', but a bolt still counts as a bolt of its intent. Would be medium if a baseline intent had such a file.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/intent-data.ts",
+        "line_start": 72,
+        "line_end": 78,
+        "symbol": "parseDocument",
+        "snippet": "    return FrontmatterDocument.parse(content, { allowMissing: true }).data;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/shared/frontmatter.ts:117", "role": "source", "note": "parseDocument(rawHeader, { uniqueKeys: true }) rejects duplicate keys." },
+        { "ref": "integrations/specsmd/src/metrics/intent-data.ts:114-118", "role": "sink", "note": "A null result skips the bolt with no record." },
+        { "ref": "memory-bank/standards/coding-standards.md:134", "role": "rule", "note": "- TS: `try/catch` only at boundaries." },
+        { "ref": "integrations/specsmd/src/metrics/intent-data.ts:116", "role": "missing-guard", "note": "Guard: collect the path of every unparseable document and report it, for example as an `exec.excluded_bolts` entry `{bolt: <directory>, reason: \"frontmatter not readable\"}` or a warning on stderr." }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports a bolt whose frontmatter cannot be parsed\", async () => {\n  // fixture: memory-bank/bolts/b1/bolt.md with `intent: fx-intent-0000aaaa` and `status:` written twice\n  const set = await runJson(root, [\"intent\", FX_INTENT, \"--json\"]);\n  const excluded = set.metrics.find((m) => m.name === \"exec.excluded_bolts\");\n  expect(excluded.value).toContainEqual(expect.objectContaining({ bolt: \"b1\" }));\n});"
+      },
+      "recommendation": "Surface unreadable documents (excluded list or stderr warning) instead of dropping them, so the user story's 'missing data is reported instead of guessed' holds.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "execution-question-metrics#AC-8",
+      "title": "Question with unparseable or inverted timestamps vanishes from latencies",
+      "claim": "toQuestion accepts any non-empty string as a time and questionMetrics drops values that Date.parse cannot read, so such a question counts as answered but is in no latency, not in worker_idle_s, not pending and not in skipped_lines; answered_at before asked_at gives a negative latency that is included; hidden error types: malformed timestamp, clock skew.",
+      "trigger": "events.jsonl line `{\"type\":\"question\",\"id\":\"q-1\",\"kind\":\"checkpoint\",\"asked_at\":\"2026-10-19 10:00\",\"answered_at\":\"later\"}`: count_by_kind counts it, questions.pending is 0, questions.latency_answered_s is unavailable ('no answered questions') and questions.skipped_lines is 0.",
+      "impact": "Question latency and idle time are understated with status ok, and the plan property 'skipped_lines equals the number of unusable lines' does not hold for such lines. Low because the writer of the log uses a fixed seconds format.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/question-metrics.ts",
+        "line_start": 72,
+        "line_end": 74,
+        "symbol": "questionMetrics",
+        "snippet": "  const toAnswer = answered"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/questions/events.ts:43-53", "role": "source", "note": "isText / optionalTime only check for a non-empty string." },
+        { "ref": "integrations/specsmd/src/metrics/question-metrics.ts:29-33", "role": "sink", "note": "secondsBetween returns null for unparseable times and negative values for inverted ones." },
+        { "ref": "integrations/specsmd/src/metrics/questions/events.ts:61", "role": "missing-guard", "note": "Guard: `const isTime = (v: unknown): v is string => isText(v) && !Number.isNaN(Date.parse(v));` used for asked_at, shown_at and answered_at, and reject records where answered_at < asked_at, so they count in skipped_lines." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "execution-question-metrics#AC-8",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "fc.assert(fc.property(fc.string(), (time) => {\n  const line = JSON.stringify({ type: \"question\", id: \"q-1\", kind: \"checkpoint\", asked_at: \"2026-10-19T10:00:00Z\", answered_at: time });\n  const log = readEventLog(`${line}\\n`);\n  const usable = !Number.isNaN(Date.parse(time)) && Date.parse(time) >= Date.parse(\"2026-10-19T10:00:00Z\");\n  return usable ? log.questions.length === 1 : log.skipped_lines === 1 || time === \"\";\n}));"
+      },
+      "recommendation": "Validate the times when a question record is read, and count records with unreadable or inverted times as skipped instead of letting them drop out of the latencies.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "time-zone-handling",
+      "rule": null,
+      "title": "Bolt time without offset is read in the local time zone",
+      "claim": "toMillis passes frontmatter strings to Date.parse, which reads an ISO date-time without offset as local time, so a bolt written without 'Z' shifts by the machine's UTC offset relative to bolts written with 'Z'.",
+      "trigger": "Bolt A has `started: \"2026-10-19T10:00:00\"`, `completed: \"2026-10-19T12:00:00\"` and bolt B `started: 2026-10-19T11:30:00Z`, `completed: 2026-10-19T13:00:00Z`; with TZ=Europe/Moscow A is read as 07:00-09:00Z, the bolts no longer overlap and exec.waves is 2 instead of 1.",
+      "impact": "Wave grouping, max_concurrent_bolts and parallel_speedup depend on the machine running the command. All bolt times in the repository today end in 'Z', so the trigger needs a hand-written or foreign timestamp.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+        "line_start": 16,
+        "line_end": 25,
+        "symbol": "toMillis",
+        "snippet": "  const parsed = Date.parse(value);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:20-24", "role": "missing-guard", "note": "Guard: `if (!/(Z|[+-]\\d{2}:\\d{2})$/.test(value)) { return null; }` before Date.parse, so a time without offset is excluded with 'started missing or not a time' rather than read as local time." }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "execution-question-metrics#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not read a bolt time without offset as local time\", () => {\n  process.env.TZ = \"Europe/Moscow\";\n  const bolt = (id: string, started: string, completed: string) => ({ id, intent: \"i\", status: \"complete\", started, completed, work_branch: null, git_branch: null, git_worktree: null });\n  const metrics = waveMetrics([bolt(\"a\", \"2026-10-19T10:00:00\", \"2026-10-19T12:00:00\"), bolt(\"b\", \"2026-10-19T11:30:00Z\", \"2026-10-19T13:00:00Z\")]);\n  const excluded = metrics.find((m) => m.name === \"exec.excluded_bolts\")?.value;\n  expect(excluded).toContainEqual(expect.objectContaining({ bolt: \"a\" }));\n});"
+      },
+      "recommendation": "Accept only times with an explicit offset (the story states UTC) or treat offset-less times as UTC, so the result does not depend on the local time zone.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Bolt run records are looked up by frontmatter id, not by directory",
+      "claim": "readAllBolts takes the bolt id from the frontmatter and falls back to the directory only when id is missing, while runRecordMetrics builds the run record path from that id, so a bolt whose frontmatter id differs from its directory name has its model-runs.jsonl ignored.",
+      "trigger": "memory-bank/bolts/foo-v2/bolt.md has `id: foo` (renamed directory) and records in memory-bank/bolts/foo-v2/model-runs.jsonl; runRecordMetrics reads memory-bank/bolts/foo/model-runs.jsonl, finds nothing, and exec.runs_by_executor is 'no run records'.",
+      "impact": "Run records of a renamed bolt are silently not counted. All 92 bolt directories in the repository currently match their ids, so this needs a rename or typo to show.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+        "line_start": 164,
+        "line_end": 172,
+        "symbol": "runRecordMetrics",
+        "snippet": "      join(root, \"memory-bank\", \"bolts\", bolt.id, RUNS_FILE),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/intent-data.ts:121", "role": "source", "note": "id: text(data[\"id\"]) ?? directory" },
+        { "ref": "integrations/specsmd/src/metrics/intent-data.ts:20-29", "role": "missing-guard", "note": "Guard: keep the directory in BoltDoc (`readonly directory: string`) and build the run record path from it." }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "execution-question-metrics#AC-4",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Resolve the bolt's run record file from the directory the bolt document was read from.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Any stat error on the intent directory is reported as 'does not exist'",
+      "claim": "assertIntentExists replaces every stat error with null, so permission errors, ELOOP or ENOTDIR are reported as 'intent <id> not found' with exit 3; hidden error types: EACCES, ELOOP, ENOTDIR, EIO.",
+      "trigger": "memory-bank/intents/<id> is a symbolic link loop or lies below a directory without search permission; the command exits 3 saying the directory does not exist.",
+      "impact": "A misleading message points the user at a missing intent instead of the real file system problem. Rare in a repository checkout.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/intent-metrics.ts",
+        "line_start": 49,
+        "line_end": 51,
+        "symbol": "assertIntentExists",
+        "snippet": "  const info = await stat(join(root, \"memory-bank\", \"intents\", id)).catch("
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "- Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`; lowercase, no trailing punctuation," },
+        { "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:50", "role": "missing-guard", "note": "Guard: `.catch((error: NodeJS.ErrnoException) => { if (error.code === \"ENOENT\" || error.code === \"ENOTDIR\") { return null; } throw error; })`" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "git-process-metrics#AC-6",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Map only 'not found' errors to the refusal and let other file system errors surface with their cause.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Event log reader expects inline shown_at/answered_at; writer story appends separate lines",
+      "claim": "readEventLog reads shown_at and answered_at from the 'question' record and counts 'shown' and 'answered' lines as unknown types, while the writer story question-event-log appends separate `{\"type\":\"shown\",\"id\",\"at\"}` and `{\"type\":\"answered\",\"id\",\"at\",...,\"decided_by\",\"level\"}` lines.",
+      "trigger": "A real events.jsonl written per question-event-log AC-1/AC-2 with one question, one shown line and one answered line: the question counts as pending, both latencies are unavailable and questions.skipped_lines is 2.",
+      "impact": "Once the human-interface unit writes the log, every question metric of the baseline and comparison reports is wrong. The story's technical note defers adaptation to bolt process-metrics-report-44ef99e2 'if the final schema differs', so this is recorded for that bolt, not for this one.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/questions/events.ts",
+        "line_start": 118,
+        "line_end": 125,
+        "symbol": "readEventLog",
+        "snippet": "        : type === \"question\""
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/question-event-log.md:27-30", "role": "spec", "note": "Separate shown/answered lines; the reader folds them into asked_at, shown_at (first shown line), answered_at." },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:70-74", "role": "spec", "note": "Reader written against unit-brief fields and adapted by process-metrics-report-44ef99e2 if the final schema differs." }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "execution-question-metrics#AC-6",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "When adapting the reader in process-metrics-report-44ef99e2, fold 'shown' and 'answered' lines by question id (first shown line wins) and count human decisions carried on 'answered' lines.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a two-parent merge with the subject 'merge(<intent>): merge <topic> into dev' (the PR title template at integrations/specsmd/src/git/finish/pull-request-file.ts:86) land in history, and should it count as pr rather than sync?",
+      "why_unresolved": "mergeKindOf classifies every 'merge <x> into' subject as sync; whether that title is ever used as a merge commit subject (local merge or a non-default merge strategy) depends on how PRs are merged, which the code does not show."
+    },
+    {
+      "question": "Is it intended that --ref measures the history of the given revision while the bolt, requirements and events documents are always read from the working tree?",
+      "why_unresolved": "The option description only says 'Revision whose history is measured'; with an older --ref, bolt counts and branch sources come from the current tree, so ratios mix two points in time. No criterion states the expected behavior."
+    }
+  ]
+}

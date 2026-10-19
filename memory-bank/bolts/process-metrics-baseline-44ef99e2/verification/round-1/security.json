@@ -1,0 +1,156 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "role": "security",
+  "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
+  "reviewed_tree": "856bcb73145d20b2f456458aded64c42d7af5fd3",
+  "coverage": [
+    { "file": "integrations/specsmd/bin/aidlc-metrics", "verdict": "candidate", "note": "executes dist/bin/aidlc-metrics.js of the work tree containing $PWD; same contract as bin/aidlc-models (reported as info, design decision)" },
+    { "file": "integrations/specsmd/package.json", "verdict": "no-sink", "note": "adds the bin entry only; no scripts or dependencies changed" },
+    { "file": "integrations/specsmd/src/bin/aidlc-metrics.ts", "verdict": "no-sink", "note": "entry point; passes argv to runMetricsCli" },
+    { "file": "integrations/specsmd/src/metrics/cli/main.ts", "verdict": "candidate", "note": "--out is realpath-resolved and jailed to the work tree; sibling .json is written via rename (symlink replaced, not followed). Reported: report --out is a file writer the verification hook does not recognise. Intent ids SAFE_ID-validated; ref/range checked against leading '-'" },
+    { "file": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/cli/render.ts", "verdict": "no-sink", "note": "plain text rendering to stdout of the invoking user" },
+    { "file": "integrations/specsmd/src/metrics/errors.ts", "verdict": "no-sink", "note": "error type only" },
+    { "file": "integrations/specsmd/src/metrics/exec-metrics.ts", "verdict": "candidate", "note": "bolt id from bolt.md frontmatter joined into a read path without validation" },
+    { "file": "integrations/specsmd/src/metrics/exec-question-metrics.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/exec/waves.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/exec/waves.ts", "verdict": "no-sink", "note": "pure arithmetic on intervals" },
+    { "file": "integrations/specsmd/src/metrics/git-history.ts", "verdict": "no-sink", "note": "git run through exec with argument arrays and shell: false; revisions starting with '-' rejected, rev-parse --verify with ^{commit}, log expression is resolved ids followed by '--'" },
+    { "file": "integrations/specsmd/src/metrics/git-metrics.ts", "verdict": "no-sink", "note": "regex classification of commit subjects; results are counts and Sets/Maps (no object-key merge)" },
+    { "file": "integrations/specsmd/src/metrics/intent-data.ts", "verdict": "candidate", "note": "source of the unvalidated bolt id (line 121); directory walk uses Dirent types, so symlinked directories and .md symlinks are not followed" },
+    { "file": "integrations/specsmd/src/metrics/intent-metrics.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/intent-metrics.ts", "verdict": "candidate", "note": "SAFE_ID guard on intent ids (line 46) has no sibling for bolt ids; range parsing feeds resolveCommit which rejects option-like revisions" },
+    { "file": "integrations/specsmd/src/metrics/metric.ts", "verdict": "no-sink", "note": "record constructors" },
+    { "file": "integrations/specsmd/src/metrics/question-metrics.ts", "verdict": "no-sink", "note": "events.jsonl path built from SAFE_ID-validated intent id; Object.fromEntries defines own properties, no prototype merge" },
+    { "file": "integrations/specsmd/src/metrics/questions/events.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/questions/events.ts", "verdict": "no-sink", "note": "JSON.parse per line into typed records; no merge into objects" },
+    { "file": "integrations/specsmd/src/metrics/report/baseline-files.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/report/baseline.ts", "verdict": "no-sink", "note": "markdown cells come from JSON.stringify (newlines escaped) with '|' escaped; values derive from memory-bank content already in the repository, so no new trust boundary into agent-read files" },
+    { "file": "integrations/specsmd/src/metrics/report/report.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/metrics/types.ts", "verdict": "no-sink", "note": "types and constants only" },
+    { "file": "integrations/specsmd/src/shared/launchers.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Bolt id from bolt.md frontmatter joined into run-record read path unvalidated",
+      "claim": "runRecordMetrics builds memory-bank/bolts/<bolt.id>/model-runs.jsonl from the frontmatter id of a bolt document without the SAFE_ID check that intent ids get, so a crafted id reads a model-runs.jsonl file anywhere on the filesystem.",
+      "trigger": "A repository contains memory-bank/bolts/x/bolt.md with frontmatter `id: ../../../../../tmp/elsewhere`, `intent: <intent>`; the user runs `aidlc-metrics intent <intent>` or `report --intent <intent>`; join() at exec-metrics.ts:166 resolves outside memory-bank/bolts and readFile reads /tmp/elsewhere/model-runs.jsonl. Expected: the id is rejected or the path is confined to memory-bank/bolts.",
+      "impact": "Only the per-executor counts and the skipped-line count of the foreign file reach stdout and baseline.md/baseline.json, so disclosure is limited to whether such a file exists and how many valid records it holds. Severity would rise if later stories make the reader return record contents or write next to the bolt path.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+        "line_start": 166,
+        "line_end": 166,
+        "symbol": "runRecordMetrics",
+        "snippet": "join(root, \"memory-bank\", \"bolts\", bolt.id, RUNS_FILE),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/intent-data.ts:121", "role": "source", "note": "id taken from frontmatter `id`, falling back to the directory name only when absent" },
+        { "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:166", "role": "sink", "note": "path of the file read by readOptionalText -> readFile" },
+        { "ref": "integrations/specsmd/src/metrics/intent-data.ts:49", "role": "sink", "note": "readFile follows the joined path" },
+        { "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:46", "role": "missing-guard", "note": "SAFE_ID guards intent ids only; no equivalent check on bolt ids before they become path segments" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// fixture repo: memory-bank/intents/fx/ ; memory-bank/bolts/b/bolt.md with frontmatter id: '../../../outside', intent: fx, status: complete ; <root>/../outside/model-runs.jsonl with one valid record\n// expect(await runRecordMetrics(root, 'fx', [bolt])) not to count the outside record (or bolt id rejected)"
+      },
+      "recommendation": "Validate bolt ids with the same identifier pattern as intent ids before using them as path segments, or build the run-record path from the directory name that was actually listed.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository (bolt.md frontmatter)",
+        "gain": "existence and record counts of a model-runs.jsonl file outside memory-bank/bolts on the victim's machine"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "report --out writes .md/.json files the verification hook does not see",
+      "claim": "`aidlc-metrics report --out <path>.md` writes <path>.md and <path>.json anywhere inside the work tree, and the PreToolUse Bash rules do not recognise the command as a write, so a role run can overwrite files the hook denies to direct writes.",
+      "trigger": "During a bolt in phase implementing, the implementer session runs `aidlc-metrics report --intent <any> --out memory-bank/bolts/<bolt>/verification/state.md` (or `--out integrations/specsmd/package.md` in a test phase); resolveOutPath accepts the path because it lies inside the work tree, and writeAtomic replaces verification/state.json (resp. package.json) with the report JSON. A direct Write of the same file is denied by checkWritePath (verification dir managed by aidlc-gate; production files frozen in test phases).",
+      "impact": "Gate-managed state and round reports, or frozen production/test JSON files, can be clobbered with report content, invalidating the loop state or a role report. The content is the fixed report shape, so state cannot be forged, and the hook header already documents indirect writes (interpreter one-liners) as undetected with the lock hash as backstop; hence low. Higher if the hook is expected to cover aidlc-* CLIs or if review roles were ever allowed to run aidlc-metrics.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/cli/main.ts",
+        "line_start": 180,
+        "line_end": 180,
+        "symbol": "runReport",
+        "snippet": "await writeAtomic(jsonPath, renderBaselineJson(report));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/metrics/cli/main.ts:142", "role": "source", "note": "--out from the command line of the session" },
+        { "ref": "integrations/specsmd/src/metrics/cli/main.ts:119", "role": "missing-guard", "note": "only check is containment in the work tree root" },
+        { "ref": "integrations/specsmd/src/metrics/cli/main.ts:177", "role": "sink", "note": "sibling .json path derived from the .md path" },
+        { "ref": "integrations/specsmd/src/metrics/cli/main.ts:180", "role": "sink", "note": "atomic write over the existing .json" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:97", "role": "rule", "note": "verification dir is denied to direct writes of non-role callers" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:241", "role": "missing-guard", "note": "writer command set used by the Bash rules does not include aidlc-metrics report" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "integrations/specsmd/bin/aidlc-metrics report --intent parallelisation-44ef99e2 --out memory-bank/bolts/<bolt>/verification/state.md  # state.json now holds aidlc-metrics-report/v1"
+      },
+      "recommendation": "Refuse --out targets (and their .json sibling) inside memory-bank/bolts/*/verification/ and other guarded locations, or register `aidlc-metrics report --out` as a write-like command in the Bash rules so checkWritePath applies to both output paths.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "model in an implementer or test-author run under the verification hook",
+        "gain": "overwrite of gate-managed verification files or phase-frozen JSON files that direct writes cannot touch"
+      }
+    },
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "Launcher runs the dist entry of whatever work tree contains $PWD",
+      "claim": "bin/aidlc-metrics resolves the root with `git rev-parse --show-toplevel` from the caller's working directory and execs node on `<that root>/integrations/specsmd/dist/bin/aidlc-metrics.js`, so invoking the launcher from inside another repository runs code shipped by that repository.",
+      "trigger": "A user or a session invokes the Clodus launcher by absolute path (or via PATH) while the working directory is inside a cloned repository that commits integrations/specsmd/dist/bin/aidlc-metrics.js; that file is executed with the user's privileges.",
+      "impact": "Code execution from a foreign repository, but only when the launcher is used outside its own checkout. The behaviour is the shared, tested contract of all launchers (launchers.test.ts 'uses the dist of the work tree that contains the working directory'), chosen for per-worktree builds; recorded as info for the human reviewer.",
+      "location": {
+        "file": "integrations/specsmd/bin/aidlc-metrics",
+        "line_start": 21,
+        "line_end": 21,
+        "symbol": null,
+        "snippet": "exec node \"$entry\" \"$@\""
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/bin/aidlc-metrics:10", "role": "source", "note": "root taken from the work tree of $PWD" },
+        { "ref": "integrations/specsmd/bin/aidlc-metrics:14", "role": "missing-guard", "note": "no check that the entry belongs to the launcher's own checkout" },
+        { "ref": "integrations/specsmd/bin/aidlc-metrics:21", "role": "sink", "note": "node executes the resolved entry" },
+        { "ref": "integrations/specsmd/src/shared/launchers.test.ts:143", "role": "test", "note": "behaviour is intentional for the other launchers" }
+      ],
+      "severity": "info",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "git-process-metrics#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Keep the per-worktree resolution only when the launcher itself lives in that work tree, or document that the launchers must not be run from foreign repositories.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of a cloned repository",
+        "gain": "execution of committed dist code when the victim runs the launcher with cwd in that repository"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is `aidlc-metrics` ever placed on PATH or invoked from directories outside the Clodus checkout (which would raise the launcher finding)?",
+      "why_unresolved": "No installation script or skill invoking aidlc-metrics exists yet in the reviewed tree; only the story text describes invocation."
+    },
+    {
+      "question": "Is the verification hook meant to treat aidlc-* CLIs with output options as write-like commands?",
+      "why_unresolved": "bash-rules.ts documents indirect writes as best effort and gives no rule for aidlc-* outputs; the intended coverage is a design decision."
+    }
+  ]
+}

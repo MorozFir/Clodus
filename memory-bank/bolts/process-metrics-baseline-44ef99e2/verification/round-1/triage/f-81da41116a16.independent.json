@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-81da41116a16",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:115-130",
+      "note": "declaredWorktrees adds topic_worktree, bolt git_worktree and every event worktree cell to a Set<string> verbatim, with no normalisation."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/git-events.ts:127-142",
+      "note": "parseGitEvents takes the Worktree cell of every row as trimmed text, whatever the Event text says."
+    },
+    {
+      "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:10",
+      "note": "topic_worktree: workspaces/Clodus/fix-gate-checkpoint-reject"
+    },
+    {
+      "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/inception-log.md:41-42",
+      "note": "Same topic worktree recorded as fix-gate-checkpoint-reject, plus the inception worktree."
+    },
+    {
+      "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/units/checkpoint-reject/construction-log.md:28",
+      "note": "One bolt worktree; the bolt.md files of the intent have no worktree field, so the set holds 4 strings for 3 worktrees."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:42-43",
+      "note": "AC-3: git.worktrees equals the number of distinct worktree paths in the git: blocks and the git events tables."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether one worktree written as workspaces/Clodus/fix-gate-checkpoint-reject in the git: block and as fix-gate-checkpoint-reject in the events table is counted once. declaredWorktrees puts both strings into a Set<string> unchanged (git-metrics.ts:117-127), and with the inception and bolt worktree rows the set has 4 entries although the intent used 3 worktree directories. AC-3 asks for distinct worktree paths, and two spellings of one directory are one path, so git.worktrees is overcounted for intents that mix forms; low fits because the baseline intents use one form."
+}

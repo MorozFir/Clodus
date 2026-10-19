@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-78224eed6317",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:23-24", "note": "AC-1 runs bin/aidlc-metrics --help after npm run build and expects exit 0 with the command list" },
+    { "ref": "integrations/specsmd/src/bin/aidlc-metrics.ts:6", "note": "argv wiring of the shipped entry; no test executes this file" },
+    { "ref": "integrations/specsmd/src/shared/launchers.test.ts:324-331", "note": "entry file is only read as text and checked with toContain(\"runMetricsCli\")" },
+    { "ref": "integrations/specsmd/src/shared/launchers.test.ts:297-304", "note": "launcher tests replace dist/bin/aidlc-metrics.js with a stub that echoes argv" },
+    { "ref": "integrations/specsmd/src/metrics/test-helpers.ts:85-94", "note": "runMetrics calls runMetricsCli in-process with the argv array directly, bypassing the entry file" },
+    { "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:27-39", "note": "help test observes the in-process help output only" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test runs the real entry src/bin/aidlc-metrics.ts (built to dist) so that its argv slicing is observed end to end through the launcher. launchers.test.ts:324-331 reads the entry as text, the launcher tests at 297-304 use a stub dist file, and runMetrics at test-helpers.ts:85-94 calls runMetricsCli in-process, so changing slice(2) to slice(1) at aidlc-metrics.ts:6 would break the built --help while every test stays green. The main help behavior of AC-1 is observed in-process and only the built-entry wiring clause is untested, so the reported low severity fits the coverage rule."
+}

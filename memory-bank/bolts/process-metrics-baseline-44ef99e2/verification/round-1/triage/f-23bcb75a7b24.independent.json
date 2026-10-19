@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-23bcb75a7b24",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:151-166", "note": "per-metric loop checks status, unit and reason, but the value only inside `if (typeof metric.value === \"number\")`" },
+    { "ref": "integrations/specsmd/src/metrics/types.ts:46-52", "note": "MetricValue also allows records, LatencySummary, WaveDetail[] and ExcludedBolt[]" },
+    { "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:90-98", "note": "exec.waves_detail is an ok metric with an array value" },
+    { "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:112", "note": "exec.excluded_bolts is an ok metric with an array value" },
+    { "ref": "integrations/specsmd/src/metrics/cli/render.ts:7-14", "note": "valueText renders non-numeric values via JSON.stringify; no assertion observes this branch" },
+    { "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-01-plan.md:28", "note": "AC-8 requires the same values as the JSON output in the table" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the plain-output test compares non-numeric metric values with their table cells. The test asserts the value only under `typeof metric.value === \"number\"` (metrics-cli.test.ts:160-162), while ok metrics such as exec.waves_detail and exec.excluded_bolts carry array values (exec-metrics.ts:90-98, 112), so a regression of the JSON.stringify branch of valueText (render.ts:11-13) would keep the test green. This leaves the 'same values as the JSON output' clause of AC-8 untested for object and list values while numeric rows are observed, which fits the reported low severity under the coverage rule."
+}

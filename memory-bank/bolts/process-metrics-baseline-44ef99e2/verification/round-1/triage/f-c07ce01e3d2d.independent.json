@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-c07ce01e3d2d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/report/report.test.ts:294-302",
+      "note": "per NFR metric only asserts one row containing the name and at least four non-empty cells; neither the baseline cell nor the target cell is compared with anything"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/report/report.test.ts:305-330",
+      "note": "only other Proposed targets assertion expects 'no baseline' for questions.latency_shown_s, which a lookup that always misses would also satisfy"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/report/baseline-files.test.ts:114-123",
+      "note": "committed-file test only checks that each metric name occurs after the heading"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/report/baseline.ts:118-129",
+      "note": "targetsOf maps a missed aggregate lookup to baseline null and target 'no baseline'"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/report/baseline.ts:242-254",
+      "note": "a null baseline renders 'n/a' and the row still has four non-empty cells"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:38-41",
+      "note": "AC-5 requires each row to carry the baseline aggregate, the proposed target and the source metric name"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test observes the baseline aggregate and proposed target cells of the Proposed targets rows that AC-5 requires. The only assertions are name presence plus a non-empty cell count (report.test.ts:294-302, baseline-files.test.ts:114-123) and 'no baseline' for the one metric unavailable everywhere (report.test.ts:305-330), while a missed lookup in targetsOf (baseline.ts:120-126) renders 'n/a' and 'no baseline' as non-empty cells that pass all of them. The oracle therefore lets the main content of the criterion, every row's aggregate and target, regress unnoticed, which fits medium under the coverage rule; all three files are new in this bolt."
+}

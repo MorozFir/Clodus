@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-ad47115363e8",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/report/baseline.ts:31-35",
+      "note": "Merge overhead row maps to git.merge_commits_per_bolt with the target '= 1' copied from requirements.md:252"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:290",
+      "note": "merges = integrate + sync + pr + other"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:326-330",
+      "note": "git.merge_commits_per_bolt = merges / bolts"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:30-36",
+      "note": "spec fixes the metric as all merges per bolt: stage, 2 bolt, 2 sync, 1 PR merges with 2 bolts give git.merge_commits = 6 and git.merge_commits_per_bolt = 3"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/requirements.md:53",
+      "note": "the overhead to reduce is the 7 merges (integrate, merge dev, PR) of a 2-bolt intent, not the bolt integrations alone"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/requirements.md:86-87",
+      "note": "FR-1 asks for merge and record commits per bolt"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:38-41",
+      "note": "AC-5 asks only for a row with the baseline aggregate, a proposed target and the source metric name"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:46-49",
+      "note": "the final target is set in targets.yaml after the checkpoint decision, not by the report"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the spec leaves open which merges the 'merge commits per isolated bolt' row counts. git-process-metrics.md:30-36 defines git.merge_commits_per_bolt as all merges of the intent divided by its bolts (6 / 2 = 3), FR-1 at requirements.md:86-87 asks for merge commits per bolt, and requirements.md:53 names the stage, 'merge dev' and PR merges as the overhead, so baseline.ts:31-35 maps the row to the metric the spec defines. The 'integrate bolt merges only' reading would give 1 even for the old model and could not show the overhead the row measures, and baseline-report AC-5 asks only for the row, its aggregate, the proposed target and the source metric, while AC-8 already leaves the final target to the checkpoint."
+}

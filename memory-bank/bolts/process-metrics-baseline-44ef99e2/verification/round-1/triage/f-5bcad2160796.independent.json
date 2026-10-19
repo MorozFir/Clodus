@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-5bcad2160796",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:58-59", "note": "AC-7 is phrased as an invariant: Given any intent or range run, status, refs and worktrees are identical before and after" },
+    { "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:224-225", "note": "criteria phrased as invariants are to be stated as For any ... SHALL properties covered by property-based tests" },
+    { "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-01-plan.md:115-124", "note": "plan Properties section has no entry for git-process-metrics#AC-7" },
+    { "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-02-test-plan.md:258-262", "note": "test plan properties list has no entry for git-process-metrics#AC-7" },
+    { "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:112-131", "note": "only four fixed successful argument lists are checked against repositoryState, no refused run and no --ref run" },
+    { "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:43-62", "note": "exit 3 runs assert code, stderr and stdout only, never the repository state" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-7, worded for any intent or range run, has a property test or at least a check of the refused and --ref runs. The story text at git-process-metrics.md:58-59 is an invariant, the bolt type requires such criteria as properties, yet neither vc-01-plan.md:115-124 nor vc-02-test-plan.md:258-262 lists one, and repositoryState is used only by the four successful runs at metrics-cli.test.ts:116-129. The finding is real as stated, and medium fits the coverage rule for a missing property test of an invariant criterion."
+}
