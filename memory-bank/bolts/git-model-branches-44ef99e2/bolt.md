@@ -84,7 +84,7 @@ git:
   branch: feature/parallelisation--construction--git-model-branches--parallelisation-44ef99e2
   worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-git-model-branches-parallelisation-44ef99e2
   base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
-  integrated_commit: null
+  integrated_commit: b339174a2f19c5ce5aaf7753c2eb4c9bc1096987
 ---
 
 # Bolt: git-model-branches-44ef99e2
