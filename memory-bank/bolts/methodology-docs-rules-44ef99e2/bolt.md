@@ -3,13 +3,13 @@ id: methodology-docs-rules-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - inception-operations-git-skills
   - project-rules-update
-created: 2026-10-20T17:15:00Z
-started: 2026-10-20T14:10:35Z
-completed: null
+created: 2026-10-20T17:15:00.000Z
+started: 2026-10-20T14:10:35.000Z
+completed: "2026-10-20T14:24:37Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
