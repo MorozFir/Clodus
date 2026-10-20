@@ -1,0 +1,26 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-f3e20a34969a",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/hook-cli.ts:65", "note": "hook process environment (AIDLC_ROLE=worker of an Orca worker) is passed to the rules as vars" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:81-85", "note": "caller built from agent_id and agent_type; a worker or implementer has role null" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:136-147", "note": "the worker's Bash command text goes straight to checkBash (and to checkDecisions at 90-97 outside a work tree)" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1384-1392", "note": "decisionGuard is the only worker check; with no active bolt only checkGit follows" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:200", "note": "GATE_OR_RUN is a literal regex /aidlc-(?:gate|run)/" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:272", "note": "unquoted removes only quotes and backslashes, so aidlc-g?te keeps its glob and does not match" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:638-641", "note": "named=false for the glob form, decisionGuard returns ALLOW before any parsing" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:330-340", "note": "for `$G resume ...` the first word is neither the tool nor a launcher, so no invocation is collected and hidden stays false" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:691", "note": "no invocation collected, decisionGuard returns ALLOW" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1440-1447", "note": "the read-only allowlist applies only to role != null" },
+    { "ref": "integrations/specsmd/src/hook/types.ts:52-57", "note": "only the four review agent types map to a role; workers and the implementer get null and no allowlist" },
+    { "ref": "integrations/specsmd/bin/aidlc-gate:1", "note": "the file exists, so the shell glob integrations/specsmd/bin/aidlc-g?te expands to the gate binary" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:19-22", "note": "AC-1 requires a deny for a worker running the human-only gate commands" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a Bash line typed by a worker (AIDLC_ROLE=worker or agent_id set, role null) can reach a human-only aidlc-gate command without the hook denying it. The worker's command text goes from pre-tool-use.ts:136-147 into decisionGuard, where the literal regex at bash-rules.ts:200 over unquoted text (line 272) does not match `integrations/specsmd/bin/aidlc-g?te checkpoint ...`, so lines 638-641 return ALLOW, and for `G=aidlc-gate; $G resume ...` lines 338-340 collect nothing and line 691 returns ALLOW; no later rule checks gate commands for a role-null caller (lines 1390-1392, 1440, types.ts:52-57). The path from a worker-controlled command line to an allowed human-only gate decision exists, contrary to AC-1 and its fail-closed edge case."
+}

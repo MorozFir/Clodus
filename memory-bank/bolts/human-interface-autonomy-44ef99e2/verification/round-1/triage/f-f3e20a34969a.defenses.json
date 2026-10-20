@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-f3e20a34969a",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:638-641",
+      "note": "decisionGuard returns ALLOW when the quote-stripped text lacks the literal aidlc-gate/aidlc-run; a glob such as aidlc-g?te never matches GATE_OR_RUN (line 200)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:325-340",
+      "note": "collectInvocations only recognises a literal tool word or a word in LAUNCHERS (lines 213-233); $G or script returns with no invocation and hidden unset"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:296-303",
+      "note": "toolAt tests baseName against GATE_WORD/RUN_WORD anchored regexes; EXPANDING (line 205) is applied only to arguments in runTimeWord (lines 400-411), never to the program word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1384-1449",
+      "note": "after decisionGuard allows, checkBash applies only completion, git, write and read-only-role rules; role is null for a worker (types.ts:63-71 maps only the four verifier types), so no allowlist stops the line"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1-3",
+      "note": "parser states variables and globs are not expanded, so the program word stays $G or aidlc-g?te"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:81-98",
+      "note": "the hook is the only place AIDLC_ROLE is consulted; a grep of src for AIDLC_ROLE finds no use in the gate, so no gate-side backstop refuses worker decisions"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any check between the Bash input and ALLOW treats a program word built by a glob, a variable or an unlisted launcher as a possible aidlc-gate invocation. decisionGuard allows on a failed literal-text prefilter (bash-rules.ts:638-641), collectInvocations drops any first word that is neither a literal tool name nor in LAUNCHERS (325-340), EXPANDING is applied only to arguments, and the remaining checkBash rules and the gate carry no worker check. No defense stops `aidlc-g?te checkpoint ...` or `G=aidlc-gate; $G resume ...` from a worker, so the fail-closed intent of AC-1 and EC-1 is bypassed."
+}
