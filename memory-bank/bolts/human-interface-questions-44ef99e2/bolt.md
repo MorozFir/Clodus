@@ -13,8 +13,11 @@ stories:
 created: 2026-10-19T18:30:00Z
 started: 2026-10-20T14:08:23Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-20T14:22:30Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - bolt-execution-spike-44ef99e2
   - human-interface-autonomy-44ef99e2
@@ -31,6 +34,12 @@ owned_paths:
   - integrations/specsmd/src/run/questions/**
   - integrations/specsmd/src/schema/event-log.schema.json
   - integrations/specsmd/testdata/human-interface-questions-44ef99e2/**
+  - integrations/specsmd/src/hook/ask-user-question.ts
+  - integrations/specsmd/src/hook/ask-user-question.test.ts
+  - integrations/specsmd/src/hook/session.ts
+  - integrations/specsmd/src/hook/session-questions.test.ts
+  - integrations/specsmd/src/hook/pre-tool-use.ts
+  - .claude/settings.json
 models:
   complexity:
     level: high

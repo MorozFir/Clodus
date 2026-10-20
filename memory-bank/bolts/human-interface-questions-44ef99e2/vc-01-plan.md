@@ -339,3 +339,50 @@ seam contract, heartbeat filtering, delivery = reply + terminal send, stale hand
 - D8 Idle signal for the wake: worker question state file with pid (I-8). Recommended: approve; refined by the probe.
 - D9 Runner escalation lines imported once as `kind: null` questions (I-10). Recommended: approve.
 - Loop budget 4/1. Recommended: approve.
+
+## Probe evidence (2026-10-20, coordinator depth 0, `probes/question-bridge.log`)
+
+Run by the coordinator of `run_feed900113b1` with one haiku probe worker (Orca 1.4.230). Closes spike gaps G2 and G3,
+G4 in part:
+
+- G3 return: `check --wait --types question --timeout-ms 180000 --json` returned 8.0 s after the wait started, at the
+  worker's ask, with a batch of 2 (`heartbeat` 1, `question` 1): the batch is not filtered by type. A second consuming
+  `check` without `--ack` returned the same `deliveryId` with `"replayed": true`.
+- Question row: `type: "question"`, `from_handle: "dispatch:<ctx>"` (the Dispatch mailbox, not the terminal),
+  `to_handle: "run:<run>"`, `subject: "Question"`, `body` = the `--question` text, `payload` = JSON string
+  `{"taskId","dispatchId","question","options"}`, `thread_id` = own id.
+- Escalation row: `type: "escalation"`, `from_handle: "term_<worker terminal>"`, `subject`/`body` as sent, `payload`
+  `{"taskId","dispatchId"}`.
+- `ask` timeout: exit 1, stdout `{"ok":true,"result":{"answer":null,"messageId","threadId","timedOut":true,...}}`.
+  `ask` answered: exit 0, `result.answer` = the reply body string, `answerMessageId`, `timedOut: false`.
+  `ask --resume <messageId>` after the reply returns the stored answer at once (exit 0).
+- `reply --id <msg> --body <text> --json`: `result.message` (the reply row, `type: "status"`) and `result.question`
+  with `asker_handle` (the worker terminal), `dispatch_id`, `status: "answered"`.
+- G2: a reply to a timed-out ask did NOT wake the idle worker within 60 s; `terminal send --terminal <asker> --text
+  <line> --enter --wait-submit 30 --json` woke it (`accepted: true`, `stages: ["input_accepted","turn_started"]`) and
+  the worker then fetched the answer with `ask --resume`.
+- Idle signal: `terminal wait --terminal <asker> --for tui-idle --timeout-ms <n> --json` gives
+  `result.wait.satisfied: true` for the idle worker and `ok: false, error.code: "timeout"` while it blocks in `ask`.
+- Blocking ask: reply -> ask return 0.18 s.
+- G4 (read-only part): `run-show --id <run> --json` gives `result.run.coordinator_handle` (equal to the coordinator's
+  `ORCA_TERMINAL_HANDLE` here) and `consumer_generation`; `run-use --id <run> [--json]` binds the calling terminal.
+  The rebind after a real restart was done twice by the coordinator in this intent (memory record); not re-run here.
+
+Plan refinements from the evidence:
+
+- D8 refined: the idle signal is `terminal wait --for tui-idle --timeout-ms 3000` on `asker_handle` from the `reply`
+  result (satisfied -> idle -> wake; timeout -> blocked -> reply only). The worker-side state file stays only as the
+  `q-id` -> `messageId` map for `ask --resume <q-id>`. `orca-question-bridge#AC-5` "reply only" means no
+  `terminal send`; the read-only `terminal wait` call is part of the asserted sequence.
+- The `aidlc-question/v1` body is passed as `--question <json>`; `source.terminal` of an imported question comes from
+  the body field `terminal` (worker `ORCA_TERMINAL_HANDLE`) and is replaced by `asker_handle` of the `reply` result at
+  delivery; `source.dispatch` from the payload.
+- The wake text is one line `aidlc-answer <q-id>: option <option>[; note: <escaped text>]. Run: aidlc-run ask --resume
+  <q-id>`.
+
+## CP-A record
+
+- 2026-10-20: approved by the coordinator at autonomy level `autonomous` (approver Egor Morozov): plan, loop budget
+  4/1, D1-D9 as recommended, D8 as refined by the probe evidence. Owned paths extended (D1). D2, D3, D5 forwarded by the
+  coordinator to `bolt-execution-runner-44ef99e2`; D4 wiring recorded for `methodology-docs-skills-44ef99e2` / the
+  last integration; D6 replacement at integration.
