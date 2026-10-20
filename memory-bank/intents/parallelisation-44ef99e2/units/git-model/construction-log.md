@@ -2,7 +2,7 @@
 unit: git-model
 intent: parallelisation-44ef99e2
 created: 2026-10-19T18:32:40Z
-last_updated: 2026-10-20T14:23:05Z
+last_updated: 2026-10-20T23:01:52Z
 ---
 
 # Construction Log: git-model
@@ -37,6 +37,7 @@ last_updated: 2026-10-20T14:23:05Z
 - **2026-10-20T13:21:39Z**: git-model-migration-44ef99e2 stage-complete - test → implement (loop reinitialised to declare stub_files; red 86/86 assertion, lock epoch 1, CP-B approved)
 - **2026-10-20T13:55:26Z**: git-model-migration-44ef99e2 replanned - scope change (human decision: aidlc-git migrate dropped, one-off conversion script in the bolt directory); loop aborted and reinitialised, WIP e72e313 removed by d13d122; stage plan again (CP-A approved) → test
 - **2026-10-20T14:23:05Z**: git-model-migration-44ef99e2 stage-complete - test → implement (reduced oracle: red 43/43 assertion, lock epoch 1, CP-B approved)
+- **2026-10-20T23:01:52Z**: git-model-migration-44ef99e2 stage-complete - implement → verify (first-loop implementation re-applied without the migrate module; green attempts 1-2 failed on host load, attempt 3 pass)
 
 ## Git events
 
