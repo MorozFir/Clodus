@@ -3,7 +3,24 @@
   "attempts": {},
   "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
   "bolt": "human-interface-autonomy-44ef99e2",
-  "budget_history": [],
+  "budget_history": [
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T10:06:21Z",
+      "decided_by": "human",
+      "level": "autonomous",
+      "max_extra_rounds": {
+        "from": 1,
+        "to": 2
+      },
+      "max_rounds": {
+        "from": 4,
+        "to": 4
+      },
+      "reason": "Round 2 no-progress on the worker guard: one more fix round for f-7cb8a7899bef, f-e3c0b9a055c1, f-0711154ccedf and f-2c8f42812353 with a general fail-closed rule for workers.",
+      "rule": "human"
+    }
+  ],
   "checkpoints": {
     "plan": {
       "approved_by": "Egor Morozov",
@@ -33,7 +50,7 @@
       }
     ],
     "loop": {
-      "max_extra_rounds": 1,
+      "max_extra_rounds": 2,
       "max_fix_attempts": 2,
       "max_green_attempts": 3,
       "max_parallel_refuters": 4,
@@ -150,16 +167,8 @@
     }
   },
   "created": "2026-10-19T18:33:40Z",
-  "escalation": {
-    "at": "2026-10-20T01:40:00Z",
-    "kind": "decision",
-    "reasons": [
-      "no-progress"
-    ],
-    "resume_phase": "deciding",
-    "summary": "decide escalated in round 2: no-progress"
-  },
-  "extra_rounds_used": 1,
+  "escalation": null,
+  "extra_rounds_used": 2,
   "history": [
     {
       "at": "2026-10-19T18:33:40Z",
@@ -386,6 +395,43 @@
       "event": "escalate",
       "from": "deciding",
       "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-20T10:06:16Z",
+      "detail": "f-fc28115d103a deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T10:06:21Z",
+      "detail": "max_rounds 4->4, max_extra_rounds 1->2 by Egor Morozov: Round 2 no-progress on the worker guard: one more fix round for f-7cb8a7899bef, f-e3c0b9a055c1, f-0711154ccedf and f-2c8f42812353 with a general fail-closed rule for workers.",
+      "event": "budget-raised"
+    },
+    {
+      "at": "2026-10-20T10:06:22Z",
+      "decided_by": "human",
+      "detail": "extra round 2 granted by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-20T10:07:10Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T10:21:55Z",
+      "detail": "linked f-0711154ccedf, f-2c8f42812353, f-7cb8a7899bef, f-e3c0b9a055c1; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-20T10:22:44Z",
+      "detail": "epoch 5",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
     }
   ],
   "last_green": {
@@ -399,26 +445,26 @@
   },
   "last_red": {
     "attempt": 1,
-    "created": "2026-10-20T00:48:54.827Z",
+    "created": "2026-10-20T10:21:55.854Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-1-1.json",
+    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-2-1.json",
     "reviewed_tree": null,
-    "round": 1
+    "round": 2
   },
   "last_red_pass": {
     "attempt": 1,
-    "created": "2026-10-20T00:48:54.827Z",
+    "created": "2026-10-20T10:21:55.854Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-1-1.json",
+    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-2-1.json",
     "reviewed_tree": null,
-    "round": 1
+    "round": 2
   },
-  "lock_epoch": 4,
+  "lock_epoch": 5,
   "lock_pending": false,
   "pending_outputs": {},
-  "phase": "awaiting-human",
+  "phase": "implementing",
   "round": 2,
   "round_stats": [
     {
@@ -451,7 +497,18 @@
         "f-bbb655ff5744"
       ],
       "round": 2
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T10:06:22Z",
+      "findings": [
+        "f-7cb8a7899bef",
+        "f-e3c0b9a055c1",
+        "f-0711154ccedf",
+        "f-2c8f42812353"
+      ],
+      "round": 3
     }
   ],
-  "updated": "2026-10-20T01:40:00Z"
+  "updated": "2026-10-20T10:22:44Z"
 }

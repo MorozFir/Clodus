@@ -1,0 +1,134 @@
+{
+  "attempt": 1,
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "classifications": [
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-7cb8a7899bef",
+      "message": "AssertionError: worker: A=integrations/specsmd/bin/aidlc-g; B='ate checkpoint --bolt demo-bolt --name tests --approved-by Egor'; eval $A$B: expected 'allow' to match /^deny: /\n    at expectWorkersDenied (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:8",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-7cb8a7899bef worker guard denies human-only gate commands split across words or built by eval, command substitution or brace expansion"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-7cb8a7899bef",
+      "message": "AssertionError: worker: $CMD: expected 'allow' to match /^deny: /\n    at expectWorkersDenied (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:88:31)\n    at processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at /home/morozfir/orca/wor",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-7cb8a7899bef worker guard denies any simple command whose program word is not literal text and any eval"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-7cb8a7899bef",
+      "message": "AssertionError: worker: aidlc-gate --json $REST: expected 'allow' to match /^deny: /\n    at expectWorkersDenied (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:88:31)\n    at processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at /hom",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-7cb8a7899bef worker guard denies aidlc-gate and aidlc-run invocations with an expansion in their arguments"
+    },
+    {
+      "accepted": false,
+      "class": "passed",
+      "criteria": [],
+      "finding": "f-7cb8a7899bef",
+      "message": "",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-7cb8a7899bef literal ordinary commands and literal non-human-only gate commands of a worker stay allowed"
+    },
+    {
+      "accepted": false,
+      "class": "passed",
+      "criteria": [],
+      "finding": "f-7cb8a7899bef",
+      "message": "",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-7cb8a7899bef the coordinator session still runs program words built at run time"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-e3c0b9a055c1",
+      "message": "AssertionError: worker: npx vitest run src/gate/loop/*.test.ts -t checkpoint: expected 'deny: the program word src/gate/loop/…' to be 'allow' // Object.is equality\n    at expectAllowed (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:110:11)\n    at proc",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-e3c0b9a055c1 test runs with glob arguments and human-only-looking filters stay allowed for a worker"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-e3c0b9a055c1",
+      "message": "AssertionError: worker: npx vitest run src/autonomy/*.test.ts -t autonomy && aidlc-run autonomy get --intent demo-intent-1a2b3c4d --json: expected 'deny: the program word src/autonomy/*…' to be 'allow' // Object.is equality\n    at expectAllowed (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-e3c0b9a055c1 a test run filtered by autonomy next to aidlc-run autonomy get is allowed for every caller"
+    },
+    {
+      "accepted": false,
+      "class": "passed",
+      "criteria": [],
+      "finding": "f-e3c0b9a055c1",
+      "message": "",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-e3c0b9a055c1 a run-time program word in the program position of npx or timeout is still denied for a worker"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-0711154ccedf",
+      "message": "AssertionError: worker: stdbuf -oL \"$G\" checkpoint --bolt demo-bolt --name plan --approved-by h: expected 'allow' to match /^deny: /\n    at expectWorkersDenied (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:88:31)\n    at processTicksAndRejections (nod",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-0711154ccedf worker guard denies a run-time program word after a launcher option that takes no value"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-0711154ccedf",
+      "message": "AssertionError: worker: stdbuf -oL npx vitest run src/hook/*.test.ts -t checkpoint: expected 'deny: the program word src/hook/*.tes…' to be 'allow' // Object.is equality\n    at expectAllowed (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:110:11)\n    a",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-0711154ccedf literal programs after launcher options stay allowed for a worker"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [],
+      "finding": "f-2c8f42812353",
+      "message": "AssertionError: worker: time -p aidlc-gate checkpoint --bolt demo-bolt --name plan --approved-by h: expected 'allow' to match /^deny: /\n    at expectWorkersDenied (/home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2/integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts:88:31)\n    at processTicksAndRejections (",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-2c8f42812353 worker guard denies gate commands after time, command or exec with options"
+    },
+    {
+      "accepted": false,
+      "class": "passed",
+      "criteria": [],
+      "finding": "f-2c8f42812353",
+      "message": "",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts::f-2c8f42812353 literal non-human-only commands after time, command or exec with options stay allowed for a worker"
+    }
+  ],
+  "created": "2026-10-20T10:21:55.854Z",
+  "exit_code": 0,
+  "failing_tests": [],
+  "gate": "red",
+  "mode": "findings",
+  "not_reproduced": [],
+  "ok": true,
+  "problems": [],
+  "profile": "ts",
+  "reviewed_tree": null,
+  "round": 2,
+  "schema": "aidlc-gate-report/v1",
+  "steps": [
+    {
+      "name": "traceability",
+      "status": "pass"
+    },
+    {
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "--reporter=json",
+        "--outputFile={out}",
+        "-t",
+        "{regex}"
+      ],
+      "exit_status": 1,
+      "name": "tests",
+      "status": "pass"
+    }
+  ]
+}
