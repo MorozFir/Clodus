@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 4,
+  "finding": "f-be8eb5d37d4d",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:944-953",
+      "note": "an unquoted '(' ends the current simple command wherever it appears, so 'aidlc-gate checkpo(i)nt --approved-by x' leaves only 'checkpo' as the gate argument and puts '--approved-by x' into a separate command 'nt'; in this session 'ls -d /usr/bin/(ca)t' was denied by the hook for program 'ca' while 'ls -d /usr/bin/(cat)' printed /usr/bin/cat under the zsh Bash tool"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1713-1720",
+      "note": "workerGateProblem runs only on aidlc-gate invocations, so the approval option moved into command 'nt' is never checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1349",
+      "note": "for args ['checkpo'] humanOnlyCommand, APPROVAL_OPTION and expandedArgument all find nothing and the function returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:433-476",
+      "note": "authorizeGateDecision has no worker-caller check, so once zsh expands the group to 'checkpoint' the decision with the supplied approver is authorized and recorded"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:454-457",
+      "note": "deliberate obfuscation beyond the tested forms is recorded as an accepted limit of the text guard"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether, once the zsh glob group passes the hook, a worker actually records a human-only decision, and whether that is high-severity harm under realistic conditions. The parser splits the word at '(' (shell.ts:944-953), so the gate invocation and the moved approval option escape workerGateProblem (bash-rules.ts:1323-1349, 1713-1720), and the gate has no worker refusal (context.ts:433-476), so the decision is recorded and AC-1 is bypassed. That harm is real, but it needs a deliberately crafted line plus a planted file named after the subcommand in the working directory, which is the deliberate-obfuscation class the bolt records as an accepted limit (vc-03-implementation-notes.md:454-457), so medium fits better than high."
+}

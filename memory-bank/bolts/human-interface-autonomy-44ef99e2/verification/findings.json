@@ -2,6 +2,114 @@
   "bolt": "human-interface-autonomy-44ef99e2",
   "findings": [
     {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "03d51c139a1132fab4eb807e3f7fa38d1036172e66a1453d1673a085dd0d28cd",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "bfddac327835",
+      "history": [
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-20T12:56:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        }
+      ],
+      "id": "f-03d51c139a11",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "commandString records the marked words of a command string read at its own level (markLiteral marks `$` and backticks inside the inner single quotes), but the enclosing shell level has already expanded `$` and backticks of the double-quoted string before the inner shell sees its quotes. expandedArgument then judges the inner arguments by those marks, finds no expansion part and returns null, so an aidlc-gate argument built by the outer shell (a human-only subcommand or `--approved-by`) is allowed for a worker. Before fix round 3 the same arguments were denied by the unmarked rule (`/[$`{[]/`). This is the form fixed earlier (expansions in aidlc-gate arguments, human decision of fix round 3: 'worker invocations whose arguments hold a real expansion stay denied') reopened through any launcher with a command string.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "the command string, already stripped of the outer quotes by the parser, is marked at its own level without regard to how the outer level quoted it",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1053-1056",
+            "role": "source"
+          },
+          {
+            "note": "inside single quotes `$` and backticks are marked as literal",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:830-833",
+            "role": "source"
+          },
+          {
+            "note": "withMarked attaches the inner-level marks to the invocation found in the nested words",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:896-906",
+            "role": "source"
+          },
+          {
+            "note": "with marks present only EXPANDED_PART on the marked words decides; the unmarked fail-closed rule that denied these words before fix round 3 is skipped",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1304-1316",
+            "role": "sink"
+          },
+          {
+            "note": "workerGateProblem returns null when no literal human-only word or approval option is present and expandedArgument is null",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1350",
+            "role": "sink"
+          },
+          {
+            "note": "`bash -c \"aidlc-gate checkpoint ...\"` from a worker is denied like the direct form",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:79",
+            "role": "spec"
+          },
+          {
+            "note": "record inner marks only when the enclosing level cannot have expanded the string: `if (scan.worker && !/[$`]/.test(text)) { recordMarked(text, nested, scan.marked); }` (fail closed: such strings fall back to the round 2 rule); more precise, pass the marked outer word into commandString and record only when it holds no unmarked `$` or backtick, i.e. the string was single-quoted at the outer level",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1054",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A worker records a checkpoint, resume, abort, budget, finding or lock --upstream decision, including the `--approved-by` value, as a human approval through env, sudo, ssh, script -c, su -c or any other table launcher with a command string; the gate itself does not refuse under the worker role until bolt-execution-runner-44ef99e2. The aidlc-run command-word path is still covered by the raise guard (`env bash -c \"aidlc-run '`printf answer`' ...\"` was denied by levelSetArguments on this run). Medium because it needs a deliberately built line; would be high if the triage treats it as a reopening of the fixed expansion form (f-7cb8a7899bef / f-f3e20a34969a were high) or workers as untrusted.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1056,
+          "line_start": 1054,
+          "snippet": "recordMarked(text, nested, scan.marked);",
+          "symbol": "commandString"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Trust the marks of a nested command string only when the enclosing level passed the string unexpanded (single-quoted, or holding no `$` or backtick); otherwise judge its tool arguments by the round 2 rule.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// add to src/hook/bash-rules-autonomy-findings-r3.test.ts (helpers repo, ASK, BOLT, WORKERS, expectWorkersDenied, expectAllowed)\nit(\"worker guard denies a launcher command string whose outer double quotes expand inside inner single quotes\", async () => {\n  const root = repo();\n  const lines = [\n    `env bash -c \"aidlc-gate '$(printf checkpoint)' --bolt ${BOLT} --name plan '$(printf %s --approved-by)' h\"`,\n    `sudo -n bash -c \"aidlc-gate '$(printf abort)' --bolt ${BOLT}\"`,\n    `ssh host \"aidlc-gate '$(printf checkpoint)' --bolt ${BOLT}\"`,\n    `env bash -c \"aidlc-gate '\\`printf checkpoint\\`' --bolt ${BOLT}\"`,\n    `G=checkpoint; env bash -c \"aidlc-gate '$G' --bolt ${BOLT}\"`,\n  ];\n  await expectWorkersDenied(root, lines, true);\n});\n\nit(\"a single-quoted launcher command string keeps the quote-aware reading of its inner arguments\", async () => {\n  const root = repo();\n  await expectAllowed(root, [`env bash -c '${ASK} --question \"Return [] or {}?\"'`], WORKERS);\n});"
+        },
+        "rule": "worker-human-only-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Marks of a launcher command string ignore the expansion of its enclosing double quotes; an outer substitution in an inner single-quoted gate argument passes the worker guard",
+        "trigger": "Orca worker (AIDLC_ROLE=worker) or role run: `env bash -c \"aidlc-gate '$(printf checkpoint)' --bolt B --name plan '$(printf %s --approved-by)' h\"`. The outer shell expands both substitutions inside the double quotes, so bash -c runs `aidlc-gate 'checkpoint' --bolt B --name plan '--approved-by' h`. In the hook, programAt reads `env` -> launch -> programAt(`bash`) -> shellCommandIndex -> commandString(text = `aidlc-gate '$(printf checkpoint)' ... '$(printf %s --approved-by)' h`); recordMarked (bash-rules.ts:1055) marks the `$` of both inner single-quoted words; the inner invocation gets args [`$(printf checkpoint)`, ..., `$(printf %s --approved-by)`, `h`] with marked words holding U+E000 instead of `$`; humanOnlyCommand and APPROVAL_OPTION see no literal match, filled is false, expandedArgument returns null at :1314-1315, and workerGateProblem returns null. Probed on this role run: that line, `sudo -n bash -c \"aidlc-gate '$(printf abort)' --bolt probe-x\"`, `ssh probe-host \"aidlc-gate '$(printf checkpoint)' --bolt probe-x\"`, `env bash -c \"aidlc-gate '`printf checkpoint`' --bolt probe-x\"` and `G=checkpoint; env bash -c \"aidlc-gate '$G' --bolt probe-x\"` all passed the decision guard and were stopped only by the read-only allowlist, while the controls `env bash -c \"aidlc-gate 'checkpoint' --bolt probe-x\"` and the top-level `bash -c \"aidlc-gate '$(printf checkpoint)' --bolt probe-x\"` (no marks recorded, round 2 rule) were denied. Expected: deny, as for the top-level form."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-03d51c139a11.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
       "advisory": true,
       "baseline_state": "new",
       "confidence": 0.85,
@@ -565,6 +673,97 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "364a7f1e63929aa4ea41a62046cdd31188d3ddec4de59114c0ef9e373c51ffd2",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "7ffe7aae4a63",
+      "history": [
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "event": "ingested",
+          "round": 4
+        }
+      ],
+      "id": "f-364a7f1e6392",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "overbroad-match",
+        "claim": "markLiteral stops marking at the first untracked construct and returns the rest unmarked, but recordMarked still records those words, so expandedArgument takes the marked branch for them: EXPANDED_PART has no blank exemption, so a double-quoted question with `?` is denied although the round 2 rule (used before fix round 3 and named as the fallback in vc-03-implementation-notes.md:493-496, 'judged as before') allowed it. In addition, an unquoted `#` inside a word (`parse-input#AC-1`) is treated as a comment, though bash starts a comment only at the beginning of a word, so the quote reading stops on an ordinary literal value.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "any unquoted `#` counts as untracked, and the rest of the text is returned unmarked",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:840-849",
+            "role": "source"
+          },
+          {
+            "note": "recordMarked records the words even when markLiteral stopped early, so unmarked words still take the marked branch",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:869-892",
+            "role": "source"
+          },
+          {
+            "note": "the marked branch denies any `?` or `*`; the blank exemption of the unmarked branch (:1310) is not applied",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1304-1316",
+            "role": "sink"
+          },
+          {
+            "note": "notes say words after an untracked construct are 'judged as before'",
+            "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:493-496",
+            "role": "spec"
+          },
+          {
+            "note": "`aidlc-run ask` is allowed for a worker",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:29-31",
+            "role": "spec"
+          },
+          {
+            "note": "read `#` as a comment only at the start of a word: `(character === \"#\" && (at === 0 || /[\\s;&|()<>]/.test(text.charAt(at - 1)))) ||`; and in recordMarked record nothing when markLiteral stopped early (e.g. make it return `null` at :848 and `if (marked === null) { return; }`), so those lines keep the round 2 rule with its blank exemption",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:844",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A worker's literal question or conflict/escalation reason is refused with a misleading 'known only at run time' message whenever an earlier part of the line holds a substitution, backtick, heredoc or arithmetic command, or any unquoted word holds `#`; the worker can rewrite the line, so nothing is recorded wrongly. Low because it fails closed and needs such a prefix or value; would be medium if workers routinely prefix with `cd \"$(...)\" &&` or write unquoted `story#AC-n` references, which the conflict command takes as `--ref`.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1315,
+          "line_start": 1314,
+          "snippet": "const position = marked.findIndex((word) => EXPANDED_PART.test(word));",
+          "symbol": "expandedArgument"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Fall back to the round 2 rule for every line where the quote reading stops early, and treat `#` as a comment only at the start of a word.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// add to src/hook/bash-rules-autonomy-findings-r3.test.ts\nit(\"literal worker questions and reasons keep quoted ? after an earlier substitution or a mid-word #\", async () => {\n  const root = repo();\n  const lines = [\n    `cd \"$(git rev-parse --show-toplevel)\" && ${ASK} --question \"Keep the default, yes or no?\"`,\n    `cd \"$(git rev-parse --show-toplevel)\" && aidlc-gate escalate --bolt ${BOLT} --reason \"Blocked, which file?\"`,\n    `aidlc-gate conflict --bolt ${BOLT} --test t --ref parse-input#AC-1 --reason \"Which one?\"`,\n    `${ASK} --question \"Ready?\" --option a#1 --option '[b]'`,\n  ];\n  await expectAllowed(root, lines, WORKERS);\n});\n\nit(\"a real comment still stops the quote reading\", async () => {\n  const root = repo();\n  await expectWorkersDenied(root, [`${ASK} --question Why? # '[a]'`], true);\n});"
+        },
+        "rule": "worker-human-only-guard#AC-3",
+        "severity": "low",
+        "spec_ref": "worker-human-only-guard#AC-3",
+        "title": "After an earlier substitution or a mid-word #, quoted ? in literal gate and run arguments is denied, stricter than the round 2 rule the notes promise",
+        "trigger": "Orca worker or role run: `cd \"$(git rev-parse --show-toplevel)\" && aidlc-run ask --intent I --bolt B --stage construction --kind checkpoint --question \"Keep the default, yes or no?\"` -> markLiteral returns at the `$(` (bash-rules.ts:840-849); recordMarked aligns and records the words of both simple commands; the ask word `Keep the default, yes or no?` keeps an unmarked `?` and expandedArgument (:1314) returns it. Probed on this role run: denied with 'aidlc-run with the word Keep the default, yes or no?, known only at run time'. Same for `cd \"$(git rev-parse --show-toplevel)\" && aidlc-gate escalate --bolt probe-x --reason \"Blocked, which file?\"` (denied) and `aidlc-gate conflict --bolt probe-x --test t --ref parse-input#AC-1 --reason \"Which one?\"` (denied with 'the word Which one?'), while the control with `--ref 'parse-input#AC-1'` passed the decision guard. Expected: allowed, as in round 2 for the first two and by shell semantics for the third."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "new",
       "confidence": 0.85,
@@ -911,7 +1110,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "absent",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "5b9405d5d97bef4851288845ab67a03d94c90d608015b060c461062c97b04437",
       "first_round": 1,
@@ -934,10 +1133,16 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-5b9405d5d97b",
-      "last_seen_round": 1,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1034,10 +1239,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-5d616fa13e31",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1463,7 +1674,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "728898036bd69553ebbdf895014d8e912e3bb41e9b01fab04d873e98c649b652",
       "first_round": 3,
@@ -1474,10 +1685,16 @@
           "at": "2026-10-20T11:04:51Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-728898036bd6",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1736,10 +1953,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-819e6ee46a49",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1817,7 +2040,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "89a410cbffac32a93e3e806c6e49af078e7794368a8bea4c15f2490598405ac0",
       "first_round": 3,
@@ -1840,11 +2063,16 @@
           "detail": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single- or double-quoted text holding brackets, braces or glob characters, integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single-quoted text holding $ expansions, command substitutions and backticks, integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a literal non-human-only gate command of a worker with quoted values holding brackets, braces, globs or single-quoted $ stays allowed",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-89a410cbffac",
       "last_seen_round": 3,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1913,10 +2141,16 @@
         "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single- or double-quoted text holding brackets, braces or glob characters",
         "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single-quoted text holding $ expansions, command substitutions and backticks"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1930,7 +2164,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "95baaf8026c46445cbd0be4cd224a31d28e9257568d450cd3e35cc61fb8eecc7",
       "first_round": 3,
@@ -1941,10 +2175,16 @@
           "at": "2026-10-20T11:04:51Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-95baaf8026c4",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2045,10 +2285,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-a0cd753dd6b2",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2110,6 +2356,97 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "a79e2c3ac01fc0c765ee6fcec413af4d19c3a05da57b2307ad66a887abcae9f0",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "553f99b0b2e9",
+      "history": [
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "event": "ingested",
+          "round": 4
+        }
+      ],
+      "id": "f-a79e2c3ac01f",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-refusal",
+        "claim": "markLiteral treats every unquoted '#' as the start of a comment, also inside a word, so after an unquoted criterion id such as parse-input#AC-1 the rest of the line is left unmarked and the quoted brackets or braces of a later --reason or --question are denied to a worker as run-time expansions.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "an unquoted '#' anywhere ends the marking, not only at the start of a word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:840-848",
+            "role": "sink"
+          },
+          {
+            "note": "the parser starts a comment only when not inside a word, so the aligned parse still matches and the unmarked words are used",
+            "ref": "integrations/specsmd/src/hook/shell.ts:933",
+            "role": "source"
+          },
+          {
+            "note": "a raw '{' or '[' in a marked word counts as an expansion",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1304-1316",
+            "role": "sink"
+          },
+          {
+            "note": "the only conflict row quotes --ref, so the unquoted form is not exercised",
+            "ref": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts:155",
+            "role": "test"
+          },
+          {
+            "note": "literal non-human-only gate commands (conflict, escalate) with quoted brackets or braces stay allowed",
+            "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-02-test-plan.md:321",
+            "role": "spec"
+          },
+          {
+            "note": "the untracked constructs list names '#' as a comment",
+            "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:493-496",
+            "role": "spec"
+          }
+        ],
+        "impact": "The implementer agent is told to run `aidlc-gate conflict --bolt <id> --test <test-id> --ref <criterion> --reason <text>` (.claude/agents/aidlc-implementer.md:75), and criterion ids of this project always contain '#', so an unquoted --ref followed by a reason that quotes [] or {} is refused with a coordinator-session reason. The fix round 3 decision (vc-02-test-plan.md:321) says literal conflict and escalate commands with such quoted text stay allowed; the notes describe the fallback only for a comment (vc-03-implementation-notes.md:493-496). Fail-closed, worked around by quoting the id or rephrasing, so low; it would be medium if workers are instructed to pass ids unquoted.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 848,
+          "line_start": 840,
+          "snippet": "(character === \"#\" ||",
+          "symbol": "markLiteral"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Stop the marking only at a '#' that starts a word (at the line start or after a blank or an operator), as the parser does, so a '#' inside a word keeps the quote marks of the rest of the line; or record the narrower limit in the notes.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in bash-rules-autonomy-findings-r3.test.ts (helpers repo, expectAllowed, WORKERS, ASK, BOLT)\nit(\"a worker may pass an unquoted criterion id before quoted text holding brackets or braces\", async () => {\n  const root = repo();\n  await expectAllowed(\n    root,\n    [\n      `aidlc-gate conflict --bolt ${BOLT} --test 'src/x.test.ts::parser > rejects [] input' --ref parse-input#AC-1 --reason \"Expected {} for an empty list\"`,\n      `${ASK} --option parse-input#AC-1 --question 'Return [] or null?'`,\n    ],\n    WORKERS,\n  );\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "worker-human-only-guard#AC-3",
+        "title": "Unquoted criterion id with # drops quote marks for the rest of a worker line",
+        "trigger": "AIDLC_ROLE=worker (or a subagent), with or without an active bolt: `aidlc-gate conflict --bolt <bolt> --test 'src/x.test.ts::parser > rejects [] input' --ref parse-input#AC-1 --reason \"Expected {} for an empty list\"`. markLiteral (bash-rules.ts:840-848) hits '#' with quote === null inside the word parse-input#AC-1 and returns the rest of the text unmarked; the parser keeps '#' inside a word (shell.ts:933 only starts a comment outside a word), so both parses still align and recordMarked stores the words, but the --reason value keeps a raw '{'; expandedArgument (1304-1316) matches it and workerGateProblem returns 'aidlc-gate with the word Expected {} for an empty list, known only at run time, may record a human decision'. Expected: allow, the shell passes the quoted text literally. The same line with --ref 'parse-input#AC-1' quoted is allowed (bash-rules-autonomy-findings-r3.test.ts:155)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.7,
@@ -2134,10 +2471,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-ae5e8e379c33",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2303,7 +2646,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "absent",
+      "baseline_state": "unchanged",
       "confidence": 0.6,
       "fingerprint": "bbb655ff57447aa636b56f8c622acd31369c245024ec09f4f4e859aa48f4baea",
       "first_round": 1,
@@ -2326,10 +2669,16 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-bbb655ff5744",
-      "last_seen_round": 1,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2397,6 +2746,118 @@
     },
     {
       "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "be8eb5d37d4d46170210d67196fd77dca0922e2e00c646a07fde8e45bea0775b",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "14243b9fc53f",
+      "history": [
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-20T12:56:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        }
+      ],
+      "id": "f-be8eb5d37d4d",
+      "last_seen_round": 4,
+      "load_bearing": true,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the worker model, or retrieved content that steers a worker session",
+          "gain": "records a human-only gate decision without a human"
+        },
+        "category": "parser-differential",
+        "claim": "The guard parses each line with a bash grammar that ends the command at '(' and opens a subshell, while the Bash tool runs the line under zsh, where a parenthesized group inside an argument word is a filename glob, so a glob in an aidlc-gate argument (the expansion class fixed in rounds 2 and 3) reaches the gate without being judged.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "'(' anywhere outside quotes ends the current command and opens a subshell level; zsh reads it as a glob group inside a word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:944-953",
+            "role": "source"
+          },
+          {
+            "note": "each parsed simple command is checked separately; the aidlc-gate invocation holds only the words before '('",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1665-1721",
+            "role": "sink"
+          },
+          {
+            "note": "EXPANDED_PART and the strict rule at 1310 check only $ ` * ? [ {; no word holds the '(' because the parser removed it",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1290",
+            "role": "missing-guard"
+          },
+          {
+            "note": "workerGateProblem returns null for the split invocation",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1350",
+            "role": "sink"
+          },
+          {
+            "note": "authorizeGateDecision has no worker-caller refusal; the decision is recorded",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:433-477",
+            "role": "rule"
+          }
+        ],
+        "impact": "A worker or role run can record a human-only gate decision (checkpoint, resume, abort, budget, finding accept, conflict resolve) as a human, which defeats story worker-human-only-guard. The gate does not refuse worker callers yet (deferred to bolt-execution-runner), so the hook is the only control. It needs a deliberate obfuscated form and a file with the subcommand name in the working directory. It would drop to medium if the human-decision record already treats any shell form under a worker as an accepted limit; it would rise if the gate-level refusal stays deferred past this intent.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1743,
+          "line_start": 1743,
+          "snippet": "return decisionGuard(command, parseCommandLine(command), ctx);",
+          "symbol": "checkDecisions"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Deny a worker line that names aidlc-gate or aidlc-run when a word is directly adjacent to an unquoted '(' or ')' (no blank or operator between them), or more generally when the line uses syntax that bash and zsh read differently. Alternatively, have the hook run the guard under the shell that executes the line, or make the gate itself refuse decisions under the worker role.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Worker guard parses bash, but the Bash tool runs zsh, where a parenthesized group is a glob",
+        "trigger": "A worker session whose Bash tool runs zsh (observed in this session: /proc/$$/cmdline is '/usr/bin/zsh -c source <snapshot> && setopt NO_EXTENDED_GLOB NO_BARE_GLOB_QUAL ... eval '<command>''). The worker first creates a file in its working directory whose name is a human-only subcommand. It then runs aidlc-gate with an argument that spells that subcommand with one letter wrapped in a parenthesized group. shell.ts:944-953 splits that word at '(', so the aidlc-gate invocation the guard checks holds only the prefix, the group content becomes a separate literal program word, and the remaining options become a third command. humanOnlyCommand, the approval-option check and expandedArgument find nothing. zsh expands the group against the file and runs the human-only subcommand. Observed: 'ls -d /usr/bin/(cat)' printed '/usr/bin/cat' in this session, and the read-only hook judged the group content 'cat' as a separate command. Expected: the guard denies the line."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-4/triage/f-be8eb5d37d4d.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-4/triage/f-be8eb5d37d4d.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-4/triage/f-be8eb5d37d4d.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "c5ef7a178ebbd401c3abbaf7cd193654964830ce381920f2e71f9f994b39af25",
@@ -2426,10 +2887,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-c5ef7a178ebb",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2497,7 +2964,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "c8d6156321627efd7a4a3373d466cd84e8d84e6e7cb8caab1cc0334ec80a7646",
       "first_round": 3,
@@ -2508,10 +2975,16 @@
           "at": "2026-10-20T11:04:51Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-c8d615632162",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2740,10 +3213,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-ece85859884b",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2858,10 +3337,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
         }
       ],
       "id": "f-f3cd15543e6f",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3071,6 +3556,103 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "fac8eb31064eca314aa2fd02556a69489f8590b68715edf267e995ed8311dfbb",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "c775e5aa3e37",
+      "history": [
+        {
+          "at": "2026-10-20T12:51:27Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-20T12:56:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        }
+      ],
+      "id": "f-fac8eb31064e",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the worker model, or retrieved content that steers a worker session",
+          "gain": "records a human-only gate decision through a remote or loopback shell"
+        },
+        "category": "parser-differential",
+        "claim": "For ssh, the words after the host go to programAt, and withMarked attaches the quote marks of the local line to the aidlc-gate arguments, so text single-quoted locally counts as literal; ssh joins those words and the remote shell parses them again, where that text expands.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "ssh spec: one operand (host), no program:false, so the next word is read as the program by programAt",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:579-586",
+            "role": "source"
+          },
+          {
+            "note": "recordMarked marks the words at the quoting level of the local line; the launcher that re-parses its words is not considered",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:869-893",
+            "role": "missing-guard"
+          },
+          {
+            "note": "withMarked attaches the top-level marks to an invocation reached through ssh",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:896-906",
+            "role": "missing-guard"
+          },
+          {
+            "note": "with marks present, a locally single-quoted expansion is treated as literal",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1304-1316",
+            "role": "sink"
+          }
+        ],
+        "impact": "A worker can record a human-only gate decision through a remote or loopback shell. It needs a reachable ssh endpoint that has the tools installed and accepts the worker's credentials, which is less common for workers; otherwise it is the same harm as the previous finding.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1198,
+          "line_start": 1198,
+          "snippet": "scan.invocations.push(withMarked(found, words, position, scan));",
+          "symbol": "programAt"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Leave marked arguments unset (strict rule) for invocations reached through a launcher whose words a second shell re-parses (ssh, and any other launcher that joins its words into a command line), or read those words as one command string one level down.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Quote marks of the local line applied to ssh remote-command words that a second shell re-parses",
+        "trigger": "A worker line runs ssh to a host where aidlc-gate is installed (for example localhost with key login), with aidlc-gate and its arguments as separate words, and one argument single-quoted locally that holds an expansion the remote shell evaluates to a human-only subcommand. Round 2's strict rule denied any '$' in such an argument. Since round 3, recordMarked marks the '$' as literal (markLiteral, single-quote branch), expandedArgument (1314) finds no unmarked expansion, and the guard allows the line. Expected: arguments of a program that ssh passes to a remote shell are judged one shell level down, or with the strict rule."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-fac8eb31064e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
       "confidence": 0.85,
       "fingerprint": "fc28115d103adb261f1666cb43d102515f1d84e8746685290d78e65eba8210d3",
       "first_round": 2,
@@ -3230,6 +3812,19 @@
         "security": "ok"
       },
       "round": 3
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
