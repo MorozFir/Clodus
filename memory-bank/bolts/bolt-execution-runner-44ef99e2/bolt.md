@@ -61,6 +61,8 @@ owned_paths:
   - integrations/specsmd/src/models/runs/orca.ts
   - integrations/specsmd/src/models/runs/test-helpers.ts
   - integrations/specsmd/src/models/cli/main.ts
+  - integrations/specsmd/src/models/catalog/coverage.ts
+  - integrations/specsmd/src/models/catalog/test-helpers.ts
   - integrations/specsmd/test/models-e2e/delegation.test.ts
   - integrations/specsmd/test/model-selection-wiring.test.ts
   - integrations/specsmd/test/run-wiring.test.ts
