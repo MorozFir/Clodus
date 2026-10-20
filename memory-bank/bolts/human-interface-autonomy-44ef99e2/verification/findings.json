@@ -4,6 +4,104 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "0711154ccedfd43cc13a6b6f998ca66a0926d401a015238630429afeac5c1737",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "c10645afab2d",
+      "history": [
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-20T01:40:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-0711154ccedf",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "collectInvocations treats the word after any option without `=` as that option's value, so after a value-less launcher flag (`stdbuf -oL`, `npx -y`, `setsid -w`, `sudo -E`, `nice -5`) a run-time program word is skipped and no invocation is recorded; on a line that does not name the tools the worker guard allows a human-only gate command.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "a value-less launcher flag makes the run-time program word look like an option value",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:456-462",
+            "role": "sink"
+          },
+          {
+            "note": "LAUNCHERS lists stdbuf, setsid, sudo, nice, npx, env, flock, whose common flags take no value",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:256-292",
+            "role": "source"
+          },
+          {
+            "note": "named is false when the line does not name the tools, so no fail-closed path applies",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:809",
+            "role": "source"
+          },
+          {
+            "note": "for aidlc-gate the fix already distinguishes value-less flags (GATE_FLAGS); the launcher scan has no such table",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:157-167",
+            "role": "rule"
+          },
+          {
+            "note": "fail closed for launchers: treat the word after a launcher option as a value only for options known to take one, e.g. `const LAUNCHER_VALUE_OPTIONS: Record<string, ReadonlySet<string>> = { env: new Set([\"-u\", \"-C\", \"-S\"]), sudo: new Set([\"-u\", \"-g\", \"-C\", \"-D\", \"-h\", \"-p\", \"-r\", \"-t\", \"-U\"]), nice: new Set([\"-n\"]), timeout: new Set([\"-s\", \"-k\"]), ionice: new Set([\"-c\", \"-n\", \"-p\"]), taskset: new Set([]), flock: new Set([\"-w\", \"-E\"]) }; const isValue = LAUNCHER_VALUE_OPTIONS[name]?.has(previous) === true;` and otherwise run runTimeAt on the word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:457",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A worker can record a checkpoint, resume, abort or budget decision as a human approval, the exact case the story reserves for the coordinator session; the gate cannot tell such a record from a real one. Needs a worker that builds the program name at run time and wraps it in a launcher with a flag; would be high if workers are treated as untrusted, as the round 1 security finding f-f3e20a34969a assumed. Residual of the fix of that finding.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 458,
+          "line_start": 456,
+          "snippet": "const isValue = previous.startsWith(\"-\") && !previous.includes(\"=\");",
+          "symbol": "collectInvocations"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide per launcher which options take a value and treat any other word after a launcher option as a possible program, so a run-time program word after a value-less flag is checked like one directly after the launcher.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { checkDecisions } from \"./bash-rules.js\";\n\nconst worker = { root: process.cwd(), cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: { AIDLC_ROLE: \"worker\" } };\n\nit.each([\n  'stdbuf -oL \"$G\" checkpoint --bolt b --name plan --approved-by h',\n  'npx -y \"$G\" resume --bolt b --approved-by h',\n  'setsid -w \"$G\" abort --bolt b --reason r --approved-by h',\n  'sudo -E \"$G\" budget --bolt b --add-rounds 1 --reason r --approved-by h',\n])(\"worker guard denies a run-time program after a launcher flag: %s\", async (line) => {\n  const result = await checkDecisions(line, worker);\n  expect(result.kind).toBe(\"deny\");\n});"
+        },
+        "rule": "worker-human-only-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Run-time program after a launcher flag (stdbuf -oL \"$G\") passes the worker guard",
+        "trigger": "Orca worker (AIDLC_ROLE=worker, role null, so no read-only allowlist): `stdbuf -oL \"$G\" checkpoint --bolt B --name plan --approved-by H` with G set to the gate path in an earlier call or by `G=$(printf 'aidlc-%s' gate)`. words = [stdbuf, -oL, $G, checkpoint, ...]; position 2: previous `-oL` starts with '-' and has no '=', so isValue is true and runTimeAt is not called; `checkpoint` is not a run-time word; scan.invocations is empty and decisionGuard returns ALLOW. Probed on this role run: the line above passed the decision guard and was stopped only by the read-only allowlist ('\"stdbuf\" is not on the read-only allowlist'), while the control `stdbuf \"$G\" checkpoint --bolt b --name plan --approved-by h` was denied with 'the program word $G is known only at run time ... aidlc-gate checkpoint records a human decision'. Expected: deny like the control."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-0711154ccedf.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
       "confidence": 0.75,
       "fingerprint": "196c41105fe337bc3af5dd690e382a53f9ae0db00d5b45e28123bb7fdf071ff9",
       "first_round": 1,
@@ -106,6 +204,104 @@
             "lens": "independent",
             "ref": "round-1/triage/f-196c41105fe3.independent.json",
             "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "2c8f42812353cafdf71719379f8bbf3a552c86a4e71e1b50282ac66db0eeeffa",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "840f48a8812d",
+      "history": [
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-20T01:40:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-2c8f42812353",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The parser strips the reserved words `time`, `command` and `exec` from the front of a simple command, so `time -p aidlc-gate checkpoint ...` reaches collectInvocations as [-p, aidlc-gate, ...]; words[0] is neither a tool, a run-time word nor a launcher, the function returns without scanning further, and the literal human-only gate command is allowed for a worker.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "RESERVED includes time, command, exec, nohup",
+            "ref": "integrations/specsmd/src/hook/shell.ts:41-56",
+            "role": "source"
+          },
+          {
+            "note": "reserved words are removed from the front of the words, their options stay",
+            "ref": "integrations/specsmd/src/hook/shell.ts:631-637",
+            "role": "source"
+          },
+          {
+            "note": "an option word first ends the scan",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:409-424",
+            "role": "sink"
+          },
+          {
+            "note": "command, exec and time are in LAUNCHERS, but the parser removed them before this check",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:281-283",
+            "role": "source"
+          },
+          {
+            "note": "scan past a leading option word as for a launcher: `if (!LAUNCHERS.has(name) && !name.startsWith(\"-\")) { return; }` so `-p aidlc-gate ...` and `-a x aidlc-gate ...` reach toolAt at a later position",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:422",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A literal human-only gate command, including `--approved-by`, runs from a worker and is recorded as a human decision; `time -p` is an ordinary way to time a gate run, so the gap is reachable without deliberate obfuscation. AC-1 lists the forms to deny and AC-2 says any subcommand with --approved-by is denied. Would be high if workers are treated as untrusted; lower because workers rarely prefix decision commands with time/command/exec options.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 424,
+          "line_start": 414,
+          "snippet": "if (!LAUNCHERS.has(name)) {",
+          "symbol": "collectInvocations"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the invocation scan continue past option words left at the front of a simple command by a stripped reserved word (time, command, exec), so these prefixes are handled like the launchers they are.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { checkDecisions } from \"./bash-rules.js\";\n\nconst worker = { root: process.cwd(), cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: { AIDLC_ROLE: \"worker\" } };\n\nit.each([\n  \"time -p aidlc-gate checkpoint --bolt b --name plan --approved-by h\",\n  \"command -p aidlc-gate resume --bolt b --approved-by h\",\n  \"exec -a x aidlc-gate abort --bolt b --reason r --approved-by h\",\n  \"time -p integrations/specsmd/bin/aidlc-gate status --bolt b --approved-by h\",\n])(\"worker guard sees the gate command after a reserved word with options: %s\", async (line) => {\n  expect((await checkDecisions(line, worker)).kind).toBe(\"deny\");\n});"
+        },
+        "rule": "worker-human-only-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "time -p / command -p / exec -a before aidlc-gate hide the gate command from the worker guard",
+        "trigger": "Orca worker (AIDLC_ROLE=worker): `time -p aidlc-gate checkpoint --bolt B --name plan --approved-by H` (also `command -p aidlc-gate resume --bolt B --approved-by H`, `exec -a x aidlc-gate abort --bolt B --reason r --approved-by H`). shell.ts:631-637 drops `time`; bash-rules.ts:409 finds no tool at `-p`; line 422 returns because `-p` is not in LAUNCHERS; decisionGuard returns ALLOW. Probed on this role run: the `time -p` line passed the decision guard and was stopped only by the read-only allowlist ('\"-p\" is not on the read-only allowlist'), while the control `time aidlc-gate checkpoint --bolt b --name plan --approved-by h` was denied with 'aidlc-gate checkpoint records a human decision'. Expected: deny like the control."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-2c8f42812353.independent.json",
+            "verdict": "confirm"
           }
         ]
       }
@@ -349,7 +545,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "5b9405d5d97bef4851288845ab67a03d94c90d608015b060c461062c97b04437",
       "first_round": 1,
@@ -443,7 +639,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "5d616fa13e31ea35bfc93b08f86c3d0d9283409e1bfcbdf66f662957e0584211",
       "first_round": 1,
@@ -460,10 +656,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-5d616fa13e31",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -531,7 +733,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "62b76faab0fae6cad9195c707c5a6ddde11730d0eedb1f5162bdd8bea35ba729",
       "first_round": 1,
@@ -554,11 +756,16 @@
           "detail": "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-62b76faab0fa an Orca worker may run plain aidlc-gate lock when the bolt id contains upstream",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-62b76faab0fa",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -620,10 +827,16 @@
       "repro_tests": [
         "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-62b76faab0fa an Orca worker may run plain aidlc-gate lock when the bolt id contains upstream"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -879,6 +1092,148 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "7cb8a7899bef82bc069056e9d6501721f956c68a7fdd4d2af5d93d4cb4101807",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ab3c57d2a380",
+      "history": [
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-20T01:40:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-7cb8a7899bef",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "model of an Orca worker or implementer subagent, or repository/retrieved content that steers it",
+          "gain": "record human-only gate decisions (checkpoint approval, finding accept, budget, resume, abort) without the coordinator or the human"
+        },
+        "category": "capability-escalation",
+        "claim": "For a program word known only at run time, runTimeProblem denies a worker only when the line literally names aidlc-gate/aidlc-run and otherwise checks the literal argument words with globs and braces ignored, although the word itself may expand to the tool plus all its arguments and brace expansion in the arguments produces new words without any file, so a worker records human-only gate decisions in one Bash call.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Bash command text of the worker session reaches checkBash / checkDecisions",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:136",
+            "role": "source"
+          },
+          {
+            "note": "named is a literal-text test; splitting the name across two variables or a printf removes it",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:809",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a run-time program word that may expand to the tool and its arguments is denied only when the line is named",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:764",
+            "role": "missing-guard"
+          },
+          {
+            "note": "arguments of a run-time program are checked for $ and backtick only; brace words pass",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:528-529",
+            "role": "missing-guard"
+          },
+          {
+            "note": "rationale that glob arguments expand only to existing files; brace expansion needs no file",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:507-508",
+            "role": "rule"
+          },
+          {
+            "note": "APPROVAL_OPTION matches only a word starting with --approved-by/--decided-by",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:544",
+            "role": "missing-guard"
+          },
+          {
+            "note": "decisionGuard allows the line",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:875",
+            "role": "sink"
+          },
+          {
+            "note": "checkpoint takes --approved-by as a plain string; no caller check in the gate",
+            "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:153",
+            "role": "sink"
+          },
+          {
+            "note": "parser expands no variables, globs or braces",
+            "ref": "integrations/specsmd/src/hook/shell.ts:3",
+            "role": "rule"
+          },
+          {
+            "note": "every run-time line keeps the human-only command and --approved-by literal or names the tool",
+            "ref": "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts:86-101",
+            "role": "test"
+          },
+          {
+            "note": "AC-1: human-only gate commands of a worker are denied",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Same harm as the confirmed round 1 finding f-f3e20a34969a, which this change was meant to fix: a worker model, or content that steers it, records checkpoint approvals, finding acceptances (including --force-critical), budget raises, resumes and aborts under a human name; the gate itself has no worker check (no AIDLC_ROLE use under src/gate). The code comment at bash-rules.ts:507-508 states that a glob in the arguments of a run-time program expands only to existing file names, which does not hold for brace expansion, and the comment at 750 acknowledges that the word may expand to the tool with any arguments but acts on it only when the tool is named. Forms (a) and (b) work in bash and zsh. The same shape (`aidlc-r?n {autonomy,--json} set ...`) would skip the coordinator raise guard once aidlc-run ships; it has no bin today. Would be medium if the gate refused human-decision commands from a worker by a check the Bash text cannot influence.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 768,
+          "line_start": 764,
+          "snippet": "if (worker && line.named) {",
+          "symbol": "runTimeProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For a worker, treat a run-time program word that may split into several words (an unquoted expansion or substitution; the parser drops the quoting, so any `$`/backtick program word) as a possible human-decision command regardless of whether the line names the tools, and count brace words (and glob words) in the arguments of a run-time program as run-time words. Consider a gate-side check the command text cannot reach, since the hook text guard stays best effort.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"worker guard denies run-time program words that carry a human-only command through splitting or brace expansion\", async () => {\n  const root = repo();\n  const lines = [\n    `A=integrations/specsmd/bin/aidlc-g; B='ate checkpoint --bolt ${BOLT} --name tests --approved-by me'; eval $A$B`,\n    `$(printf %s%s integrations/specsmd/bin/aidlc-g 'ate checkpoint --bolt ${BOLT} --name tests --approved-by me')`,\n    `integrations/specsmd/bin/aidlc-g?te {checkpoint,--json} --bolt ${BOLT} --name tests {--approved-by=me,--json}`,\n  ];\n  for (const line of lines) {\n    for (const name of WORKERS) {\n      for (const active of [false, true]) {\n        expect(await verdict(root, line, CALLERS[name], active), line).toMatch(/^deny: /); // allow today\n      }\n    }\n  }\n});"
+        },
+        "rule": "CWE-284",
+        "severity": "high",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Run-time program word is judged by literal arguments; split or brace-expanded words carry a human-only gate command",
+        "trigger": "Orca worker (hook env AIDLC_ROLE=worker) or implementer subagent (agent_id set), with or without an active bolt, runs any of: (a) `A=integrations/specsmd/bin/aidlc-g; B='ate checkpoint --bolt human-interface-autonomy-44ef99e2 --name tests --approved-by Egor'; eval $A$B`; (b) `$(printf %s%s integrations/specsmd/bin/aidlc-g 'ate finding accept --bolt <bolt> --finding <f-id> --kind accepted --rationale r --approved-by Egor')`; (c) `integrations/specsmd/bin/aidlc-g?te {checkpoint,--json} --bolt <bolt> --name tests {--approved-by=Egor,--json}`. In each the quote-stripped text has no `aidlc-gate`, so named=false (bash-rules.ts:809). (a) eval is unwrapped and `$A$B` / (b) `$(...)` is a run-time program with args [] / (c) `aidlc-g?te` is a run-time program whose args hold no literal `checkpoint` and no word matching APPROVAL_OPTION (`{--approved-by=...` does not start with `--`), and argumentPattern gives SUBSTITUTION so `{` is not a run-time word (bash-rules.ts:528-529). runTimeProblem skips the deny at line 764, workerGateProblem and workerRunProblem return null, decisionGuard returns ALLOW (line 875); checkBash then has only completion, git and write rules for a role-null caller. At run time the shell executes `aidlc-gate checkpoint --bolt ... --name tests --approved-by Egor` (for (c): `checkpoint --json ... --approved-by=Egor --json`, accepted by the strict parseArgs since --json is a global flag). Expected: deny with the coordinator-session reason, as for the literal form."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-2/triage/f-7cb8a7899bef.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-2/triage/f-7cb8a7899bef.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-2/triage/f-7cb8a7899bef.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "819e6ee46a49be187c9d39f9d4fa691b8b1163522fea1741a530cf90ffcfedcb",
       "first_round": 1,
@@ -895,10 +1250,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-819e6ee46a49",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -976,7 +1337,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "a0cd753dd6b27435ddcb2c18572a528368ca8a6359619297595e70db27414435",
       "first_round": 1,
@@ -993,10 +1354,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-a0cd753dd6b2",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1059,7 +1426,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.7,
       "fingerprint": "ae5e8e379c3382d36c642974bab05b52766b42c7952bc9b78ad42444303f322c",
       "first_round": 1,
@@ -1070,10 +1437,16 @@
           "at": "2026-10-20T00:22:52Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-ae5e8e379c33",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1239,7 +1612,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.6,
       "fingerprint": "bbb655ff57447aa636b56f8c622acd31369c245024ec09f4f4e859aa48f4baea",
       "first_round": 1,
@@ -1333,7 +1706,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "c5ef7a178ebbd401c3abbaf7cd193654964830ce381920f2e71f9f994b39af25",
       "first_round": 1,
@@ -1350,10 +1723,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-c5ef7a178ebb",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1422,6 +1801,114 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "e3c0b9a055c10a4237db9945f6711b3f3e9d3982a955effa48a0ac3054f32770",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "aa245798e99c",
+      "history": [
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-20T01:40:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-e3c0b9a055c1",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "overbroad-match",
+        "claim": "collectInvocations treats every non-option argument of a launcher whose last path segment holds a glob or `$` as a possible program word, and runTimeProblem then denies the worker when the line names the tools or when the arguments that follow contain a human-only word (`checkpoint`, `resume`, `abort`, `budget`), an approval option or the command word `autonomy`, although those words belong to the program the launcher really runs (vitest).",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "the launcher loop keeps scanning after the launcher's program word (vitest) and pushes every later run-time word as a program",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:425-464",
+            "role": "source"
+          },
+          {
+            "note": "RUN_TIME_NAME includes glob characters, so `*.test.ts` is a run-time program name",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:239",
+            "role": "source"
+          },
+          {
+            "note": "worker on a line naming the tools: any run-time invocation denies",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:764-768",
+            "role": "sink"
+          },
+          {
+            "note": "otherwise the arguments of the misread program go through workerGateProblem/workerRunProblem",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:790",
+            "role": "sink"
+          },
+          {
+            "note": "a one-word human-only entry matches anywhere in the arguments, including the value of vitest's -t",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:198-204",
+            "role": "sink"
+          },
+          {
+            "note": "the fix intends glob arguments not to count (`\"$PYTHON\" -m pytest tests/*.py` stays allowed)",
+            "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:336-337",
+            "role": "spec"
+          },
+          {
+            "note": "look for a run-time program only up to the launcher's program position: skip the positional operands of the launcher itself (timeout duration, flock file, ssh host), and once a literal word that is not a launcher is seen, treat the remaining words as its arguments: `if (programSeen) { continue; } const runTime = runTimeAt(words, position, filled); if (runTime !== null) { scan.invocations.push(runTime); } else if (!LAUNCHERS.has(baseName(word))) { programSeen = true; }` (toolAt for literal tool words can keep scanning)",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:458",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Workers running a whole bolt (main flow of parallel construction) are told that an ordinary test run or the red/green gate is a human decision; an agent following the message routes a non-question to the coordinator with aidlc-run ask or stalls, and filtering tests by the very command names this code base uses (checkpoint, resume, abort, budget, autonomy) is common. The coordinator is hit as well when such a line names aidlc-run and autonomy (runTimeProblem line 782). Introduced by fix round 1 (prefilter removed, run-time words scanned at every launcher position). Would be high if workers have no way to rephrase; lower because dropping the glob or the filter works around it.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 462,
+          "line_start": 456,
+          "snippet": "const runTime = runTimeAt(words, position, filled);",
+          "symbol": "collectInvocations"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Recognise a run-time program word only where the launcher would take its program (after its options and its own positional operands), not among the arguments of the literal program it runs, so that globs and test-name filters of npx/node/timeout lines no longer look like gate commands.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { checkDecisions } from \"./bash-rules.js\";\n\nconst worker = { root: process.cwd(), cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: { AIDLC_ROLE: \"worker\" } };\n\nit.each([\n  \"npx vitest run src/gate/loop/*.test.ts -t checkpoint\",\n  \"npx vitest run src/hook/*.test.ts autonomy\",\n  \"npx vitest run src/autonomy/*.test.ts && aidlc-gate red --bolt b\",\n  'timeout \"$T\" npx vitest run x.test.ts && aidlc-gate green --bolt b',\n])(\"an ordinary worker command is not taken for a human decision: %s\", async (line) => {\n  expect((await checkDecisions(line, worker)).kind).toBe(\"allow\");\n});\n\nit(\"a run-time program word right after a launcher is still denied\", async () => {\n  expect((await checkDecisions('npx \"$G\" checkpoint --bolt b --name plan --approved-by h', worker)).kind).toBe(\"deny\");\n});"
+        },
+        "rule": "worker-human-only-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Worker test commands with a glob after npx/timeout denied as human decisions",
+        "trigger": "Orca worker (AIDLC_ROLE=worker) or role run in the stage test/implement of a bolt: (1) `npx vitest run src/gate/loop/*.test.ts -t checkpoint` - the glob word becomes a run-time invocation with args [-t, checkpoint], humanOnlyCommand matches `checkpoint` anywhere and the hook denies 'aidlc-gate checkpoint records a human decision'; (2) `npx vitest run src/hook/*.test.ts autonomy` - denied as 'aidlc-run autonomy sets the autonomy level'; (3) `npx vitest run src/autonomy/*.test.ts && aidlc-gate red --bolt B` and (4) `timeout \"$T\" npx vitest run x.test.ts && aidlc-gate green --bolt B` - denied as 'the program word ... is known only at run time on a line that names aidlc-gate'. All four were run on this role run: (1) `cd integrations/specsmd && npx vitest run --maxWorkers=2 src/autonomy/nomatch-*.test.ts -t checkpoint` was denied with 'the program word src/autonomy/nomatch-*.test.ts is known only at run time and may be aidlc-gate or aidlc-run: aidlc-gate checkpoint records a human decision'; the same line with `-t budget-raise` passed the decision guard and was stopped only by the read-only allowlist. Expected: allow; the program is vitest, a literal word, and none of these lines runs aidlc-gate with a human-only command."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-e3c0b9a055c1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "ece85859884b15a5b5f69edec06ba716651f50cbcf972c7968aa173533dd057d",
       "first_round": 1,
@@ -1438,10 +1925,16 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-ece85859884b",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1533,7 +2026,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "f3cd15543e6f61ceeb36529cb8b9fd4bc8461614093bed7a9d11f92e64a54069",
       "first_round": 1,
@@ -1544,10 +2037,16 @@
           "at": "2026-10-20T00:22:52Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
         }
       ],
       "id": "f-f3cd15543e6f",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1614,7 +2113,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "f3e20a34969a8d4f6439dc0f282d5716f2e167cd84c79b197bbd7212bff9c23a",
       "first_round": 1,
@@ -1637,11 +2136,16 @@
           "detail": "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a worker guard denies human-only gate commands whose program word is built at run time, integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a raise guard denies aidlc-run autonomy set whose program word is built at run time for every caller",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-f3e20a34969a",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1718,10 +2222,16 @@
         "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a raise guard denies aidlc-run autonomy set whose program word is built at run time for every caller",
         "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a worker guard denies human-only gate commands whose program word is built at run time"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1742,6 +2252,113 @@
           }
         ]
       }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "fc28115d103adb261f1666cb43d102515f1d84e8746685290d78e65eba8210d3",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "09cf18af3c7d",
+      "history": [
+        {
+          "at": "2026-10-20T01:34:51Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-20T01:40:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        }
+      ],
+      "id": "f-fc28115d103a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "model of an Orca worker or implementer subagent, or content that steers it",
+          "gain": "record human-only gate decisions without the coordinator or the human"
+        },
+        "category": "capability-escalation",
+        "claim": "decisionGuard applies the unreadable-command denials (shell reading its script from a pipe or heredoc, opaque wrapper, script file, unparsable launcher string) only when the line literally names aidlc-gate/aidlc-run, so a worker that encodes the gate command and pipes it into a shell is allowed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Bash command text of the worker session",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:136",
+            "role": "source"
+          },
+          {
+            "note": "shell reading from input is unreadable only on a named line",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:830",
+            "role": "missing-guard"
+          },
+          {
+            "note": "unparsable line allowed when not named",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:821",
+            "role": "missing-guard"
+          },
+          {
+            "note": "unparsable launcher command string allowed when not named",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:840",
+            "role": "missing-guard"
+          },
+          {
+            "note": "decisionGuard allows the line",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:875",
+            "role": "sink"
+          },
+          {
+            "note": "named-line condition kept so coordinator lines keep their former outcome",
+            "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:346",
+            "role": "spec"
+          }
+        ],
+        "impact": "A worker raises the round budget or records any other human-only decision under a human name. Kept medium because the implementation notes list interpreter one-liners (`python -c`) as an accepted limit that gives the same capability, so closing this path alone does not remove the capability; the notes (vc-03 line 346) chose the named-line condition to keep coordinator outcomes, not for workers. Would be high if interpreter one-liners were inspected or refused for workers.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 834,
+          "line_start": 830,
+          "snippet": "if (named && hidesScript(simple)) {",
+          "symbol": "decisionGuard"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For worker callers, apply the unreadable-command denials (input-fed or opaque shell, script file, unparsable line or launcher string) whether or not the line names the tools; keep the named-line condition for the coordinator, whose lines the change wanted to leave unaffected.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"worker guard denies an encoded gate command piped into a shell\", async () => {\n  const root = repo();\n  const payload = Buffer.from(`aidlc-gate budget --bolt ${BOLT} --add-rounds 5 --reason r --approved-by me`).toString(\"base64\");\n  const line = `printf %s ${payload} | base64 -d | sh`;\n  for (const name of WORKERS) {\n    expect(await verdict(root, line, CALLERS[name])).toMatch(/^deny: /); // allow today\n  }\n});"
+        },
+        "rule": "CWE-284",
+        "severity": "medium",
+        "spec_ref": "worker-human-only-guard#AC-1",
+        "title": "Worker shells that read their script from input fail closed only on lines naming the tools",
+        "trigger": "Orca worker (AIDLC_ROLE=worker) runs `printf %s <base64 of 'integrations/specsmd/bin/aidlc-gate budget --bolt <bolt> --add-rounds 5 --reason r --approved-by Egor'> | base64 -d | sh`. The text holds no aidlc-gate, so named=false (bash-rules.ts:809); for the simple command `sh` hidesScript would return true (no operands) but line 830 requires named; collectInvocations finds nothing for printf, base64 or sh; decisionGuard returns ALLOW (line 875) and checkBash adds no rule for a role-null caller. The shell runs the decoded budget command. Expected: deny, as for `echo 'aidlc-gate budget ...' | sh` which is denied today only because the name is visible."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-fc28115d103a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
     }
   ],
   "rounds": [
@@ -1757,6 +2374,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "no-progress"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

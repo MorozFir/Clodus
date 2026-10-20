@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-0711154ccedf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:456-463",
+      "note": "any previous word starting with '-' without '=' (e.g. stdbuf -oL, npx -y) makes isValue true, so runTimeAt is never called for the following $G word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:256-292",
+      "note": "stdbuf, setsid, sudo, nice, npx are launchers; the scan has no per-launcher table of options that take a value, unlike GATE_FLAGS for aidlc-gate at 158-167"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:422-435",
+      "note": "after the launcher only toolAt (literal aidlc-gate/aidlc-run) or the run-time branch can record an invocation; checkpoint is neither, so scan.invocations stays empty"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:809",
+      "note": "named is false when the text does not contain aidlc-gate or aidlc-run, so no fail-closed deny applies"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:838-875",
+      "note": "with no invocations and named false, decisionGuard returns ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1568-1576",
+      "note": "checkBash relies on decisionGuard for the worker guard; with no active bolt only git rules follow, and an Orca worker has role null so no read-only allowlist applies"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:22-26",
+      "note": "AC-1 requires a deny for a worker Bash command running aidlc-gate checkpoint, resume, abort, budget and the other human-only commands"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a run-time program word after a value-less launcher flag (`stdbuf -oL \"$G\" checkpoint ...`) is recorded as a possible gate invocation for a worker. In collectInvocations line 457 treats every word after a '-' option without '=' as that option's value, so runTimeAt is skipped for `$G`, no invocation is collected, `named` at line 809 is false because the line does not name the tools, and decisionGuard returns ALLOW at line 875; the code is absent at base_commit, so the bolt introduced it. A worker can therefore run aidlc-gate checkpoint (and the other human-only commands) without the deny AC-1 requires, under the specific but plausible condition of a run-time program name wrapped in a flagged launcher, which fits medium."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-e3c0b9a055c1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:425-464",
+      "note": "after a launcher (npx is in LAUNCHERS at line 288) the loop does not stop at the literal program word vitest; every later non-option, non-value word goes to runTimeAt and is pushed as a run-time invocation"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:239",
+      "note": "RUN_TIME_NAME contains * and ?, so the base name *.test.ts of src/gate/loop/*.test.ts is a run-time program word (isRunTimeProgram, line 357-358)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:764-768",
+      "note": "a worker is denied for any run-time invocation on a line that names aidlc-gate or aidlc-run, so `npx vitest run src/x/*.test.ts && aidlc-gate red --bolt B` is denied"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:790",
+      "note": "otherwise the args [-t, checkpoint] of the misread program go to workerGateProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:198-204",
+      "note": "humanOnlyCommand matches a one-word entry such as checkpoint anywhere in the args, including the value of -t, so workerGateProblem (line 538-541) returns a deny reason"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:90-97",
+      "note": "checkDecisions runs for every Bash command of the caller, so the false deny hits ordinary worker test runs"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:330-337",
+      "note": "the intended design says a glob argument does not count and ordinary glob lines stay allowed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a glob word after the literal program of an npx/timeout line is taken as a run-time program word whose following arguments are checked as aidlc-gate or aidlc-run arguments. collectInvocations (bash-rules.ts:425-464) keeps scanning past the literal vitest word and pushes src/gate/loop/*.test.ts as a run-time invocation because RUN_TIME_NAME (line 239) matches its base name; runTimeProblem then denies a worker outright when the line names aidlc-gate (764-768) or passes [-t, checkpoint] to workerGateProblem, where humanOnlyCommand (198-204) matches checkpoint anywhere. Ordinary worker test commands are therefore denied as human decisions, contrary to the guard's intent that only human-only tool commands are refused (implementation notes 330-337), and the scan is absent at base_commit, so the defect was introduced by this bolt; medium fits since rephrasing works around it."
+}

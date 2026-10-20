@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-7cb8a7899bef",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:809",
+      "note": "named is a literal regex test of the quote-stripped line; aidlc-g; B=ate, aidlc-g ate and aidlc-g?te do not match /aidlc-(?:gate|run)/"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:764-768",
+      "note": "the blanket worker deny for a run-time program word applies only when the line is named"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:528-529",
+      "note": "arguments of a run-time program are checked with SUBSTITUTION only, so brace words like {checkpoint,--json} are not run-time words"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:198-219",
+      "note": "humanOnlyCommand needs a literal checkpoint/finding accept word; args [] (eval $A$B, $(printf ...)) or {checkpoint,--json} hold none"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:248",
+      "note": "APPROVAL_OPTION requires a word starting with --approved-by/--decided-by; {--approved-by=Egor,--json} starts with {"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1091-1092",
+      "note": "eval is unwrapped to its joined argument text $A$B, which parses to a single run-time program word with no arguments"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1568-1633",
+      "note": "after decisionGuard, checkBash applies only completion, git, write and read-only-role rules; a worker or implementer has role null and the line writes nothing"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:153",
+      "note": "checkpoint takes --approved-by as a plain option; grep for AIDLC_ROLE under src/gate returns nothing, so the gate has no caller check behind the hook"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any guard between the worker's Bash text and aidlc-gate stops a program word that splits into the tool plus a human-only command, or brace words that expand into one. decisionGuard denies such a run-time word only when the line literally names the tools (bash-rules.ts:764, 809), otherwise it checks literal argument words with SUBSTITUTION only (528-529, 198-219, 248), the remaining checkBash rules do not cover gate decisions for a role-null caller (1568-1633), and the gate itself has no worker check (gate-cli.ts:153, no AIDLC_ROLE under src/gate). No defense stops forms (a)-(c), so a worker records human-only decisions contrary to worker-human-only-guard AC-1."
+}
