@@ -2,11 +2,11 @@
 id: autonomy-level-setting
 unit: human-interface
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: must
-created: 2026-10-19T18:15:00Z
+created: 2026-10-19T18:15:00.000Z
 assigned_bolt: human-interface-autonomy-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: autonomy-level-setting

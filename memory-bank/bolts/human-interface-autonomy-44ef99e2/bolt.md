@@ -3,31 +3,31 @@ id: human-interface-autonomy-44ef99e2
 unit: human-interface
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - autonomy-level-setting
   - decision-kind-rules
   - decision-record
   - worker-human-only-guard
-created: 2026-10-19T18:30:00Z
-started: 2026-10-19T18:33:07Z
-completed: null
-current_stage: report
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-19T18:33:07.000Z
+completed: "2026-10-20T13:14:06Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-19T18:38:21Z
+    completed: 2026-10-19T18:38:21.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-19T19:02:23Z
+    completed: 2026-10-19T19:02:23.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-19T22:21:07Z
+    completed: 2026-10-19T22:21:07.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-20T13:12:54Z
+    completed: 2026-10-20T13:12:54.000Z
     artifact: review-findings.md
   - name: report
-    completed: 2026-10-20T13:13:40Z
+    completed: 2026-10-20T13:13:40.000Z
     artifact: vc-04-verification-report.md
 requires_bolts: []
 enables_bolts:
@@ -48,7 +48,6 @@ owned_paths:
   - integrations/specsmd/src/hook/bash-rules-autonomy*.test.ts
   - memory-bank/autonomy.yaml
   - integrations/specsmd/testdata/human-interface-autonomy-44ef99e2/**
-  # EN: Extension approved at CP-A (2026-10-19): gate decision records and hook environment.
   - integrations/specsmd/src/hook/types.ts
   - integrations/specsmd/src/hook/pre-tool-use.ts
   - integrations/specsmd/src/hook/hook-cli.ts
