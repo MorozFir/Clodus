@@ -36,12 +36,12 @@ aidlc-git <command> [<subcommand>] [options]
 | Код | Имя | Значение |
 |-----|-----|----------|
 | `0` | `OK` | Успех |
-| `1` | `ERROR` | Непредвиденная ошибка, упавший шаг `publish --confirm`, неудачная запись файлов release или hotfix, неудачная запись или удаление при `integrate`; сообщение называет шаг и то, что осталось |
+| `1` | `ERROR` | Непредвиденная ошибка, упавший шаг `publish --confirm`, неудачная запись файлов release или hotfix, неудачное удаление при `integrate`; сообщение называет шаг и то, что осталось |
 | `2` | `USAGE` | Неверные или отсутствующие аргументы, неверный slug или идентификатор, неизвестное значение параметра |
 | `3` | `REFUSED` | Запрос корректен, но состояние репозитория или правило его запрещает; ничего не меняется сверх того, что названо в сообщении |
 | `4` | `TAKEN` | `id check`: идентификатор существует |
-| `5` | `INCOMPLETE` | Не удалась предпосылка, например `git fetch --prune` (`id check`: остальные источники все равно проверены) |
-| `6` | `CONFLICT` | `integrate`: слияние конфликтует; слияние отменено |
+| `5` | `INCOMPLETE` | Не удалась предпосылка, например `git fetch --prune` (`id check`: остальные источники все равно проверены; `sync`: ничего не слито) |
+| `6` | `CONFLICT` | `integrate`, `sync`: слияние конфликтует; слияние отменено |
 | `7` | `CONFIG` | `memory-bank/git.yaml` некорректен; сообщение перечисляет JSON-путь каждой ошибки |
 
 После любой отклоненной или неудавшейся команды репозиторий чист и находится на коммите, на котором был до команды, причина
@@ -52,11 +52,11 @@ aidlc-git <command> [<subcommand>] [options]
 | Команда | Назначение |
 |---------|------------|
 | `id new`, `id check` | Генерация и проверка идентификаторов |
-| `topic start` | Тематическая ветка, ее worktree, ветка и worktree inception |
-| `stage start` | Ветка и worktree стадии inception или operations |
-| `bolt start` | Ветка и worktree запланированного bolt |
+| `intent start` | Тематическая ветка intent: принять текущую ветку или создать ее от защищенной |
+| `bolt start` | Session bolt в тематической ветке или `bolt/<bolt-id>` и ее worktree с `--isolated` |
 | `commit` | Коммит артефактов стадии |
-| `integrate` | Слияние рабочей ветки в тематическую |
+| `integrate` | Слияние ветки bolt в тематическую одним коммитом слияния `--no-ff` |
+| `sync` | Слияние целевой ветки в тематическую, пока цикл проверки intent не активен |
 | `status` | Ветки, worktree и состояние слияния intents |
 | `intent finish` | Проверки завершенности intent и файл MR/PR тематической ветки |
 | `pr prepare` | Файл MR/PR тематической ветки без проверок завершенности |
@@ -67,7 +67,8 @@ aidlc-git <command> [<subcommand>] [options]
 | `hooks install`, `hooks uninstall`, `hooks status` | Хуки git репозитория (см. [hooks.md](hooks.md)) |
 
 Команды, читающие конфигурацию, отказывают с кодом `7`, если `memory-bank/git.yaml` некорректен. Любая команда отказывает с
-кодом `3` вне репозитория git. Параметры команд с пометкой «обязателен» проверяются первыми (код `2`).
+кодом `3` вне репозитория git. Параметры команд с пометкой «обязателен» проверяются первыми (код `2`). Команда, читающая блок `git:` другой схемы, чем
+`aidlc-git-state/v2`, отказывает с кодом `3` (см. [Процесс работы с git](workflow.md), раздел 8).
 
 ### 3.1 id new
 
@@ -99,54 +100,55 @@ aidlc-git id check --kind intent|unit|bolt|story --id <id> [--intent <intent-id>
 | `--unit` | вид `story` | Владеющий unit |
 | `--no-fetch` | нет | Пропустить `git fetch --prune` перед проверкой |
 
-Источники: `memory-bank/` текущего дерева, `<remote>/<base>` (`git ls-tree`), деревья локальных и удаленных веток, имена веток
+Источники: `memory-bank/` текущего дерева, `<remote>/<target_branch>` (`git ls-tree`), деревья локальных и удаленных веток, имена веток
 и имена веток worktree. Идентификаторы unit и story проверяются в пределах их intent и unit. Вывод: `free`, `taken` или
 `incomplete`, затем по строке на каждое место. Коды завершения: `0` — свободен, `4` — занят, `5` — проверка неполна.
 Результат: `kind`, `id`, `status`, `locations`, `warnings`.
 
-### 3.3 topic start
+### 3.3 intent start
 
 ```text
-aidlc-git topic start --type feature|fix|hotfix --name <name> --intent <intent-id>
+aidlc-git intent start --intent <intent-id> [--type feature|fix|hotfix --name <kebab-name>] [--target <branch>]
 ```
 
 | Параметр | Обязателен | Действие |
 |----------|------------|----------|
-| `--type` | да | Тип тематической ветки; ветки `release` создает `release start` |
-| `--name` | да | Имя тематической ветки в kebab-case; ветка называется `<type>/<name>` |
-| `--intent` | да | Идентификатор intent; входит в имя ветки inception |
+| `--intent` | да | Идентификатор intent |
+| `--type`, `--name` | в защищенной ветке | Создать тематическую ветку `<type>/<name>` командой `git switch -c` в текущем worktree; в тематической ветке отклоняются (код `2`); тема `hotfix` только от `main` |
+| `--target` | нет | Целевая ветка intent; по умолчанию: `main` для темы `hotfix`, иначе `target_branch` из `memory-bank/git.yaml` |
 
-Выполняет fetch, создает тематическую ветку от `<remote>/<base_branch>` (`<remote>/main` для `hotfix`), ее worktree, ветку
-inception и ее worktree; записывает блок `git:` в `requirements.md` и события `branch-created` в `inception-log.md`.
-Отказывает (код `3`), если ветка или путь worktree существуют, если базовая ссылка отсутствует или если ветку inception
-создать не удалось (тематическая ветка и ее worktree тогда удаляются). Код `5` при неудачном fetch. Результат: `intent`,
-`provider`, `topic` и `inception` с полями `provider`, `branch`, `worktree`, `base_commit`.
+В тематической ветке (`feature/<name>`, `fix/<name>`, `hotfix/<name>`) текущая ветка принимается как тематическая. Команда
+записывает `schema: aidlc-git-state/v2`, `topic_branch`, `target_branch` и `topic_worktree` (текущий worktree) в блок `git:`
+файла `requirements.md` и ничего не коммитит. Повторный запуск в записанной тематической ветке завершается с кодом `0` и
+`already_started: true` и ничего не меняет. Коды завершения: `0` успех; `2` отсутствуют `--type` или `--name` в защищенной
+ветке, они заданы в тематической ветке, недопустимый тип, имя или имя ветки; `3` отсоединенный `HEAD`, текущая ветка не
+может быть тематической (ветка bolt, прежняя рабочая ветка, релиз или свободное имя), intent уже запущен в другой
+тематической ветке, ветка `<type>/<name>` уже существует, цель равна тематической ветке или является веткой bolt,
+целевая ветка отсутствует (нет ни `refs/heads/<target>`, ни `refs/remotes/<remote>/<target>`); `7` некорректная конфигурация.
+Результат: `intent`, `already_started`, `created`, `topic_branch`, `target_branch`, `topic_worktree`.
 
-### 3.4 stage start
-
-```text
-aidlc-git stage start --intent <intent-id> --stage inception|operations
-```
-
-Создает рабочую ветку `<topic>--<stage>--<intent-id>` и ее worktree от вершины тематической ветки, записывает
-`<stage>_branch`, `<stage>_worktree` и `<stage>_provider` в `requirements.md` и событие в `<stage>-log.md`. Отказывает (код
-`3`), если ветка стадии уже записана или существует, либо тематическая ветка отсутствует. Значение `--stage`, отличное от
-`inception` и `operations`, дает код `2`. Результат: `intent`, `stage`, `provider`, `branch`, `worktree`, `base_commit`.
-
-### 3.5 bolt start
+### 3.4 bolt start
 
 ```text
-aidlc-git bolt start <bolt-id>
+aidlc-git bolt start <bolt-id> [--isolated]
 ```
 
-Создает ветку construction `<topic>--construction--<bolt-segment>--<intent-id>` и ее worktree от вершины тематической
-ветки. План — это `bolt.md` на вершине тематической ветки. Записывает `provider`, `branch`, `worktree`, `base_commit` и
-`integrated_commit: null` в блок `git:` файла `bolt.md` и событие в `construction-log.md`. Отказывает (код `3`), если
-`bolt.md` отсутствует на вершине тематической ветки, bolt принадлежит другому intent, bolt уже интегрирован или запущен, либо
-bolt из `requires_bolts` не интегрирован в тематическую ветку (недостающие bolts называются). Результат: `bolt`, `intent`,
-`provider`, `branch`, `worktree`, `base_commit`.
+| Параметр | Обязателен | Действие |
+|----------|------------|----------|
+| `<bolt-id>` | да | Запланированный bolt; `bolt.md` должен существовать на вершине тематической ветки |
+| `--isolated` | нет | Создать `bolt/<bolt-id>` и ее worktree от вершины тематической ветки; подразумевается при `bolt_branches: always` |
 
-### 3.6 commit
+Без `--isolated` и при `bolt_branches: when-isolated` bolt является session bolt: ветка не создается, а блок `git:` файла
+`bolt.md` записывает тематическую ветку, worktree тематической ветки, `provider: null` и вершину тематической ветки как
+`base_commit`. С `--isolated` блок записывает провайдер, `bolt/<bolt-id>`, ее worktree и вершину тематической ветки, а в
+`construction-log.md` добавляется событие `branch-created`. Коды завершения: `0` успех; `2` недопустимый идентификатор bolt;
+`3` `bolt.md` отсутствует на вершине тематической ветки, bolt другого intent, bolt уже интегрирован или уже запущен, bolt из
+`requires_bolts` не интегрирован в тематическую ветку (назван), session bolt запрошен вне worktree тематической ветки или
+пока другой session bolt intent не завершен, путь или ветка уже существуют, провайдер worktree не справился; `7`
+некорректная конфигурация. Результат: `bolt`, `intent`, `mode` (`session` или `isolated`), `provider`, `branch`, `worktree`,
+`base_commit`.
+
+### 3.5 commit
 
 ```text
 aidlc-git commit --intent <intent-id> --stage <stage> --summary <text> [--bolt <bolt-id>]
@@ -159,38 +161,67 @@ aidlc-git commit --intent <intent-id> --stage <stage> --summary <text> [--bolt <
 | `--bolt` | нет | Идентификатор bolt для коммитов construction |
 | `--summary` | да | Абзац summary сообщения; не должен быть пустым |
 
-Коммитит пути стадии в выбранной ветке, которая должна быть записанной веткой стадии intent или bolt. Пути стадии: каталог
-intent для inception и operations (для inception также файлы `bolt.md`, у которых `intent` равен данному intent, и
-`memory-bank/story-index.md`); для bolt — каталог bolt, `owned_paths`, каталог unit и, для `complete`, `requirements.md`.
-Сообщение строится по шаблонам и индексированному diff и проверяется по правилам `commit:` до коммита. Индекс
-восстанавливается, если что-либо не удалось до появления коммита. Отказывает (код `3`) в защищенных ветках, при
-отсоединенном `HEAD`, в ветке, не являющейся записанной, когда в путях стадии нечего коммитить и когда сообщение отклонено
-правилами. Изменения вне путей стадии не коммитятся и выводятся как предупреждение. Результат: `intent`, `bolt`, `stage`,
-`branch`, `commit`, `paths` (`kind`, `path`), `warnings`.
+Коммитит пути стадии в выбранной ветке, которая должна быть записанной тематической веткой для `inception` и `operations` и
+`git.branch` bolt для коммитов construction (тематическая ветка для session bolt). Пути стадии: каталог intent для inception
+и operations (для inception также файлы `bolt.md`, у которых `intent` равен заданному, и `memory-bank/story-index.md`); для
+bolt — каталог bolt, `owned_paths`, каталог unit и, для `complete`, `requirements.md`. Сообщение `complete` заканчивается
+трейлерами `Bolt` и `Intent`. Сообщение строится по шаблонам и индексированному diff; до коммита оно проверяется по
+правилам `commit:`. Индекс восстанавливается, если что-либо не удалось до появления коммита. Коды завершения: `0` успех;
+`2` недопустимый `--stage` без `--bolt`, недопустимый идентификатор или slug стадии; `3` защищенная ветка, отсоединенный
+`HEAD`, ветка, не являющаяся записанной, нечего коммитить в путях стадии, сообщение отклонено правилами, неизвестный bolt
+или bolt другого intent; `7` некорректная конфигурация. Изменения вне путей стадии не коммитятся и сообщаются
+предупреждением. Результат: `intent`, `bolt`, `stage`, `branch`, `commit`, `paths` (`kind`, `path`), `warnings`.
 
-### 3.7 integrate
+### 3.6 integrate
 
 ```text
-aidlc-git integrate --intent <intent-id> (--stage inception|operations | --bolt <bolt-id>)
+aidlc-git integrate --intent <intent-id> --bolt <bolt-id> [--continue]
                     [--summary <text>] [--breaking <text>]... [--verification <text>]...
 ```
 
 | Параметр | Действие |
 |----------|----------|
 | `--intent` | Идентификатор intent (обязателен) |
-| `--stage`, `--bolt` | Нужен ровно один (иначе код `2`) |
+| `--bolt` | Интегрируемый bolt (обязателен, иначе код `2`) |
+| `--continue` | Закоммитить слияние ветки bolt, разрешенное вручную в worktree тематической ветки (раздел 6.6 [Процесс работы с git](workflow.md)) |
 | `--summary` | Абзац summary сообщения слияния или MR/PR |
-| `--breaking`, `--verification` | Повторяемые; записи тела MR/PR при `bolt_integration: pr` |
+| `--breaking`, `--verification` | Повторяемые; пункты тела MR/PR при `bolt_integration: pr` |
 
-Запускается в worktree тематической ветки. `bolt_integration: local-merge`: проверяет, что оба worktree чисты, сливает
-командой `git merge --no-ff`, записывает `integrated_commit` и событие коммитом записи, удаляет worktree через его провайдера
-и удаляет ветку, каждое удаление только после `git merge-base --is-ancestor`. Команда, прерванная после коммита записи,
-завершает удаление при повторном запуске. Запуск после завершенной интеграции (ветки нет, интеграция записана) завершается с кодом `0` и
-сообщением "already integrated" и ничего не меняет. `bolt_integration: pr`: печатает заголовок и тело MR/PR, ничего не сливает.
-Отказывает (код `3`), если текущее дерево — worktree этой ветки, worktree грязен, интегрировать нечего, текст отклонен
-правилами либо файл с записью недоступен. Код `6` с `result.conflicts` при конфликте слияния (слияние отменяется). Результат
-локального слияния: `intent`, `target`, `topic`, `branch`, `mode`, `merge_commit`, `integrated_commit`, `record_commit`,
-`removed`, `paths`.
+Запускается из worktree тематической ветки. Для завершенного session bolt завершается с кодом `0` и `mode: session`, ничего не
+сливая; для незавершенного session bolt отказывает. Для изолированного bolt при `bolt_integration: local-merge` проверяет,
+что цикл проверки bolt или session bolt intent не активен и что оба worktree чистые, сливает `bolt/<bolt-id>` одним
+`git merge --no-ff`, сообщение которого заканчивается трейлерами `Bolt: <bolt-id>` и `Intent: <intent-id>`, затем удаляет
+worktree через его провайдер и удаляет ветку, каждое удаление только после `git merge-base --is-ancestor`. Коммит записи не
+создается. Команда, прерванная после слияния, при повторном запуске завершает удаление. Запуск после завершенной интеграции
+завершается с кодом `0` и сообщением «already integrated» и ничего не меняет. `bolt_integration: pr`: выводит заголовок и
+тело MR/PR, ничего не сливает. `--continue` коммитит слияние, начатое вручную командой `git merge --no-ff --no-commit
+bolt/<bolt-id>` и проиндексированное после разрешения. Коды завершения: `0` успех; `2` нет `--bolt`, задан удаленный параметр
+`--stage`, `--continue` для session bolt; `3` текущее дерево является worktree ветки, грязный worktree, активен цикл проверки,
+нечего интегрировать, текст отклонен правилами, `--continue` без слияния в процессе, с неслитыми путями или со слиянием
+других коммитов, `--continue` при `bolt_integration: pr`; `6` конфликт слияния (слияние отменено, `result.conflicts`
+перечисляет файлы, сообщение дает шаги раздела 6.6); `1` неудачное удаление после слияния (слияние остается, сообщение
+называет остаток); `7` некорректная конфигурация. Результат локального слияния: `intent`, `target`, `topic`, `branch`,
+`mode`, `merge_commit`, `removed`, `paths`.
+
+### 3.7 sync
+
+```text
+aidlc-git sync --intent <intent-id> [--no-fetch]
+```
+
+| Параметр | Обязателен | Действие |
+|----------|------------|----------|
+| `--intent` | да | Идентификатор intent |
+| `--no-fetch` | нет | Использовать существующую `<remote>/<target>` или локальную целевую ветку без `git fetch` |
+
+Запускается из worktree тематической ветки на тематической ветке при чистом worktree. Сливает целевую ветку intent в
+тематическую одним коммитом слияния `--no-ff` `merge(<intent-id>): merge <target> into <topic>`; если цель уже содержится,
+сообщает, что тематическая ветка актуальна, и ничего не меняет. Отклоняется, пока любой bolt intent находится в цикле
+проверки (фаза не `complete` и не `aborted`); сообщение называет bolts и фазы. Коды завершения: `0` слито или актуально;
+`2` нет `--intent`; `3` не в тематической ветке, грязный worktree, активный цикл проверки, отсутствует целевая ветка,
+сообщение слияния отклонено; `5` fetch не удался (ничего не слито); `6` конфликт слияния (слияние отменено,
+`result.conflicts` перечисляет файлы); `7` некорректная конфигурация. Результат: `intent`, `topic`, `target`, `source`,
+`merge_commit` (`null`, если актуально), `paths`.
 
 ### 3.8 status
 
@@ -198,26 +229,30 @@ aidlc-git integrate --intent <intent-id> (--stage inception|operations | --bolt 
 aidlc-git status [--intent <intent-id>]
 ```
 
-Сообщает для intent или для каждого intent текущего дерева тематическую ветку, ветки inception и operations и bolts с
-провайдером, веткой, worktree и состоянием: `integrated`, `unmerged`, `missing`, `legacy` или `unknown`. Записи берутся из
-текущего дерева, из каждого worktree и из вершин рабочих веток в таком порядке приоритета. Intents без блока `git:`
-помечаются `(legacy)`. Текстовый вывод: `intent <id>`, затем по строке на ветку стадии и на bolt. Результат: `intents`,
-`warnings`. Код `0`, кроме случаев, когда intent не найден или конфигурация некорректна.
+Сообщает для intent или для каждого intent текущего дерева тематическую ветку и bolts с провайдером, веткой, worktree и
+состоянием: `integrated`, `unmerged`, `missing`, `legacy` или `unknown`. Интегрирован ли bolt, читается из истории
+тематической ветки (трейлер `Bolt: <bolt-id>`); для session bolt веткой указана тематическая ветка. Записи берутся из
+текущего дерева, из каждого worktree и из вершин веток, названных записями, в таком порядке приоритета. Intents без блока
+`git:` помечаются `(legacy)`. Текстовый вывод: `intent <id>`, затем по одной строке на тематическую ветку и на каждый bolt.
+Результат: `intents`, `warnings`. Коды завершения: `0`, кроме случаев, когда intent не найден (`3`) или конфигурация
+некорректна (`7`).
 
 ### 3.9 intent finish
 
 ```text
-aidlc-git intent finish <intent-id> [--summary <text>] [--breaking <text>]... [--verification <text>]... [--no-fetch]
+aidlc-git intent finish [<intent-id>] [--summary <text>] [--breaking <text>]... [--verification <text>]... [--no-fetch]
 ```
 
-Запускается на тематической ветке (в ее worktree). Выполняет fetch (если нет `--no-fetch`), запускает проверки завершенности
-и, если все пройдены, записывает `memory-bank/intents/<intent-id>/merge-request.md`. Проверки: каждый bolt и unit завершен;
-каждый bolt с блоком `git:` интегрирован в `HEAD`; записанные стадии интегрированы; нет неслитой рабочей ветки intent;
-зеркальные пути `docs/en` и `docs/ru` и файлы README для измененных путей; в diff относительно `<remote>/<base>` нет
-добавленных строк, совпадающих с `commit.forbidden_patterns`, вне `.claude/`, `.specsmd/`, `memory-bank/`, `CLAUDE.md`,
-`CLAUDE.local.md`. Невыполненная проверка никогда не скрывает другую: каждое нарушение выводится с доказательством, команда
-завершается с кодом `3` и `result.failures` (поля `check`, `message`, `path`, `line`, `pattern`, `branch`, `bolt`, `unit`).
-Bolt без блока `git:` дает только предупреждение. Результат: `intent`, `topic`, `base`, `file`, `title`, `warnings`.
+Запускается на тематической ветке (в worktree тематической ветки). Выполняет fetch (если нет `--no-fetch`), запускает
+проверки завершенности и, если все пройдены, записывает `memory-bank/intents/<intent-id>/merge-request.md`. Проверки: каждый
+bolt и unit завершен; каждый bolt с блоком `git:` интегрирован в `HEAD` (коммит с трейлером `Bolt: <bolt-id>`); нет неслитой
+ветки bolt intent; зеркальные пути `docs/en` и `docs/ru` и файлы README для измененных путей; нет добавленной строки в diff
+относительно `<remote>/<target>`, совпадающей с `commit.forbidden_patterns`, вне `.claude/`, `.specsmd/`, `memory-bank/`,
+`CLAUDE.md`, `CLAUDE.local.md`. Невыполненная проверка не скрывает другие: каждая ошибка сообщается с доказательствами, а
+команда завершается с кодом `3` и `result.failures` (поля `check`, `message`, `path`, `line`, `pattern`, `branch`, `bolt`,
+`unit`). Bolt без блока `git:` дает только предупреждение. Коды завершения: `0` успех; `3` проверки не пройдены или нет
+целевой ветки; `5` fetch не удался; `7` некорректная конфигурация. Результат: `intent`, `topic`, `base`, `file`, `title`,
+`warnings`.
 
 ### 3.10 pr prepare
 
@@ -248,8 +283,8 @@ aidlc-git release start --version <semver>
 aidlc-git release finish [--version <semver>] [--summary <text>] [--breaking <text>]... [--verification <text>]... [--no-fetch]
 ```
 
-`start`: `release/<version>` от `<remote>/<base_branch>` с worktree; отказывает при существующей ветке или теге; код `5` при
-неудачном fetch. `finish`: создает аннотированный локальный тег `v<version>` и записывает `to-main.md` и `to-<base>.md` в
+`start`: `release/<version>` от `<remote>/<target_branch>` с worktree; отказывает при существующей ветке или теге; код `5` при
+неудачном fetch. `finish`: создает аннотированный локальный тег `v<version>` и записывает `to-main.md` и `to-<target>.md` в
 `memory-bank/releases/<version>/`. Версия по умолчанию берется из текущей ветки `release/<version>`. Отказывает при
 отсутствующей ветке или worktree, грязном worktree, существующем теге, неверном SemVer (`MAJOR.MINOR.PATCH`, без ведущих
 нулей) и отсутствующей целевой ветке; неудачная запись снова удаляет тег (код `1`). Результат `start`: `kind`, `branch`,
@@ -289,5 +324,5 @@ aidlc-git hooks install | uninstall | status
 
 ## 4. Связанные документы
 
-- [Процесс работы с git](workflow.md), [Конфигурация](configuration.md), [Правила защиты и хуки репозитория](hooks.md).
+- [Процесс работы с git](workflow.md) (включая преобразование старых блоков git), [Конфигурация](configuration.md), [Правила защиты и хуки репозитория](hooks.md).
 - [Справочник по конфигурации цикла проверки](../verification/configuration.md): команды `aidlc-gate` и коды завершения.

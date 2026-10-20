@@ -3,12 +3,12 @@ id: methodology-docs-git-guide-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - git-model-guide
-created: 2026-10-20T17:15:00Z
-started: null
-completed: null
+created: 2026-10-20T17:15:00.000Z
+started: "2026-10-20T14:20:00Z"
+completed: "2026-10-20T14:23:49Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -27,6 +27,10 @@ owned_paths:
   - docs/ru/git/**
   - docs/en/methodology/**
   - docs/ru/methodology/**
+  - docs/en/aidlc/methodology.md
+  - docs/ru/aidlc/methodology.md
+  - docs/en/verification/loop.md
+  - docs/ru/verification/loop.md
   - README.md
   - README.ru.md
 models:
@@ -38,6 +42,12 @@ models:
     rationale: score 5 (1+1+2+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/methodology-docs-git-guide-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-methodology-docs-git-guide-44ef99e2
+  base_commit: b4c7b74895395d416be52fcaa55f5a8c7e27b37b
 ---
 
 # Bolt: methodology-docs-git-guide-44ef99e2

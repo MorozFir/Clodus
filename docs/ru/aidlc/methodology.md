@@ -286,28 +286,30 @@ git ls-tree -r --name-only dev memory-bank/bolts/
 
 | Ветка | Создается от | Имя | Сливается в |
 |-------|--------------|-----|-------------|
-| Тематическая ветка | `dev` (`main` для `hotfix`) | `<type>/<name>` | `dev`; `release/*` и `hotfix/*` в `main` и `dev` |
-| Рабочая ветка | Тематической ветки, в отдельном worktree | `<type>/<name>--<stage>[--<bolt-id>][--<intent-id>]` | Тематическую ветку |
+| Тематическая ветка | `dev` (`main` для `hotfix`) или уже выбранная ветка | `<type>/<name>` | Целевая ветка (`target_branch`, по умолчанию `dev`); `release/*` и `hotfix/*` в `main` и `dev` |
+| Ветка bolt (только изолированные bolts) | Тематической ветки, в отдельном worktree | `bolt/<bolt-id>` | Тематическую ветку, одним коммитом слияния `--no-ff` с трейлерами `Bolt:` и `Intent:` |
 
 - `<type>` — одно из `feature | fix | hotfix | release`; `<name>` в kebab-case, например `feature/rag-indexer`.
-- `<stage>` — одно из `inception | construction | operations`; id bolt и id intent следуют в этом порядке и только
-  если относятся к работе.
+- Inception, operations и session bolts коммитятся в тематической ветке; веток по стадиям нет. Изолированный bolt
+  (`aidlc-git bolt start --isolated` или каждый bolt при `bolt_branches: always`) работает в `bolt/<bolt-id>`.
+- Целевая ветка сливается в тематическую командой `aidlc-git sync`, только пока ни один bolt intent не находится в цикле
+  проверки; ветка bolt никогда не получает слияния тематической или целевой ветки.
 
-Разделитель `--` обязателен: git не может одновременно хранить ссылки `feature/x` и `feature/x/...`.
+Жизненный цикл, политика синхронизации и преобразование старых блоков git описаны в [Процесс работы с git](../git/workflow.md).
 
 ```sh
 git switch dev
-git switch -c feature/rag-indexer
-git worktree add -b feature/rag-indexer--inception--rag-indexing ../rag-indexer-inception feature/rag-indexer
-git worktree add -b feature/rag-indexer--construction--indexer-core-chunking--rag-indexing ../rag-indexer-chunking feature/rag-indexer
+aidlc-git intent start --intent rag-indexing-87d7fac1 --type feature --name rag-indexer
+aidlc-git bolt start indexer-core-chunking-87d7fac1 --isolated
 ```
 
 ```mermaid
 flowchart LR
-  W1[рабочая ветка: inception] --> T[тематическая ветка]
-  W2[рабочая ветка: construction bolt] --> T
-  W3[рабочая ветка: operations] --> T
-  T -->|merge request| D[dev]
+  I[коммиты inception и operations] --> T[тематическая ветка]
+  S[коммиты session bolt] --> T
+  B[bolt/bolt-id, один коммит слияния] --> T
+  D[целевая ветка] -->|aidlc-git sync| T
+  T -->|merge request| D
   D -->|ветка релиза| M[main]
 ```
 
@@ -330,31 +332,33 @@ flowchart LR
 
 От пустого intent до завершенного bolt в тематической ветке `feature/rag-indexer`:
 
-1. В рабочей ветке `feature/rag-indexer--inception--rag-indexing` выполнить `/specsmd-inception-agent`, создать intent
-   `rag-indexing`, ответить на вопросы (`CP1`), утвердить требования (`CP2`), проверить созданные units, stories и
-   bolts (`CP3`) и подтвердить готовность (`CP4`). Закоммитить и слить рабочую ветку в тематическую.
-2. Создать от тематической ветки рабочую ветку для первого bolt и запустить его:
+1. В тематической ветке `feature/rag-indexer` (создана командой `aidlc-git intent start`) выполнить
+   `/specsmd-inception-agent`, создать intent `rag-indexing`, ответить на вопросы (`CP1`), утвердить требования (`CP2`),
+   проверить созданные units, stories и bolts (`CP3`) и подтвердить готовность (`CP4`). Артефакты inception коммитятся в
+   тематической ветке.
+2. Запустить первый bolt. Изолированный bolt получает свою ветку и worktree от тематической ветки:
 
 ```sh
-git worktree add -b feature/rag-indexer--construction--indexer-core-chunking--rag-indexing ../rag-indexer-chunking feature/rag-indexer
-cd ../rag-indexer-chunking
+aidlc-git bolt start indexer-core-chunking-87d7fac1 --isolated
+cd <worktree printed by bolt start>
 npm ci
 ```
 
 ```text
-/specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking
+/specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking-87d7fac1
 ```
 
 3. Утвердить каждый этап в его контрольной точке. После последнего этапа выполняется `bolt-complete.cjs`:
 
 ```sh
-node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking
+node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking-87d7fac1
 node .specsmd/aidlc/scripts/status-integrity.cjs
 node .specsmd/aidlc/scripts/artifact-validator.cjs
 ```
 
-4. Закоммитить код и изменения memory bank, открыть merge request в `feature/rag-indexer`. Когда все bolt слиты и
-   документация intent есть в `docs/en/` и `docs/ru/`, открыть merge request из `feature/rag-indexer` в `dev`.
+4. Коммит завершения и слияние `bolt/indexer-core-chunking-87d7fac1` в `feature/rag-indexer` выполняет скрипт. Когда все
+   bolts интегрированы и документация intent есть в `docs/en/` и `docs/ru/`, выполнить `aidlc-git intent finish` и открыть
+   merge request из `feature/rag-indexer` в целевую ветку.
 
 ## 14. Эксплуатационные замечания и известные ограничения
 
