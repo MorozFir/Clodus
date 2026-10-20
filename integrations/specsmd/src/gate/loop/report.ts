@@ -3,6 +3,13 @@
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { UNKNOWN_LEVEL, type RecordedLevel } from "../../autonomy/decisions.js";
+import {
+  DECISION_KINDS,
+  HUMAN_RULE,
+  type Decider,
+  type DecisionKind,
+} from "../../autonomy/rules.js";
 import { loadOrCreateLedger } from "../ledger/ledger-file.js";
 import { loadBearingSet } from "../ledger/ledger.js";
 import {
@@ -20,12 +27,15 @@ import type { GateReport, LockAmendment, TestLock } from "../tests/types.js";
 import { readConflicts } from "./conflicts.js";
 import type { BoltPaths } from "./paths.js";
 import { limitsOf, readLoopState, StateInvalidError } from "./state.js";
-import type {
-  Approval,
-  BudgetChange,
-  ConflictsFile,
-  FixSelection,
-  LoopState,
+import {
+  CHECKPOINT_NAMES,
+  type Approval,
+  type BudgetChange,
+  type ConflictsFile,
+  type DecisionMark,
+  type FixSelection,
+  type HistoryEntry,
+  type LoopState,
 } from "./types.js";
 
 export interface ReportInput {
@@ -104,9 +114,244 @@ export interface ReportDocument {
     location: string;
   }[];
   manual_criteria: { ref: string; reason: string }[];
+  // EN: Every recorded human decision of the bolt (story decision-record AC-7), ordered by time.
+  // RU: Все записанные решения болта, требующие решения человека (история decision-record AC-7), по времени.
+  decisions: ReportDecision[];
+  // EN: Number of coordinator decisions per kind; kinds without one are omitted.
+  // RU: Число решений координатора по видам; виды без решений опускаются.
+  coordinator_decisions: Partial<Record<DecisionKind, number>>;
+}
+
+// EN: One decision of the report. `approver` is `null` when an old record does not name it.
+// RU: Одно решение отчета. `approver` равен `null`, если старая запись его не называет.
+export interface ReportDecision {
+  kind: DecisionKind;
+  command: string;
+  decided_by: Decider;
+  level: RecordedLevel;
+  rule: string;
+  approver: string | null;
+  at: string;
 }
 
 const GATE_ORDER = ["red", "green"];
+
+/**
+ * EN: Decision keys of a record; a record written before the change reads as `human`, `unknown`, `human`.
+ * RU: Ключи решения записи; запись, сделанная до изменения, читается как `human`, `unknown`, `human`.
+ */
+export function decisionMarkOf(record: DecisionMark): Required<DecisionMark> {
+  return {
+    decided_by: record.decided_by ?? "human",
+    level: record.level ?? UNKNOWN_LEVEL,
+    rule: record.rule ?? HUMAN_RULE,
+  };
+}
+
+function decisionOf(
+  record: DecisionMark,
+  input: {
+    kind: DecisionKind;
+    command: string;
+    approver: string | null;
+    at: string;
+  },
+): ReportDecision {
+  const mark = decisionMarkOf(record);
+  // EN: A coordinator decision declared procedural is counted under its rule kind.
+  // RU: Решение координатора, объявленное процедурным, учитывается по виду своего правила.
+  const kind =
+    mark.decided_by === "coordinator" &&
+    mark.rule === `${mark.level}.procedural`
+      ? "procedural"
+      : input.kind;
+  return {
+    kind,
+    command: input.command,
+    decided_by: mark.decided_by,
+    level: mark.level,
+    rule: mark.rule,
+    approver: input.approver,
+    at: input.at,
+  };
+}
+
+const REJECTED = /^(\S+) rejected by (.*?): /s;
+const EXTRA_ROUND = /^extra round \d+ granted by (.*)$/s;
+const RESUMED = /^approved by (.*)$/s;
+const UPSTREAM = /^upstream epoch (\d+) from /;
+
+// EN: Decision of a history entry (`checkpoint-rejected`, `resume`, upstream `lock`); `null` for other events. The
+// EN: approver is read from the detail text, or from the upstream amendment of the test lock.
+// RU: Решение записи истории (`checkpoint-rejected`, `resume`, `lock` от upstream); `null` для прочих событий.
+// RU: Утверждающий читается из текста detail или из upstream-поправки блокировки тестов.
+function historyDecision(
+  entry: HistoryEntry,
+  lock: TestLock | null,
+): ReportDecision | null {
+  const detail = entry.detail ?? "";
+  const at = entry.at;
+  if (entry.event === "checkpoint-rejected") {
+    const found = REJECTED.exec(detail);
+    return decisionOf(entry, {
+      kind: "checkpoint",
+      command:
+        found?.[1] === undefined
+          ? "checkpoint --reject"
+          : `checkpoint ${found[1]} --reject`,
+      approver: found?.[2] ?? null,
+      at,
+    });
+  }
+  if (entry.event === "resume") {
+    const extra = EXTRA_ROUND.exec(detail);
+    return decisionOf(entry, {
+      kind: "disposition",
+      command: extra === null ? "resume" : "resume --extra-round",
+      approver: extra?.[1] ?? RESUMED.exec(detail)?.[1] ?? null,
+      at,
+    });
+  }
+  const upstream = entry.event === "lock" ? UPSTREAM.exec(detail) : null;
+  if (upstream !== null) {
+    const epoch = Number(upstream[1]);
+    const amendment = lock?.amendments.find(
+      (item) => item.kind === "upstream" && item.epoch === epoch,
+    );
+    return decisionOf(entry, {
+      kind: "checkpoint",
+      command: "lock --upstream",
+      approver: amendment?.approved_by ?? null,
+      at,
+    });
+  }
+  return null;
+}
+
+/**
+ * EN: Decisions recorded in the state, the ledger and the conflicts file: checkpoint approvals and rejections, resume,
+ * EN: abort, budget raises, finding acceptances, conflict resolutions and upstream locks. The abort that follows a
+ * EN: `spec-wrong` resolution is part of that decision and is not listed again.
+ * RU: Решения, записанные в состоянии, журнале и файле конфликтов: утверждения и отклонения контрольных точек, resume,
+ * RU: abort, увеличения бюджета, принятия замечаний, резолюции конфликтов и upstream-блокировки. Остановка после
+ * RU: резолюции `spec-wrong` входит в это решение и повторно не перечисляется.
+ */
+export function collectDecisions(input: ReportInput): ReportDecision[] {
+  const { state, ledger, conflicts, lock } = input;
+  const decisions: ReportDecision[] = [];
+  for (const name of CHECKPOINT_NAMES) {
+    const approval = state.checkpoints[name];
+    if (approval !== undefined) {
+      decisions.push(
+        decisionOf(approval, {
+          kind: "checkpoint",
+          command: `checkpoint ${name}`,
+          approver: approval.approved_by,
+          at: approval.at,
+        }),
+      );
+    }
+  }
+  for (const entry of state.history) {
+    const decision = historyDecision(entry, lock);
+    if (decision !== null) {
+      decisions.push(decision);
+    }
+  }
+  const { abort } = state;
+  const abortFollowsConflict =
+    abort !== null &&
+    conflicts.conflicts.some(
+      (record) =>
+        record.resolution?.as === "spec-wrong" &&
+        abort.reason.startsWith(`spec-wrong: conflict ${record.id} `),
+    );
+  if (abort !== null && !abortFollowsConflict) {
+    decisions.push(
+      decisionOf(abort, {
+        kind: "abort",
+        command: "abort",
+        approver: abort.approved_by,
+        at: abort.at,
+      }),
+    );
+  }
+  for (const change of state.budget_history ?? []) {
+    decisions.push(
+      decisionOf(change, {
+        kind: "disposition",
+        command: "budget",
+        approver: change.approved_by,
+        at: change.at,
+      }),
+    );
+  }
+  for (const finding of ledger.findings) {
+    const { resolution } = finding;
+    if (
+      resolution === null ||
+      (resolution.kind !== "accepted" && resolution.kind !== "deferred")
+    ) {
+      continue;
+    }
+    const accepted = finding.history.filter(
+      (item) => item.event === "accepted",
+    );
+    decisions.push(
+      decisionOf(resolution, {
+        kind: "disposition",
+        command: "finding accept",
+        approver: resolution.by,
+        at: accepted.at(-1)?.at ?? "",
+      }),
+    );
+  }
+  for (const record of conflicts.conflicts) {
+    const { resolution } = record;
+    if (resolution === null) {
+      continue;
+    }
+    decisions.push(
+      decisionOf(resolution, {
+        kind: resolution.as === "spec-wrong" ? "spec-wrong" : "disposition",
+        command: `conflict resolve ${resolution.as}`,
+        approver: resolution.approved_by,
+        at: resolution.at,
+      }),
+    );
+  }
+  return decisions
+    .map((decision, index) => ({ decision, index }))
+    .sort(
+      (a, b) =>
+        (a.decision.at < b.decision.at
+          ? -1
+          : a.decision.at > b.decision.at
+            ? 1
+            : 0) || a.index - b.index,
+    )
+    .map((item) => item.decision);
+}
+
+/**
+ * EN: Number of coordinator decisions per kind, in the order of `DECISION_KINDS`; kinds with zero are omitted.
+ * RU: Число решений координатора по видам в порядке `DECISION_KINDS`; виды с нулем опускаются.
+ */
+export function countCoordinatorDecisions(
+  decisions: readonly ReportDecision[],
+): Partial<Record<DecisionKind, number>> {
+  const counts: Partial<Record<DecisionKind, number>> = {};
+  for (const kind of DECISION_KINDS) {
+    const count = decisions.filter(
+      (decision) =>
+        decision.decided_by === "coordinator" && decision.kind === kind,
+    ).length;
+    if (count > 0) {
+      counts[kind] = count;
+    }
+  }
+  return counts;
+}
 
 function riskKind(finding: LedgerFinding): string | null {
   if (finding.status === "ACCEPTED") {
@@ -130,6 +375,7 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
   const { state, ledger } = input;
   const open = ledger.findings.filter((f) => f.status === "OPEN");
   const loadBearing = new Set(loadBearingSet(ledger).map((f) => f.id));
+  const decisions = collectDecisions(input);
   const gates = [...input.gates].sort(
     (a, b) =>
       a.round - b.round ||
@@ -249,6 +495,8 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
           ];
     }),
     manual_criteria: input.manual.map((item) => ({ ...item })),
+    decisions,
+    coordinator_decisions: countCoordinatorDecisions(decisions),
   };
 }
 

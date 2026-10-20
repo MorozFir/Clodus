@@ -1,5 +1,6 @@
 // EN: Command specification of `aidlc-gate` for the shared command line framework (design 7.1).
 // RU: Описание команд `aidlc-gate` для общего каркаса командной строки (дизайн 7.1).
+import { DECIDERS } from "../../autonomy/rules.js";
 import type { CliSpec, CommandSpec, OptionSpec } from "../../shared/cli.js";
 import { LENSES, ROLES } from "../ledger/types.js";
 import { runBudget } from "./commands-budget.js";
@@ -25,7 +26,7 @@ import {
   runTally,
   runTriagePlan,
 } from "./commands-rounds.js";
-import type { Clock } from "./context.js";
+import { DECLARED_KINDS, type Clock } from "./context.js";
 import {
   CHECKPOINT_NAMES,
   CONFLICT_RESOLUTIONS,
@@ -52,6 +53,28 @@ const approvedBy: OptionSpec = {
   valueName: "name",
   required: true,
 };
+// EN: Options of the human-decision commands: who decided, a declared procedural kind and the question answered.
+// RU: Опции команд, требующих решения человека: кто решил, объявленный процедурный вид и вопрос, на который дан ответ.
+const decisionOptions: Record<string, OptionSpec> = {
+  "decided-by": {
+    type: "string",
+    description:
+      "Who decides: the human (default) or the coordinator within the autonomy level of the intent",
+    choices: DECIDERS,
+  },
+  "declared-kind": {
+    type: "string",
+    description:
+      "Declare a coordinator decision procedural (resume, conflict resolve test-wrong|implementation-wrong)",
+    choices: DECLARED_KINDS,
+  },
+  question: {
+    type: "string",
+    description: "Id of the question this decision answers",
+    valueName: "q-id",
+  },
+};
+
 const round: OptionSpec = {
   type: "string",
   description: "Verify round number",
@@ -128,6 +151,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             choices: CHECKPOINT_NAMES,
           },
           "approved-by": approvedBy,
+          ...decisionOptions,
         },
       ),
       command(
@@ -153,6 +177,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             valueName: "ref",
           },
           "approved-by": { ...approvedBy, required: false },
+          ...decisionOptions,
         },
       ),
       command("green", "Run the green gate", runGreen),
@@ -200,6 +225,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
                 choices: CONFLICT_RESOLUTIONS,
               },
               "approved-by": approvedBy,
+              ...decisionOptions,
             },
           ),
         ],
@@ -279,6 +305,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             required: true,
           },
           "approved-by": approvedBy,
+          ...decisionOptions,
         },
       ),
       command("decide", "Decide: done, fix or escalate", runDecide),
@@ -303,6 +330,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             "Open finding ids (comma-separated) to fix in the extra round (with --extra-round)",
           valueName: "f-ids",
         },
+        ...decisionOptions,
       }),
       {
         name: "finding",
@@ -341,6 +369,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
                 type: "boolean",
                 description: "Allow accepting a critical finding",
               },
+              ...decisionOptions,
             },
           ),
         ],
@@ -360,6 +389,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           required: true,
         },
         "approved-by": approvedBy,
+        ...decisionOptions,
       }),
     ],
   };

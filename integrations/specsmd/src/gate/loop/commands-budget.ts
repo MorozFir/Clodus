@@ -2,13 +2,17 @@
 // RU: Обработчик `aidlc-gate budget`: увеличивает лимиты раундов запущенного болта и записывает изменение (истории raise-loop-budget).
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
+import { budgetSnapshot } from "./commands-control.js";
 import {
+  authorizeGateDecision,
+  decisionRequest,
   loadState,
   locked,
   nonBlank,
   nowOf,
   openContext,
   repoPath,
+  recordGateDecision,
   reply,
   saveState,
   type Clock,
@@ -51,6 +55,7 @@ export async function runBudget(
     cmd.requireString("approved-by"),
     "--approved-by",
   );
+  const request = decisionRequest(cmd, "budget", []);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     if (FINAL_PHASES.includes(state.phase)) {
@@ -58,6 +63,9 @@ export async function runBudget(
         `bolt ${ctx.bolt} is already ${state.phase}; its budget cannot be raised`,
       );
     }
+    const decision = await authorizeGateDecision(ctx, request, () =>
+      budgetSnapshot(ctx, state),
+    );
     const now = nowOf(ctx);
     const { max_rounds: rounds, max_extra_rounds: extra } = state.config.loop;
     const change: BudgetChange = {
@@ -66,6 +74,7 @@ export async function runBudget(
       reason,
       max_rounds: { from: rounds, to: rounds + addRounds },
       max_extra_rounds: { from: extra, to: extra + addExtra },
+      ...decision.fields,
     };
     const raised: LoopState = {
       ...state,
@@ -85,6 +94,7 @@ export async function runBudget(
       "budget-raised",
       `max_rounds ${String(rounds)}->${String(change.max_rounds.to)}, max_extra_rounds ${String(extra)}->${String(change.max_extra_rounds.to)} by ${approvedBy}: ${reason}`,
     );
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await saveState(ctx, next);
     const limits = limitsOf(next);
     return reply(ctx, next, "budget", {

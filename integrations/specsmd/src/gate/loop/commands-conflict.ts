@@ -12,12 +12,15 @@ import {
   writeConflicts,
 } from "./conflicts.js";
 import {
+  authorizeGateDecision,
+  decisionRequest,
   escalated,
   loadState,
   locked,
   nonBlank,
   nowOf,
   openContext,
+  recordGateDecision,
   repoPath,
   reply,
   requirePhase,
@@ -93,14 +96,17 @@ export async function runConflictResolve(
     cmd.requireString("approved-by"),
     "--approved-by",
   );
+  const request = decisionRequest(cmd, "conflict resolve", ["--as", as]);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     requirePhase(state, ["awaiting-human"], "conflict resolve");
+    const decision = await authorizeGateDecision(ctx, request);
     const now = nowOf(ctx);
     const resolved = resolveConflict(
       await readConflicts(ctx.paths.conflictsPath, ctx.bolt),
-      { id, as, approvedBy, now },
+      { id, as, approvedBy, now, mark: decision.fields },
     );
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await writeConflicts(ctx.paths.conflictsPath, resolved.file);
     const artifacts = [
       repoPath(ctx, ctx.paths.conflictsPath),
@@ -108,9 +114,13 @@ export async function runConflictResolve(
     ];
     const result = { conflict: id, resolution: as, approved_by: approvedBy };
     if (as === "spec-wrong") {
+      // EN: The abort is the consequence of the spec-wrong decision and carries its decision keys.
+      // RU: Остановка - следствие решения spec-wrong и несет его ключи решения.
       const next = await abortBolt(ctx, state, {
         reason: `spec-wrong: conflict ${id} (${resolved.record.ref}) approved by ${approvedBy}`,
         approvedBy,
+        mark: decision.fields,
+        at: now,
       });
       return reply(ctx, next, "conflict resolve", {
         next: ABORT_NEXT(ctx.bolt),

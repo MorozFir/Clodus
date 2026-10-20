@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-4b68a21c0e0b",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:47",
+      "note": "AC-9 scopes the raise guard to a Bash tool call that runs `aidlc-run autonomy set`; Edit/Write or a sed on the level files is not part of the criterion"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:83",
+      "note": "EC-6: for Write calls the unchanged path rules apply, explicitly not part of this story"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/autonomy-level-setting.md:60",
+      "note": "the project level file follows the model-selection.yaml style with hand-editable keys, so direct edits of the level sources are by design"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:527-585",
+      "note": "raiseProblem implements the guard for `aidlc-run autonomy set` invocations, which is what AC-9 asks for"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding turns on whether AC-9 requires blocking raises made by editing requirements.md or memory-bank/autonomy.yaml directly with Edit/Write or a shell write, rather than through `aidlc-run autonomy set`. AC-9 (worker-human-only-guard.md:47) covers only a Bash call that runs `aidlc-run autonomy set`, EC-6 (line 83) puts Write path rules out of this story, and autonomy-level-setting.md:60 makes the level files hand-editable on purpose. The facts the finding cites are accurate (path-rules has no rule for these files), but the cited criterion does not require the behavior it expects, so this is at most a follow-up hardening of CP3 decision 2, not a defect against AC-9."
+}

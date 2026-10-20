@@ -14,7 +14,10 @@ import { loadEffectiveConfig, snapshotConfig } from "../tests/config.js";
 import { readConflicts, openConflicts } from "./conflicts.js";
 import { workSets } from "./decide.js";
 import {
+  authorizeGateDecision,
   ConditionError,
+  decisionRequest,
+  type AuthorizedDecision,
   type GateContext,
   highestNumbered,
   loadState,
@@ -26,10 +29,12 @@ import {
   repoPath,
   reply,
   requirePhase,
+  recordGateDecision,
   saveState,
   type Clock,
 } from "./context.js";
 import { transitionOwner } from "./phases.js";
+import { decisionMarkOf } from "./report.js";
 import {
   createState,
   limitsOf,
@@ -227,13 +232,25 @@ export async function runStatus(
     (state.selected_for_fix ?? []).flatMap((item) => item.findings),
   );
   const open = openConflicts(conflicts).length;
+  // EN: Records written before the decision keys existed are shown as human decisions with level unknown.
+  // RU: Записи, сделанные до появления ключей решения, показываются как решения человека с уровнем unknown.
+  const checkpoints = Object.fromEntries(
+    Object.entries(state.checkpoints).map(([name, approval]) => [
+      name,
+      { ...approval, ...decisionMarkOf(approval) },
+    ]),
+  );
+  const budgetHistory = (state.budget_history ?? []).map((change) => ({
+    ...change,
+    ...decisionMarkOf(change),
+  }));
   return reply(ctx, state, "status", {
     result: {
       base_commit: state.base_commit,
-      checkpoints: state.checkpoints,
+      checkpoints,
       extra_rounds_used: state.extra_rounds_used,
       limits: limitsOf(state),
-      budget_history: state.budget_history ?? [],
+      budget_history: budgetHistory,
       selected_for_fix: state.selected_for_fix ?? [],
       lock_epoch: state.lock_epoch,
       escalation: state.escalation,
@@ -313,6 +330,11 @@ export async function runCheckpoint(
     throw new UsageError("--reason is required with --reject");
   }
   const reason = isReject ? nonBlank(reasonOption ?? "", "--reason") : "";
+  const request = decisionRequest(cmd, "checkpoint", [
+    "--name",
+    name,
+    ...(isReject ? ["--reject"] : []),
+  ]);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     const required: Record<CheckpointName, Phase> = {
@@ -321,8 +343,14 @@ export async function runCheckpoint(
       report: "reporting",
     };
     requirePhase(state, [required[name]], `checkpoint ${name}`);
+    const decision = await authorizeGateDecision(ctx, request);
     if (isReject) {
-      return rejectCheckpoint(ctx, state, name, approvedBy, reason);
+      return rejectCheckpoint(ctx, state, {
+        name,
+        approvedBy,
+        reason,
+        decision,
+      });
     }
     if (state.checkpoints[name] !== undefined) {
       throw new UsageError(`checkpoint ${name} is already recorded`);
@@ -337,7 +365,7 @@ export async function runCheckpoint(
       ...state,
       checkpoints: {
         ...state.checkpoints,
-        [name]: { approved_by: approvedBy, at: now },
+        [name]: { approved_by: approvedBy, at: now, ...decision.fields },
       },
     };
     next = logEvent(
@@ -349,6 +377,7 @@ export async function runCheckpoint(
     if (name === "tests") {
       next = moveTo(next, "implementing", now, "checkpoint", "tests approved");
     }
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await saveState(ctx, next);
     return reply(ctx, next, "checkpoint", {
       artifacts: [repoPath(ctx, ctx.paths.statePath)],
@@ -373,10 +402,14 @@ function errorText(error: unknown): string {
 async function rejectCheckpoint(
   ctx: GateContext,
   state: LoopState,
-  name: CheckpointName,
-  approvedBy: string,
-  reason: string,
+  input: {
+    name: CheckpointName;
+    approvedBy: string;
+    reason: string;
+    decision: AuthorizedDecision;
+  },
 ): Promise<CommandOutcome> {
+  const { name, approvedBy, reason, decision } = input;
   if (state.checkpoints[name] !== undefined) {
     throw new UsageError(`checkpoint ${name} is already recorded`);
   }
@@ -386,6 +419,18 @@ async function rejectCheckpoint(
   let base = state;
   let target: Phase = state.phase;
   let archived: { from: string; to: string } | null = null;
+  if (
+    name === "tests" &&
+    !state.lock_pending &&
+    !existsSync(ctx.paths.lockPath)
+  ) {
+    throw new ConditionError(
+      `lock file ${repoPath(ctx, ctx.paths.lockPath)} is missing; ${name} cannot be rejected`,
+    );
+  }
+  // EN: The decision line precedes every write of the rejection (lock archive, state).
+  // RU: Строка решения предшествует каждой записи отклонения (архив блокировки, состояние).
+  await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
   if (name === "tests") {
     const redKey = `red-${String(state.round)}`;
     await mkdir(ctx.paths.gatesDir, { recursive: true });
@@ -400,11 +445,6 @@ async function rejectCheckpoint(
     };
     target = "test-authoring";
     if (!state.lock_pending) {
-      if (!existsSync(ctx.paths.lockPath)) {
-        throw new ConditionError(
-          `lock file ${repoPath(ctx, ctx.paths.lockPath)} is missing; ${name} cannot be rejected`,
-        );
-      }
       const prefix = `test-lock-rejected-${String(state.round)}-`;
       const number =
         (await highestNumbered(
@@ -418,7 +458,14 @@ async function rejectCheckpoint(
       artifacts.push(repoPath(ctx, to));
     }
   }
-  const next = moveTo(base, target, now, "checkpoint-rejected", detail);
+  const next = moveTo(
+    base,
+    target,
+    now,
+    "checkpoint-rejected",
+    detail,
+    decision.fields,
+  );
   try {
     await saveState(ctx, next);
   } catch (error) {

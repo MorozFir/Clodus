@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-6f53c0ef247d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/autonomy/budget.ts:34-37",
+      "note": "boltPaths(root, bolt) then `if (!(await exists(paths.statePath))) { return null; }`: a named bolt whose state.json is absent under root yields null, no error"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/commands.ts:316-327",
+      "note": "bolt is resolved from --bolt or the command, but when readBudgetSnapshot returns null the decision from decide(level, kind) stays the table row (coordinator / autonomous.disposition at autonomous)"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:158",
+      "note": "handler contract: AutonomyIo.root is the coordinator worktree, where a running bolt's verification/state.json does not live (git log of feature/parallelisation shows no state.json of this bolt)"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:104-108",
+      "note": "plan only defines the table-row fallback for the case without a bolt; a named bolt with unreadable state is not given that fallback"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-kind-rules.md:50",
+      "note": "AC-8: with an open load-bearing finding and no budget left, decide-allowed must return ask-human with always-human.budget-exhausted-load-bearing"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on what decide-allowed answers for a budget raise of a named bolt whose verification/state.json is not under io.root, which the handler contract sets to the coordinator worktree. budget.ts:35-37 returns null in that case and commands.ts:322-327 then keeps the table-row decision, so the coordinator gets coordinator/autonomous.disposition with no signal that the budget facts were missing, while the bolt's real state (in its own worktree) has an open load-bearing finding and no round left. That contradicts AC-8 for the parallel layout the plan describes, and the plan's fallback covers only the no-bolt case; the gate's own re-check limits the harm to a late refusal, which fits medium."
+}

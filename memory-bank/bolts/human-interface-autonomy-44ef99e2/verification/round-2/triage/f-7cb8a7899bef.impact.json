@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-7cb8a7899bef",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:809", "note": "named is a literal regex test on quote-stripped text; aidlc-g plus 'ate ...' or aidlc-g?te does not match /aidlc-(?:gate|run)/" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:764-768", "note": "a run-time program word is denied for a worker only when the line is named" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:528-529", "note": "arguments of a run-time program are checked with SUBSTITUTION only, so brace words such as {checkpoint,--json} are not run-time words" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:198-219", "note": "humanOnlyCommand needs a literal checkpoint/finding accept word; $A$B and $(printf ...) carry no arguments at all" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:248", "note": "APPROVAL_OPTION does not match {--approved-by=Egor,--json}" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:875", "note": "decisionGuard falls through to ALLOW" },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:320-369", "note": "runCheckpoint takes --approved-by as a free string and writes checkpoints[name].approved_by; decided-by defaults to the human" },
+    { "ref": "integrations/specsmd/src/gate/loop/context.ts:433-473", "note": "authorizeGateDecision checks the decider and level, not the calling process; no AIDLC_ROLE or agent check exists under src/gate" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:22-26", "note": "AC-1 and AC-2 require a worker's human-only gate commands and --approved-by to be denied" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker line that hides the tool name in a variable split, a command substitution or a glob plus brace expansion reaches aidlc-gate checkpoint/finding accept with --approved-by and gets recorded. decisionGuard sets named from literal text (bash-rules.ts:809), runTimeProblem denies a run-time program for a worker only when named (764-768), and the argument checks use SUBSTITUTION, literal subcommand words and a literal --approved-by prefix (528-529, 198-219, 248), so the line reaches ALLOW at 875, and runCheckpoint then records approved_by under the human name with no caller check in the gate (commands-lifecycle.ts:320-369, context.ts:433-473). That is the human-only bypass AC-1/AC-2 forbid, letting a worker record checkpoints and dispositions as the human, and high fits because it is an authorization bypass of human decisions that needs only a deliberate evasive line from a worker or steered model."
+}

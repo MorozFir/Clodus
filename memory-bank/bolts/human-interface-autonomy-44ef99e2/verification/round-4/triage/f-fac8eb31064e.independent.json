@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 4,
+  "finding": "f-fac8eb31064e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:579-586",
+      "note": "ssh spec has one operand and no program:false, so launch consumes the host and calls programAt on the next word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1152-1171",
+      "note": "launch: the host goes to commandString as a non-command operand (no gate name, returns), then programAt(words, position, ...) runs on aidlc-gate"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1194-1199",
+      "note": "programAt finds aidlc-gate and pushes withMarked(found, words, position, scan) with the top-level marks"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1662-1664",
+      "note": "decisionGuard records the marked words of the local line for a worker, keyed by the same parsed words array passed to collectInvocations"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:830-834",
+      "note": "markLiteral replaces $ inside local single quotes with a private-use mark, with no notion of a launcher that hands its words to a second shell"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:896-906",
+      "note": "withMarked attaches marked.slice(position + 1) whatever launcher led to the invocation"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1304-1316",
+      "note": "with marks present only an unmarked $`*?[{ counts, so a locally single-quoted $(...) argument is not reported"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1349",
+      "note": "workerGateProblem: humanOnlyCommand sees the literal text $(printf checkpoint), no approval option, not filled, expandedArgument null, so it returns null and the line is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:252-254",
+      "note": "the hook's own launcher table describes ssh host \"<line>\" as a command line, i.e. ssh's words are a command line for another shell"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:20-24",
+      "note": "AC-1 requires a worker's human-only aidlc-gate commands to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker line such as ssh localhost aidlc-gate '$(printf checkpoint)' gets past the guard when ssh hands its words to a remote shell that expands them again. launch reads the ssh host as an operand and calls programAt on aidlc-gate (bash-rules.ts:1152-1171, 1194-1199), and withMarked attaches the marks of the local line, where markLiteral has turned the single-quoted $ into a private-use mark (830-834, 896-906). As a result expandedArgument returns null and workerGateProblem allows the line (1304-1316, 1323-1349), even though the hook's own launcher table treats ssh words as a command line (252-254). The base commit has no recordMarked or withMarked, so the bolt introduced this, and the medium severity fits a bypass that needs an ssh endpoint with the tools installed."
+}

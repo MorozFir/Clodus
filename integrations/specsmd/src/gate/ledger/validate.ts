@@ -1,4 +1,6 @@
 import { Buffer } from "node:buffer";
+import { RECORDED_LEVELS } from "../../autonomy/decisions.js";
+import { DECIDERS } from "../../autonomy/rules.js";
 import { AidlcError } from "../../shared/errors.js";
 import { normalizeSnippet } from "./fingerprint.js";
 import {
@@ -504,6 +506,9 @@ const ledgerFindingShape = obj({
         by: required(str({ minLength: 1 })),
         rationale: optional(str(), ""),
         follow_up: optional(str(), ""),
+        decided_by: optional(enumOf(DECIDERS)),
+        level: optional(enumOf(RECORDED_LEVELS)),
+        rule: optional(str({ minLength: 1 })),
       },
       { nullable: true },
     ),

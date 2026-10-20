@@ -76,7 +76,10 @@
           "properties": {
             "reason": { "type": "string", "minLength": 1 },
             "approved_by": { "type": "string", "minLength": 1 },
-            "at": { "type": "string", "minLength": 1 }
+            "at": { "type": "string", "minLength": 1 },
+            "decided_by": { "$ref": "#/$defs/decided-by" },
+            "level": { "$ref": "#/$defs/recorded-level" },
+            "rule": { "type": "string", "minLength": 1 }
           }
         }
       ]
@@ -108,8 +111,20 @@
       "required": ["approved_by", "at"],
       "properties": {
         "approved_by": { "type": "string", "minLength": 1 },
-        "at": { "type": "string", "minLength": 1 }
+        "at": { "type": "string", "minLength": 1 },
+        "decided_by": { "$ref": "#/$defs/decided-by" },
+        "level": { "$ref": "#/$defs/recorded-level" },
+        "rule": { "type": "string", "minLength": 1 }
       }
+    },
+    "decided-by": {
+      "description": "Who took a human decision: the human, or the coordinator within the autonomy level (story decision-record).",
+      "$comment": "decided_by, level and rule are written together (checked by validateLoopState and validateConflicts); records written before them lack all three and read as human, unknown, human.",
+      "enum": ["human", "coordinator"]
+    },
+    "recorded-level": {
+      "description": "Autonomy level at the decision; unknown when it cannot be resolved (bolt without intent).",
+      "enum": ["supervised", "assisted", "autonomous", "unknown"]
     },
     "gate-ref": {
       "type": "object",
@@ -173,7 +188,10 @@
         "approved_by": { "type": "string", "minLength": 1 },
         "reason": { "type": "string", "minLength": 1 },
         "max_rounds": { "$ref": "#/$defs/limit-change" },
-        "max_extra_rounds": { "$ref": "#/$defs/limit-change" }
+        "max_extra_rounds": { "$ref": "#/$defs/limit-change" },
+        "decided_by": { "$ref": "#/$defs/decided-by" },
+        "level": { "$ref": "#/$defs/recorded-level" },
+        "rule": { "type": "string", "minLength": 1 }
       }
     },
     "limit-change": {
@@ -205,7 +223,10 @@
         "event": { "type": "string", "minLength": 1 },
         "from": { "$ref": "#/$defs/phase" },
         "to": { "$ref": "#/$defs/phase" },
-        "detail": { "type": "string" }
+        "detail": { "type": "string" },
+        "decided_by": { "$ref": "#/$defs/decided-by" },
+        "level": { "$ref": "#/$defs/recorded-level" },
+        "rule": { "type": "string", "minLength": 1 }
       }
     },
     "conflicts-file": {
@@ -242,7 +263,10 @@
                       "approved_by": { "type": "string", "minLength": 1 },
                       "at": { "type": "string", "minLength": 1 },
                       "files": { "type": "array", "items": { "type": "string" } },
-                      "amendment_consumed": { "type": "boolean" }
+                      "amendment_consumed": { "type": "boolean" },
+                      "decided_by": { "$ref": "#/$defs/decided-by" },
+                      "level": { "$ref": "#/$defs/recorded-level" },
+                      "rule": { "type": "string", "minLength": 1 }
                     }
                   }
                 ]

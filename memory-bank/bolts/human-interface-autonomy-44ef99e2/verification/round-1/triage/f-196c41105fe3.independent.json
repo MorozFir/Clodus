@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-196c41105fe3",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-kind-rules.md:50",
+      "note": "AC-8 requires ask-human only while a load-bearing finding is open and no round of the budget is left; otherwise allow with rule autonomous.disposition"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:105-106",
+      "note": "plan defines no round left as round >= max_rounds and extra_rounds_used >= max_extra_rounds"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:148-153",
+      "note": "isBudgetExhausted implements exactly that conjunction"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:167-172",
+      "note": "coordinator decision becomes human only when openLoadBearing > 0 and the budget is exhausted, as AC-8 states"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-kind-rules.md:80",
+      "note": "edge case keeps budget at autonomous as coordinator and leaves raises with open load-bearing findings as an open question"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a coordinator budget raise with open load-bearing findings must go to the human while an extra round is still left. AC-8 (story line 50) asks for ask-human only when no round of the budget is left and says otherwise allow, the plan (lines 105-106) defines that state as both counters at their limits, and isBudgetExhausted/applyBudgetException (rules.ts:148-153, 167-172) implement exactly that, so the trigger (round 4/4, extra 0/1) correctly yields allow. A stricter policy or a cap on raise amounts is a policy change the cited criterion does not require, which the finding itself concedes as spec-literal behaviour with needs_decision."
+}

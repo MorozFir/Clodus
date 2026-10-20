@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-62b76faab0fa",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:172-181",
+      "note": "for entry `lock --upstream` the match is args.includes(\"lock\") plus any word containing `upstream`, `$` or a backtick, so the --bolt value `upstream-relock-lock-kind` or `$BOLT` matches"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:418-425",
+      "note": "workerGateProblem denies with 'aidlc-gate lock --upstream records a human decision' whenever humanOnlyCommand returns a name"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:280-289",
+      "note": "isWorker is true for AIDLC_ROLE=worker without agentId"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:635-689",
+      "note": "decisionGuard calls workerGateProblem for every aidlc-gate invocation of a worker"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1384-1387",
+      "note": "checkBash runs decisionGuard for every Bash call before any other rule"
+    },
+    {
+      "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:295",
+      "note": "plain `aidlc-gate lock --bolt <id>` is a routine executor step of the bolt, not a human decision"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker's plain `aidlc-gate lock --bolt <id>` is classified as `lock --upstream` when the id or a value contains `upstream` or `$`. humanOnlyCommand at bash-rules.ts:172-181 tests every argument by substring, workerGateProblem at 418-425 denies on any match, and decisionGuard (635-689, called from checkBash at 1384) now applies it to every AIDLC_ROLE=worker caller, whereas at base_commit the same heuristic ran only for agentId role runs. So stage-2 lock of an existing bolt such as `upstream-relock-lock-kind`, or `--bolt \"$BOLT\"`, is denied as a human decision although the spec makes only the `--upstream` form human-only, and medium fits the conditional trigger."
+}

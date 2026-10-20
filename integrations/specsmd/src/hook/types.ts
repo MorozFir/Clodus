@@ -90,12 +90,18 @@ export const AUTOMATIC_PHASES: readonly Phase[] = [
   "extending-tests",
 ];
 
-// EN: Commands that only a human decision may issue; role runs never run them (design 6.3).
-// RU: Команды, которые вправе выдавать только решение человека; запуски ролей их не выполняют (дизайн 6.3).
+// EN: The single list of `aidlc-gate` commands that record a human decision; workers and role runs never run them, the
+// EN: coordinator session does (design 6.3, story worker-human-only-guard). A two-word entry is a subcommand pair, except
+// EN: `lock --upstream`, which is `lock` with the `--upstream` option. `humanOnlyCommand` of `bash-rules.ts` reads this list.
+// RU: Единый список команд `aidlc-gate`, фиксирующих решение человека; рабочие и запуски ролей их не выполняют, их выполняет
+// RU: сессия координатора (дизайн 6.3, история worker-human-only-guard). Запись из двух слов - пара подкоманд, кроме
+// RU: `lock --upstream`, то есть `lock` с опцией `--upstream`. `humanOnlyCommand` из `bash-rules.ts` читает этот список.
 export const HUMAN_ONLY_GATE_COMMANDS: readonly string[] = [
   "checkpoint",
   "resume",
   "abort",
+  "budget",
+  "lock --upstream",
   "finding accept",
   "conflict resolve",
 ];

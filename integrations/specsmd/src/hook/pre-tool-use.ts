@@ -1,6 +1,6 @@
 // EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
-import { checkBash } from "./bash-rules.js";
+import { checkBash, checkDecisions } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkWritePath, type Caller } from "./path-rules.js";
@@ -20,6 +20,9 @@ export interface HookEnv {
   // EN: Wait for `verification/.lock` in milliseconds (default 3000).
   // RU: Ожидание `verification/.lock` в миллисекундах (по умолчанию 3000).
   readonly lockTimeoutMs?: number;
+  // EN: Snapshot of the hook process environment (`AIDLC_ROLE`, ...); filled from `process.env` only in `hook-cli.ts`.
+  // RU: Снимок окружения процесса хука (`AIDLC_ROLE`, ...); заполняется из `process.env` только в `hook-cli.ts`.
+  readonly vars?: Readonly<Record<string, string | undefined>>;
 }
 
 function targetPath(input: HookInput): string | undefined {
@@ -75,9 +78,24 @@ export async function preToolUse(
   if ((!isWrite && !isBash) || input.cwd === undefined) {
     return ALLOW;
   }
+  const caller: Caller = {
+    agentId: input.agentId,
+    role: roleOfAgentType(input.agentType),
+  };
+  const vars = env.vars ?? {};
   const root = findWorktreeRoot(input.cwd);
   if (root === null) {
-    return ALLOW;
+    // EN: Outside a work tree only the worker guard and the raise guard apply; a `cd` in the command may enter one.
+    // RU: Вне рабочего дерева действуют только защита рабочих и защита от повышения уровня; `cd` в команде может войти в дерево.
+    const command = input.toolInput["command"];
+    return isBash && typeof command === "string"
+      ? await checkDecisions(command, {
+          root: null,
+          cwd: input.cwd,
+          caller,
+          vars,
+        })
+      : ALLOW;
   }
   if (isBash) {
     // EN: The personal settings guard applies with or without an active bolt (plan D2).
@@ -99,10 +117,6 @@ export async function preToolUse(
   if (views.length === 0 && !isBash) {
     return ALLOW;
   }
-  const caller: Caller = {
-    agentId: input.agentId,
-    role: roleOfAgentType(input.agentType),
-  };
   try {
     if (isWrite) {
       const path = targetPath(input);
@@ -129,6 +143,7 @@ export async function preToolUse(
       views,
       caller,
       warn: env.stderr,
+      vars,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-a0cd753dd6b2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-record.md:42-44",
+      "note": "AC-6 names status, report and complete-check and requires legacy records to be shown as decided_by human with level unknown"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-decision-record.test.ts:880-881",
+      "note": "status output is checked only for exit code 0"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-decision-record.test.ts:888-904",
+      "note": "decided_by/level assertions apply only to the report document"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:237-246",
+      "note": "runStatus applies decisionMarkOf to checkpoints and budget_history; no test observes these keys in status output"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether any test checks the decided_by/level mapping that runStatus applies to legacy checkpoints and budget_history. The AC-6 test checks only status.code at lines 880-881 and asserts decided_by human / level unknown only on the report document at lines 888-904, and no other test under gate/loop checks those keys in status output. Removing the decisionMarkOf spreads at commands-lifecycle.ts:237-246 would leave the suite green, so the status clause of AC-6 is untested, while the report clause covers the main behavior, so low is the right severity."
+}

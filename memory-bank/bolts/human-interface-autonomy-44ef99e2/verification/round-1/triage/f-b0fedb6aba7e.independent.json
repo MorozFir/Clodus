@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-b0fedb6aba7e",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:44-46",
+      "note": "AC-8 is scoped to what the hook and the docs read and names exactly two artifacts that must not diverge: HUMAN_ONLY_GATE_COMMANDS in types.ts and humanOnlyCommand in bash-rules.ts"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/types.ts:99-107",
+      "note": "the single hook list now holds all seven commands, including budget and lock --upstream"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:160-161",
+      "note": "humanOnlyCommand iterates HUMAN_ONLY_GATE_COMMANDS, so the two artifacts named by AC-8 share one list"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/command-kind.ts:100-110",
+      "note": "the rules module first gets the name from the hook's humanOnlyCommand and only then narrows it with GATE_DECISION_COMMANDS, returning invalid on a mismatch, so which commands count as human-only is decided by the hook list alone"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:193-204",
+      "note": "GATE_DECISION_COMMANDS is a typed const list of the rules module (decide-allowed), which is neither the hook nor the docs"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether worker-human-only-guard AC-8 also requires the decide-allowed rules module to share the hook's list of human-only commands. AC-8 (story lines 44-46) scopes the requirement to what the hook and the docs read and names only HUMAN_ONLY_GATE_COMMANDS in types.ts and humanOnlyCommand in bash-rules.ts, and humanOnlyCommand now iterates that list (bash-rules.ts:160-161), while GATE_DECISION_COMMANDS (rules.ts:195) only narrows names that humanOnlyCommand has already returned (command-kind.ts:102-110). The criterion as written is therefore met and not ambiguous about the rules module, and a drift between the two lists cannot make the hook and the rules disagree silently on which commands are human-only; it ends either as a dead rules entry or as a loud invalid result."
+}
