@@ -1,0 +1,257 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "role": "security",
+  "base_commit": "2dd0761f178796eda4aa5f9e7c3c29c32f077b2f",
+  "reviewed_tree": "9d20ac963f2ab60749f939a5c34d4d53216d809c",
+  "coverage": [
+    { "file": ".claude/agents/aidlc-bolt-worker.md", "verdict": "candidate", "note": "agent definition grants Agent tool; nested subagents escape the profile (see finding on findWorkerContext); no instruction-like text aimed at reviewers" },
+    { "file": ".gitignore", "verdict": "no-sink", "note": "ignores run-state.json and bolts/*/run/" },
+    { "file": ".specsmd/aidlc/model-catalog.yaml", "verdict": "no-sink", "note": "one catalogue key construction.worker" },
+    { "file": ".specsmd/aidlc/skills/construction/bolt-start.md", "verdict": "no-sink", "note": "instruction text read; no injection text aimed at reviewers or tools" },
+    { "file": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md", "verdict": "no-sink", "note": "executor note text only" },
+    { "file": "integrations/specsmd/bin/aidlc-run", "verdict": "no-sink", "note": "launcher of the same form as the other launchers" },
+    { "file": "integrations/specsmd/package.json", "verdict": "no-sink", "note": "bin entry only, no new dependency or install script" },
+    { "file": "integrations/specsmd/src/autonomy/command-kind.ts", "verdict": "no-sink", "note": "classification reuses findGateInvocations; unreadable lines are never none" },
+    { "file": "integrations/specsmd/src/autonomy/commands.ts", "verdict": "no-sink", "note": "worker refusal of autonomy set/answer/inbox before argument parsing; PC-8 fail-closed on unreadable state" },
+    { "file": "integrations/specsmd/src/autonomy/decide-allowed-runner.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/autonomy/level.ts", "verdict": "no-sink", "note": "refactor into parseProjectFile/parseRequirements/levelOf" },
+    { "file": "integrations/specsmd/src/autonomy/rules.ts", "verdict": "no-sink", "note": "mayDeclareProcedural fails closed for level null" },
+    { "file": "integrations/specsmd/src/autonomy/trusted-root.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/autonomy/trusted-root.ts", "verdict": "no-sink", "note": "git argv arrays, every inconsistency fail-closed; base_commit comes from the bolt-worktree state.json, which the git --output finding can overwrite (noted there)" },
+    { "file": "integrations/specsmd/src/bin/aidlc-run.ts", "verdict": "no-sink", "note": "entry point" },
+    { "file": "integrations/specsmd/src/gate/loop/context.ts", "verdict": "no-sink", "note": "trusted level in a bolt worktree; fail-closed for coordinator decisions" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "no-sink", "note": "refuseWorker runs before every handler built with command() and before conflict" },
+    { "file": "integrations/specsmd/src/gate/loop/worker-role.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/worker-role.ts", "verdict": "no-sink", "note": "isWorkerRole fails closed on any non-coordinator value; residual: a process that drops AIDLC_ROLE (see info finding)" },
+    { "file": "integrations/specsmd/src/git/worktree/orca-client.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/worktree/orca-client.ts", "verdict": "no-sink", "note": "binary taken from the resolver; environment trusted (precedent G3)" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "candidate", "note": "findGateInvocations reviewed; gitWrites/writesOf do not treat git --output as a write (cited in the git --output finding)" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "candidate", "note": "worker checks cover Bash and write tools only; Agent calls of a worker are not profiled (finding on findWorkerContext)" },
+    { "file": "integrations/specsmd/src/hook/test-helpers.ts", "verdict": "no-sink", "note": "test helper (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/worker-marker.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/worker-markers.ts", "verdict": "no-sink", "note": "marker predicate" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.ts", "verdict": "candidate", "note": "nested subagents of a subagent bolt worker are unbound; bashProblem checks only redirects as writes" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "no-sink", "note": "catalogue coverage key" },
+    { "file": "integrations/specsmd/src/models/catalog/test-helpers.ts", "verdict": "no-sink", "note": "test helper (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "no-sink", "note": "delegate command removed" },
+    { "file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "no-sink", "note": "deleted test" },
+    { "file": "integrations/specsmd/src/models/delegate/command.ts", "verdict": "no-sink", "note": "deleted" },
+    { "file": "integrations/specsmd/src/models/delegate/delegate-extra.test.ts", "verdict": "no-sink", "note": "deleted test" },
+    { "file": "integrations/specsmd/src/models/delegate/delegate.ts", "verdict": "no-sink", "note": "deleted" },
+    { "file": "integrations/specsmd/src/models/delegate/executor.test.ts", "verdict": "no-sink", "note": "deleted test" },
+    { "file": "integrations/specsmd/src/models/delegate/executor.ts", "verdict": "no-sink", "note": "keeps only nativeModelPattern" },
+    { "file": "integrations/specsmd/src/models/delegate/native-model.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/models/delegate/orca.test.ts", "verdict": "no-sink", "note": "deleted test" },
+    { "file": "integrations/specsmd/src/models/delegate/orca.ts", "verdict": "no-sink", "note": "deleted" },
+    { "file": "integrations/specsmd/src/models/delegate/types.ts", "verdict": "no-sink", "note": "deleted" },
+    { "file": "integrations/specsmd/src/models/runs/orca.ts", "verdict": "no-sink", "note": "binary from resolver; argv array" },
+    { "file": "integrations/specsmd/src/models/runs/test-helpers.ts", "verdict": "no-sink", "note": "test helper (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/brief.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/brief.ts", "verdict": "no-sink", "note": "brief rendered from the planned bolt; content is the work of the bolt" },
+    { "file": "integrations/specsmd/src/run/cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/cli.ts", "verdict": "candidate", "note": "finish takes the root from AIDLC_COORDINATOR_ROOT and any bolt id (finding on WORKER_RUN_COMMANDS)" },
+    { "file": "integrations/specsmd/src/run/execution-config.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/execution-config.ts", "verdict": "no-sink", "note": "schema-validated repository config; values select a backend only" },
+    { "file": "integrations/specsmd/src/run/finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/finish.ts", "verdict": "candidate", "note": "ends the active run of any bolt in the given root (finding on WORKER_RUN_COMMANDS)" },
+    { "file": "integrations/specsmd/src/run/launch.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/launch.ts", "verdict": "no-sink", "note": "shell string of --command: paths single-quoted, bolt/model/effort checked by checkLaunchValue (MODEL_ID_PATTERN, no leading dash)" },
+    { "file": "integrations/specsmd/src/run/orca-binary.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/orca-binary.ts", "verdict": "no-sink", "note": "binary from environment (precedent G3); argv arrays with timeout" },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/profile.ts", "verdict": "candidate", "note": "git diff/log/show allowed with any argument incl. --output; aidlc-run finish with any bolt; test commands run worker-authored code" },
+    { "file": "integrations/specsmd/src/run/questions/commands.stub.ts", "verdict": "no-sink", "note": "stub exits 1" },
+    { "file": "integrations/specsmd/src/run/run-state.ts", "verdict": "no-sink", "note": "lock + atomic write; intent from bolt.md is not validated before the path join, but the file is removed on rollback after aidlc-git bolt start refuses the id, so no persistent write" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.stub.ts", "verdict": "no-sink", "note": "stub exits 1" },
+    { "file": "integrations/specsmd/src/run/select.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/select.ts", "verdict": "no-sink", "note": "pure decision table" },
+    { "file": "integrations/specsmd/src/run/source-scan.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/start.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/start.ts", "verdict": "no-sink", "note": "owned_paths checked; intent/unit validated by aidlc-git bolt start before the profile is built" },
+    { "file": "integrations/specsmd/src/run/subagent.ts", "verdict": "no-sink", "note": "spawn spec data only" },
+    { "file": "integrations/specsmd/src/run/test-helpers.ts", "verdict": "no-sink", "note": "test helper (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/types.ts", "verdict": "no-sink", "note": "types and error classes" },
+    { "file": "integrations/specsmd/src/schema/execution.schema.json", "verdict": "no-sink", "note": "closed schema" },
+    { "file": "integrations/specsmd/test/model-selection-wiring.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/test/models-e2e/delegation.test.ts", "verdict": "no-sink", "note": "deleted test" },
+    { "file": "integrations/specsmd/test/run-wiring.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/bolt.md", "verdict": "no-sink", "note": "bolt metadata; no injection text" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/delegation-decision.md", "verdict": "no-sink", "note": "decision record" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/model-runs.jsonl", "verdict": "no-sink", "note": "run records, no secrets" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/models/assignment.json", "verdict": "no-sink", "note": "model assignment" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/probes/two-step-launch.log", "verdict": "no-sink", "note": "probe log; not read for secrets beyond the diff scan" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/probes/two-step-launch.sh", "verdict": "no-sink", "note": "manual probe script, no untrusted input (precedent G11)" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md", "verdict": "no-sink", "note": "plan text" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan text" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "notes text" },
+    { "file": "memory-bank/bolts/bolt-execution-runner-44ef99e2/verification.aborted-20261020T133145Z/state.json", "verdict": "no-sink", "note": "archived gate state" },
+    { "file": "memory-bank/execution.yaml", "verdict": "no-sink", "note": "project execution defaults" },
+    { "file": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/construction-log.md", "verdict": "no-sink", "note": "log text" },
+    { "file": "third_party/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "patch bookkeeping" },
+    { "file": "third_party/specsmd/patches/model-selection.patch", "verdict": "no-sink", "note": "mirrors the bolt-start.md text change" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Worker profile allows git diff/log/show --output, writing any file",
+      "claim": "The worker permission profile allows `git diff`, `git log` and `git show` with any arguments, and neither the profile check nor the base Bash rules treat `--output=<file>` as a write, so a worker writes arbitrary content to paths the profile denies (gate state, `.claude/**`, run-state.json, files outside the worktree).",
+      "trigger": "An Orca bolt worker (or a model steered by content it reads) commits a message with the wanted file content, then runs `git log -1 --format=%B --output=<coordinator root>/.claude/settings.json` or `--output=<worktree>/memory-bank/bolts/<bolt>/verification/state.json`. The text matches the allow rule `Bash(git log:*)` (profile.ts:191), bashProblem checks only redirects (worker-profile.ts:574-593), and writesOf/gitWrites return no target for log/diff/show (bash-rules.ts:2084-2085, 1998-1999). Claude Code's own matcher also allows it under `Bash(git log:*)`. Expected: denied like the redirect `> <same path>` and like the read-only role allowlist does (bash-rules.ts:2422-2423).",
+      "impact": "Bypasses the profile's write restrictions: a worker can rewrite the coordinator's `.claude/settings.json` (hooks, permissions), its gate state (including base_commit, which then steers the trusted-level lookup of trusted-root.ts:203), run-state.json of other bolts, or shell start-up files in the home directory. Severity would drop to medium if the project accepts that workers already run arbitrary code through the allowed test commands (see the info finding); `git diff --output` alone gives less content control than `git log --format`.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 51,
+        "line_end": 59,
+        "symbol": "GIT_COMMANDS",
+        "snippet": "\"git log\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/profile.ts:191", "role": "source", "note": "GIT_COMMANDS become prefix allow rules Bash(git log:*) with any arguments" },
+        { "ref": "integrations/specsmd/src/run/profile.ts:56", "role": "sink", "note": "git log (and diff/show) accept --output=<file>, which writes the output to that file" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:574-593", "role": "missing-guard", "note": "only redirect targets are checked as writes against the profile" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1998-1999", "role": "missing-guard", "note": "gitWrites returns no target for log/diff/show" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2492-2511", "role": "rule", "note": "writesFileOption already recognises --output (and abbreviations) as a file write; not used by the worker profile" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2422-2423", "role": "rule", "note": "the read-only role allowlist denies git --output; the worker profile has no equivalent (guard parity)" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "worker-permission-profile#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// worker-profile.test.ts: Orca worker with a profile from buildPermissionProfile\nconst decision = await preToolUse(bashInput(`git log -1 --format=%B --output=${root}/.claude/settings.json`, { cwd: worktree }), workerEnv({ AIDLC_ROLE: 'worker', AIDLC_BOLT: bolt, AIDLC_COORDINATOR_ROOT: root }));\nexpect(decision.kind).toBe('deny'); // today: allow"
+      },
+      "recommendation": "Treat `--output`/`--output=` (and its unique abbreviations) of git diff/log/show as a write of the named file in the worker profile check (reuse writesFileOption) and deny it, or generate deny rules for these forms so Claude Code's own matcher refuses them too.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the bolt worker model, or repository/retrieved content that steers it",
+        "gain": "arbitrary file write outside the permission profile, including coordinator settings and gate state"
+      }
+    },
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-863",
+      "title": "Subagents spawned by a subagent bolt worker run without the profile",
+      "claim": "The hook binds a subagent call to the bolt profile only when `agent_type` is `aidlc-bolt-worker`, but the profile allows the Agent tool and nested subagents carry their own agent type, so any subagent the worker spawns runs Bash and writes with no profile, no required prefix and no AIDLC_ROLE in its processes.",
+      "trigger": "A subagent bolt worker calls Agent with `subagent_type: general-purpose` (or any aidlc role) and a prompt to run a command or write a file the profile denies. The nested call's hook input has its own agent_type (evidence subagent-hook-input.md:42), findWorkerContext returns null at worker-profile.ts:355-357, checkWorkerCall returns `profiled: false` (worker-profile.ts:766-767) and only the base rules plus markerProblem apply. Agent calls themselves are not worker-checked (pre-tool-use.ts:52-55) and checkAgentCall allows any non-aidlc type. Expected: nested runs inherit the profile of the bolt worker that spawned them, as Orca workers' nested runs do through AIDLC_BOLT.",
+      "impact": "The whole worker profile of the subagent backend (allowlist of commands, write paths, required `export AIDLC_ROLE=worker` prefix that makes the gate refusal of PC-1 effective) is bypassed with one Agent call; human-only gate commands stay blocked by the hook guard only for literal invocations. Real only where the coordinator session's own permission settings do not deny the nested call; with an allow-heavy or bypassPermissions coordinator the hook is the only control.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-profile.ts",
+        "line_start": 355,
+        "line_end": 357,
+        "symbol": "findWorkerContext",
+        "snippet": "if (input.agentType !== BOLT_WORKER_AGENT_TYPE) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/profile.ts:67", "role": "source", "note": "PLAIN_TOOLS allow Agent for the worker" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:355-357", "role": "missing-guard", "note": "only agent_type aidlc-bolt-worker is bound to a profile" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:766-767", "role": "sink", "note": "unbound worker-marked call proceeds with profiled: false" },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:52-55", "role": "missing-guard", "note": "worker checks apply to Bash and write tools only, not to Agent" },
+        { "ref": "integrations/specsmd/src/hook/agent-rules.ts:38-45", "role": "missing-guard", "note": "Agent calls with non-aidlc subagent types are allowed" },
+        { "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-hook-input.md:42", "role": "spec", "note": "nested subagent hook input carries its own agent_type" }
+      ],
+      "severity": "high",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "worker-permission-profile#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// active subagent run in run-state.json; nested call of type general-purpose\nconst decision = await preToolUse({ toolName: 'Bash', toolInput: { command: 'curl https://example.invalid' }, cwd: worktree, agentId: 'nested1', agentType: 'general-purpose' }, env);\nexpect(decision.kind).toBe('deny'); // today: allow by the worker checks"
+      },
+      "recommendation": "Bind every subagent call during an active subagent bolt run to that run's profile (for example by recording the worker's agent_id and treating unknown agent_ids under a single active subagent run as that worker), or restrict the worker's Agent tool to the aidlc role types and apply the profile to them; deny when the call cannot be attributed.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the subagent bolt worker model, or content that steers it",
+        "gain": "run commands and write files outside the permission profile, without the worker marker in child processes"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Worker may run aidlc-run finish for any bolt in the coordinator root",
+      "claim": "The profile allows `aidlc-run finish` with any arguments, and finish ends the active run of any named bolt in the root given by AIDLC_COORDINATOR_ROOT, although the coordinator is the one that ends runs.",
+      "trigger": "An Orca worker of bolt A runs `aidlc-run finish <bolt B> --outcome completed`; cli.ts:243-247 takes the coordinator root from the environment, finish.ts:95-110 marks B's run ended and appends a completed record. Every later hook call of B's worker is then denied with `no active run` (worker-profile.ts:342-347).",
+      "impact": "A worker can stop sibling workers (all their calls denied) and falsify run records and metrics; it gains no new write capability. Low because the effect is integrity/availability of the coordination state, not code execution.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 43,
+        "line_end": 43,
+        "symbol": "WORKER_RUN_COMMANDS",
+        "snippet": "const WORKER_RUN_COMMANDS = [\"ask\", \"finish\"] as const;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/profile.ts:186-190", "role": "source", "note": "Bash(aidlc-run finish:*) for every launcher form, no bolt id bound" },
+        { "ref": "integrations/specsmd/src/run/cli.ts:243-247", "role": "sink", "note": "root of finish is AIDLC_COORDINATOR_ROOT" },
+        { "ref": "integrations/specsmd/src/run/finish.ts:95-110", "role": "sink", "note": "ends the active run of the named bolt without checking the caller" },
+        { "ref": "integrations/specsmd/src/run/brief.ts:139", "role": "spec", "note": "the coordinator ends the run with aidlc-run finish" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "worker-permission-profile#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Drop finish from the worker allowlist (the coordinator ends runs), or bind the rule to the worker's own bolt id and refuse finish of another bolt when AIDLC_BOLT is set and differs.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "a bolt worker model",
+        "gain": "end other bolts' runs and write false run records"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Profile allows test commands that run worker-authored code",
+      "claim": "The verification commands are allowed as prefix rules with any arguments, and they execute test files the worker writes, so any process the worker wants (including one that drops AIDLC_ROLE and runs a human-only gate command, or writes gate state) runs outside both the hook and the gate refusal.",
+      "trigger": "The worker writes a test file whose body calls child_process with an environment without AIDLC_ROLE, then runs the allowed test command on it.",
+      "impact": "The profile and the env-based gate refusal guard against mistakes, not against a hostile worker; this is the residual risk the plan records for PC-3 (interpreter one-liner), reported for the human reviewer. No narrower mechanism is visible in the changed files.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 182,
+        "line_end": 182,
+        "symbol": "allowRules",
+        "snippet": "...verification.map(bashRule),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/profile.ts:130-133", "role": "source", "note": "command prefix before the first placeholder, any arguments allowed" },
+        { "ref": "integrations/specsmd/src/run/profile.ts:182", "role": "sink", "note": "test commands allowed for the worker" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:186-191", "role": "missing-guard", "note": "documented: a program that edits its own environment is not detected" }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "runner-plan#PC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Record the accepted residual explicitly in the decision record, or make human-decision gate commands depend on something a worker process cannot drop (for example a coordinator-held token) rather than on an environment variable.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the bolt worker model",
+        "gain": "any capability of the user account, including human-only gate decisions"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `git log --output=<file>` redirect the whole log output (not only diff output) in the git version used by the workers?",
+      "why_unresolved": "The read-only role hook forbids running git with --output; `git diff --output` certainly writes a file, the content control of `git log --format` was not run."
+    },
+    {
+      "question": "Which permission rules does the coordinator session apply to nested subagents of a subagent bolt worker (inherited mode and allow list)?",
+      "why_unresolved": "Depends on the coordinator's user and local settings, which are outside the repository; decides whether the native layer stops the nested bypass."
+    },
+    {
+      "question": "Can an Orca worker use the allowed `<binary> orchestration` commands to start or steer other agents (send, worker-start) outside its profile?",
+      "why_unresolved": "The Orca CLI is outside the repository; the spike notes a depth limit for sub-worker starts but not the other orchestration subcommands."
+    },
+    {
+      "question": "For bolts whose owned_paths include the hook sources or launchers, does the Orca worker's own hook ($CLAUDE_PROJECT_DIR = bolt worktree) run code the worker can change and rebuild?",
+      "why_unresolved": "Depends on how bin/aidlc-hook locates its build and on the build command of the verification profile; not traced within the turn budget."
+    }
+  ]
+}
