@@ -23,6 +23,30 @@ export const GIT_STATE_V2 = "aidlc-git-state/v2";
  */
 export type GitBlock = Readonly<Record<string, string | null>>;
 
+/**
+ * EN: True when the block carries the marker `schema: aidlc-git-state/v2`.
+ * RU: Истина, если блок несет метку `schema: aidlc-git-state/v2`.
+ */
+export function isStateV2(block: GitBlock | undefined): block is GitBlock {
+  return block?.["schema"] === GIT_STATE_V2;
+}
+
+/**
+ * EN: Refusal text for an intent whose `requirements.md` has no block of schema `aidlc-git-state/v2`.
+ * RU: Текст отказа для интента, чей `requirements.md` не имеет блока схемы `aidlc-git-state/v2`.
+ */
+export function unconvertedIntentMessage(intent: string): string {
+  return `intent ${intent} has no git block of schema ${GIT_STATE_V2}; convert its git block to schema ${GIT_STATE_V2}`;
+}
+
+/**
+ * EN: Failure text for a complete bolt whose `bolt.md` has no `git:` block.
+ * RU: Текст нарушения для завершенного болта, чей `bolt.md` не имеет блока `git:`.
+ */
+export function unconvertedBoltMessage(bolt: string): string {
+  return `bolt ${bolt} has no git block; convert it to schema ${GIT_STATE_V2}`;
+}
+
 // EN: The block as a plain map; scalar values other than strings are kept as their text.
 // RU: Блок как обычное отображение; скалярные значения, не являющиеся строками, сохраняются как текст.
 export function parseGitBlock(
@@ -44,8 +68,8 @@ export function parseGitBlock(
 }
 
 /**
- * EN: The `git:` block of the file, or undefined when the file has none (legacy artifacts).
- * RU: Блок `git:` файла либо undefined, если его нет (устаревшие артефакты).
+ * EN: The `git:` block of the file, or undefined when the file has none (records not converted, planned bolts).
+ * RU: Блок `git:` файла либо undefined, если его нет (непреобразованные записи, запланированные болты).
  */
 export async function readGitBlock(
   file: string,
