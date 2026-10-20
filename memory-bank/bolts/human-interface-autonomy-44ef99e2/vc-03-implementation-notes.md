@@ -467,6 +467,74 @@ None.
 
 None.
 
+## Fix round 3
+
+Finding `f-89a410cbffac` (medium, regression of fix round 2), epoch 6 tests in
+`integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts`, implemented under the human decision of fix
+round 3 (precise quoting in the expanded-argument check of `aidlc-gate` / `aidlc-run`). Only
+`integrations/specsmd/src/hook/bash-rules.ts` changed; `src/hook/shell.ts` is outside `owned_paths` and is unchanged.
+All 52 test files of `src/hook` (1217 tests) and the 3 test files of `src/autonomy` (39 tests) pass; `npm run
+typecheck`, `npm run lint` (zero warnings) and prettier report nothing.
+
+### Files Changed
+
+- [x] `integrations/specsmd/src/hook/bash-rules.ts` - a quote-aware marking of one shell level, an aligned second parse
+  that records the marked words of each simple command, an optional `marked` field of an invocation, and the
+  expanded-argument check judging the marked arguments part by part; the `singleQuoted` helper moved up next to
+  `unquoted`.
+
+### Decisions
+
+- **Marking by quoting**: the parser removes quotes, so the guard reads the line once more with the characters that
+  quoting makes literal replaced by private use characters U+E000 to U+E007 (one per character of `$`, backtick, `*`,
+  `?`, `[`, `]`, `{`, `}`). Inside single quotes all eight are marked; inside double quotes only the glob and brace
+  characters are marked, so `$` and backticks still count there; unquoted characters are never marked. A backslash and
+  the character after it are kept unmarked.
+- **Untracked constructs fail closed**: from a backtick, `$(`, `${`, `$[`, `$'`, an unquoted `((`, an unquoted `<<`
+  (heredoc or here-string) or an unquoted `#` (comment), the rest of the line is left unmarked, so its words keep every
+  expansion character and are judged as before. This keeps a comment, an arithmetic command or ANSI-C quoting from
+  shifting the quote state over a later command.
+- **Aligned parse**: the marked text is parsed one shell level down (as the string of `sh -c`), where the parser does
+  not unwrap a shell wrapper or `eval`, so every word is read with the quoting of its own level. The marked words are
+  used only when both parses hold the same number of commands with the same words after unmarking; otherwise no marked
+  words are recorded. The marking runs for workers only: on the top-level line and on each command string the guard
+  reads itself (`sudo bash -c`, `env -S`, `ssh host "<line>"`, launcher option values), each judged at its own level.
+- **Expanded argument check**: with marked arguments, an argument of `aidlc-gate` / `aidlc-run` in any position is
+  known only at run time when a marked word still holds `$`, a backtick, `*`, `?`, `[` or `{`; the blank exemption of
+  round 2 does not apply, so an unquoted glob next to quoted text (`"Which option"?`, `'[a]'*`) is denied. Without
+  marked arguments (quoting not known) the round 2 rule applies unchanged. The reason names the word after quote
+  removal.
+- **Unchanged checks**: the human-only subcommand, approval option and coordinator run command checks read the words
+  after quote removal as before, so `'checkpoint'`, `"abort"`, `'--approved-by'`, `'answer'` and `"inbox"` are still
+  matched; program word, `eval`, launcher and coordinator rules are untouched.
+- **Recorded human decisions of fix round 3** (Egor Morozov): precise quoting in the argument check as above; worker
+  invocations whose arguments hold a real expansion stay denied; coordinator behaviour unchanged. Deferred and out of
+  scope: `xargs` long options, `coproc` and `trap`. Accepted limit: `case`, array and regex syntax. Confirmed and kept
+  deviations: (a) a read-only role may run a literal `eval` (fix round 2 deviation), (b) `"$CLAUDE_PROJECT_DIR"` is a
+  known prefix of a program word.
+
+### Deviations
+
+None beyond the confirmed deviations listed above.
+
+### Accepted limits
+
+- A `bash -c` / `sh -c` / `eval` string unwrapped by the parser at the top level of the line (no launcher before it)
+  has no aligned marked parse, so its tool arguments keep the round 2 rule: quoted one-word bracket or brace values
+  inside it are denied for a worker (fail closed). The same string behind a launcher (`sudo bash -c`) is judged by
+  quoting.
+- A backslash-escaped expansion character (`\[`, `"\$"`) is kept as an expansion character and denied for a worker
+  (fail closed); after any untracked construct listed above, quoted glob and brace characters of the rest of the line
+  count as expansions as well.
+
+### Conflicts Raised
+
+None.
+
+### Dependencies Added
+
+None.
+
 ## Run observations
 
 - 2026-10-20, green round 0 after a host reboot: attempts 1 to 3 failed on three different tests outside the bolt code

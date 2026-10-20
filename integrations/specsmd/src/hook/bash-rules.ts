@@ -756,6 +756,11 @@ interface Invocation {
   // EN: More arguments are appended at run time (`xargs`, `find -exec`).
   // RU: Дополнительные аргументы добавляются при запуске (`xargs`, `find -exec`).
   readonly filled: boolean;
+  // EN: The arguments with the characters made literal by quoting replaced by marks (see `markLiteral`), position by
+  // EN: position with `args`; absent when the quoting of the words is not known.
+  // RU: Аргументы, в которых символы, ставшие литеральными из-за кавычек, заменены метками (см. `markLiteral`), позиция в
+  // RU: позицию с `args`; отсутствует, если кавычки слов неизвестны.
+  readonly marked?: readonly string[];
 }
 
 interface Scan {
@@ -773,9 +778,132 @@ interface Scan {
   // EN: A command string given to a launcher names a gate or run command but cannot be parsed or read as an invocation.
   // RU: Строка команды, переданная запускающей программе, называет команду ворот или запуска, но не разбирается как вызов.
   hidden: boolean;
+  // EN: Marked words (see `markLiteral`) of the simple commands whose quoting is known, keyed by their parsed words.
+  // RU: Помеченные слова (см. `markLiteral`) простых команд с известными кавычками, по их разобранным словам.
+  readonly marked: Map<readonly string[], readonly string[]>;
 }
 
 const unquoted = (text: string): string => text.replace(/["'\\]/g, "");
+
+// EN: The text as one single-quoted shell word. RU: Текст как одно слово оболочки в одинарных кавычках.
+const singleQuoted = (text: string): string =>
+  `'${text.replace(/'/g, "'\\''")}'`;
+
+// EN: Characters a mark may stand for: the `$` and backtick expansions and the glob and brace characters. Mark `n` is
+// EN: the private use character U+E000 + `n`, which the parser treats as an ordinary character.
+// RU: Символы, которые может замещать метка: подстановки `$` и обратной кавычки и символы шаблонов и фигурных скобок.
+// RU: Метка `n` - символ частного использования U+E000 + `n`, который разборщик считает обычным символом.
+const MARKABLE = "$`*?[]{}";
+const GLOB_OR_BRACE = "*?[]{}";
+const MARK_BASE = 0xe000;
+const MARKS = /[\ue000-\ue007]/g;
+
+const mark = (character: string): string =>
+  String.fromCharCode(MARK_BASE + MARKABLE.indexOf(character));
+
+// EN: The text with every mark replaced by the character it stands for.
+// RU: Текст, в котором каждая метка заменена замещаемым ею символом.
+const unmarked = (text: string): string =>
+  text.replace(MARKS, (found) =>
+    MARKABLE.charAt(found.charCodeAt(0) - MARK_BASE),
+  );
+
+/**
+ * EN: Marks the characters of one shell level that quoting makes literal: inside single quotes `$`, backticks, glob and
+ * EN: brace characters; inside double quotes glob and brace characters (`$` and backticks still expand there). Unquoted
+ * EN: characters are kept. From a construct whose extent this reading does not track (a backtick, `$(`, `${`, `$[`,
+ * EN: `$'`, `((`, a heredoc, a comment) the rest of the text is kept unmarked, so its words keep every expansion
+ * EN: character; a backslash and the character after it are kept.
+ * RU: Помечает символы одного уровня оболочки, которые кавычки делают литеральными: внутри одинарных кавычек `$`,
+ * RU: обратные кавычки, символы шаблонов и фигурных скобок; внутри двойных кавычек символы шаблонов и фигурных скобок
+ * RU: (`$` и обратные кавычки там по-прежнему раскрываются). Символы без кавычек сохраняются. Начиная с конструкции,
+ * RU: границы которой это чтение не отслеживает (обратная кавычка, `$(`, `${`, `$[`, `$'`, `((`, heredoc, комментарий),
+ * RU: остаток текста остается без меток, поэтому его слова сохраняют все символы раскрытия; обратная косая черта и
+ * RU: следующий за ней символ сохраняются.
+ */
+function markLiteral(text: string): string {
+  let marked = "";
+  let quote: string | null = null;
+  for (let at = 0; at < text.length; at += 1) {
+    const character = text.charAt(at);
+    const next = text.charAt(at + 1);
+    if (quote === "'") {
+      quote = character === "'" ? null : quote;
+      marked += MARKABLE.includes(character) ? mark(character) : character;
+      continue;
+    }
+    if (character === "\\") {
+      marked += character + next;
+      at += 1;
+      continue;
+    }
+    const untracked =
+      character === "`" ||
+      (character === "$" && next !== "" && "({['".includes(next)) ||
+      (quote === null &&
+        (character === "#" ||
+          (character === "<" && next === "<") ||
+          (character === "(" && next === "(")));
+    if (untracked) {
+      return marked + text.slice(at);
+    }
+    if (quote === '"') {
+      quote = character === '"' ? null : quote;
+      marked += GLOB_OR_BRACE.includes(character) ? mark(character) : character;
+      continue;
+    }
+    if (character === "'" || character === '"') {
+      quote = character;
+    }
+    marked += character;
+  }
+  return marked;
+}
+
+// EN: Records the marked words of `parsed`, the parse of a text, from the parse of the marked text one shell level down,
+// EN: where a shell wrapper or `eval` is not unwrapped, so every word is read with the quoting of its own level. Nothing
+// EN: is recorded unless both parses hold the same commands with the same words after unmarking.
+// RU: Записывает помеченные слова `parsed` - разбора текста - по разбору помеченного текста на уровень оболочки ниже, где
+// RU: обертка оболочки или `eval` не раскрывается, поэтому каждое слово читается по кавычкам своего уровня. Ничего не
+// RU: записывается, если оба разбора не содержат одинаковые команды с одинаковыми словами после снятия меток.
+function recordMarked(
+  text: string,
+  parsed: ParsedCommandLine,
+  into: Map<readonly string[], readonly string[]>,
+): void {
+  const level = parseCommandLine(`sh -c ${singleQuoted(markLiteral(text))}`);
+  if (level.unparsable || level.commands.length !== parsed.commands.length) {
+    return;
+  }
+  const pairs: [readonly string[], readonly string[]][] = [];
+  for (const [index, command] of parsed.commands.entries()) {
+    const words = level.commands[index]?.words ?? [];
+    if (
+      words.length !== command.words.length ||
+      words.some((word, at) => unmarked(word) !== command.words[at])
+    ) {
+      return;
+    }
+    pairs.push([command.words, words]);
+  }
+  for (const [words, marked] of pairs) {
+    into.set(words, marked);
+  }
+}
+
+// EN: The invocation with its marked arguments when the marked words of `words` are recorded.
+// RU: Вызов с помеченными аргументами, если помеченные слова `words` записаны.
+function withMarked(
+  invocation: Invocation,
+  words: readonly string[],
+  position: number,
+  scan: Scan,
+): Invocation {
+  const marked = scan.marked.get(words);
+  return marked === undefined
+    ? invocation
+    : { ...invocation, marked: marked.slice(position + 1) };
+}
 
 /**
  * EN: True for a worker: a role run (`agentId` set) or a hook process whose `AIDLC_ROLE` is non-empty and not exactly
@@ -923,6 +1051,9 @@ function commandString(
   }
   const before = scan.invocations.length;
   const nested = parseCommandLine(text);
+  if (scan.worker) {
+    recordMarked(text, nested, scan.marked);
+  }
   if (depth < MAX_NESTING && !nested.unparsable) {
     for (const inner of nested.commands) {
       collectInvocations(inner.words, depth + 1, filled, scan);
@@ -1026,12 +1157,12 @@ function launch(
     if (spec.program === false) {
       const found = toolAt(words, position, filled);
       if (found !== null) {
-        scan.invocations.push(found);
+        scan.invocations.push(withMarked(found, words, position, scan));
         return;
       }
       const runTime = runTimeAt(words, position, filled);
       if (runTime !== null) {
-        scan.invocations.push(runTime);
+        scan.invocations.push(withMarked(runTime, words, position, scan));
       } else {
         commandString(word, depth, filled, scan, false);
       }
@@ -1064,7 +1195,7 @@ function programAt(
   const found =
     toolAt(words, position, filled) ?? runTimeAt(words, position, filled);
   if (found !== null) {
-    scan.invocations.push(found);
+    scan.invocations.push(withMarked(found, words, position, scan));
     return;
   }
   const name = baseName(word);
@@ -1153,20 +1284,35 @@ function commandWordPositions(args: readonly string[]): number[] {
   return positions;
 }
 
-// EN: An argument of `aidlc-gate` or `aidlc-run` known only at run time, in any position including an option value: a
-// EN: `$` expansion or substitution, a backtick, a brace or a bracket, or a `*` / `?` glob in a word without blanks. A
-// EN: blank survives only in a quoted word, and every name a glob holding a blank matches holds that blank too, so such
-// EN: a word cannot become a subcommand or an option (`--question "Which option?"`).
-// RU: Аргумент `aidlc-gate` или `aidlc-run`, известный только при запуске, в любой позиции, включая значение опции:
-// RU: подстановка `$`, обратная кавычка, фигурная или квадратная скобка либо шаблон `*` / `?` в слове без пробелов.
-// RU: Пробел сохраняется только в слове в кавычках, и каждое имя, совпадающее с шаблоном с пробелом, содержит этот
-// RU: пробел, поэтому такое слово не может стать подкомандой или опцией (`--question "Which option?"`).
-function expandedArgument(args: readonly string[]): string | null {
-  return (
-    args.find(
-      (word) => /[$`{[]/.test(word) || (/[*?]/.test(word) && !/\s/.test(word)),
-    ) ?? null
-  );
+// EN: A marked argument part that expands at run time: an unquoted glob or brace, or a `$` or backtick outside single quotes.
+// RU: Помеченная часть аргумента, раскрываемая при запуске: шаблон или фигурная скобка без кавычек либо `$` или обратная
+// RU: кавычка вне одинарных кавычек.
+const EXPANDED_PART = /[$`*?[{]/;
+
+// EN: An argument of `aidlc-gate` or `aidlc-run` known only at run time, in any position including an option value. With
+// EN: the marked arguments a word is judged part by part by its quoting (see `markLiteral`), so quoted text such as
+// EN: `--question 'Return [] or null?'` is literal while `--question "$Q"` and an unquoted `[a]` expand. Without them
+// EN: (quoting unknown) a word is read fail closed: `$`, a backtick, a brace or a bracket, or a `*` / `?` glob in a word
+// EN: without blanks; a blank survives only in a quoted word and every name a glob holding a blank matches holds that
+// EN: blank too, so such a word cannot become a subcommand or an option.
+// RU: Аргумент `aidlc-gate` или `aidlc-run`, известный только при запуске, в любой позиции, включая значение опции. По
+// RU: помеченным аргументам слово оценивается по частям согласно кавычкам (см. `markLiteral`), поэтому текст в кавычках,
+// RU: такой как `--question 'Return [] or null?'`, литерален, а `--question "$Q"` и `[a]` без кавычек раскрываются. Без
+// RU: них (кавычки неизвестны) слово читается с запретом при сомнении: `$`, обратная кавычка, фигурная или квадратная
+// RU: скобка либо шаблон `*` / `?` в слове без пробелов; пробел сохраняется только в слове в кавычках, и каждое имя,
+// RU: совпадающее с шаблоном с пробелом, содержит этот пробел, поэтому такое слово не может стать подкомандой или опцией.
+function expandedArgument(invocation: Invocation): string | null {
+  const { args, marked } = invocation;
+  if (marked === undefined) {
+    return (
+      args.find(
+        (word) =>
+          /[$`{[]/.test(word) || (/[*?]/.test(word) && !/\s/.test(word)),
+      ) ?? null
+    );
+  }
+  const position = marked.findIndex((word) => EXPANDED_PART.test(word));
+  return position === -1 ? null : (args[position] ?? null);
 }
 
 const recordedByCoordinator = (what: string): string =>
@@ -1194,7 +1340,7 @@ function workerGateProblem(invocation: Invocation): string | null {
       "aidlc-gate with arguments supplied at run time (xargs, find -exec) may record a human decision",
     );
   }
-  const dynamic = expandedArgument(args);
+  const dynamic = expandedArgument(invocation);
   if (dynamic !== null) {
     return recordedByCoordinator(
       `aidlc-gate with the word ${dynamic}, known only at run time, may record a human decision`,
@@ -1228,7 +1374,7 @@ function workerRunProblem(invocation: Invocation): string | null {
       `${sub === undefined ? "aidlc-run autonomy" : `aidlc-run autonomy ${sub}`} sets the autonomy level, a human decision`,
     );
   }
-  const dynamic = expandedArgument(args);
+  const dynamic = expandedArgument(invocation);
   if (dynamic !== null) {
     return recordedByCoordinator(
       `aidlc-run with the word ${dynamic}, known only at run time, may answer a question or set the autonomy level`,
@@ -1436,10 +1582,6 @@ async function runTimeProblem(
     : `${what} and may be aidlc-gate or aidlc-run: ${problem}`;
 }
 
-// EN: The text as one single-quoted shell word. RU: Текст как одно слово оболочки в одинарных кавычках.
-const singleQuoted = (text: string): string =>
-  `'${text.replace(/'/g, "'\\''")}'`;
-
 // EN: Deny reason for a worker whose simple commands run `eval` (at any depth, behind launchers and reserved words) or a
 // EN: program word that is not literal text, else `null`. The parser unwraps a top-level `eval` and drops the word, so
 // EN: the line is parsed once more as the string of a shell wrapper, where every `eval` keeps its words. A read-only
@@ -1466,6 +1608,7 @@ function workerProgramProblem(
       evalArgs,
       worker: true,
       hidden: false,
+      marked: new Map(),
     };
     collectInvocations(simple.words, 0, false, scan);
   }
@@ -1515,6 +1658,10 @@ async function decisionGuard(
   }
   let cwd: string | null = ctx.cwd;
   const programs: string[] = [];
+  const marked = new Map<readonly string[], readonly string[]>();
+  if (worker) {
+    recordMarked(command, parsed, marked);
+  }
   for (const simple of parsed.commands) {
     const words = simple.words;
     if (words[0] === "cd" || words[0] === "pushd" || words[0] === "popd") {
@@ -1535,6 +1682,7 @@ async function decisionGuard(
       evalArgs: [],
       worker,
       hidden: false,
+      marked,
     };
     collectInvocations(words, 0, false, scan);
     if (named && scan.hidden) {
