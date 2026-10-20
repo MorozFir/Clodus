@@ -84,6 +84,7 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+| 2026-10-20T18:00:00Z | FR-17 effort by complexity (medium default, configurable), whole-bolt worker sonnet/medium by default | Developer request | +2 stories, +1 bolt bolt-execution-effort-44ef99e2 |
 | 2026-10-20T17:15:00Z | Split methodology-docs: new bolts methodology-docs-rules-44ef99e2 (inception-operations-git-skills, project-rules-update) and methodology-docs-git-guide-44ef99e2 (git-model-guide) start now | Developer: more parallelism; git-model parts already integrated | +2 bolts (14 total), skills/guide bolts depend on them |
 | 2026-10-20T17:30:00Z | Stories fix-round-severity-policy and tool-level-enforcement added to methodology-docs-skills | Developer: apply measures 1 and 4 after the verifier statistics (edge-case role drives most fix rounds) | +2 stories, no new bolt |
 | 2026-10-20T13:40:00Z | FR-15: no `aidlc-git migrate` command; one-off conversion script of the coordinator, legacy path still removed | Developer: single user of the repository | story git-block-migration reduced to the one-off conversion; bolt git-model-migration-44ef99e2 re-scoped |

@@ -14,6 +14,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - bolt-execution-effort-44ef99e2
   - methodology-docs-rules-44ef99e2
   - bolt-execution-scheduler-44ef99e2
   - human-interface-questions-44ef99e2

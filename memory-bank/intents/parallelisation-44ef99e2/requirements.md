@@ -244,6 +244,20 @@ branch per isolated bolt, and every integration is one merge commit.
   behavior.
 - **Priority**: Must
 
+### FR-17: Effort ranked by task complexity, bolt worker on a light default
+- **Description**: The reasoning effort of every delegated stage and role is chosen by the complexity of the task,
+  like the model tier: ordinary mechanical work defaults to `medium`; `high` is reserved for high-complexity bolts and
+  for stages that need it by nature (security review, refuting, spike exploration, requirements). The whole-bolt worker
+  (stage `construction.worker`), which only drives the methodology steps and records state, defaults to the standard
+  tier (`sonnet`) with effort `medium` regardless of bolt complexity; the roles it spawns keep their own resolution.
+  Every default is configurable: per complexity level and per stage in the project rules
+  (`memory-bank/model-selection.yaml`), and per bolt by pin.
+- **Acceptance Criteria**: `aidlc-models resolve` returns effort `medium` for low and medium complexity of ordinary
+  stages and `high` only for high complexity or for stages declared high; `construction.worker` resolves to the
+  standard tier and effort `medium` for every complexity; a project rule `effort_by_complexity` and a stage effort
+  override change the result; the resolution reports where the effort came from (provenance).
+- **Priority**: Must
+
 ---
 
 ## Non-Functional Requirements
