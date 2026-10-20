@@ -300,9 +300,76 @@ None.
 - An internal error thrown inside `checkBash` still allows the Bash call (existing failure policy of `preToolUse`); the
   guard converts every level resolution error into a refusal itself, so only an unexpected failure (for example a failed
   dynamic import) reaches that policy.
-- Known limits, best effort as the rest of the Bash rules: a command name built entirely by an expansion
-  (`$GATE checkpoint`), interpreter one-liners (`node -e`), scripts run from files (`bash script.sh`, `source`), and a
-  launcher not in the list are not inspected.
+- Known limits (updated in fix round 1, best effort as the rest of the Bash rules): values carried over from an earlier
+  Bash call (a variable exported or a script file written in a previous call, then used as `$CMD` alone or `sh b.sh`
+  on a line that does not name the tools), a script file run by its path (`./b.sh`), interpreter one-liners
+  (`node -e`, `python -c`) and a launcher outside the list are not inspected. For the coordinator session, a run-time
+  program word is checked only by the raise guard (literal `autonomy` arguments, or a line naming `aidlc-run` and
+  `autonomy`), and a script file run by a shell is not refused.
+
+## Fix round 1
+
+Findings `f-f3e20a34969a` (high) and `f-62b76faab0fa` (medium), epoch 4 tests in
+`integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts`. Only
+`integrations/specsmd/src/hook/bash-rules.ts` changed. The five tests of that file and all 53 test files of `src/hook`
+and `src/autonomy` pass (1238 tests); eslint, prettier and `tsc --noEmit` report nothing.
+
+### Files Changed
+
+- [x] `integrations/specsmd/src/hook/bash-rules.ts` - program words known only at run time are recognised as possible
+  `aidlc-gate` / `aidlc-run` invocations; the decision guard scans every line, not only lines that name the tools; more
+  launchers; a script file run by a shell is refused for a worker on a line naming the tools; the `lock --upstream`
+  classification of `humanOnlyCommand` reads option words only.
+
+### Decisions
+
+- **Run-time program word** (`f-f3e20a34969a`): a program word is known only at run time when the last segment of its
+  path holds `$`, a backtick, a glob, a bracket, a brace or a parenthesis (`aidlc-g?te`, `aidlc-gat[e]`, `aidlc-gat*`,
+  `aidlc-ga$''te` and ANSI-C quoting, `$G`, `${G:-aidlc-gate}`, `$(echo aidlc-gate)`); `[` and `[[` stay literal. A
+  literal last segment after an expanded directory (`"$CLAUDE_PROJECT_DIR"/.../aidlc-gate`) is still the literal tool.
+  Such a word is a `run-time` invocation at the start of a simple command and, after a launcher, at any word that is
+  not an option, an assignment or the value of the option before it (the scan continues after it).
+- **Worker decision for a run-time program**: refused when the line names `aidlc-gate` or `aidlc-run` (after quote
+  removal), since the word may expand to the tool with any arguments (`G=aidlc-gate; $G ...`,
+  `CMD='...'; bash -c "$CMD"`, `$(echo aidlc-gate) ...`). Otherwise its arguments are checked as those of both tools:
+  human-only commands, approval options, arguments supplied at run time, coordinator `aidlc-run` commands and a
+  substitution (`$`, backtick) in a command word or option name; a glob argument does not count for a run-time program,
+  so `"$PYTHON" -m pytest tests/*.py` stays allowed. The reason starts with "the program word <w> is known only at run
+  time" and keeps the coordinator-session wording.
+- **Raise guard for a run-time program** (every caller): when the literal command words of its arguments contain
+  `autonomy`, the arguments go through the existing `autonomy set` check (a raise, an unknown level or scope, an
+  unresolvable level are refused with the terminal wording; a non-raising set of the coordinator stays allowed). A
+  line that names `aidlc-run` and the word `autonomy` with a run-time program word elsewhere is refused, as the word
+  may carry the whole `autonomy set` command.
+- **Prefilter removed**: the guard no longer returns early for a line that does not name the tools; the parse is shared
+  with `checkBash`, the scan is in memory, and file reads happen only for an `autonomy set` invocation, so hook latency
+  is unchanged in kind. The fail-closed reasons for unreadable lines (unparsable line, shell reading from input or an
+  opaque wrapper, unreadable launcher command string) still require a line naming the tools, so coordinator lines that
+  do not name `aidlc-run` keep their former outcome.
+- **Command-string launchers**: `script`, `su`, `runuser`, `sg`, `watch`, `ssh`, `unbuffer`, `chroot`, `nsenter`,
+  `unshare`, `strace`, `ltrace`, `firejail`, `systemd-run`, `xvfb-run` and `faketime` are added to the launcher list,
+  so `script -qc "<line>"` and `su -c "<line>"` are parsed as command lines as `flock -c` already was.
+- **Script files**: for a worker on a line naming the tools, a shell with a script operand (`sh b.sh`), `source` and
+  `.` are refused ("a script file run by a shell cannot be inspected").
+- **`lock --upstream`** (`f-62b76faab0fa`): `lock` is classified as the human-only `lock --upstream` only when an
+  argument is `--upstream` or `--upstream=<x>`, an option name holds a substitution (`--$OPT`), or a substitution word
+  is not the value of the option before it (`$OPTS`). The word after an option is its value unless the option is one of
+  the value-less options of `aidlc-gate` (`--json`, `--help`, `-h`, `--reinit`, `--reject`, `--findings`,
+  `--extra-round`, `--force-critical`). A bolt id containing `upstream` and `--bolt "$BOLT"` are not classified as
+  `lock --upstream`; the same function feeds `classifyCommandLine` of `src/autonomy/command-kind.ts`, which now gives
+  `none` for such a plain lock.
+
+### Deviations
+
+None from the plan; the run-time program handling extends the invocation detection described in Part 3.
+
+### Conflicts Raised
+
+None.
+
+### Dependencies Added
+
+None.
 
 ## Run observations
 

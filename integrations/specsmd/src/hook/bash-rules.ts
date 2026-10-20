@@ -153,6 +153,44 @@ export function gateArguments(words: readonly string[]): string[] | null {
   return null;
 }
 
+// EN: Options of `aidlc-gate` that take no value; the word after any other option is that option's value.
+// RU: Опции `aidlc-gate` без значения; слово после любой другой опции - ее значение.
+const GATE_FLAGS = new Set([
+  "--json",
+  "--help",
+  "-h",
+  "--reinit",
+  "--reject",
+  "--findings",
+  "--extra-round",
+  "--force-critical",
+]);
+const SUBSTITUTION = /[$`]/;
+
+// EN: True when the arguments give `option` (`--upstream`, `--upstream=<x>`) or may give it at run time: an option whose
+// EN: name holds an expansion (`--$OPT`) or an expansion word that is not the value of the option before it (`$OPTS`).
+// EN: Values of options (`--bolt upstream-relock`) are not option words, so they never match.
+// RU: True, если аргументы задают `option` (`--upstream`, `--upstream=<x>`) или могут задать ее при запуске: опция, имя
+// RU: которой содержит подстановку (`--$OPT`), или слово-подстановка, не являющееся значением предшествующей опции
+// RU: (`$OPTS`). Значения опций (`--bolt upstream-relock`) не являются словами опций и никогда не совпадают.
+function mayGiveOption(args: readonly string[], option: string): boolean {
+  return args.some((word, position) => {
+    const name = word.split("=")[0] ?? word;
+    if (name === option) {
+      return true;
+    }
+    if (word.startsWith("-")) {
+      return SUBSTITUTION.test(name);
+    }
+    const previous = position === 0 ? "" : (args[position - 1] ?? "");
+    const isValue =
+      previous.startsWith("-") &&
+      !previous.includes("=") &&
+      !GATE_FLAGS.has(previous);
+    return !isValue && SUBSTITUTION.test(word);
+  });
+}
+
 // EN: Name of the human-decision command in the arguments of `aidlc-gate` (an entry of `HUMAN_ONLY_GATE_COMMANDS`), else
 // EN: `null`. A one-word entry matches anywhere in the arguments, a subcommand pair matches as adjacent words.
 // RU: Имя команды решения человека в аргументах `aidlc-gate` (запись `HUMAN_ONLY_GATE_COMMANDS`), иначе `null`. Запись из
@@ -167,16 +205,7 @@ export function humanOnlyCommand(args: readonly string[]): string | null {
     } else if (second.startsWith("--")) {
       // EN: The option form (`lock --upstream`) records a human approval; the command without the option does not.
       // RU: Форма с опцией (`lock --upstream`) фиксирует решение человека; команда без опции - нет.
-      // EN: An argument with the option name, `$` or a backtick may build the option at run time, so it is treated the same way.
-      // RU: Аргумент с именем опции, `$` или обратной кавычкой может собрать опцию при запуске, поэтому он трактуется так же.
-      const option = second.slice(2);
-      if (
-        args.includes(first) &&
-        args.some(
-          (word) =>
-            word.includes(option) || word.includes("$") || word.includes("`"),
-        )
-      ) {
+      if (args.includes(first) && mayGiveOption(args, second)) {
         return entry;
       }
     } else {
@@ -203,14 +232,44 @@ const SHELL_NAMES = new Set(["bash", "sh", "zsh", "dash", "ksh", "fish"]);
 // EN: A command word known only at run time: an expansion, a substitution, a glob or a brace expansion.
 // RU: Слово команды, известное только при запуске: подстановка, подстановка команды, шаблон или фигурные скобки.
 const EXPANDING = /[$`*?[{]/;
-const SUBSTITUTED = /[$`]/;
+// EN: A program word whose name is known only at run time: its last path segment holds an expansion, a command
+// EN: substitution, a glob, a brace expansion or ANSI-C quoting (`aidlc-g?te`, `$G`, `$(echo x)`, `aidlc-ga$''te`).
+// RU: Слово программы, имя которой известно только при запуске: его последний сегмент пути содержит подстановку,
+// RU: подстановку команды, шаблон, фигурные скобки или ANSI-C кавычки (`aidlc-g?te`, `$G`, `$(echo x)`, `aidlc-ga$''te`).
+const RUN_TIME_NAME = /[$`*?[\]{}()]/;
+// EN: The test builtins are literal program words even though their names are bracket characters.
+// RU: Встроенные команды проверки - литеральные слова программы, хотя их имена состоят из скобок.
+const TEST_BUILTINS = new Set(["[", "[["]);
+const AUTONOMY_MENTION = /\bautonomy\b/;
+const ASSIGNMENT_WORD = /^[A-Za-z_][A-Za-z0-9_]*=/;
+// EN: Commands that run a script file: a shell with a script operand, `source` and `.`.
+// RU: Команды, выполняющие файл скрипта: оболочка с операндом-скриптом, `source` и `.`.
+const SOURCE_WORDS = new Set(["source", "."]);
 const APPROVAL_OPTION = /^--(?:approved-by|decided-by)(?:=|$)/;
 // EN: `aidlc-run` commands that answer or route a question; only the coordinator session runs them.
 // RU: Команды `aidlc-run`, отвечающие на вопрос или распределяющие его; их выполняет только сессия координатора.
 const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox"]);
-// EN: Commands that run the command given in their arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <script>`).
-// RU: Команды, запускающие команду из своих аргументов (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <скрипт>`).
+// EN: Commands that run the command given in their arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <script>`),
+// EN: as words or as a command string (`script -qc "<line>"`, `su -c "<line>"`, `ssh host "<line>"`).
+// RU: Команды, запускающие команду из своих аргументов (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <скрипт>`),
+// RU: словами или строкой команды (`script -qc "<строка>"`, `su -c "<строка>"`, `ssh host "<строка>"`).
 const LAUNCHERS = new Set([
+  "script",
+  "su",
+  "runuser",
+  "sg",
+  "watch",
+  "ssh",
+  "unbuffer",
+  "chroot",
+  "nsenter",
+  "unshare",
+  "strace",
+  "ltrace",
+  "firejail",
+  "systemd-run",
+  "xvfb-run",
+  "faketime",
   "env",
   "nice",
   "nohup",
@@ -252,10 +311,15 @@ export interface DecisionContext {
   readonly vars?: Readonly<Record<string, string | undefined>>;
 }
 
-// EN: One `aidlc-gate` or `aidlc-run` invocation found in a simple command.
-// RU: Один вызов `aidlc-gate` или `aidlc-run`, найденный в простой команде.
+// EN: One `aidlc-gate` or `aidlc-run` invocation found in a simple command, or a program whose name is known only at run
+// EN: time (`run-time`), which may be either of them.
+// RU: Один вызов `aidlc-gate` или `aidlc-run`, найденный в простой команде, или программа, имя которой известно только при
+// RU: запуске (`run-time`) и которая может оказаться любой из них.
 interface Invocation {
-  readonly tool: "aidlc-gate" | "aidlc-run";
+  readonly tool: "aidlc-gate" | "aidlc-run" | "run-time";
+  // EN: The program word as written (after quote removal).
+  // RU: Слово программы в записанном виде (после удаления кавычек).
+  readonly program: string;
   readonly args: readonly string[];
   // EN: More arguments are appended at run time (`xargs`, `find -exec`).
   // RU: Дополнительные аргументы добавляются при запуске (`xargs`, `find -exec`).
@@ -288,19 +352,39 @@ export function isWorker(
   return role !== undefined && role !== "" && role !== COORDINATOR_ROLE;
 }
 
+// EN: True for a program word whose name is known only at run time (see `RUN_TIME_NAME`).
+// RU: True для слова программы, имя которой известно только при запуске (см. `RUN_TIME_NAME`).
+const isRunTimeProgram = (word: string): boolean =>
+  !TEST_BUILTINS.has(word) && RUN_TIME_NAME.test(baseName(word));
+
 function toolAt(
   words: readonly string[],
   position: number,
   filled: boolean,
 ): Invocation | null {
-  const name = baseName(words[position] ?? "");
+  const program = words[position] ?? "";
+  const name = baseName(program);
+  const args = words.slice(position + 1);
   if (GATE_WORD.test(name)) {
-    return { tool: "aidlc-gate", args: words.slice(position + 1), filled };
+    return { tool: "aidlc-gate", program, args, filled };
   }
   if (RUN_WORD.test(name)) {
-    return { tool: "aidlc-run", args: words.slice(position + 1), filled };
+    return { tool: "aidlc-run", program, args, filled };
   }
   return null;
+}
+
+// EN: A program word known only at run time at `position`, else `null`.
+// RU: Слово программы, известное только при запуске, в позиции `position`, иначе `null`.
+function runTimeAt(
+  words: readonly string[],
+  position: number,
+  filled: boolean,
+): Invocation | null {
+  const program = words[position] ?? "";
+  return isRunTimeProgram(program)
+    ? { tool: "run-time", program, args: words.slice(position + 1), filled }
+    : null;
 }
 
 // EN: Position of the command run by `xargs` or `find -exec`, or -1.
@@ -322,7 +406,7 @@ function collectInvocations(
   filled: boolean,
   scan: Scan,
 ): void {
-  const direct = toolAt(words, 0, filled);
+  const direct = toolAt(words, 0, filled) ?? runTimeAt(words, 0, filled);
   if (direct !== null) {
     scan.invocations.push(direct);
     return;
@@ -362,6 +446,20 @@ function collectInvocations(
       if (scan.invocations.length === before) {
         scan.hidden = true;
       }
+      continue;
+    }
+    // EN: A run-time word that is neither an option, an assignment nor the value of the option before it may be the
+    // EN: program the launcher runs; the scan goes on, since a later word may still be a literal invocation.
+    // RU: Слово, известное только при запуске, не являющееся ни опцией, ни присваиванием, ни значением предыдущей
+    // RU: опции, может быть программой, которую она запускает; просмотр продолжается, так как следующее слово
+    // RU: еще может быть литеральным вызовом.
+    const previous = words[position - 1] ?? "";
+    const isValue = previous.startsWith("-") && !previous.includes("=");
+    if (!word.startsWith("-") && !isValue && !ASSIGNMENT_WORD.test(word)) {
+      const runTime = runTimeAt(words, position, filled);
+      if (runTime !== null) {
+        scan.invocations.push(runTime);
+      }
     }
   }
 }
@@ -381,6 +479,16 @@ function hidesScript(command: SimpleCommand): boolean {
   return operands(command.words.slice(1)).length === 0;
 }
 
+// EN: A command that runs a script file the hook does not read: a shell with a script operand (`sh b.sh`), `source` or `.`.
+// RU: Команда, выполняющая файл скрипта, который хук не читает: оболочка с операндом-скриптом (`sh b.sh`), `source` или `.`.
+function runsScriptFile(command: SimpleCommand): boolean {
+  const name = baseName(command.words[0] ?? "");
+  if (SOURCE_WORDS.has(name)) {
+    return true;
+  }
+  return SHELL_NAMES.has(name) && operands(command.words.slice(1)).length > 0;
+}
+
 // EN: Positions of the command words: words that are neither options nor the value of the option before them.
 // RU: Позиции слов команды: слова, не являющиеся ни опциями, ни значением предшествующей опции.
 function commandWordPositions(args: readonly string[]): number[] {
@@ -396,19 +504,29 @@ function commandWordPositions(args: readonly string[]): number[] {
 }
 
 // EN: A word known only at run time that may change the command: a command word, or an option whose name is built.
+// EN: For a program whose name is known only at run time only substitutions count (`pattern` is `SUBSTITUTION`): a glob
+// EN: in its arguments expands to existing file names only.
 // RU: Слово, известное только при запуске и способное изменить команду: слово команды или опция с собираемым именем.
-function runTimeWord(args: readonly string[]): string | null {
+// RU: Для программы, имя которой известно только при запуске, учитываются только подстановки (`pattern` равен
+// RU: `SUBSTITUTION`): шаблон в ее аргументах раскрывается только в имена существующих файлов.
+function runTimeWord(
+  args: readonly string[],
+  pattern: RegExp = EXPANDING,
+): string | null {
   const commands = new Set(commandWordPositions(args));
   for (const [position, word] of args.entries()) {
-    if (commands.has(position) && EXPANDING.test(word)) {
+    if (commands.has(position) && pattern.test(word)) {
       return word;
     }
-    if (word.startsWith("-") && SUBSTITUTED.test(word.split("=")[0] ?? "")) {
+    if (word.startsWith("-") && SUBSTITUTION.test(word.split("=")[0] ?? "")) {
       return word;
     }
   }
   return null;
 }
+
+const argumentPattern = (invocation: Invocation): RegExp =>
+  invocation.tool === "run-time" ? SUBSTITUTION : EXPANDING;
 
 const recordedByCoordinator = (what: string): string =>
   `${what}; a worker or role run does not record it, it is recorded by the coordinator session (a worker asks with aidlc-run ask)`;
@@ -435,7 +553,7 @@ function workerGateProblem(invocation: Invocation): string | null {
       "aidlc-gate with arguments supplied at run time (xargs, find -exec) may record a human decision",
     );
   }
-  const dynamic = runTimeWord(args);
+  const dynamic = runTimeWord(args, argumentPattern(invocation));
   if (dynamic !== null) {
     return recordedByCoordinator(
       `aidlc-gate with the word ${dynamic}, known only at run time, may record a human decision`,
@@ -469,7 +587,7 @@ function workerRunProblem(invocation: Invocation): string | null {
       `${sub === undefined ? "aidlc-run autonomy" : `aidlc-run autonomy ${sub}`} sets the autonomy level, a human decision`,
     );
   }
-  const dynamic = runTimeWord(args);
+  const dynamic = runTimeWord(args, argumentPattern(invocation));
   if (dynamic !== null) {
     return recordedByCoordinator(
       `aidlc-run with the word ${dynamic}, known only at run time, may answer a question or set the autonomy level`,
@@ -627,18 +745,68 @@ async function levelProblem(
   return raiseProblem(args, roots);
 }
 
+// EN: Deny reason for a program whose name is known only at run time, else `null`. It may be `aidlc-gate` or `aidlc-run`:
+// EN: a worker is denied when the line names either tool (the word may expand to it, with any arguments) and otherwise
+// EN: its arguments are checked as those of both tools; for every caller, literal `autonomy` arguments are checked by the
+// EN: raise guard, and a line naming `aidlc-run` and `autonomy` cannot rule out a raise.
+// RU: Причина запрета для программы, имя которой известно только при запуске, иначе `null`. Это может быть `aidlc-gate`
+// RU: или `aidlc-run`: рабочему запрещено, если строка называет любой из них (слово может раскрыться в него с любыми
+// RU: аргументами), иначе его аргументы проверяются как аргументы обеих программ; для любого вызывающего литеральные
+// RU: аргументы `autonomy` проверяет защита от повышения, а строка, называющая `aidlc-run` и `autonomy`, не исключает повышения.
+async function runTimeProblem(
+  invocation: Invocation,
+  line: { readonly named: boolean; readonly text: string },
+  worker: boolean,
+  cwd: string | null,
+  ctx: DecisionContext,
+): Promise<string | null> {
+  const what = `the program word ${invocation.program} is known only at run time`;
+  if (worker && line.named) {
+    return recordedByCoordinator(
+      `${what} on a line that names aidlc-gate or aidlc-run, so a human decision cannot be ruled out`,
+    );
+  }
+  const { args } = invocation;
+  const words = commandWordPositions(args).map(
+    (position) => args[position] ?? "",
+  );
+  if (words.includes("autonomy")) {
+    const level = await levelProblem(
+      { ...invocation, tool: "aidlc-run" },
+      cwd,
+      ctx,
+    );
+    if (level !== null) {
+      return level;
+    }
+  } else if (RUN_MENTION.test(line.text) && AUTONOMY_MENTION.test(line.text)) {
+    return fromTerminal(
+      `${what} on a line that names aidlc-run and autonomy, so a raise of the level cannot be ruled out`,
+    );
+  }
+  if (!worker) {
+    return null;
+  }
+  const problem = workerGateProblem(invocation) ?? workerRunProblem(invocation);
+  return problem === null
+    ? null
+    : `${what} and may be aidlc-gate or aidlc-run: ${problem}`;
+}
+
 async function decisionGuard(
   command: string,
   parsed: ParsedCommandLine,
   ctx: DecisionContext,
 ): Promise<Decision> {
   const worker = isWorker(ctx.caller, ctx.vars);
-  // EN: The coordinator is checked only for `aidlc-run` (the raise guard), a worker for `aidlc-gate` and `aidlc-run`.
-  // RU: Координатор проверяется только для `aidlc-run` (защита от повышения), рабочий - для `aidlc-gate` и `aidlc-run`.
-  const named = (worker ? GATE_OR_RUN : RUN_MENTION).test(unquoted(command));
-  if (!named) {
-    return ALLOW;
-  }
+  const text = unquoted(command);
+  // EN: A line naming the tools is read fail closed: the coordinator for `aidlc-run` (the raise guard), a worker for
+  // EN: `aidlc-gate` and `aidlc-run`. A line that names neither is still scanned, since a program word known only at run
+  // EN: time (`aidlc-g?te`, `$G`) may be one of them.
+  // RU: Строка, называющая программы, читается с запретом при сомнении: координатор - для `aidlc-run` (защита от
+  // RU: повышения), рабочий - для `aidlc-gate` и `aidlc-run`. Строка, не называющая ни одну, все равно просматривается,
+  // RU: так как слово программы, известное только при запуске (`aidlc-g?te`, `$G`), может оказаться одной из них.
+  const named = (worker ? GATE_OR_RUN : RUN_MENTION).test(text);
   const unreadable = (what: string): Decision =>
     deny(
       worker
@@ -650,7 +818,7 @@ async function decisionGuard(
           ),
     );
   if (parsed.unparsable) {
-    return unreadable("the command cannot be parsed");
+    return named ? unreadable("the command cannot be parsed") : ALLOW;
   }
   let cwd: string | null = ctx.cwd;
   for (const simple of parsed.commands) {
@@ -659,19 +827,35 @@ async function decisionGuard(
       cwd = nextDirectory(cwd, words);
       continue;
     }
-    if (hidesScript(simple)) {
+    if (named && hidesScript(simple)) {
       return unreadable(
         "a shell that reads its script from input or a nested wrapper cannot be inspected",
       );
     }
+    if (named && worker && runsScriptFile(simple)) {
+      return unreadable("a script file run by a shell cannot be inspected");
+    }
     const scan: Scan = { invocations: [], hidden: false };
     collectInvocations(words, 0, false, scan);
-    if (scan.hidden) {
+    if (named && scan.hidden) {
       return unreadable(
         "a command string given to a launcher cannot be parsed",
       );
     }
     for (const invocation of scan.invocations) {
+      if (invocation.tool === "run-time") {
+        const problem = await runTimeProblem(
+          invocation,
+          { named, text },
+          worker,
+          cwd,
+          ctx,
+        );
+        if (problem !== null) {
+          return deny(problem);
+        }
+        continue;
+      }
       if (invocation.tool === "aidlc-run") {
         const level = await levelProblem(invocation, cwd, ctx);
         if (level !== null) {
