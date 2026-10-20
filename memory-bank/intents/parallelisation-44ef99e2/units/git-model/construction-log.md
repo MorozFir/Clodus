@@ -2,7 +2,7 @@
 unit: git-model
 intent: parallelisation-44ef99e2
 created: 2026-10-19T18:32:40Z
-last_updated: 2026-10-20T12:31:20Z
+last_updated: 2026-10-20T13:21:39Z
 ---
 
 # Construction Log: git-model
@@ -34,6 +34,7 @@ last_updated: 2026-10-20T12:31:20Z
 - **2026-10-19T22:26:32Z**: git-model-integration-44ef99e2 stage-complete - plan → test (CP-A approved; owned_paths extended)
 - **2026-10-20T12:26:29Z**: git-model-migration-44ef99e2 started - Stage 1: plan
 - **2026-10-20T12:31:20Z**: git-model-migration-44ef99e2 stage-complete - plan → test (CP-A approved; owned_paths extended)
+- **2026-10-20T13:21:39Z**: git-model-migration-44ef99e2 stage-complete - test → implement (loop reinitialised to declare stub_files; red 86/86 assertion, lock epoch 1, CP-B approved)
 
 ## Git events
 
