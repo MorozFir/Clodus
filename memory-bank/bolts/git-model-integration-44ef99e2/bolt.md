@@ -3,28 +3,28 @@ id: git-model-integration-44ef99e2
 unit: git-model
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - single-merge-integration
   - integration-state-from-git
   - upstream-sync-policy
   - integration-conflict-on-topic
-created: 2026-10-19T18:30:00Z
-started: 2026-10-19T22:22:13Z
-completed: null
-current_stage: report
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-19T22:22:13.000Z
+completed: "2026-10-20T12:21:00Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-19T22:26:32Z
+    completed: 2026-10-19T22:26:32.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-20T00:48:30Z
+    completed: 2026-10-20T00:48:30.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-20T10:16:20Z
+    completed: 2026-10-20T10:16:20.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-20T12:20:09Z
+    completed: 2026-10-20T12:20:09.000Z
     artifact: review-findings.md
 requires_bolts:
   - git-model-branches-44ef99e2
