@@ -40,6 +40,18 @@ models:
     rationale: score 7 (2+1+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+verification:
+  profile: ts
+  stub_files:
+    - integrations/specsmd/src/models/catalog/types.ts
+    - integrations/specsmd/src/models/config/types.ts
+    - integrations/specsmd/src/models/resolve/types.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-effort-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-effort-44ef99e2
+  base_commit: 6570a12d01662aac6715b1611a25be26fc874679
 ---
 
 # Bolt: bolt-execution-effort-44ef99e2
