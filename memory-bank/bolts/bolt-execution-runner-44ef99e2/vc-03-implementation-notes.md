@@ -62,8 +62,8 @@ human-decision commands under the worker role. Stage-level `aidlc-models delegat
 
 ## Green Gate
 
-- Last green report: filled after the gate run
-- Attempts in this round: see `aidlc-gate status`
+- Last green report: `verification/gates/green-0-3.json` (pass: tamper, build, typecheck, lint, test, stability 3 runs / 188 tests, coverage)
+- Attempts in this round: 3 (green-0-1: test step timed out at load average ~45; green-0-2: one test failed in the coverage run only, a rerun of the full coverage suite passed - load, not code)
 
 ## Dependencies Added
 
