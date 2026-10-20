@@ -60,12 +60,12 @@ function bolt(
 
 // EN: An intent with a topic that is ahead of origin/dev, a bolt integrated by a commit with its trailer `Bolt:`
 // EN: (worktree already removed), a live bolt
-// EN: (branch and worktree exist) and a bolt whose worktree is gone; next to it a finished intent migrated without a
-// EN: topic branch (`topic_branch: null`) with one complete bolt whose migrated block holds only nulls.
+// EN: (branch and worktree exist) and a bolt whose worktree is gone; next to it a finished intent converted without a
+// EN: topic branch (`topic_branch: null`) with one complete bolt whose converted block holds only nulls.
 // RU: Интент с веткой topic впереди origin/dev, болт, интегрированный коммитом с его трейлером `Bolt:` (worktree уже
 // RU: удален), живой болт (ветка и
-// RU: worktree существуют) и болт с исчезнувшим worktree; рядом завершенный интент, мигрированный без ветки topic
-// RU: (`topic_branch: null`), с одним завершенным болтом, чей мигрированный блок содержит только null.
+// RU: worktree существуют) и болт с исчезнувшим worktree; рядом завершенный интент, преобразованный без ветки topic
+// RU: (`topic_branch: null`), с одним завершенным болтом, чей преобразованный блок содержит только null.
 function statusEnv(): StatusEnv {
   const { repo } = makeRepoWithRemote();
   const root = makeRealTempDir("aidlc-wtroot-");
@@ -254,7 +254,7 @@ describe("status", () => {
     ).toMatchObject({ state: "missing", worktree: env.liveDir });
   });
 
-  it("report-git-status AC-3 legacy-path-removal#AC-4 a migrated intent with topic_branch null has no topic entry, no legacy field and its complete bolt without an integration is missing", async () => {
+  it("report-git-status AC-3 legacy-path-removal#AC-4 a converted intent with topic_branch null has no topic entry, no legacy field and its complete bolt without an integration is missing", async () => {
     const env = statusEnv();
     const { code, intents } = await statusJson(env.repo, ["--intent", LEGACY]);
     expect(code).toBe(0);

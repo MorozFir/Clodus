@@ -448,13 +448,13 @@ describe("bolt start --isolated", () => {
     expect(snapshot(env.repo, env.root)).toEqual(before);
   });
 
-  it("start-stage-and-bolt-branches EC-2 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to run aidlc-git migrate and creates nothing", async () => {
+  it("start-stage-and-bolt-branches EC-2 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to convert its git block and creates nothing", async () => {
     const env = intentEnv({ legacy: true });
     const before = snapshot(env.repo, env.root);
     const result = await startIsolated(env, "core-naming-1a2b3c4d");
     expect(result.code, result.err).toBe(3);
     expect(result.err).toContain(
-      `intent ${INTENT_ID} has no git block of schema aidlc-git-state/v2; run aidlc-git migrate`,
+      `intent ${INTENT_ID} has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2`,
     );
     expect(snapshot(env.repo, env.root)).toEqual(before);
   });

@@ -199,7 +199,7 @@ describe("intent finish of a complete intent", () => {
     expect(run.code, run.err).toBe(0);
   });
 
-  it("finish-intent-gate EC-3 legacy-path-removal#AC-3 a complete bolt without a git block exits 3 with a failure of check bolt naming it and aidlc-git migrate", async () => {
+  it("finish-intent-gate EC-3 legacy-path-removal#AC-3 a complete bolt without a git block exits 3 with a failure of check bolt naming it and the instruction to convert it", async () => {
     const { env } = completeEnv();
     writeAndCommit(env.topicDir, {
       "memory-bank/bolts/core-legacy-1a2b3c4d/bolt.md": deliveryBoltMd(
@@ -211,8 +211,9 @@ describe("intent finish of a complete intent", () => {
     expect(run.code, run.err).toBe(3);
     const problems = problemsOf(run);
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain("core-legacy-1a2b3c4d");
-    expect(problems[0]).toContain("aidlc-git migrate");
+    expect(problems[0]).toContain(
+      "bolt core-legacy-1a2b3c4d has no git block; convert it to schema aidlc-git-state/v2",
+    );
   });
 
   it("finish-intent-gate EC-5 a work branch of the intent that HEAD contains and branches of other intents are ignored", async () => {
@@ -595,7 +596,7 @@ describe("intent finish repository and branch checks", () => {
     expect(porcelain(env.topicDir)).toBe("");
   });
 
-  it("finish-intent-gate EC-7 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to run aidlc-git migrate", async () => {
+  it("finish-intent-gate EC-7 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to convert its git block", async () => {
     const { env } = completeEnv({
       files: {
         "memory-bank/intents/old-intent/requirements.md":
@@ -605,7 +606,7 @@ describe("intent finish repository and branch checks", () => {
     const run = await runFinish(env, ["--json"], { intent: "old-intent" });
     expect(run.code, run.err).toBe(3);
     expect(run.err).toContain(
-      "intent old-intent has no git block of schema aidlc-git-state/v2; run aidlc-git migrate",
+      "intent old-intent has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2",
     );
     expect(
       existsSync(

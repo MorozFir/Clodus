@@ -199,7 +199,7 @@ describe("inception and operations commits on the topic branch", () => {
     expect(snapshot(env.topicDir)).toEqual(before);
   });
 
-  it("remove-stage-branches#EC-3 legacy-path-removal#AC-2 an intent block that still holds inception_branch is refused with exit 3 and the instruction to run aidlc-git migrate, and nothing is committed", async () => {
+  it("remove-stage-branches#EC-3 legacy-path-removal#AC-2 an intent block that still holds inception_branch is refused with exit 3 and the instruction to convert its git block, and nothing is committed", async () => {
     const env = makeTopicEnv({
       intentBlock: {
         topic_branch: TOPIC_X,
@@ -218,7 +218,7 @@ describe("inception and operations commits on the topic branch", () => {
     const run = await stageCommit(env, "inception");
     expect(run.code, run.err).toBe(3);
     expect(run.err).toContain(
-      `intent ${INTENT_ID} has no git block of schema aidlc-git-state/v2; run aidlc-git migrate`,
+      `intent ${INTENT_ID} has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2`,
     );
     expect(snapshot(env.topicDir)).toEqual(before);
   });

@@ -1,11 +1,11 @@
 // EN: Tests of story legacy-path-removal (AC-4, EC-4): the result of `aidlc-git status` has no `legacy` field of an
 // EN: intent and no state `legacy`; the sources of `src/git` outside the tests hold no "legacy bolt" text and the
 // EN: result types of `status` no `legacy` member (the type check itself is the typecheck step of the green gate);
-// EN: `status` without `--intent` refuses the whole run with exit 3 naming an unmigrated intent and reports no intent.
+// EN: `status` without `--intent` refuses the whole run with exit 3 naming an unconverted intent and reports no intent.
 // RU: Тесты истории legacy-path-removal (AC-4, EC-4): результат `aidlc-git status` не содержит поля `legacy` интента и
 // RU: состояния `legacy`; исходники `src/git` вне тестов не содержат текста "legacy bolt", а типы результата `status` -
 // RU: члена `legacy` (сама проверка типов - шаг typecheck зеленых ворот); `status` без `--intent` отклоняет весь запуск
-// RU: с кодом 3, называя немигрированный интент, и не сообщает ни одного интента.
+// RU: с кодом 3, называя непреобразованный интент, и не сообщает ни одного интента.
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,7 @@ afterEach(cleanupTempDirs);
 const GIT_SOURCES = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OTHER_INTENT = "beta-9f8e7d6c";
 const OTHER_REQUIREMENTS = `memory-bank/intents/${OTHER_INTENT}/requirements.md`;
+const OTHER_INSTRUCTION = `intent ${OTHER_INTENT} has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2`;
 
 // EN: Production sources of `src/git`: every `.ts` file except tests and test helpers.
 // RU: Исходники `src/git`: каждый файл `.ts`, кроме тестов и вспомогательных файлов тестов.
@@ -48,7 +49,7 @@ function productionSources(directory: string): string[] {
 }
 
 describe("status reports no legacy entries", () => {
-  it("legacy-path-removal#AC-4 the status result of migrated intents has no legacy field of an intent and no bolt or topic in state legacy", async () => {
+  it("legacy-path-removal#AC-4 the status result of converted intents has no legacy field of an intent and no bolt or topic in state legacy", async () => {
     const env = makeTopicEnv();
     await commitSessionBolt(env, PLANNED_BOLT);
     writeFiles(env.repo, {
@@ -109,17 +110,16 @@ describe("status reports no legacy entries", () => {
   });
 });
 
-describe("status without --intent and an unmigrated intent", () => {
+describe("status without --intent and an unconverted intent", () => {
   it("legacy-path-removal#EC-4 status without --intent exits 3 naming the intent without a git block and reports no other intent", async () => {
     const env = makeTopicEnv();
     writeFiles(env.repo, {
       [OTHER_REQUIREMENTS]: intentRequirementsMd(undefined, OTHER_INTENT),
     });
-    commitAll(env.repo, "docs(memory-bank): record an unmigrated intent");
+    commitAll(env.repo, "docs(memory-bank): record an unconverted intent");
     const json = await runGitCli(env.repo, ["status", "--json"], {}, env.deps);
     expect(json.code, json.err).toBe(3);
-    expect(json.err).toContain(OTHER_INTENT);
-    expect(json.err).toContain("aidlc-git migrate");
+    expect(json.err).toContain(OTHER_INSTRUCTION);
     const parsed = parseSingleJson(json.out);
     expect(parsed["result"]).toBeUndefined();
     expect(json.out).not.toContain(`"intent":"${INTENT_ID}"`);
@@ -141,10 +141,10 @@ describe("status without --intent and an unmigrated intent", () => {
         OTHER_INTENT,
       ),
     });
-    commitAll(env.repo, "docs(memory-bank): record an unmigrated intent");
+    commitAll(env.repo, "docs(memory-bank): record an unconverted intent");
     const run = await runGitCli(env.repo, ["status"], {}, env.deps);
     expect(run.code, run.err).toBe(3);
-    expect(run.err).toContain(OTHER_INTENT);
+    expect(run.err).toContain(OTHER_INSTRUCTION);
     expect(run.out).toBe("");
   });
 });
