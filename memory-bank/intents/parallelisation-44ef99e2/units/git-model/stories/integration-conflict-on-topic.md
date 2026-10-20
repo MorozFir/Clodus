@@ -2,11 +2,11 @@
 id: integration-conflict-on-topic
 unit: git-model
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: must
-created: 2026-10-19T18:15:00Z
+created: 2026-10-19T18:15:00.000Z
 assigned_bolt: git-model-integration-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: integration-conflict-on-topic

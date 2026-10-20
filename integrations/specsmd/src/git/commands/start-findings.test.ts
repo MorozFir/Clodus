@@ -141,7 +141,17 @@ function intentEnv(
   gitSync(repo, "worktree", "add", "-q", "-b", TOPIC, topicDir, "origin/dev");
   writeFiles(topicDir, { "src/core-base.txt": "integrated work\n" });
   gitSync(topicDir, "add", "-A");
-  gitSync(topicDir, "commit", "-q", "-m", "integrate core-base");
+  // EN: The integration of core-base is the commit with its trailer `Bolt:` (integration-state-from-git).
+  // RU: Интеграция core-base - коммит с ее трейлером `Bolt:` (integration-state-from-git).
+  gitSync(
+    topicDir,
+    "commit",
+    "-q",
+    "-m",
+    "integrate core-base",
+    "-m",
+    `Bolt: core-base-1a2b3c4d\nIntent: ${INTENT_ID}`,
+  );
   const integrated = gitSync(topicDir, "rev-parse", "HEAD");
   gitSync(repo, "branch", RENAMED, "origin/dev");
   const recorded = (
@@ -394,7 +404,7 @@ describe("bolt.md is read from the topic tip", () => {
 // ---------------------------------------------------------------------------------------------------------------------
 
 describe("a bolt that is integrated is not started again", () => {
-  it("f-3b09016aee5d a bolt with a recorded integrated_commit whose branch was deleted exits 3 and creates nothing", async () => {
+  it("f-3b09016aee5d a bolt integrated by a commit with its trailer whose branch was deleted exits 3 and creates nothing", async () => {
     const env = intentEnv();
     expect(hasBranch(env.repo, boltBranch("core-base-1a2b3c4d"))).toBe(false);
     const before = snapshot(env.repo, env.root);

@@ -2,7 +2,7 @@
 unit: git-model
 intent: parallelisation-44ef99e2
 created: 2026-10-19T18:32:40Z
-last_updated: 2026-10-19T18:36:37Z
+last_updated: 2026-10-19T22:26:32Z
 ---
 
 # Construction Log: git-model
@@ -30,6 +30,8 @@ last_updated: 2026-10-19T18:36:37Z
 - **2026-10-19T19:14:58Z**: git-model-branches-44ef99e2 stage-complete - test → implement (red 107/107 assertion, lock epoch 1, CP-B approved)
 - **2026-10-19T20:44:51Z**: git-model-branches-44ef99e2 stage-complete - implement → verify (conflict c-1a0d0a77ee26 resolved test-wrong, lock epoch 2; green attempt 2 pass)
 - **2026-10-19T22:15:20Z**: git-model-branches-44ef99e2 stage-complete - verify → report (round 1 escalate decision-needed, 2 accepted, extra round with 4 selected findings, lock epoch 3; round 2 done clean)
+- **2026-10-19T22:22:13Z**: git-model-integration-44ef99e2 started - Stage 1: plan
+- **2026-10-19T22:26:32Z**: git-model-integration-44ef99e2 stage-complete - plan → test (CP-A approved; owned_paths extended)
 
 ## Git events
 
@@ -37,3 +39,4 @@ last_updated: 2026-10-19T18:36:37Z
 |-----------|-------|--------|----------|--------|
 | 2026-10-19T18:29:19Z | branch-created | feature/parallelisation--construction--git-model-branches--parallelisation-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-git-model-branches-parallelisation-44ef99e2 | 45337f11eda9ad6883c08e1daa1cbf100577d792 |
 | 2026-10-19T22:19:10Z | bolt-integrated | feature/parallelisation--construction--git-model-branches--parallelisation-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-git-model-branches-parallelisation-44ef99e2 | b339174a2f19c5ce5aaf7753c2eb4c9bc1096987 |
+| 2026-10-19T22:19:39Z | branch-created | bolt/git-model-integration-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/bolt-git-model-integration-44ef99e2 | 86e190751b6c0f648c440e350f9501b820452fcb |

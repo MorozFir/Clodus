@@ -9,6 +9,7 @@ import { readFile, stat } from "node:fs/promises";
 import { basename, isAbsolute, resolve } from "node:path";
 import { exec } from "../shared/exec.js";
 import {
+  DEFAULT_GIT_CONFIG,
   GitConfigError,
   loadGitConfig,
   type GitConfig,
@@ -32,6 +33,7 @@ type RuleId =
   | "commit-message"
   | "hooks-config"
   | "human-only"
+  | "bolt-merge"
   | "unresolvable";
 
 const GIT_TIMEOUT_MS = 5000;
@@ -2153,6 +2155,52 @@ async function checkBranchName(
 }
 
 // ---------------------------------------------------------------------------
+// EN: Rule bolt-merge.  RU: Правило bolt-merge.
+// ---------------------------------------------------------------------------
+
+// EN: Options of `git merge` that only finish or drop a merge in progress; they stay allowed on a bolt branch.
+// RU: Опции `git merge`, которые только завершают или отменяют начатое слияние; на ветке болта они разрешены.
+const MERGE_CONTROL = new Set(["--abort", "--quit", "--continue"]);
+
+// EN: Denies `git pull` and every `git merge` other than a bare `--abort`, `--quit` or `--continue` in a worktree on a
+// EN: branch classified `bolt`: bolt branches receive no merges, conflicts are resolved on the topic branch after the
+// EN: bolt is complete. A control word counts only as the single argument of `git merge`; as the value of an option
+// EN: such as `-m` or `-F`, or next to a ref, it does not make the merge allowed.
+// RU: Запрещает `git pull` и любой `git merge`, кроме голых `--abort`, `--quit` или `--continue`, в worktree на ветке
+// RU: вида `bolt`: ветки болтов не принимают слияний, конфликты разрешаются в ветке topic после завершения болта.
+// RU: Управляющее слово учитывается только как единственный аргумент `git merge`; как значение опции вроде `-m` или
+// RU: `-F` или рядом со ссылкой оно не делает слияние разрешенным.
+async function checkBoltMerge(
+  run: Run,
+  inv: Invocation,
+): Promise<Decision | null> {
+  const git = inv.git;
+  if (git === null || git.help || (git.sub !== "merge" && git.sub !== "pull")) {
+    return null;
+  }
+  if (
+    git.sub === "merge" &&
+    git.rest.length === 1 &&
+    MERGE_CONTROL.has(git.rest[0] ?? "")
+  ) {
+    return null;
+  }
+  const current = await branchOf(run, inv);
+  if (current.kind !== "branch") {
+    return null;
+  }
+  const loaded = await configOf(run);
+  const config = "problem" in loaded ? DEFAULT_GIT_CONFIG : loaded.config;
+  if (classifyBranchName(current.name, config).kind !== "bolt") {
+    return null;
+  }
+  return denial(
+    "bolt-merge",
+    `${shown(inv.command.words)} on the bolt branch ${current.name} is refused: bolt branches receive no merges; conflicts with the topic branch are resolved on the topic branch after the bolt is complete (aidlc-git integrate, then git merge --no-ff --no-commit and aidlc-git integrate --continue in the topic worktree)`,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // EN: Rule force-push.  RU: Правило force-push.
 // ---------------------------------------------------------------------------
 
@@ -3100,6 +3148,7 @@ export async function checkGit(
     (inv) => checkProtected(run, inv),
     (inv) => checkBranchName(run, inv),
     (inv) => checkForcePush(inv),
+    (inv) => checkBoltMerge(run, inv),
     (inv) => checkCommitMessage(run, inv),
     (inv) => checkHooksConfig(run, inv),
     (inv) => checkHumanOnly(run, inv),

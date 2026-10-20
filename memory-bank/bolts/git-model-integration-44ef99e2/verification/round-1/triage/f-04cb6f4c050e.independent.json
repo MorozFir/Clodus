@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-04cb6f4c050e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:200-222",
+      "note": "for a worktree entry on bolt/<bolt-id> or the recorded branch, checkedOut.add(branch) runs unconditionally at line 217 before the state file is read; optionalText at line 219 returns undefined for a missing directory, so no source is pushed"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:61-71",
+      "note": "optionalText maps ENOENT and ENOTDIR to undefined instead of failing"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:224-239",
+      "note": "the branch-tip fallback (git show refs/heads/<branch>:<path>) is skipped for every branch in checkedOut"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:64-96",
+      "note": "listGitWorktrees keeps every non-bare porcelain entry with its branch and never checks that the path exists or filters prunable entries"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/sync.ts:149-154",
+      "note": "an empty loop list lets sync go on to merge the target"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:78",
+      "note": "EC-3: recorded bolt worktree removed but branch present, state.json is read from the branch tip"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/sync.test.ts:324-336",
+      "note": "EC-3 is exercised only with git worktree remove --force, which also unregisters the worktree, so the still-registered case is untested"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether stateSources still reads state.json from the branch tip when a bolt worktree's directory is gone but git still has it registered. Line 217 marks the branch as checked out before the read at line 219, which returns undefined on ENOENT, and lines 224-227 then skip the git show fallback for that branch; listGitWorktrees does not filter entries whose path no longer exists. So once the directory of a still-registered worktree has been deleted, activeVerifyLoops returns no loop for that bolt and sync merges, which violates EC-3; medium fits because this needs a removal without pruning."
+}

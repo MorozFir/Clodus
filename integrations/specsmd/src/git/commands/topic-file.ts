@@ -149,7 +149,13 @@ export async function runTopicFile(
     }
     let warnings: readonly string[] = [];
     if (mode === "finish") {
-      const report = await runFinishChecks({ root, config, intent, base });
+      const report = await runFinishChecks({
+        root,
+        config,
+        intent,
+        base,
+        topic,
+      });
       warnings = report.warnings;
       if (report.failures.length > 0) {
         const problems = report.failures.map((failure) => failure.message);

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-b424300c418c",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/integration-state-from-git.md:87",
+      "note": "EC-5, the cited spec_ref, covers only a history walk that fails (corrupt repository); no edge case or criterion of the story names shallow clones or incomplete history."
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-integration-44ef99e2/vc-01-plan.md:55",
+      "note": "The plan restates EC-5 as a failing walk; neither the plan nor the test plan mentions shallow history."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:130-136",
+      "note": "A failing git log (non-zero exit) is refused with RefusalError naming the ref, which is what EC-5 asks for."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:107",
+      "note": "Shallow-clone refusal is an explicit edge case of a different story (process metrics), not of integration-state-from-git."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether EC-5 of integration-state-from-git requires detecting a shallow repository, where git log succeeds but omits commits behind the boundary. EC-5 (story line 87) asks only for a history walk that fails on a corrupt repository to be reported or refused, and integration.ts:130-136 refuses every non-zero git log exit with the ref named. Shallow-history detection is a requirement of the process-metrics story only, so missing it here is a hardening suggestion and not a gap against the cited criterion."
+}

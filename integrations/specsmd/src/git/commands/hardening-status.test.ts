@@ -15,6 +15,7 @@ import {
   INTENT_ID,
   TOPIC,
   WORK_BRANCH,
+  boltMd,
   commitAll,
   makeWorkEnv,
   parseSingleJson,
@@ -75,9 +76,17 @@ describe("an intent recorded only on the tip of its topic branch", () => {
 });
 
 describe("a branch tip that git cannot read", () => {
-  it("deferred-findings-git-cli#EC-24 a work branch whose tip object is missing gives a warning naming the branch", async () => {
+  it("deferred-findings-git-cli#EC-24 a recorded work branch whose tip object is missing gives a warning naming the branch", async () => {
     const env = makeWorkEnv();
     const broken = `${TOPIC}--construction--other-work--${INTENT_ID}`;
+    // EN: Only branches recorded in a bolt record are read (integration-state-from-git#AC-7): the bolt records it.
+    // RU: Читаются только ветки, записанные в записи болта (integration-state-from-git#AC-7): болт ее записывает.
+    writeFiles(env.topicDir, {
+      "memory-bank/bolts/other-work-1a2b3c4d/bolt.md": boltMd(
+        { provider: "git", branch: broken, worktree: join(env.root, "gone") },
+        { id: "other-work-1a2b3c4d" },
+      ),
+    });
     const commit = gitSync(
       env.repo,
       "commit-tree",

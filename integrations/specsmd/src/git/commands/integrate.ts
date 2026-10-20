@@ -1,6 +1,6 @@
-import { existsSync, lstatSync, realpathSync } from "node:fs";
-import { rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import type {
   CommandContext,
   CommandOutcome,
@@ -9,60 +9,47 @@ import type {
 import { AidlcError, UsageError, formatError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
 import { RefusalError } from "../errors.js";
-import type { GitConfig } from "../config/config.js";
 import { assertGeneratedMergeRequest } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
 import { oneLine, type Change } from "../messages/changes.js";
 import { branchChanges, stagedChanges } from "../messages/diff.js";
 import {
-  assertValidMessage,
   renderIntegrationMessage,
-  renderIntegrationRecordMessage,
   renderPullRequest,
   type IntegrationTarget,
 } from "../messages/templates.js";
-import { appendGitEvent } from "../state/git-events.js";
-import { writeGitBlock } from "../state/git-state.js";
+import { activeVerifyLoops, describeLoops } from "../state/verify-loop.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { providerFor } from "../worktree/select.js";
 import type { GitRun } from "../worktree/types.js";
 import { refusing } from "./common.js";
 import {
   gitOutput,
-  literalPathspec,
+  readBoltRecord,
   statusEntries,
   withPrivateFiles,
 } from "./commit-files.js";
 import {
-  recordedIntegration,
+  containedInTopic,
+  integrationMerge,
   resolveTopicWorktree,
   resolveWorkBranch,
   type ResolvedTopic,
   type ResolvedWork,
 } from "./integrate-resolve.js";
 import {
-  eventTimestamp,
   openEnvironment,
   stageBranchesRemoved,
   type GitCliDeps,
   type StartEnvironment,
 } from "./start-context.js";
 
-// EN: Returns the config whose commit types include `docs`: the tool-generated record subject `docs(<unit>): ...` is
-// EN: exempt from the types rule; forbidden patterns and the other rules stay.
-// RU: Возвращает конфигурацию, где типы коммитов включают `docs`: создаваемый инструментом заголовок записи
-// RU: `docs(<unit>): ...` не проверяется по списку типов; запрещенные шаблоны и остальные правила действуют.
-function withDocsType(config: GitConfig): GitConfig {
-  return config.commit.types.includes("docs")
-    ? config
-    : {
-        ...config,
-        commit: { ...config.commit, types: [...config.commit.types, "docs"] },
-      };
-}
-
-// EN: Command `integrate`: merges a work branch into the topic branch and removes it.
-// RU: Команда `integrate`: сливает рабочую ветку в ветку topic и удаляет ее.
+// EN: Command `integrate`: merges the branch of a complete bolt into the topic branch with one `--no-ff` merge commit
+// EN: that carries the trailers `Bolt:`/`Intent:`, then removes the bolt worktree and branch. No record commit is
+// EN: written: the integration is the merge itself. `--continue` commits a merge resolved by hand on the topic branch.
+// RU: Команда `integrate`: сливает ветку завершенного болта в ветку topic одним merge-коммитом `--no-ff` с трейлерами
+// RU: `Bolt:`/`Intent:`, затем удаляет worktree и ветку болта. Коммит записи не создается: интеграция - это само
+// RU: слияние. `--continue` коммитит слияние, разрешенное вручную в ветке topic.
 
 interface Options {
   readonly intent: string;
@@ -70,6 +57,7 @@ interface Options {
   readonly summary: string | undefined;
   readonly breaking: string[];
   readonly verification: string[];
+  readonly resume: boolean;
 }
 
 function samePath(left: string, right: string): boolean {
@@ -81,17 +69,6 @@ function samePath(left: string, right: string): boolean {
     }
   };
   return real(left) === real(right);
-}
-
-// EN: True when the path exists as a file, a directory or a link, also a dangling one.
-// RU: Истина, если путь существует как файл, каталог или ссылка, в том числе висячая.
-function linkExists(path: string): boolean {
-  try {
-    lstatSync(path);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 // EN: Refuses (exit 3) a work tree that has staged, modified or untracked files.
@@ -129,8 +106,10 @@ type MergeOutcome =
   | { readonly kind: "merged" }
   | { readonly kind: "conflict"; readonly files: string[] };
 
-// EN: Runs `git merge --no-ff` with the message; a started merge is aborted whatever failed.
-// RU: Выполняет `git merge --no-ff` с сообщением; начатое слияние отменяется при любой ошибке.
+// EN: Runs `git merge --no-ff` with the message; a started merge is aborted whatever failed. `--no-log` keeps a
+// EN: `merge.log` setting from appending a shortlog after the trailers `Bolt:`/`Intent:`.
+// RU: Выполняет `git merge --no-ff` с сообщением; начатое слияние отменяется при любой ошибке. `--no-log` не дает
+// RU: настройке `merge.log` дописать shortlog после трейлеров `Bolt:`/`Intent:`.
 async function mergeBranch(
   run: GitRun,
   topic: ResolvedTopic,
@@ -144,6 +123,7 @@ async function mergeBranch(
         "merge",
         "--no-ff",
         "--no-edit",
+        "--no-log",
         "--cleanup=verbatim",
         "-F",
         paths["message.txt"] ?? "",
@@ -181,181 +161,24 @@ async function mergeBranch(
   );
 }
 
-interface RecordFiles {
-  /** EN: File that holds the recorded commit. RU: Файл с записанным коммитом. */
-  readonly state: string;
-  readonly log: string;
-}
-
-const recordFiles = (
-  options: Options,
-  unit: string | undefined,
-): RecordFiles => {
-  const intentDirectory = `memory-bank/intents/${options.intent}`;
-  return options.target.kind === "bolt"
-    ? {
-        state: `memory-bank/bolts/${options.target.id}/bolt.md`,
-        log: `${intentDirectory}/units/${unit ?? ""}/construction-log.md`,
-      }
-    : {
-        state: `${intentDirectory}/requirements.md`,
-        log: `${intentDirectory}/${options.target.id}-log.md`,
-      };
-};
-
-// EN: Writes the integrated commit and the git event into the topic worktree and commits both. The record commit is
-// EN: added to `ours` and the files that the run created to `created`, so that a failure can be rolled back.
-// RU: Записывает интегрированный коммит и событие git в worktree topic и коммитит оба файла. Коммит записи добавляется
-// RU: в `ours`, а созданные запуском файлы - в `created`, чтобы сбой можно было откатить.
-async function recordIntegration(
-  environment: StartEnvironment,
-  options: Options,
-  work: ResolvedWork & { readonly worktree: string },
-  topic: ResolvedTopic,
-  mergeCommit: string,
-  ours: string[],
-  created: string[],
-): Promise<{ commit: string; changes: Change[] }> {
-  const run = defaultGitRun;
-  const files = recordFiles(options, work.unit);
-  const state = join(topic.worktree, files.state);
-  const log = join(topic.worktree, files.log);
-  if (!existsSync(state)) {
-    throw new RefusalError(
-      `${state} does not exist in the topic worktree; the integration cannot be recorded`,
-    );
-  }
-  const key =
-    options.target.kind === "bolt"
-      ? "integrated_commit"
-      : `${options.target.id}_integrated_commit`;
-  await writeGitBlock(state, { [key]: mergeCommit });
-  if (!linkExists(log)) {
-    created.push(log);
-  }
-  await appendGitEvent(log, {
-    timestamp: eventTimestamp(environment),
-    event:
-      options.target.kind === "bolt" ? "bolt-integrated" : "stage-integrated",
-    branch: work.branch,
-    worktree: work.worktree,
-    commit: mergeCommit,
-  });
-  const pathspecs = [files.state, files.log].map(literalPathspec);
-  const added = await run(["add", "--", ...pathspecs], { cwd: topic.worktree });
-  if (added.status !== 0) {
-    throw new RefusalError(`git add refused: ${gitOutput(added)}`);
-  }
-  const changes = await stagedChanges(run, topic.worktree, pathspecs);
-  const message = assertValidMessage(
-    renderIntegrationRecordMessage({
-      intent: options.intent,
-      ...(work.unit === undefined ? {} : { unit: work.unit }),
-      target: options.target,
-      changes,
-    }),
-    withDocsType(environment.config),
-  );
-  const committed = await withPrivateFiles(
-    { "message.txt": message },
-    (paths) =>
-      run(
-        [
-          "commit",
-          "--cleanup=verbatim",
-          "--no-edit",
-          "-F",
-          paths["message.txt"] ?? "",
-        ],
-        { cwd: topic.worktree },
-      ),
-  );
-  if (committed.status !== 0) {
-    throw new RefusalError(
-      `git commit of the integration record refused: ${gitOutput(committed)}`,
-    );
-  }
-  const commit = await headOf(run, topic.worktree);
-  ours.push(commit);
-  return { commit, changes };
-}
-
-// EN: Returns the topic worktree to the pre-merge commit, but only while `HEAD` is a commit made by this run, and
-// EN: removes the files that the run created.
-// RU: Возвращает worktree topic к коммиту до слияния, но только пока `HEAD` - коммит этого запуска, и удаляет файлы,
-// RU: созданные запуском.
+// EN: Returns the topic worktree to the pre-merge commit, but only while `HEAD` is the merge made by this run.
+// RU: Возвращает worktree topic к коммиту до слияния, но только пока `HEAD` - слияние этого запуска.
 async function rollback(
   run: GitRun,
   topic: ResolvedTopic,
   preMerge: string,
-  ours: readonly string[],
-  created: readonly string[],
+  merge: string,
 ): Promise<string> {
   const head = await run(["rev-parse", "HEAD"], { cwd: topic.worktree });
-  if (!ours.includes(head.stdout.trim())) {
-    return `HEAD of ${topic.worktree} is not a commit of this run; it was left as it is`;
+  if (head.stdout.trim() !== merge) {
+    return `HEAD of ${topic.worktree} is not the merge of this run; it was left as it is`;
   }
   const reset = await run(["reset", "--hard", preMerge], {
     cwd: topic.worktree,
   });
-  for (const file of created) {
-    await rm(file, { force: true });
-  }
   return reset.status === 0
     ? `${topic.worktree} was reset to ${preMerge}`
     : `git reset --hard ${preMerge} failed in ${topic.worktree}: ${gitOutput(reset)}`;
-}
-
-// EN: Refuses (exit 3) while the record files of the topic worktree differ from its HEAD: a record that is only a
-// EN: working-tree change is not a finished integration, so the work branch and worktree stay.
-// RU: Отказывает (код 3), пока файлы записи в worktree topic отличаются от его HEAD: запись, существующая только как
-// RU: изменение рабочего дерева, не завершенная интеграция, поэтому рабочая ветка и worktree остаются.
-async function assertRecordCommitted(
-  run: GitRun,
-  topic: ResolvedTopic,
-  options: Options,
-  work: ResolvedWork,
-): Promise<void> {
-  const files = recordFiles(options, work.unit);
-  const entries = await statusEntries(run, topic.worktree);
-  const pending = entries.filter(
-    (entry) => entry.path === files.state || entry.path === files.log,
-  );
-  if (pending.length > 0) {
-    throw new RefusalError(
-      `the integration record of ${options.target.kind} ${options.target.id} is not committed in ${topic.worktree} (${pending.map((entry) => oneLine(entry.path)).join(", ")}); commit it first, nothing removed`,
-    );
-  }
-}
-
-// EN: Refuses (exit 3) before the merge when the file that holds the integration record is in neither the topic
-// EN: worktree nor the work branch: the merge could not be recorded. Worktrees skipped by the search are named.
-// RU: Отказывает (код 3) до слияния, если файла записи интеграции нет ни в worktree topic, ни в рабочей ветке:
-// RU: слияние нельзя было бы записать. Пропущенные поиском worktree называются.
-async function assertRecordReachable(
-  run: GitRun,
-  options: Options,
-  work: ResolvedWork,
-  topic: ResolvedTopic,
-): Promise<void> {
-  const state = recordFiles(options, work.unit).state;
-  if (existsSync(join(topic.worktree, state))) {
-    return;
-  }
-  const inBranch = await run(
-    ["cat-file", "-e", `refs/heads/${work.branch}:${state}`],
-    { cwd: topic.worktree },
-  );
-  if (inBranch.status === 0) {
-    return;
-  }
-  const skipped =
-    topic.skipped.length === 0
-      ? ""
-      : `; worktrees skipped because their record is unreadable: ${topic.skipped.join("; ")}`;
-  throw new RefusalError(
-    `${state} exists neither in the topic worktree ${topic.worktree} nor in ${work.branch}; the integration cannot be recorded, nothing merged${skipped}`,
-  );
 }
 
 async function removeWork(
@@ -378,10 +201,10 @@ async function removeWork(
   );
 }
 
-// EN: Finishes a removal that stopped half way: the record is committed and the branch has no worktree, so the merged
-// EN: branch is deleted; a branch that holds commits the topic does not contain is refused.
-// RU: Завершает остановленное на половине удаление: запись закоммичена, у ветки нет worktree, поэтому слитая ветка
-// RU: удаляется; ветка с коммитами, которых нет в topic, отклоняется.
+// EN: Finishes a removal that stopped half way: the integration merge is in the topic branch and the branch has no
+// EN: worktree, so the merged branch is deleted; a branch that holds commits the topic does not contain is refused.
+// RU: Завершает остановленное на половине удаление: слияние интеграции есть в ветке topic, у ветки нет worktree,
+// RU: поэтому слитая ветка удаляется; ветка с коммитами, которых нет в topic, отклоняется.
 async function deleteMergedBranch(
   run: GitRun,
   topic: ResolvedTopic,
@@ -409,6 +232,283 @@ async function deleteMergedBranch(
   }
 }
 
+interface Common {
+  readonly intent: string;
+  readonly target: IntegrationTarget;
+  readonly topic: string;
+  readonly branch: string;
+}
+
+// EN: Refuses (exit 3) while the bolt itself or a session bolt of the intent on the topic branch has a verify loop in a
+// EN: phase other than `complete` or `aborted`; an unreadable or invalid state file is refused naming it.
+// RU: Отказывает (код 3), пока у самого болта или у болта сессии интента в ветке topic цикл проверки находится в фазе,
+// RU: отличной от `complete` и `aborted`; нечитаемый или неверный файл состояния отклоняется с указанием файла.
+async function assertNoActiveLoop(
+  topic: ResolvedTopic,
+  options: Options,
+  untouched: string,
+): Promise<void> {
+  const loops = await activeVerifyLoops(topic.worktree, options.intent, {
+    select: (bolt) => bolt.id === options.target.id || bolt.session,
+  });
+  if (loops.length > 0) {
+    throw new RefusalError(
+      `bolt ${options.target.id} is not integrated while a verify loop of intent ${options.intent} is active: ${describeLoops(loops)}; conflicts are resolved and the bolt is integrated on the topic branch after the bolt is complete (phase complete or aborted); ${untouched}`,
+    );
+  }
+}
+
+// EN: Text of a conflicting integration: the files and the resolution procedure on the topic branch.
+// RU: Текст конфликтующей интеграции: файлы и процедура разрешения в ветке topic.
+function conflictText(
+  options: Options,
+  topic: ResolvedTopic,
+  branch: string,
+  files: readonly string[],
+  preMerge: string,
+): string {
+  return [
+    `merge of ${branch} into ${topic.topic} conflicts in: ${files.map(oneLine).join(", ")}; the merge was aborted and ${topic.worktree} is on ${preMerge}`,
+    `resolve the conflicts on the topic branch ${topic.topic}, in the topic worktree ${topic.worktree}:`,
+    `  1. git merge --no-ff --no-commit ${branch}`,
+    "  2. resolve the conflicting files and stage them with git add",
+    `  3. aidlc-git integrate --intent ${options.intent} --bolt ${options.target.id} --continue`,
+  ].join("\n");
+}
+
+// EN: The integration of a session bolt: its work is already on the topic branch, so there is no merge; a bolt that is
+// EN: not complete is refused (exit 3) and `--continue` is a usage error (exit 2).
+// RU: Интеграция болта сессии: его работа уже в ветке topic, поэтому слияния нет; незавершенный болт отклоняется
+// RU: (код 3), а `--continue` - ошибка использования (код 2).
+async function integrateSession(
+  options: Options,
+  topic: ResolvedTopic,
+  status: string | undefined,
+): Promise<CommandOutcome> {
+  const id = options.target.id;
+  if (options.resume) {
+    throw new UsageError(
+      `bolt ${id} is a session bolt on the topic branch ${topic.topic}: session bolts have no merge, so there is nothing to continue`,
+    );
+  }
+  if (status !== "complete") {
+    throw new RefusalError(
+      `bolt ${id} is not complete (status ${status ?? "missing"}); a session bolt is integrated by its completion commit on ${topic.topic}; nothing changed`,
+    );
+  }
+  await assertNoActiveLoop(topic, options, "nothing changed");
+  const text = `bolt ${id} is a complete session bolt on ${topic.topic}: its work is on the topic branch, no merge is needed`;
+  return {
+    result: {
+      result: {
+        intent: options.intent,
+        target: options.target,
+        topic: topic.topic,
+        branch: topic.topic,
+        mode: "session",
+        merge_commit: null,
+        removed: false,
+        paths: [],
+      },
+    },
+    text,
+  };
+}
+
+// EN: Removes the bolt worktree through its provider, or deletes the merged branch when it has no worktree.
+// RU: Удаляет worktree болта через его провайдера либо удаляет слитую ветку, если у нее нет worktree.
+async function removeIntegrated(
+  environment: StartEnvironment,
+  work: ResolvedWork,
+  topic: ResolvedTopic,
+): Promise<void> {
+  if (work.worktree === undefined) {
+    await deleteMergedBranch(defaultGitRun, topic, work.branch);
+  } else {
+    await removeWork(environment, { ...work, worktree: work.worktree }, topic);
+  }
+}
+
+// EN: After the merge commit: checks that the topic contains the bolt branch and removes the bolt worktree and branch.
+// EN: A merge that does not contain the branch is rolled back; a failed removal keeps the merge and says so.
+// RU: После merge-коммита: проверяет, что topic содержит ветку болта, и удаляет worktree и ветку болта. Слияние, не
+// RU: содержащее ветку, откатывается; неудачное удаление сохраняет слияние и сообщает об этом.
+async function finishIntegration(
+  environment: StartEnvironment,
+  common: Common,
+  work: ResolvedWork,
+  topic: ResolvedTopic,
+  preMerge: string,
+  changes: readonly Change[],
+): Promise<CommandOutcome> {
+  const run = defaultGitRun;
+  const mergeCommit = await headOf(run, topic.worktree);
+  if (!(await containedInTopic(topic, work.branch))) {
+    const outcome = await rollback(run, topic, preMerge, mergeCommit);
+    throw new AidlcError(
+      "integrate-not-contained",
+      `branch ${work.branch} is not an ancestor of ${topic.topic} after the merge ${mergeCommit}; ${outcome}; branch ${work.branch} is kept`,
+    );
+  }
+  try {
+    await removeIntegrated(environment, work, topic);
+  } catch (error) {
+    const text = `the merge ${mergeCommit} is committed in ${topic.topic}; only the removal remains: ${formatError(error)}; remove branch ${work.branch}${work.worktree === undefined ? "" : ` and worktree ${work.worktree}`} by hand or run the command again`;
+    throw error instanceof RefusalError
+      ? new RefusalError(text, { cause: error })
+      : new AidlcError("integrate-remove", text, { cause: error });
+  }
+  return {
+    result: {
+      result: {
+        ...common,
+        mode: "local-merge",
+        merge_commit: mergeCommit,
+        removed: true,
+        paths: changes.map((change) => ({
+          kind: change.kind,
+          path: change.path,
+        })),
+      },
+    },
+    text: [
+      `merge ${mergeCommit} of ${work.branch} into ${topic.topic}`,
+      `removed ${work.branch}${work.worktree === undefined ? "" : ` and ${work.worktree}`}`,
+    ].join("\n"),
+  };
+}
+
+// EN: Every commit of `MERGE_HEAD` of the work tree, one per merged head; empty when no merge is in progress.
+// RU: Все коммиты `MERGE_HEAD` рабочего дерева, по одному на сливаемую вершину; пусто, если слияние не выполняется.
+async function readMergeHeads(cwd: string): Promise<string[]> {
+  const located = await defaultGitRun(
+    ["rev-parse", "--git-path", "MERGE_HEAD"],
+    { cwd },
+  );
+  const path = located.stdout.trim();
+  if (located.status !== 0 || path === "") {
+    throw new RefusalError(
+      `cannot locate MERGE_HEAD of ${cwd}: ${gitOutput(located)}`,
+    );
+  }
+  let text: string;
+  try {
+    text = await readFile(resolve(cwd, path), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw new RefusalError(
+      `cannot read MERGE_HEAD of ${cwd}: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}
+
+// EN: `integrate --continue`: commits the merge of the bolt branch that is in progress in the topic worktree and was
+// EN: resolved by hand, as the integration merge with the trailers, then removes the bolt worktree and branch. Refuses
+// EN: (exit 3) without a merge in progress, with a `MERGE_HEAD` other than exactly the bolt tip (also one that holds
+// EN: more heads), with unmerged paths or with unstaged or untracked changes; the merge in progress is never touched
+// EN: by a refusal.
+// RU: `integrate --continue`: коммитит незавершенное слияние ветки болта в worktree topic, разрешенное вручную, как
+// RU: слияние интеграции с трейлерами, затем удаляет worktree и ветку болта. Отказывает (код 3) без незавершенного
+// RU: слияния, при `MERGE_HEAD`, отличном ровно от вершины болта (в том числе содержащем несколько вершин), при
+// RU: неслитых путях или при непроиндексированных либо неотслеживаемых изменениях; отказ никогда не трогает
+// RU: незавершенное слияние.
+async function continueMerge(
+  environment: StartEnvironment,
+  options: Options,
+  topic: ResolvedTopic,
+  work: ResolvedWork,
+  common: Common,
+): Promise<CommandOutcome> {
+  const run = defaultGitRun;
+  const cwd = topic.worktree;
+  const kept = "nothing committed or removed";
+  const mergeHeads = await readMergeHeads(cwd);
+  const mergeHead = mergeHeads[0];
+  if (mergeHead === undefined) {
+    throw new RefusalError(
+      `no merge is in progress in the topic worktree ${cwd}; start it with git merge --no-ff --no-commit ${work.branch}, resolve the conflicts, stage them with git add and run --continue again; ${kept}`,
+    );
+  }
+  const tip = (
+    await run(
+      ["rev-parse", "--verify", "--quiet", `refs/heads/${work.branch}`],
+      { cwd },
+    )
+  ).stdout.trim();
+  if (mergeHeads.length > 1) {
+    throw new RefusalError(
+      `the merge in progress in ${cwd} merges ${String(mergeHeads.length)} commits (${mergeHeads.join(", ")}); an integration merges only the tip ${tip} of ${work.branch}; ${kept}`,
+    );
+  }
+  if (mergeHead !== tip) {
+    throw new RefusalError(
+      `the merge in progress in ${cwd} has MERGE_HEAD ${mergeHead}, not the tip ${tip} of ${work.branch}; ${kept}`,
+    );
+  }
+  const unmerged = await run(["diff", "--name-only", "--diff-filter=U", "-z"], {
+    cwd,
+  });
+  if (unmerged.status !== 0) {
+    throw new RefusalError(
+      `cannot read the unmerged paths of ${cwd}: ${gitOutput(unmerged)}; ${kept}`,
+    );
+  }
+  const conflicts = unmerged.stdout.split("\0").filter((name) => name !== "");
+  if (conflicts.length > 0) {
+    throw new RefusalError(
+      `the merge in progress in ${cwd} has unmerged paths: ${conflicts.map(oneLine).join(", ")}; resolve them and stage them with git add; ${kept}`,
+    );
+  }
+  const unrelated = (await statusEntries(run, cwd)).filter(
+    (entry) => entry.code === "??" || entry.code[1] !== " ",
+  );
+  if (unrelated.length > 0) {
+    throw new RefusalError(
+      `the topic worktree ${cwd} has changes that are not part of the staged merge: ${unrelated.map((entry) => oneLine(entry.path)).join(", ")}; stage what belongs to the resolution and remove the rest; ${kept}`,
+    );
+  }
+  if (work.worktree !== undefined) {
+    await assertClean(run, work.worktree, "work worktree");
+  }
+  const changes = await stagedChanges(run, cwd, []);
+  const message = assertGeneratedMergeRequest(
+    renderIntegrationMessage({
+      ...common,
+      ...(options.summary === undefined ? {} : { summary: options.summary }),
+      changes,
+    }),
+    environment.config,
+  );
+  const preMerge = await headOf(run, cwd);
+  const committed = await withPrivateFiles(
+    { "message.txt": message },
+    (paths) =>
+      run(
+        [
+          "commit",
+          "--no-edit",
+          "--cleanup=verbatim",
+          "-F",
+          paths["message.txt"] ?? "",
+        ],
+        { cwd },
+      ),
+  );
+  if (committed.status !== 0) {
+    throw new RefusalError(
+      `git commit of the resolved merge refused in ${cwd}: ${gitOutput(committed)}; the merge is still in progress`,
+    );
+  }
+  return finishIntegration(environment, common, work, topic, preMerge, changes);
+}
+
 async function integrate(
   context: CommandContext,
   deps: GitCliDeps,
@@ -417,11 +517,27 @@ async function integrate(
   const run = defaultGitRun;
   const environment = await openEnvironment(context, deps);
   const { config } = environment;
+  // EN: With `bolt_integration: pr` the bolt is integrated through the MR/PR, so no merge is committed locally.
+  // RU: При `bolt_integration: pr` болт интегрируется через MR/PR, поэтому локально слияние не коммитится.
+  if (options.resume && config.bolt_integration === "pr") {
+    throw new RefusalError(
+      "integrate --continue is refused with bolt_integration: pr: the bolt is integrated through the MR/PR, not by a local merge commit; the merge in progress, if any, is left untouched; nothing committed or removed",
+    );
+  }
   const topic = await resolveTopicWorktree(
     environment,
     options.intent,
     options.target,
   );
+  // EN: A session bolt records the topic branch as its branch: it has no merge.
+  // RU: Болт сессии записывает ветку topic как свою ветку: слияния у него нет.
+  const session = await readBoltRecord(topic.worktree, options.target.id);
+  if (
+    session?.intent === options.intent &&
+    session.git?.["branch"] === topic.topic
+  ) {
+    return integrateSession(options, topic, session.status);
+  }
   const resolved = await resolveWorkBranch(
     environment,
     options.intent,
@@ -429,8 +545,12 @@ async function integrate(
     topic,
   );
   if ("state" in resolved) {
-    // EN: The work branch is gone and the integration is recorded: nothing is merged, removed or deleted.
-    // RU: Рабочей ветки нет, интеграция записана: ничего не сливается и не удаляется.
+    // EN: The work branch is gone and the integration merge is in the topic branch: nothing is merged or removed.
+    // RU: Рабочей ветки нет, слияние интеграции есть в ветке topic: ничего не сливается и не удаляется.
+    const text = `${options.target.kind} ${options.target.id} is already integrated (merge ${resolved.integratedCommit}); work branch ${resolved.branch} no longer exists`;
+    if (options.resume) {
+      throw new RefusalError(`${text}; there is no merge to continue`);
+    }
     return {
       result: {
         result: {
@@ -440,35 +560,45 @@ async function integrate(
           branch: resolved.branch,
           mode: "local-merge",
           merge_commit: resolved.integratedCommit,
-          integrated_commit: resolved.integratedCommit,
-          record_commit: null,
           removed: true,
           paths: [],
-          message: `${options.target.kind} ${options.target.id} is already integrated (commit ${resolved.integratedCommit}); work branch ${resolved.branch} no longer exists`,
+          message: text,
         },
       },
-      text: `${options.target.kind} ${options.target.id} is already integrated (commit ${resolved.integratedCommit}); work branch ${resolved.branch} no longer exists`,
+      text,
     };
   }
   const work = resolved;
+  if (
+    work.worktree !== undefined &&
+    samePath(environment.root, work.worktree)
+  ) {
+    throw new RefusalError(
+      `the current tree ${work.worktree} is the worktree of ${work.branch}; run the command from another worktree`,
+    );
+  }
+  const common: Common = {
+    intent: options.intent,
+    target: options.target,
+    topic: topic.topic,
+    branch: work.branch,
+  };
+  if (options.resume) {
+    await assertNoActiveLoop(
+      topic,
+      options,
+      `the merge in progress in ${topic.worktree}, if any, is left untouched`,
+    );
+    return continueMerge(environment, options, topic, work, common);
+  }
+  await assertNoActiveLoop(topic, options, "nothing merged");
   if (work.worktree !== undefined) {
-    if (samePath(environment.root, work.worktree)) {
-      throw new RefusalError(
-        `the current tree ${work.worktree} is the worktree of ${work.branch}; run the command from another worktree`,
-      );
-    }
     await assertClean(run, work.worktree, "work worktree");
   } else if (config.bolt_integration === "pr") {
     throw new RefusalError(
       `work branch ${work.branch} has no worktree in git worktree list; nothing merged`,
     );
   }
-  const common = {
-    intent: options.intent,
-    target: options.target,
-    topic: topic.topic,
-    branch: work.branch,
-  };
   if (config.bolt_integration === "pr") {
     await assertClean(run, topic.worktree, "topic worktree");
     const changes = await branchChanges(
@@ -510,36 +640,29 @@ async function integrate(
       text: `${title}\n\n${body}`,
     };
   }
-  const integrated = await recordedIntegration(
-    options.intent,
-    options.target,
-    topic,
-  );
-  if (integrated !== null) {
-    await assertRecordCommitted(run, topic, options, work);
-    if (work.worktree === undefined) {
-      await deleteMergedBranch(run, topic, work.branch);
-    } else {
-      await removeWork(
-        environment,
-        { ...work, worktree: work.worktree },
-        topic,
-      );
-    }
+  const contained = await containedInTopic(topic, work.branch);
+  const merged = await integrationMerge(options.intent, options.target, topic);
+  if (merged !== null && contained) {
+    // EN: A rerun after a removal that failed behind the merge: only the removal is left.
+    // RU: Повторный запуск после удаления, сорвавшегося после слияния: остается только удаление.
+    await removeIntegrated(environment, work, topic);
     return {
       result: {
         result: {
           ...common,
           mode: "local-merge",
-          merge_commit: integrated,
-          integrated_commit: integrated,
-          record_commit: null,
+          merge_commit: merged,
           removed: true,
           paths: [],
         },
       },
-      text: `${options.target.kind} ${options.target.id} was already merged by ${integrated}; removed ${work.branch}${work.worktree === undefined ? "" : ` and ${work.worktree}`}`,
+      text: `${options.target.kind} ${options.target.id} was already merged by ${merged}; removed ${work.branch}${work.worktree === undefined ? "" : ` and ${work.worktree}`}`,
     };
+  }
+  if (contained) {
+    throw new RefusalError(
+      `nothing to integrate: branch ${work.branch} has no commits that ${topic.topic} does not contain, and no integration merge with the trailer Bolt: ${options.target.id} is reachable from ${topic.topic}; if the merge was committed by hand without the trailers, reset ${topic.topic} to the first parent of that merge commit, merge again with git merge --no-ff --no-commit ${work.branch} and run aidlc-git integrate --intent ${options.intent} --bolt ${options.target.id} --continue; branch and worktree are kept`,
+    );
   }
   await assertClean(run, topic.worktree, "topic worktree");
   const changes = await branchChanges(
@@ -561,90 +684,28 @@ async function integrate(
     }),
     config,
   );
-  await assertRecordReachable(run, options, work, topic);
+  if (work.worktree === undefined) {
+    throw new RefusalError(
+      `work branch ${work.branch} has no worktree in git worktree list; nothing merged`,
+    );
+  }
   const preMerge = await headOf(run, topic.worktree);
   const merge = await mergeBranch(run, topic, work.branch, message);
   if (merge.kind === "conflict") {
-    const text = `merge of ${work.branch} into ${topic.topic} conflicts in: ${merge.files.join(", ")}; the merge was aborted and ${topic.worktree} is on ${preMerge}`;
+    const text = conflictText(
+      options,
+      topic,
+      work.branch,
+      merge.files,
+      preMerge,
+    );
     context.logger.error(text);
     return {
       exitCode: GIT_EXIT.CONFLICT,
       result: { problems: [text], result: { conflicts: merge.files } },
     };
   }
-  const mergeCommit = await headOf(run, topic.worktree);
-  const workTree = work.worktree;
-  if (workTree === undefined) {
-    throw new AidlcError(
-      "integrate-state",
-      `work branch ${work.branch} lost its worktree during the merge`,
-    );
-  }
-  const ours = [mergeCommit];
-  const created: string[] = [];
-  let record: { commit: string; changes: Change[] };
-  try {
-    const contained = await run(
-      [
-        "merge-base",
-        "--is-ancestor",
-        `refs/heads/${work.branch}`,
-        `refs/heads/${topic.topic}`,
-      ],
-      { cwd: topic.worktree },
-    );
-    if (contained.status !== 0) {
-      throw new AidlcError(
-        "integrate-not-contained",
-        `branch ${work.branch} is not an ancestor of ${topic.topic} after the merge`,
-      );
-    }
-    record = await recordIntegration(
-      environment,
-      options,
-      { ...work, worktree: workTree },
-      topic,
-      mergeCommit,
-      ours,
-      created,
-    );
-  } catch (error) {
-    const outcome = await rollback(run, topic, preMerge, ours, created);
-    throw new AidlcError(
-      "integrate-record",
-      `cannot record the integration of ${work.branch}: ${formatError(error)}; ${outcome}; branch ${work.branch} and worktree ${workTree} are kept`,
-      { cause: error },
-    );
-  }
-  try {
-    await removeWork(environment, { ...work, worktree: workTree }, topic);
-  } catch (error) {
-    const text = `the merge ${mergeCommit} and the record ${record.commit} are committed in ${topic.topic}; only the removal remains: ${formatError(error)}; remove branch ${work.branch} and worktree ${workTree} by hand or run the command again`;
-    throw error instanceof RefusalError
-      ? new RefusalError(text, { cause: error })
-      : new AidlcError("integrate-remove", text, { cause: error });
-  }
-  return {
-    result: {
-      result: {
-        ...common,
-        mode: "local-merge",
-        merge_commit: mergeCommit,
-        integrated_commit: mergeCommit,
-        record_commit: record.commit,
-        removed: true,
-        paths: changes.map((change) => ({
-          kind: change.kind,
-          path: change.path,
-        })),
-      },
-    },
-    text: [
-      `merge ${mergeCommit} of ${work.branch} into ${topic.topic}`,
-      `record ${record.commit}`,
-      `removed ${work.branch} and ${workTree}`,
-    ].join("\n"),
-  };
+  return finishIntegration(environment, common, work, topic, preMerge, changes);
 }
 
 function parseOptions(context: CommandContext): Options {
@@ -669,13 +730,15 @@ function parseOptions(context: CommandContext): Options {
     summary: summary === undefined || summary === "" ? undefined : summary,
     breaking: context.getStrings("breaking"),
     verification: context.getStrings("verification"),
+    resume: context.getFlag("continue"),
   };
 }
 
 export function createIntegrateCommand(deps: GitCliDeps): CommandSpec {
   return {
     name: "integrate",
-    summary: "Merge a work branch into the topic branch with --no-ff",
+    summary:
+      "Merge a bolt branch into the topic branch with one --no-ff merge commit",
     options: {
       intent: {
         type: "string",
@@ -692,6 +755,11 @@ export function createIntegrateCommand(deps: GitCliDeps): CommandSpec {
         type: "string",
         description: "Bolt to integrate",
         valueName: "bolt-id",
+      },
+      continue: {
+        type: "boolean",
+        description:
+          "Commit the merge of the bolt branch resolved by hand in the topic worktree",
       },
       summary: {
         type: "string",

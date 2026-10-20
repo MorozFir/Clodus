@@ -5,7 +5,7 @@ import { GitError, UsageError, formatError } from "../../shared/errors.js";
 import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
 import { fetchRemote, staleRemoteWarning } from "../fetch.js";
-import { classifyBranchName } from "../rules/branch-names.js";
+import { buildBranchName } from "../rules/branch-names.js";
 import { assertIdentifier, parseIntentId } from "./ids.js";
 
 // EN: Uniqueness check of ids against the work tree, the remote base branch, branch names and worktrees.
@@ -173,20 +173,42 @@ interface Matcher {
 // EN: A branch name matches a plain id when one of its segments equals the id. A bolt matches its branch
 // EN: `bolt/<bolt-id>` built from the id; a hashed bolt also matches its old work branch
 // EN: `<topic>--construction--<segment>--<intent>` (segment = bolt id without hash, intent ending with the bolt hash,
-// EN: or equal to `--intent`), or a branch recorded in a `git:` block of the bolt.
+// EN: or equal to `--intent`), or a branch recorded in a `git:` block of the bolt. The old work branch is recognised by
+// EN: building it with `buildBranchName` from the bolt id and each candidate topic and intent around the built marker
+// EN: `--construction--<segment>--` and comparing the built name with the branch; no part is read as an id.
 // RU: Имя ветки совпадает с обычным id, если один из ее сегментов равен id. Болт совпадает со своей веткой
 // RU: `bolt/<bolt-id>`, построенной по id; болт с хешем также совпадает со своей старой рабочей веткой
 // RU: `<topic>--construction--<segment>--<intent>` (сегмент - id болта без хеша, интент оканчивается хешем болта либо
-// RU: равен `--intent`) или с веткой, записанной в блоке `git:` болта.
+// RU: равен `--intent`) или с веткой, записанной в блоке `git:` болта. Старая рабочая ветка распознается построением
+// RU: через `buildBranchName` по id болта и каждой паре topic и интента вокруг построенного маркера
+// RU: `--construction--<segment>--` и сравнением построенного имени с веткой; ни одна часть не читается как id.
 function matcherOf(
   options: CheckIdOptions,
   recorded: ReadonlySet<string>,
 ): Matcher {
-  const { kind, id, config } = options;
+  const { kind, id } = options;
   const hashed = kind === "bolt" ? HASHED_BOLT.exec(id) : null;
   const slug = hashed?.[1];
   const hash = hashed?.[2];
   const boltBranch = kind === "bolt" ? `bolt/${id}` : undefined;
+  // EN: The length limit applies to new names only; an existing branch is matched whatever its length.
+  // RU: Ограничение длины действует только для новых имен; существующая ветка сопоставляется при любой длине.
+  const config: GitConfig = {
+    ...options.config,
+    name_max_length: Number.MAX_SAFE_INTEGER,
+  };
+  const builtEquals = (branch: string, topic: string, intent: string) => {
+    try {
+      return (
+        buildBranchName(
+          { topic, stage: "construction", intent, bolt: id },
+          config,
+        ) === branch
+      );
+    } catch {
+      return false;
+    }
+  };
   return {
     matches: (branch) => {
       if (recorded.has(branch) || branch === boltBranch) {
@@ -195,18 +217,23 @@ function matcherOf(
       if (slug === undefined || hash === undefined) {
         return segmentsOf(branch).includes(id);
       }
-      const parsed = classifyBranchName(branch, config);
-      if (
-        parsed.kind !== "work" ||
-        parsed.stage !== "construction" ||
-        parsed.segment !== slug ||
-        parsed.intent === undefined
+      const marker = `--construction--${slug}--`;
+      for (
+        let at = branch.indexOf(marker);
+        at > 0;
+        at = branch.indexOf(marker, at + 1)
       ) {
-        return false;
+        const topic = branch.slice(0, at);
+        const intent = branch.slice(at + marker.length);
+        const owned =
+          options.intent === undefined
+            ? intent.endsWith(`-${hash}`)
+            : intent === options.intent;
+        if (owned && builtEquals(branch, topic, intent)) {
+          return true;
+        }
       }
-      return options.intent === undefined
-        ? parsed.intent.endsWith(`-${hash}`)
-        : parsed.intent === options.intent;
+      return false;
     },
   };
 }

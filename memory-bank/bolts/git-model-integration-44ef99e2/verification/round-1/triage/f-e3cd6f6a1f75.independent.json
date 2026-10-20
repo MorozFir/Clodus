@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-e3cd6f6a1f75",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:111-125",
+      "note": "a bolt.md read failure or a FrontmatterDocument.parse failure hits `continue`, so the bolt is never added and its state.json is never read"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:100-105",
+      "note": "any readdir error of memory-bank/bolts returns an empty list, not only ENOENT"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:80-91",
+      "note": "recordedBranch swallows git block parse errors and returns undefined, so session is false for such a bolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/verify-loop.ts:255-260",
+      "note": "an empty bolt list returns no active loops without reading any state file"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/sync.ts:149-154",
+      "note": "sync refuses only when activeVerifyLoops returns a loop, otherwise it goes on to fetch and merge"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:247-249",
+      "note": "integrate selects the target and session bolts from the same scan, so a session bolt with an unparseable git block is left out"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:603-613",
+      "note": "bolt start refuses an unreadable record of a hashed bolt of the intent, so the same codebase treats this case as possibly active"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:30-33",
+      "note": "AC-3: a bolt of the intent with a non-final phase makes sync exit 3"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:77",
+      "note": "EC-2: the verify loop state that cannot be read is refused with exit 3 (fail closed)"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bolt whose bolt.md cannot be read or parsed is dropped before its state.json is read. intentBolts at verify-loop.ts:111-125 skips such a bolt with `continue` (and returns [] on any readdir error at 100-105), so activeVerifyLoops returns no loop for it and sync.ts:149-154 proceeds to merge even when that bolt's state.json has phase implementing, while start.ts:603-613 fails closed on the same record of a hashed bolt. This is a fail-open path against AC-3 and the fail-closed policy of EC-2 that needs a corrupted bolt record, so medium fits."
+}

@@ -58,9 +58,11 @@ function bolt(
   return lines.join("\n");
 }
 
-// EN: An intent with a topic that is ahead of origin/dev, an integrated bolt (worktree already removed), a live bolt
+// EN: An intent with a topic that is ahead of origin/dev, a bolt integrated by a commit with its trailer `Bolt:`
+// EN: (worktree already removed), a live bolt
 // EN: (branch and worktree exist) and a bolt whose worktree is gone; next to it a legacy intent with one bolt.
-// RU: Интент с веткой topic впереди origin/dev, интегрированный болт (worktree уже удален), живой болт (ветка и
+// RU: Интент с веткой topic впереди origin/dev, болт, интегрированный коммитом с его трейлером `Bolt:` (worktree уже
+// RU: удален), живой болт (ветка и
 // RU: worktree существуют) и болт с исчезнувшим worktree; рядом устаревший интент с одним болтом.
 function statusEnv(): StatusEnv {
   const { repo } = makeRepoWithRemote();
@@ -70,7 +72,15 @@ function statusEnv(): StatusEnv {
   gitSync(repo, "worktree", "add", "-q", "-b", TOPIC, topicDir, "origin/dev");
   writeFiles(topicDir, { "src/done.txt": "done\n" });
   gitSync(topicDir, "add", "-A");
-  gitSync(topicDir, "commit", "-q", "-m", "integrate core-done");
+  gitSync(
+    topicDir,
+    "commit",
+    "-q",
+    "-m",
+    "integrate core-done",
+    "-m",
+    `Bolt: core-done-1a2b3c4d\nIntent: ${INTENT_ID}`,
+  );
   const integrated = gitSync(topicDir, "rev-parse", "HEAD");
   const inceptionDir = join(root, `feature-demo--inception--${INTENT_ID}`);
   gitSync(repo, "worktree", "add", "-q", "-b", INCEPTION, inceptionDir, TOPIC);
@@ -103,7 +113,6 @@ function statusEnv(): StatusEnv {
         branch: doneBranch,
         worktree: doneDir,
         base_commit: base,
-        integrated_commit: integrated,
       },
     ),
     "memory-bank/bolts/core-live-1a2b3c4d/bolt.md": bolt(
@@ -114,7 +123,6 @@ function statusEnv(): StatusEnv {
         branch: liveBranch,
         worktree: liveDir,
         base_commit: base,
-        integrated_commit: null,
       },
     ),
     "memory-bank/bolts/core-gone-1a2b3c4d/bolt.md": bolt(
@@ -125,7 +133,6 @@ function statusEnv(): StatusEnv {
         branch: goneBranch,
         worktree: goneDir,
         base_commit: base,
-        integrated_commit: null,
       },
     ),
     "memory-bank/bolts/legacy-bolt/bolt.md": bolt("legacy-bolt", LEGACY),
@@ -187,13 +194,12 @@ describe("status", () => {
       provider: "git",
       branch: `${TOPIC}--construction--core-done--${INTENT_ID}`,
       base_commit: env.base,
-      integrated_commit: env.integrated,
+      merge_commit: env.integrated,
       state: "integrated",
     });
     expect(intent?.bolts[1]).toMatchObject({
       bolt: "core-gone-1a2b3c4d",
       provider: "git",
-      integrated_commit: null,
       state: "missing",
     });
     expect(intent?.bolts[2]).toMatchObject({
@@ -201,7 +207,6 @@ describe("status", () => {
       provider: "orca",
       worktree: env.liveDir,
       base_commit: env.base,
-      integrated_commit: null,
       state: "unmerged",
     });
     expect(gitSync(env.repo, "status", "--porcelain")).toBe(dirty);

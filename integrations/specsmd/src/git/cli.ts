@@ -23,6 +23,7 @@ import {
 } from "./commands/start.js";
 import type { GitCliDeps } from "./commands/start-context.js";
 import { createStatusCommand } from "./commands/status.js";
+import { createSyncCommand } from "./commands/sync.js";
 import { checkId, type IdKind } from "./ids/check.js";
 import {
   assertIdentifier,
@@ -203,6 +204,7 @@ export function createGitCli(deps: GitCliDeps = {}): CliSpec {
       ...createStartCommands(deps),
       createCommitCommand(),
       createIntegrateCommand(deps),
+      createSyncCommand(deps),
       createStatusCommand(),
       withIntentStart(createFinishCommand(deps), deps),
       createPrCommand(deps),

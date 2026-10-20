@@ -46,12 +46,13 @@ export interface IntegrationInput {
   readonly changes: readonly Change[];
 }
 
-export interface IntegrationRecordInput {
+export interface SyncInput {
   readonly intent: string;
-  /** EN: Unit of a bolt; required for the target kind `bolt`. RU: Модуль болта; обязателен для вида цели `bolt`. */
-  readonly unit?: string;
-  readonly target: IntegrationTarget;
-  readonly summary?: string;
+  /** EN: Target branch of the intent, as recorded. RU: Целевая ветка интента, как она записана. */
+  readonly target: string;
+  /** EN: The merged ref as shown to a reader, `<remote>/<target>` or `<target>`. RU: Сливаемая ссылка в виде для читателя, `<remote>/<target>` или `<target>`. */
+  readonly source: string;
+  readonly topic: string;
   readonly changes: readonly Change[];
 }
 
@@ -69,10 +70,13 @@ export interface PullRequestInput {
 // EN: Subject, optional paragraphs and the change list, separated by blank lines; the message ends with one line break.
 // RU: Тема, необязательные абзацы и список изменений, разделенные пустыми строками; сообщение заканчивается одним
 // RU: переводом строки.
+// EN: A trailer paragraph, when given, closes the message so that `git interpret-trailers` reads it.
+// RU: Абзац трейлеров, если он задан, завершает сообщение, чтобы его читал `git interpret-trailers`.
 function compose(
   subject: string,
   paragraphs: readonly (string | undefined)[],
   changes: readonly Change[],
+  trailers?: string,
 ): string {
   const parts = [subject];
   for (const paragraph of paragraphs) {
@@ -85,7 +89,18 @@ function compose(
   if (list !== "") {
     parts.push(list);
   }
+  if (trailers !== undefined && trailers !== "") {
+    parts.push(trailers);
+  }
   return `${parts.join("\n\n")}\n`;
+}
+
+/**
+ * EN: The trailer paragraph `Bolt: <bolt-id>` / `Intent: <intent-id>` of the integration merge of a bolt.
+ * RU: Абзац трейлеров `Bolt: <bolt-id>` / `Intent: <intent-id>` слияния интеграции болта.
+ */
+export function integrationTrailers(bolt: string, intent: string): string {
+  return `Bolt: ${bolt}\nIntent: ${intent}`;
 }
 
 const integrationSubject = (
@@ -132,29 +147,32 @@ export function renderIntentStageMessage(input: IntentStageInput): string {
 }
 
 /**
- * EN: `merge(<intent>): integrate bolt <id>` / `integrate stage <id>`, the summary, the change list of the branch.
- * RU: `merge(<intent>): integrate bolt <id>` / `integrate stage <id>`, резюме, список изменений ветки.
+ * EN: `merge(<intent>): integrate bolt <id>` / `integrate stage <id>`, the summary, the change list of the branch; a
+ * EN: bolt integration ends with the trailers `Bolt: <bolt-id>` and `Intent: <intent-id>`.
+ * RU: `merge(<intent>): integrate bolt <id>` / `integrate stage <id>`, резюме, список изменений ветки; интеграция болта
+ * RU: завершается трейлерами `Bolt: <bolt-id>` и `Intent: <intent-id>`.
  */
 export function renderIntegrationMessage(input: IntegrationInput): string {
   return compose(
     integrationSubject(input.intent, input.target),
     [`Merge ${input.branch} into ${input.topic}.`, input.summary],
     input.changes,
+    input.target.kind === "bolt"
+      ? integrationTrailers(input.target.id, input.intent)
+      : undefined,
   );
 }
 
 /**
- * EN: `docs(<unit>): record integration of bolt <id>` / `docs(<intent>): record integration of stage <id>`.
- * RU: `docs(<unit>): record integration of bolt <id>` / `docs(<intent>): record integration of stage <id>`.
+ * EN: `merge(<intent>): merge <target> into <topic>`, the line `Merge <source> into <topic>.`, the change list of the
+ * EN: target against the merge base; no trailers.
+ * RU: `merge(<intent>): merge <target> into <topic>`, строка `Merge <source> into <topic>.`, список изменений целевой
+ * RU: ветки относительно общего предка; без трейлеров.
  */
-export function renderIntegrationRecordMessage(
-  input: IntegrationRecordInput,
-): string {
-  const scope =
-    input.target.kind === "bolt" ? (input.unit ?? input.intent) : input.intent;
+export function renderSyncMessage(input: SyncInput): string {
   return compose(
-    `docs(${scope}): record integration of ${input.target.kind} ${input.target.id}`,
-    [input.summary],
+    `merge(${input.intent}): merge ${input.target} into ${input.topic}`,
+    [`Merge ${input.source} into ${input.topic}.`],
     input.changes,
   );
 }
