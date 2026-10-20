@@ -31,6 +31,11 @@ owned_paths:
   - .specsmd/aidlc/templates/construction/bolt-template.md
   - CLAUDE.md
   - memory-bank/git.yaml
+  - third_party/specsmd/UPSTREAM.yaml
+  - third_party/specsmd/patches/topic-branch-git-model.patch
+  - integrations/specsmd/test/vendored-git-wiring-*.test.ts
+  - integrations/specsmd/test/vendored-ids-docs.test.ts
+  - integrations/specsmd/src/git/config/project-config.test.ts
 models:
   complexity:
     level: low

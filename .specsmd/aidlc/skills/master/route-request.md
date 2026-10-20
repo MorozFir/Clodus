@@ -44,7 +44,7 @@ Before the handoff, find where the work lives. Read the `git:` block of `require
 aidlc-git status --json
 ```
 
-Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, the target branch, the `bolt/<bolt-id>` branches, worktrees and integration state in the recommendation, and tell the user to continue in the coordinator terminal of the topic branch; a bolt with its own `bolt/<bolt-id>` branch runs in the worktree of that branch. An artifact without a valid `git:` block is not started: route a new intent to `aidlc-git intent start --intent <intent-id>`; a block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2` and is converted once, outside the skill.
+Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, the target branch, the bolt branches (`bolt/<bolt-id>`), worktrees and integration state in the recommendation, and tell the user to continue in the coordinator terminal of the topic branch; a bolt with its own `bolt/<bolt-id>` branch runs in the worktree of that branch. An artifact without a valid `git:` block is not started: route a new intent to `aidlc-git intent start --intent <intent-id>`; a block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2` and is converted once, outside the skill.
 
 ### 2. Handle Special Cases
 

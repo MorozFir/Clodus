@@ -36,9 +36,14 @@ outside the skills.
 
 `aidlc-sync patch record topic-branch-git-model` for the 10 edited vendored files; `aidlc-sync verify`: drift 0.
 
-## Tests outside owned paths asserting the replaced text
+## Tests updated (owned_paths extended, CP-C approved)
 
-`test/vendored-git-wiring-inception.test.ts`, `test/vendored-git-wiring-ops-master.test.ts`,
-`test/vendored-git-wiring-fix-round-1.test.ts`, `test/vendored-git-wiring-carry-over.test.ts` (CLAUDE.md section 3),
-`test/vendored-ids-docs.test.ts` (section 4 "hash once at the end"), `src/git/config/project-config.test.ts` (key set of
-`git.yaml`).
+`test/vendored-git-wiring-{inception,ops-master,fix-round-1b,carry-over}.test.ts`, `test/vendored-ids-docs.test.ts`,
+`src/git/config/project-config.test.ts` now assert the topic-branch text and the `git.yaml` key set; all pass. Three
+tests of `vendored-git-wiring-carry-over.test.ts` (artifact-validator / bolt-complete scripts) fail because `fs-extra` is
+not resolvable at the repository root; they do not touch the edited files.
+
+## Residual
+
+The criterion "every `aidlc-run` command exists in `--help`" is unchecked: no `aidlc-run` launcher exists on the topic
+yet. To be verified in methodology-docs-skills-44ef99e2 after the runner integrates.

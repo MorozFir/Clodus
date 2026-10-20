@@ -38,17 +38,9 @@ function around(text: string, call: string): string {
 const NO_GIT_BLOCK = /without a `?git:`? block/i;
 
 describe("round 1 findings on the text of the skills", () => {
-  test("f-61f8c3ab31ca review runs integrate from the topic worktree recorded in requirements.md", () => {
+  test("f-61f8c3ab31ca review has no stage integrate step on the topic branch", () => {
     const text = readSkill("inception/review.md");
-    const step = between(
-      text,
-      "2. Merge the inception branch",
-      "If the user chooses option 3",
-    );
-    expect(step.length, "merge step").toBeGreaterThan(0);
-    expect(step).toMatch(/topic_worktree/);
-    expect(step).toMatch(/from the topic worktree/i);
-    expect(step).toMatch(/not the inception worktree/i);
+    expect(text).not.toMatch(/aidlc-git integrate|inception (branch|worktree)/);
   });
 
   test("f-758a5306fc8e bolt-start step 9 skips aidlc-git commit for a bolt without a git block", () => {
@@ -72,7 +64,7 @@ describe("round 1 findings on the text of the skills", () => {
       const window = around(readSkill(file), call);
       expect(window.length, `${file}: commit call`).toBeGreaterThan(0);
       expect(window, file).toMatch(NO_GIT_BLOCK);
-      expect(window, file).toMatch(/skip[^.\n]*aidlc-git commit/i);
+      expect(window, file).toMatch(/aidlc-git intent start --intent/);
     }
   });
 
@@ -102,11 +94,15 @@ describe("round 1 findings on the text of the skills", () => {
 
   test("f-a9e84869e47d review skips the commit step when the intent directory has nothing to commit", () => {
     const text = readSkill("inception/review.md");
-    const step = between(text, "1. Commit the final state", "2. Merge the");
+    const step = between(
+      text,
+      "1. Commit the final state",
+      "If the user chooses option 3",
+    );
     expect(step.length, "commit step").toBeGreaterThan(0);
     expect(step).toMatch(/skip[^.\n]*commit/i);
     expect(step).toMatch(/porcelain|nothing to commit|no changes/i);
-    expect(step).toMatch(/continue[^.\n]*integrate/i);
+    expect(step).toMatch(/continue/i);
   });
 
   test("f-28143bc2e40a f-bb2cc428cc01 bolt-start step 10 runs the commit in the bolt worktree and integrate in the recorded topic worktree", () => {
