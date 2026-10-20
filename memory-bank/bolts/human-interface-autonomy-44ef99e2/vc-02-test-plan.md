@@ -235,7 +235,14 @@ properties:
   - { ref: "decision-kind-rules#AC-1", test: "integrations/specsmd/src/autonomy/decide-allowed.test.ts::rule table > decision-kind-rules AC-1 property decide gives the coordinator exactly the four delegated pairs" }
   - { ref: "decision-kind-rules#AC-2", test: "integrations/specsmd/src/autonomy/decide-allowed.test.ts::rule table > decision-kind-rules AC-2 property rule is always-human for the four reserved kinds and level.kind otherwise" }
   - { ref: "decision-kind-rules#AC-7", test: "integrations/specsmd/src/autonomy/decide-allowed.test.ts::rule table > decision-kind-rules AC-7 property rulesFor maps every kind to the decision of decide" }
-extensions: {}
+  - { ref: "worker-human-only-guard#AC-9", test: "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-5b9405d5d97b property: aidlc-run autonomy set is denied for every raise of the level in effect and follows the caller otherwise" }
+  - { ref: "autonomy-level-setting#AC-8", test: "integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any intent autonomy value outside the three levels exits 5 and never falls back" }
+  - { ref: "autonomy-level-setting#AC-8", test: "integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any default_level outside the three levels exits 5 and never falls back" }
+extensions:
+  "f-f3e20a34969a": { tests: ["integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a worker guard denies human-only gate commands whose program word is built at run time", "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a raise guard denies aidlc-run autonomy set whose program word is built at run time for every caller"], epoch: 4 }
+  "f-62b76faab0fa": { tests: ["integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-62b76faab0fa an Orca worker may run plain aidlc-gate lock when the bolt id contains upstream", "integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-62b76faab0fa an Orca worker is still denied lock with --upstream or with an expansion that may build it"], epoch: 4 }
+  "f-5b9405d5d97b": { tests: ["integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-5b9405d5d97b property: aidlc-run autonomy set is denied for every raise of the level in effect and follows the caller otherwise"], epoch: 4 }
+  "f-bbb655ff5744": { tests: ["integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any intent autonomy value outside the three levels exits 5 and never falls back", "integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any default_level outside the three levels exits 5 and never falls back"], epoch: 4 }
 ```
 
 ## Properties
@@ -246,6 +253,17 @@ extensions: {}
   `integrations/specsmd/src/hook/bash-rules-autonomy.test.ts::worker-human-only-guard AC-1 property: any human-only command in any launcher form is denied for any worker caller`;
   generator: the seven commands x four forms x (arbitrary non-empty `AIDLC_ROLE` other than `coordinator` | arbitrary
   non-empty agent id) x active flag, 100 runs
+
+- `worker-human-only-guard#AC-9` (fix loop, f-5b9405d5d97b): for any caller (worker, subagent, coordinator), any
+  `aidlc-run` launcher form, either scope (`--intent`, `--project`), either level syntax (`--level L`, `--level=L`) and
+  with or without an active bolt, and for every pair of level in effect C and requested level R, `checkBash` SHALL deny
+  with a terminal (`!`) reason when rank(R) > rank(C); otherwise it SHALL allow the coordinator and deny a worker with
+  the coordinator-session reason - `integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-5b9405d5d97b property: aidlc-run autonomy set is denied for every raise of the level in effect and follows the caller otherwise`;
+  generator: caller x form x scope x syntax x active flag, all nine (C, R) pairs per run, 40 runs
+- `autonomy-level-setting#AC-8` (fix loop, f-bbb655ff5744): for any value V of the intent `autonomy` key or of
+  `default_level` that is not exactly `supervised`, `assisted` or `autonomous` (arbitrary strings, case and blank
+  variants of the levels written as double-quoted YAML scalars, and non-string YAML values), `autonomy get` SHALL exit 5
+  with empty stdout and stderr naming the file and the key - `integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any intent autonomy value outside the three levels exits 5 and never falls back`, `integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any default_level outside the three levels exits 5 and never falls back`; 60 runs each
 
 Part A (autonomy module):
 
@@ -274,3 +292,15 @@ Part A (autonomy module):
 
 - `c-fd29d0ae2a73` (epoch 2): test-wrong amendment of commands-checkpoint-reject.test.ts AC-1 for the decision fields
 - `c-20d9a304f86c` (epoch 3): test-wrong amendments of commands-checkpoint-reject.test.ts AC-4, report.golden.json and commands-checkpoint-reject-findings.test.ts f-4838a64ecacb for the decision records
+- `f-f3e20a34969a` (epoch 4): Worker guard misses gate commands whose program word is not literal text -
+  `integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a worker guard denies human-only gate commands whose program word is built at run time`, `integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-f3e20a34969a raise guard denies aidlc-run autonomy set whose program word is built at run time for every caller`
+- `f-62b76faab0fa` (epoch 4): Orca worker denied plain aidlc-gate lock when an argument contains 'upstream' -
+  `integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-62b76faab0fa an Orca worker may run plain aidlc-gate lock when the bolt id contains upstream`, `integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-62b76faab0fa an Orca worker is still denied lock with --upstream or with an expansion that may build it`. Expected outcomes: a literal bolt id containing `upstream` is allowed; literal `--upstream`,
+  `--upstream=<x>`, an unquoted expansion word in option position (`$OPTS`) and an option name built at run time
+  (`--$OPT`) are denied (fail closed, consistent with f-f3e20a34969a). A variable used as the value of `--bolt`
+  (`--bolt "$BOLT"`) is an argument, not a program word; the stories do not fix its outcome, so no test asserts it
+  (decided at CP-C if needed)
+- `f-5b9405d5d97b` (epoch 4): Raise guard is tested only from level assisted to autonomous - `integrations/specsmd/src/hook/bash-rules-autonomy-findings.test.ts::f-5b9405d5d97b property: aidlc-run autonomy set is denied for every raise of the level in effect and follows the caller otherwise`;
+  not-reproduced (passes against the current code; regression property)
+- `f-bbb655ff5744` (epoch 4): No property for 'never falls back silently' over invalid level values - `integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any intent autonomy value outside the three levels exits 5 and never falls back`,
+  `integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts::f-bbb655ff5744 property: autonomy-level-setting AC-8 any default_level outside the three levels exits 5 and never falls back`; not-reproduced (passes against the current code; regression property)
