@@ -88,11 +88,13 @@ async function readOptional(
 }
 
 // EN: The integration of every bolt with a `git:` block is read from the history of the topic branch: a reachable
-// EN: commit with its `Bolt` trailer or its historical subject. A failed history walk is refused (exit 3). The
-// EN: branches recorded in the blocks are collected for the branch check.
+// EN: commit with its `Bolt` trailer or its historical subject. A complete bolt without a block is a failure of check
+// EN: `bolt` that asks for `aidlc-git migrate`. A failed history walk is refused (exit 3). The branches recorded in the
+// EN: blocks are collected for the branch check.
 // RU: Интеграция каждого болта с блоком `git:` читается из истории ветки topic: достижимый коммит с его трейлером
-// RU: `Bolt` или его историческим заголовком. Неудачный обход истории - отказ (код 3). Ветки, записанные в блоках,
-// RU: собираются для проверки веток.
+// RU: `Bolt` или его историческим заголовком. Завершенный болт без блока - нарушение проверки `bolt` с указанием
+// RU: запустить `aidlc-git migrate`. Неудачный обход истории - отказ (код 3). Ветки, записанные в блоках, собираются
+// RU: для проверки веток.
 async function checkBoltRecords(
   input: FinishInput,
   failures: FinishFailure[],
@@ -152,10 +154,16 @@ async function checkBoltRecords(
     }
     const git = parseGitBlock(document.get("git"));
     if (git === undefined) {
+      // EN: A bolt that is not complete is already reported above; a complete bolt without a block is a record that
+      // EN: was not migrated, so its integration cannot be verified.
+      // RU: Незавершенный болт уже указан выше; завершенный болт без блока - немигрированная запись, поэтому его
+      // RU: интеграцию нельзя проверить.
       if (complete) {
-        warnings.push(
-          `bolt ${id} has no git block (legacy bolt): integration is not verified`,
-        );
+        failures.push({
+          check: "bolt",
+          bolt: id,
+          message: `bolt ${id} has no git block; run aidlc-git migrate`,
+        });
       }
       continue;
     }

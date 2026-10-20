@@ -18,10 +18,50 @@ import {
 export const GIT_STATE_V2 = "aidlc-git-state/v2";
 
 /**
+ * EN: Keys of an intent block of schema `aidlc-git-state/v2`, in the order they are written.
+ * RU: Ключи блока интента схемы `aidlc-git-state/v2` в порядке записи.
+ */
+export const INTENT_BLOCK_KEYS: readonly string[] = [
+  "schema",
+  "topic_branch",
+  "target_branch",
+  "topic_worktree",
+  "provider",
+];
+
+/**
+ * EN: Keys of a bolt block of schema `aidlc-git-state/v2`, in the order they are written.
+ * RU: Ключи блока болта схемы `aidlc-git-state/v2` в порядке записи.
+ */
+export const BOLT_BLOCK_KEYS: readonly string[] = [
+  "schema",
+  "provider",
+  "branch",
+  "worktree",
+  "base_commit",
+];
+
+/**
  * EN: Values of the `git:` block; a key that is recorded as empty is null.
  * RU: Значения блока `git:`; ключ, записанный пустым, равен null.
  */
 export type GitBlock = Readonly<Record<string, string | null>>;
+
+/**
+ * EN: True when the block carries the marker `schema: aidlc-git-state/v2`.
+ * RU: Истина, если блок несет метку `schema: aidlc-git-state/v2`.
+ */
+export function isStateV2(block: GitBlock | undefined): block is GitBlock {
+  return block?.["schema"] === GIT_STATE_V2;
+}
+
+/**
+ * EN: Refusal text for an intent whose `requirements.md` has no block of schema `aidlc-git-state/v2`.
+ * RU: Текст отказа для интента, чей `requirements.md` не имеет блока схемы `aidlc-git-state/v2`.
+ */
+export function unmigratedIntentMessage(intent: string): string {
+  return `intent ${intent} has no git block of schema ${GIT_STATE_V2}; run aidlc-git migrate`;
+}
 
 // EN: The block as a plain map; scalar values other than strings are kept as their text.
 // RU: Блок как обычное отображение; скалярные значения, не являющиеся строками, сохраняются как текст.
@@ -44,8 +84,8 @@ export function parseGitBlock(
 }
 
 /**
- * EN: The `git:` block of the file, or undefined when the file has none (legacy artifacts).
- * RU: Блок `git:` файла либо undefined, если его нет (устаревшие артефакты).
+ * EN: The `git:` block of the file, or undefined when the file has none (records not migrated, planned bolts).
+ * RU: Блок `git:` файла либо undefined, если его нет (немигрированные записи, запланированные болты).
  */
 export async function readGitBlock(
   file: string,
