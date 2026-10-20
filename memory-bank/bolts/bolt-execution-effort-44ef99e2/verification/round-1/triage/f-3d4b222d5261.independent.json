@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-effort-44ef99e2",
+  "round": 1,
+  "finding": "f-3d4b222d5261",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/effort-by-complexity.md:26",
+      "note": "AC-5 requires that for an unsupported effort the nearest supported value is used and reported, with no exception for any on_unavailable policy."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:143-153",
+      "note": "nearestSupportedEffort picks the nearest supported effort (on_unavailable only breaks ties toward lower) and the note effort: <from> -> <to> is emitted, which is the behavior AC-5 asks for."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:268-294",
+      "note": "Nearest-by-distance selection; preferLower only decides ties."
+    },
+    {
+      "ref": "docs/en/model-selection/guide.md:202-209",
+      "note": "on_unavailable is documented as the policy for the tier walk when the resolved tier has no usable model; fail means try no other tier, nothing about effort."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/availability.ts:46-48",
+      "note": "fail scoping is applied in walkOrder over tiers only."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether on_unavailable: fail must also reject an unsupported effort instead of substituting the nearest one. The code at resolve.ts:143-153 does substitute and report under every policy, which matches the description of the behavior, but AC-5 (effort-by-complexity.md:26) asks for exactly that, the nearest supported value used and reported, without a fail exception, and guide.md:202-209 defines on_unavailable only as the tier-walk policy. Throwing under fail as the finding expects would contradict the literal AC-5 text, so this is at most a spec-wording question for a later inception, not a defect against the criteria."
+}

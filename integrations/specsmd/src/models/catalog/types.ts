@@ -13,6 +13,11 @@ export interface StageEntry {
 export interface Catalogue {
   readonly schema: string;
   readonly tier_effort: Readonly<Record<Tier, Effort>>;
+  // EN: Effort of a stage without a declared effort, by bolt complexity; absent in older catalogues (then
+  // EN: `tier_effort` applies).
+  // RU: Усилие стадии без объявленного усилия по сложности болта; отсутствует в старых каталогах (тогда
+  // RU: действует `tier_effort`).
+  readonly effort_by_complexity?: Readonly<Record<Complexity, Effort>>;
   readonly clients: Readonly<Record<string, ClientDescriptor>>;
   readonly stages: Readonly<Record<string, StageEntry>>;
 }

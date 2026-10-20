@@ -15,7 +15,7 @@ import {
 } from "./check.js";
 import { ModelConfigError } from "./errors.js";
 import { validateClientProfile } from "./profiles.js";
-import { compareTier, isTier } from "./scales.js";
+import { COMPLEXITIES, EFFORTS, compareTier, isTier } from "./scales.js";
 import { validateStages } from "./stages.js";
 import type {
   LoaderOptions,
@@ -110,6 +110,22 @@ function validateConstraints(
   }
 }
 
+// EN: Project map from bolt complexity to effort: any subset of the levels, values on the effort scale.
+// RU: Карта проекта от сложности болта к усилию: любое подмножество уровней, значения из шкалы усилий.
+function validateEffortByComplexity(value: unknown, issues: Issues): void {
+  const path = "effort_by_complexity";
+  if (!isRecord(value)) {
+    issues.push({ path, message: "must be a mapping" });
+    return;
+  }
+  rejectUnknown(value, COMPLEXITIES, path, issues);
+  for (const complexity of COMPLEXITIES) {
+    if (complexity in value) {
+      checkEnum(value[complexity], EFFORTS, at(path, complexity), issues);
+    }
+  }
+}
+
 function validatePrices(value: unknown, issues: Issues): void {
   const path = "prices";
   if (!isRecord(value)) {
@@ -169,6 +185,7 @@ export function validateProjectRules(
       "default_client",
       "on_unavailable",
       "discovery",
+      "effort_by_complexity",
       "clients",
       "stages",
       "constraints",
@@ -205,6 +222,9 @@ export function validateProjectRules(
         });
       }
     }
+  }
+  if ("effort_by_complexity" in value) {
+    validateEffortByComplexity(value["effort_by_complexity"], issues);
   }
   if ("clients" in value) {
     const clients = value["clients"];
@@ -243,6 +263,13 @@ export function validateProjectRules(
     ...(value["discovery"] === undefined
       ? {}
       : { discovery: value["discovery"] as { max_age_days: number } }),
+    ...(value["effort_by_complexity"] === undefined
+      ? {}
+      : {
+          effort_by_complexity: value["effort_by_complexity"] as NonNullable<
+            ProjectRules["effort_by_complexity"]
+          >,
+        }),
     clients: (value["clients"] ?? empty.clients) as ProjectRules["clients"],
     stages: (value["stages"] ?? empty.stages) as Record<string, StageRule>,
     constraints: {

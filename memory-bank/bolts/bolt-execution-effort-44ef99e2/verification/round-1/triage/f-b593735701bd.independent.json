@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-effort-44ef99e2",
+  "round": 1,
+  "finding": "f-b593735701bd",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:143-160",
+      "note": "build() calls nearestSupportedEffort(profile, fields.effort, ...) without fields.model and emits client_effort: mapEffort(profile, effort); the selected model is never used for the effort check."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:268-282",
+      "note": "nearestSupportedEffort reads only profile.effort; an effort present in the client map is returned unchanged."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:312-317",
+      "note": "mergeProfiles copies project.effort into the effective profile but not project.models, so per-model effort lists cannot reach resolveStage."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:314-326",
+      "note": "Without a candidate-file effort map the client map is the union of item.effort over all candidates."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:335",
+      "note": "Per-model list is recorded as models.<id>.effort and is distinct from the client map."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/effort-by-complexity.md:26",
+      "note": "AC-5 is phrased per model: 'an effort value the client does not support for the model'."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resolve checks the requested effort against what the selected model supports, as AC-5 requires, or only against the client-wide map. resolve.ts:143-147 passes only the merged profile, nearestSupportedEffort (profiles.ts:268-282) consults only profile.effort, and mergeProfiles (profiles.ts:312-317) drops the per-model models.<id>.effort lists that discovery writes (write.ts:335), while the client map is the union across models (write.ts:314-326). So a model whose own list lacks an effort another model of the same client supports gets that effort unchanged and without a note, which misses the per-model wording of AC-5; medium fits because it needs models with differing effort lists."
+}

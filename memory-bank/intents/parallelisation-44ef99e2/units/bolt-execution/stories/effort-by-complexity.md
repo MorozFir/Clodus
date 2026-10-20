@@ -2,11 +2,11 @@
 id: effort-by-complexity
 unit: bolt-execution
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: must
-created: 2026-10-20T18:00:00Z
+created: 2026-10-20T18:00:00.000Z
 assigned_bolt: bolt-execution-effort-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: effort-by-complexity

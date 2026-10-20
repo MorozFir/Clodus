@@ -2,18 +2,20 @@
 // RU: Общие помощники тестов разрешения: построители слоев, каталог с условными значениями и проверки ошибок.
 import { join } from "node:path";
 import { expect } from "vitest";
+import { loadBuiltinCatalogue } from "../catalog/catalogue.js";
 import { STAGE_MAPPING } from "../catalog/coverage.js";
 import type { Catalogue } from "../catalog/types.js";
-import { SPECSMD } from "../catalog/test-helpers.js";
+import { ROOT, SPECSMD } from "../catalog/test-helpers.js";
 import { ModelConfigError } from "../config/errors.js";
 import { emptyPersonalSettings } from "../config/personal.js";
 import { emptyProjectRules } from "../config/project.js";
 import { mergeProfiles } from "../config/profiles.js";
-import type { Tier } from "../config/scales.js";
+import type { Complexity, Tier } from "../config/scales.js";
 import type {
   ClientDescriptor,
   ClientProfile,
   EffectiveProfile,
+  EffortMap,
   PersonalSettings,
   ProjectRules,
   TierCandidates,
@@ -144,6 +146,70 @@ export function contextWith(
     project: projectWith(),
     personal: personalWith(),
     agentsDir: FIXTURE_AGENTS,
+    ...patch,
+  };
+}
+
+// EN: Models of a discovered claude-code profile by tier.
+// RU: Модели обнаруженного профиля claude-code по уровням.
+export const CLAUDE_MODELS: Readonly<Record<Tier, string>> = {
+  fast: "haiku",
+  standard: "sonnet",
+  deep: "opus",
+};
+
+export const CLAUDE_EFFORT = {
+  low: "low",
+  medium: "medium",
+  high: "high",
+  max: "max",
+} as const;
+
+// EN: Discovered claude-code profile: haiku, sonnet and opus on the three tiers; `effort` replaces the effort map.
+// RU: Обнаруженный профиль claude-code: haiku, sonnet и opus на трех уровнях; `effort` заменяет карту усилий.
+export function claudeProfile(
+  effort: EffortMap = CLAUDE_EFFORT,
+): ClientProfile {
+  return {
+    discovered_at: "2026-10-15T21:28:29Z",
+    tiers: {
+      fast: { models: [CLAUDE_MODELS.fast] },
+      standard: { models: [CLAUDE_MODELS.standard] },
+      deep: { models: [CLAUDE_MODELS.deep] },
+    },
+    effort,
+  };
+}
+
+// EN: Project rules with the claude-code profile as the default client, plus `patch`.
+// RU: Правила проекта с профилем claude-code как клиентом по умолчанию, плюс `patch`.
+export function claudeProject(patch: Partial<ProjectRules> = {}): ProjectRules {
+  return {
+    ...emptyProjectRules(),
+    default_client: "claude-code",
+    clients: { "claude-code": claudeProfile() },
+    ...patch,
+  };
+}
+
+// EN: Built-in catalogue of the repository.
+// RU: Встроенный каталог репозитория.
+export function builtinCatalogue(): Catalogue {
+  return loadBuiltinCatalogue(ROOT);
+}
+
+// EN: Context of the built-in catalogue and the claude-code project for a bolt of `level`, plus `patch`.
+// RU: Контекст встроенного каталога и проекта claude-code для болта уровня `level`, плюс `patch`.
+export function builtinContext(
+  level: Complexity,
+  patch: Partial<ResolveContext> = {},
+): ResolveContext {
+  return {
+    catalogue: builtinCatalogue(),
+    project: claudeProject(),
+    personal: personalWith(),
+    agentsDir: FIXTURE_AGENTS,
+    bolt: { complexity: { level, source: "rubric" }, pin: null },
     ...patch,
   };
 }
