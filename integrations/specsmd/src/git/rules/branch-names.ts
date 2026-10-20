@@ -23,17 +23,13 @@ export type BranchKind =
   "topic" | "work" | "bolt" | "release" | "hotfix" | "protected" | "invalid";
 
 /**
- * EN: Classification of a branch name; work names carry their parts (`segment` is the bolt segment), bolt names the
- * EN: bolt id.
- * RU: Классификация имени ветки; рабочие имена содержат свои части (`segment` - сегмент болта), имена болтов - id болта.
+ * EN: Classification of a branch name: its kind and, for an invalid name, the problems. It carries no id: a caller
+ * EN: that needs the branch of an id builds the name from the id and compares (rule R1).
+ * RU: Классификация имени ветки: ее вид и, для неверного имени, проблемы. Она не содержит идентификаторов: код,
+ * RU: которому нужна ветка идентификатора, строит имя по идентификатору и сравнивает (правило R1).
  */
 export interface BranchClassification {
   readonly kind: BranchKind;
-  readonly bolt?: string;
-  readonly topic?: string;
-  readonly stage?: Stage;
-  readonly segment?: string;
-  readonly intent?: string;
   readonly problems?: readonly string[];
 }
 
@@ -119,18 +115,17 @@ export function classifyBranchName(
     return { kind: "protected" };
   }
   if (TOPIC.test(name)) {
-    return { kind: "topic", topic: name };
+    return { kind: "topic" };
   }
   if (HOTFIX.test(name)) {
-    return { kind: "hotfix", topic: name };
+    return { kind: "hotfix" };
   }
   if (RELEASE.test(name)) {
-    return { kind: "release", topic: name };
+    return { kind: "release" };
   }
   if (name.startsWith(BOLT_PREFIX)) {
-    const bolt = name.slice(BOLT_PREFIX.length);
-    return IDENTIFIER.test(bolt)
-      ? { kind: "bolt", bolt }
+    return IDENTIFIER.test(name.slice(BOLT_PREFIX.length))
+      ? { kind: "bolt" }
       : invalid(
           name,
           "bolt branch names are bolt/<bolt-id> with a lowercase kebab-case bolt id",
@@ -175,13 +170,7 @@ export function classifyBranchName(
       "the intent hash must occur once, at the end; the bolt segment must not carry it",
     );
   }
-  return {
-    kind: "work",
-    topic,
-    stage,
-    intent,
-    ...(segment === undefined ? {} : { segment }),
-  };
+  return { kind: "work" };
 }
 
 /**

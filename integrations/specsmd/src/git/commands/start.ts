@@ -23,6 +23,7 @@ import {
   classifyBranchName,
 } from "../rules/branch-names.js";
 import { appendGitEvent } from "../state/git-events.js";
+import { IntegrationHistory, integrationOf } from "../state/integration.js";
 import {
   GIT_STATE_V2,
   assertNotSymlink,
@@ -56,7 +57,6 @@ import {
 
 const TOPIC_TYPES: readonly string[] = ["feature", "fix", "hotfix"];
 const RELEASE_BRANCH = "main";
-const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
 const HASHED_BOLT = /^.+-([0-9a-f]{8})$/;
 const BOLT_DIRECTORY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ACCEPTED_TOPICS = "feature/<name>, fix/<name> or hotfix/<name>";
@@ -322,25 +322,6 @@ async function recordCreation(
   });
 }
 
-// EN: True when `commit` is contained in `ref`.
-// RU: Истина, если `commit` содержится в `ref`.
-async function contains(
-  root: string,
-  commit: string,
-  ref: string,
-): Promise<boolean> {
-  if (!HEX_COMMIT.test(commit)) {
-    return false;
-  }
-  const result = await defaultGitRun(
-    ["merge-base", "--is-ancestor", commit, ref],
-    {
-      cwd: root,
-    },
-  );
-  return result.status === 0;
-}
-
 // EN: Text of `path` at the tip of the topic branch, or undefined when the tip has no such file.
 // RU: Текст файла `path` на вершине ветки topic либо undefined, если на вершине такого файла нет.
 async function readAtTip(
@@ -373,30 +354,36 @@ function requiredBolts(value: unknown, id: string): string[] {
   return value;
 }
 
-// EN: The required bolts that are not integrated into the topic branch: no `bolt.md` at the topic tip, no
-// EN: `integrated_commit`, or a commit that the topic branch does not contain.
-// RU: Требуемые болты, не интегрированные в ветку topic: нет `bolt.md` на вершине topic, нет `integrated_commit` или
-// RU: коммит, который ветка topic не содержит.
+// EN: The required bolts that are not integrated into the topic branch: no commit reachable from the topic branch
+// EN: carries the trailer `Bolt: <id>` or the historical subject `merge(<intent>): integrate bolt <id>`, where the intent
+// EN: is the one of the `bolt.md` of the required bolt at the topic tip (the intent of the starting bolt otherwise). A
+// EN: leftover `integrated_commit` is ignored; a failed history walk is refused (exit 3).
+// RU: Требуемые болты, не интегрированные в ветку topic: ни один коммит, достижимый из ветки topic, не несет трейлер
+// RU: `Bolt: <id>` или исторический заголовок `merge(<intent>): integrate bolt <id>`, где интент - интент `bolt.md`
+// RU: требуемого болта на вершине topic (иначе интент запускаемого болта). Оставшийся `integrated_commit`
+// RU: игнорируется; неудачный обход истории - отказ (код 3).
 async function notIntegrated(
   environment: StartEnvironment,
   required: readonly string[],
-  topic: string,
+  bolt: PlannedBolt,
 ): Promise<string[]> {
   const missing: string[] = [];
+  if (required.length === 0) {
+    return missing;
+  }
+  const history = await IntegrationHistory.read(
+    environment.root,
+    `refs/heads/${bolt.topic}`,
+  );
   for (const id of required) {
     assertIdentifier(id, "required bolt id");
-    const text = await readAtTip(environment.root, topic, boltPath(id));
-    const integrated =
+    const text = await readAtTip(environment.root, bolt.topic, boltPath(id));
+    const recorded =
       text === undefined
         ? undefined
-        : parseGitBlock(
-            FrontmatterDocument.parse(text, { file: boltPath(id) }).get("git"),
-          )?.["integrated_commit"];
-    if (
-      integrated === undefined ||
-      integrated === null ||
-      !(await contains(environment.root, integrated, `refs/heads/${topic}`))
-    ) {
+        : FrontmatterDocument.parse(text, { file: boltPath(id) }).get("intent");
+    const intent = typeof recorded === "string" ? recorded : bolt.intent;
+    if (history.find(id, intent) === null) {
       missing.push(id);
     }
   }
@@ -502,14 +489,14 @@ function legacyWorkBranch(bolt: PlannedBolt): string {
   ].join("--");
 }
 
-// EN: Refuses (exit 3) a bolt that is integrated or started: an `integrated_commit` in the record at the topic tip or
-// EN: in the current tree, an existing recorded branch (for a session bolt the topic branch), an existing
-// EN: `bolt/<bolt-id>` or an existing work branch of the previous branch model, locally or on the remote. The message
-// EN: names the branch and its worktree.
-// RU: Отказывает (код 3) болту, который интегрирован или начат: `integrated_commit` в записи на вершине topic или в
-// RU: текущем дереве, существующая записанная ветка (для болта сессии - ветка topic), существующая `bolt/<bolt-id>`
-// RU: или существующая рабочая ветка прежней модели веток, локально либо на remote. Сообщение называет ветку и ее
-// RU: worktree.
+// EN: Refuses (exit 3) a bolt that is integrated or started: a commit reachable from the topic branch with the trailer
+// EN: `Bolt: <bolt-id>` or the historical integration subject, an existing recorded branch (for a session bolt the topic
+// EN: branch), an existing `bolt/<bolt-id>` or an existing work branch of the previous branch model, locally or on the
+// EN: remote. The message names the commit, or the branch and its worktree.
+// RU: Отказывает (код 3) болту, который интегрирован или начат: коммит, достижимый из ветки topic, с трейлером
+// RU: `Bolt: <bolt-id>` или историческим заголовком интеграции, существующая записанная ветка (для болта сессии - ветка
+// RU: topic), существующая `bolt/<bolt-id>` или существующая рабочая ветка прежней модели веток, локально либо на
+// RU: remote. Сообщение называет коммит либо ветку и ее worktree.
 async function assertNotStarted(
   environment: StartEnvironment,
   bolt: PlannedBolt,
@@ -518,13 +505,16 @@ async function assertNotStarted(
     parseGitBlock(bolt.planned.get("git")),
     (await readBoltRecord(environment.root, bolt.id))?.git,
   ];
-  for (const record of records) {
-    const integratedAt = filled(record?.["integrated_commit"]);
-    if (integratedAt !== undefined) {
-      throw new RefusalError(
-        `bolt ${bolt.id} is already integrated: integrated_commit ${integratedAt}`,
-      );
-    }
+  const integrated = await integrationOf(
+    environment.root,
+    bolt.id,
+    bolt.intent,
+    bolt.topic,
+  );
+  if (integrated !== null) {
+    throw new RefusalError(
+      `bolt ${bolt.id} is already integrated into ${bolt.topic}: commit ${integrated.commit}`,
+    );
   }
   const candidates = new Map<string, string | undefined>();
   for (const record of records) {
@@ -749,7 +739,7 @@ async function runBoltStart(
     const isolated = requested || environment.config.bolt_branches === "always";
     await assertNotStarted(environment, bolt);
     const required = requiredBolts(bolt.planned.get("requires_bolts"), id);
-    const missing = await notIntegrated(environment, required, bolt.topic);
+    const missing = await notIntegrated(environment, required, bolt);
     if (missing.length > 0) {
       throw new RefusalError(
         `bolt ${id} requires bolts that are not integrated into ${bolt.topic}: ${missing.join(", ")}`,

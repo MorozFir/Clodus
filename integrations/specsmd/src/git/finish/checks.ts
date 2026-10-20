@@ -5,8 +5,8 @@ import { readFrontmatter } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
 import type { Change } from "../messages/changes.js";
 import { branchChanges } from "../messages/diff.js";
-import { classifyBranchName } from "../rules/branch-names.js";
 import { parseGitBlock } from "../state/git-state.js";
+import { IntegrationHistory, referenceRef } from "../state/integration.js";
 import { defaultGitRun, gitText } from "../worktree/git-run.js";
 
 // EN: Completion checks of `intent finish`: a pure collection of failures.
@@ -29,14 +29,16 @@ export interface FinishInput {
   readonly config: GitConfig;
   readonly intent: string;
   readonly base: string;
+  /** EN: Topic branch of the intent; the history of `HEAD` is read when it is absent. RU: Ветка topic интента; если ее нет, читается история `HEAD`. */
+  readonly topic?: string;
 }
 
 export interface FinishReport {
   readonly failures: readonly FinishFailure[];
   readonly warnings: readonly string[];
+  /** EN: Branches recorded in `git.branch` of the bolts of the intent. RU: Ветки, записанные в `git.branch` болтов интента. */
+  readonly branches?: readonly string[];
 }
-
-const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
 
 /**
  * EN: Paths that the pattern scan never reads: directories end with `/`, files are exact root names.
@@ -52,19 +54,6 @@ export const ALLOWED_PATHS: readonly string[] = [
 
 const filled = (value: string | null | undefined): string | undefined =>
   value === undefined || value === null || value === "" ? undefined : value;
-
-// EN: True when `commit` is a commit that `HEAD` contains.
-// RU: Истина, если `commit` - коммит, который содержит `HEAD`.
-async function containedInHead(root: string, commit: string): Promise<boolean> {
-  if (!HEX_COMMIT.test(commit)) {
-    return false;
-  }
-  const result = await defaultGitRun(
-    ["merge-base", "--is-ancestor", commit, "HEAD"],
-    { cwd: root },
-  );
-  return result.status === 0;
-}
 
 // EN: Names of the subdirectories of `directory`; a missing directory has none.
 // RU: Имена подкаталогов `directory`; у отсутствующего каталога их нет.
@@ -98,12 +87,29 @@ async function readOptional(
   }
 }
 
+// EN: The integration of every bolt with a `git:` block is read from the history of the topic branch: a reachable
+// EN: commit with its `Bolt` trailer or its historical subject. A failed history walk is refused (exit 3). The
+// EN: branches recorded in the blocks are collected for the branch check.
+// RU: Интеграция каждого болта с блоком `git:` читается из истории ветки topic: достижимый коммит с его трейлером
+// RU: `Bolt` или его историческим заголовком. Неудачный обход истории - отказ (код 3). Ветки, записанные в блоках,
+// RU: собираются для проверки веток.
 async function checkBoltRecords(
   input: FinishInput,
   failures: FinishFailure[],
   warnings: string[],
+  branches: string[],
 ): Promise<void> {
   const directory = join(input.root, "memory-bank", "bolts");
+  let history: IntegrationHistory | undefined;
+  const historyOf = async (): Promise<IntegrationHistory> => {
+    history ??= await IntegrationHistory.read(
+      input.root,
+      input.topic === undefined
+        ? "HEAD"
+        : await referenceRef(input.root, input.topic),
+    );
+    return history;
+  };
   let found = 0;
   const hash = /-([0-9a-f]{8})$/.exec(input.intent)?.[1];
   for (const id of await subdirectories(directory)) {
@@ -153,18 +159,15 @@ async function checkBoltRecords(
       }
       continue;
     }
-    const integrated = filled(git["integrated_commit"]);
-    if (integrated === undefined) {
+    const branch = filled(git["branch"]);
+    if (branch !== undefined && branch !== input.topic) {
+      branches.push(branch);
+    }
+    if ((await historyOf()).find(id, input.intent) === null) {
       failures.push({
         check: "integration",
         bolt: id,
-        message: `bolt ${id} is not integrated: git.integrated_commit is not recorded`,
-      });
-    } else if (!(await containedInHead(input.root, integrated))) {
-      failures.push({
-        check: "integration",
-        bolt: id,
-        message: `bolt ${id} is not integrated: integrated_commit ${integrated} is not contained in HEAD`,
+        message: `bolt ${id} is not integrated: no commit with the trailer Bolt: ${id} or the subject merge(${input.intent}): integrate bolt ${id} is reachable from ${input.topic ?? "HEAD"}`,
       });
     }
   }
@@ -214,19 +217,27 @@ async function checkUnits(
 export async function checkBolts(input: FinishInput): Promise<FinishReport> {
   const failures: FinishFailure[] = [];
   const warnings: string[] = [];
-  await checkBoltRecords(input, failures, warnings);
+  const branches: string[] = [];
+  await checkBoltRecords(input, failures, warnings, branches);
   await checkUnits(input, failures);
-  return { failures, warnings };
+  return { failures, warnings, branches };
 }
 
 /**
- * EN: Work branches of the intent that `HEAD` does not contain.
- * RU: Рабочие ветки интента, которых `HEAD` не содержит.
+ * EN: Branches recorded in `git.branch` of the bolts of the intent, local or remote-tracking, that `HEAD` does not
+ * EN: contain; no other branch is read, and no id is read out of a branch name.
+ * RU: Ветки, записанные в `git.branch` болтов интента, локальные или удаленного отслеживания, которых `HEAD` не
+ * RU: содержит; другие ветки не читаются, и id из имени ветки не извлекается.
  */
 export async function checkWorkBranches(
   input: FinishInput,
+  recorded: readonly string[],
 ): Promise<FinishFailure[]> {
   const { remote } = input.config;
+  const wanted = new Set(recorded);
+  if (wanted.size === 0) {
+    return [];
+  }
   const listing = await gitText(
     defaultGitRun,
     input.root,
@@ -246,8 +257,7 @@ export async function checkWorkBranches(
       ? ref.slice("refs/heads/".length)
       : ref.slice(`refs/remotes/`.length);
     const short = local ? name : name.slice(remote.length + 1);
-    const found = classifyBranchName(short, input.config);
-    if (ref === "" || found.kind !== "work" || found.intent !== input.intent) {
+    if (ref === "" || !wanted.has(short)) {
       continue;
     }
     failures.push({
@@ -451,7 +461,7 @@ export async function runFinishChecks(
 ): Promise<FinishReport> {
   const range = `${input.config.remote}/${input.base}`;
   const bolts = await checkBolts(input);
-  const branches = await checkWorkBranches(input);
+  const branches = await checkWorkBranches(input, bolts.branches ?? []);
   const changes = await branchChanges(defaultGitRun, input.root, range, "HEAD");
   const diff = await gitText(
     defaultGitRun,

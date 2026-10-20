@@ -8,18 +8,28 @@ import type {
 } from "../../shared/cli.js";
 import { loadGitConfig, type GitConfig } from "../config/config.js";
 import { RefusalError } from "../errors.js";
-import { assertIdentifier, parseIntentId } from "../ids/ids.js";
-import { buildBranchName, classifyBranchName } from "../rules/branch-names.js";
+import { formatError } from "../../shared/errors.js";
+import { assertIdentifier } from "../ids/ids.js";
+import { buildBranchName } from "../rules/branch-names.js";
 import { parseGitEvents } from "../state/git-events.js";
 import { parseGitBlock, type GitBlock } from "../state/git-state.js";
+import {
+  IntegrationHistory,
+  referenceRef,
+  type Integration,
+} from "../state/integration.js";
 import { commitOf, defaultGitRun } from "../worktree/git-run.js";
 import { refusing, repositoryRoot } from "./common.js";
-import { mergeBlocks, SourceReader, type Source } from "./status-sources.js";
+import { mergeBlocks, SourceReader } from "./status-sources.js";
 
 // EN: Command `status`: where the work of an intent lives and what is merged. The records come from the current tree,
-// EN: from every worktree of `git worktree list` and from the tips of the work branches, in that order of precedence.
+// EN: from every worktree of `git worktree list` and from the tips of the branches the records name (and of
+// EN: `bolt/<bolt-id>` built from each known bolt id), in that order of precedence; no id is read out of a branch name.
+// EN: Whether a bolt is integrated is read from the history of the topic branch (`Bolt` trailer or historical subject).
 // RU: Команда `status`: где находится работа интента и что слито. Записи берутся из текущего дерева, из каждого worktree
-// RU: `git worktree list` и из вершин рабочих веток в таком порядке приоритета.
+// RU: `git worktree list` и из вершин веток, названных записями (и `bolt/<bolt-id>`, построенной по каждому известному
+// RU: id болта), в таком порядке приоритета; id из имени ветки не извлекается. Интегрирован ли болт, читается из
+// RU: истории ветки topic (трейлер `Bolt` или исторический заголовок).
 
 type State = "integrated" | "unmerged" | "missing" | "legacy" | "unknown";
 
@@ -36,7 +46,8 @@ interface BoltEntry {
   readonly branch: string | null;
   readonly worktree: string | null;
   readonly base_commit: string | null;
-  readonly integrated_commit: string | null;
+  /** EN: The integration commit found in the topic history for an integrated bolt. RU: Коммит интеграции, найденный в истории topic для интегрированного болта. */
+  readonly merge_commit: string | null;
   readonly state: State;
 }
 
@@ -89,44 +100,6 @@ const requirementsOf = (intent: string): string =>
 
 const boltFileOf = (id: string): string =>
   join("memory-bank", "bolts", id, "bolt.md");
-
-// EN: Work branches of the intent among the local branches, and the topic branch.
-// RU: Рабочие ветки интента среди локальных веток и ветка topic.
-function relatedBranches(
-  collected: Collected,
-  intent: string,
-  topic: string | null,
-): string[] {
-  return collected.branches.filter((branch) => {
-    if (branch === topic) {
-      return true;
-    }
-    const classified = classifyBranchName(branch, collected.config);
-    return classified.kind === "work" && classified.intent === intent;
-  });
-}
-
-// EN: Id of the bolt of a construction branch name, or undefined for any other branch.
-// RU: Идентификатор болта по имени ветки construction либо undefined для любой другой ветки.
-function boltIdOfBranch(
-  collected: Collected,
-  intent: string,
-  branch: string,
-): string | undefined {
-  const classified = classifyBranchName(branch, collected.config);
-  if (
-    classified.kind !== "work" ||
-    classified.intent !== intent ||
-    classified.stage !== "construction" ||
-    classified.segment === undefined
-  ) {
-    return undefined;
-  }
-  const parsed = parseIntentId(intent);
-  return "legacy" in parsed
-    ? classified.segment
-    : `${classified.segment}-${parsed.hash}`;
-}
 
 // EN: Start commit of a branch, from the `branch-created` row of the stage logs of the intent.
 // RU: Начальный коммит ветки по строке `branch-created` журналов стадий интента.
@@ -262,33 +235,42 @@ async function topicEntry(
   };
 }
 
-// EN: The bolts of the intent with the records of every source, in the order current tree, worktrees, branch tips.
-// RU: Болты интента с записями из каждого источника в порядке: текущее дерево, worktree, вершины веток.
+// EN: The old work branch of a bolt, built from the topic branch, the intent and the bolt id; undefined when it cannot
+// EN: be built.
+// RU: Старая рабочая ветка болта, построенная по ветке topic, интенту и id болта; undefined, если ее нельзя построить.
+function oldWorkBranch(
+  collected: Collected,
+  topic: string | null,
+  intent: string,
+  id: string,
+): string | undefined {
+  if (topic === null) {
+    return undefined;
+  }
+  try {
+    return buildBranchName(
+      { topic, stage: "construction", intent, bolt: id },
+      { ...collected.config, name_max_length: Number.MAX_SAFE_INTEGER },
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+// EN: The bolts of the intent with the records of every source, in the order current tree, worktrees, branch tips. The
+// EN: tips read are those of the branches recorded in `git.branch` of the trees, of `bolt/<bolt-id>` and of the old work
+// EN: branch, both built from the ids.
+// RU: Болты интента с записями из каждого источника в порядке: текущее дерево, worktree, вершины веток. Читаются
+// RU: вершины веток, записанных в `git.branch` деревьев, `bolt/<bolt-id>` и старой рабочей ветки, обе построены по
+// RU: идентификаторам.
 async function boltRecords(
   collected: Collected,
   intent: string,
-  related: readonly string[],
+  topic: string | null,
 ): Promise<BoltRecords[]> {
   const { reader } = collected;
-  const ids = new Set(await reader.boltIds());
-  const tipsOf = new Map<string, Source[]>();
-  for (const branch of related) {
-    const id = boltIdOfBranch(collected, intent, branch);
-    if (id !== undefined) {
-      ids.add(id);
-      tipsOf.set(id, [...(tipsOf.get(id) ?? []), { kind: "tip", branch }]);
-    }
-  }
-  // EN: The branch `bolt/<bolt-id>` is built from each known id; no id is parsed out of a branch name.
-  // RU: Ветка `bolt/<bolt-id>` строится по каждому известному id; id из имени ветки не извлекается.
-  for (const id of ids) {
-    const branch = `bolt/${id}`;
-    if (collected.branches.includes(branch)) {
-      tipsOf.set(id, [...(tipsOf.get(id) ?? []), { kind: "tip", branch }]);
-    }
-  }
   const records: BoltRecords[] = [];
-  for (const id of [...ids].sort()) {
+  for (const id of [...new Set(await reader.boltIds())].sort()) {
     const current = await reader.document(
       reader.trees[0] ?? { kind: "tree" },
       boltFileOf(id),
@@ -297,9 +279,33 @@ async function boltRecords(
       continue;
     }
     const blocks: (GitBlock | undefined)[] = [];
+    const branches: string[] = [];
     let found = false;
-    for (const source of [...reader.trees, ...(tipsOf.get(id) ?? [])]) {
+    for (const source of reader.trees) {
       const document = await reader.document(source, boltFileOf(id));
+      if (document !== undefined && document.get("intent") === intent) {
+        found = true;
+        const block = parseGitBlock(document.get("git"));
+        blocks.push(block);
+        const recorded = block === undefined ? null : value(block, "branch");
+        if (recorded !== null) {
+          branches.push(recorded);
+        }
+      }
+    }
+    branches.push(`bolt/${id}`);
+    const old = oldWorkBranch(collected, topic, intent, id);
+    if (old !== undefined) {
+      branches.push(old);
+    }
+    for (const branch of new Set(branches)) {
+      if (!collected.branches.includes(branch)) {
+        continue;
+      }
+      const document = await reader.document(
+        { kind: "tip", branch },
+        boltFileOf(id),
+      );
       if (document !== undefined && document.get("intent") === intent) {
         found = true;
         blocks.push(parseGitBlock(document.get("git")));
@@ -312,28 +318,69 @@ async function boltRecords(
   return records;
 }
 
-function boltEntry(
+// EN: The history of the topic branch of an intent (`HEAD` when the branch is absent), read once; a failed walk is kept
+// EN: as its reason so that every bolt reports `unknown`.
+// RU: История ветки topic интента (`HEAD`, если ветки нет), прочитанная один раз; неудачный обход сохраняется как
+// RU: причина, чтобы каждый болт сообщал `unknown`.
+interface TopicHistory {
+  readonly ref: string;
+  readonly history: IntegrationHistory | undefined;
+  readonly failure: string | undefined;
+}
+
+async function topicHistory(
+  collected: Collected,
+  topic: string,
+): Promise<TopicHistory> {
+  const ref = await referenceRef(collected.root, topic);
+  try {
+    return {
+      ref,
+      history: await IntegrationHistory.read(collected.root, ref),
+      failure: undefined,
+    };
+  } catch (error) {
+    return { ref, history: undefined, failure: formatError(error) };
+  }
+}
+
+// EN: True when the tip of `branch` is contained in `ref`; undefined when git cannot decide.
+// RU: Истина, если вершина `branch` содержится в `ref`; undefined, если git не может решить.
+async function containedIn(
+  root: string,
+  branch: string,
+  ref: string,
+): Promise<boolean | undefined> {
+  const result = await defaultGitRun(
+    ["merge-base", "--is-ancestor", `refs/heads/${branch}`, ref],
+    { cwd: root },
+  );
+  return result.status === 0 ? true : result.status === 1 ? false : undefined;
+}
+
+// EN: `integrated` when the topic history has the integration commit of the bolt and its branch is absent, is the topic
+// EN: branch or is contained in it; `unmerged` for a branch with commits after it or a live branch without it;
+// EN: `missing` when neither the integration nor the branch exists; `unknown` (with a warning) when git cannot decide.
+// RU: `integrated`, если в истории topic есть коммит интеграции болта и его ветки нет, она - ветка topic или содержится
+// RU: в ней; `unmerged` для ветки с коммитами после него или живой ветки без него; `missing`, если нет ни интеграции,
+// RU: ни ветки; `unknown` (с предупреждением), если git не может решить.
+async function boltEntry(
   collected: Collected,
   intent: string,
   topic: string | null,
+  history: TopicHistory | undefined,
   record: BoltRecords,
-): BoltEntry | undefined {
+): Promise<BoltEntry | undefined> {
   const merged = mergeBlocks(record.blocks);
   let branch = merged === undefined ? null : value(merged, "branch");
   if (branch === null) {
     const isolated = `bolt/${record.id}`;
     branch = collected.branches.includes(isolated) ? isolated : null;
   }
-  if (branch === null && topic !== null) {
-    try {
-      const built = buildBranchName(
-        { topic, stage: "construction", intent, bolt: record.id },
-        collected.config,
-      );
-      branch = collected.branches.includes(built) ? built : null;
-    } catch {
-      branch = null;
-    }
+  if (branch === null) {
+    const built = oldWorkBranch(collected, topic, intent, record.id);
+    branch =
+      built !== undefined && collected.branches.includes(built) ? built : null;
   }
   if (merged === undefined && branch === null) {
     return undefined;
@@ -345,19 +392,47 @@ function boltEntry(
       ? null
       : (collected.reader.worktrees.find((entry) => entry.branch === branch)
           ?.path ?? null));
-  const integrated = value(block, "integrated_commit");
-  const live =
-    branch !== null &&
-    (worktree === null || existsSync(worktree)) &&
-    collected.branches.includes(branch);
+  const present = branch !== null && collected.branches.includes(branch);
+  const live = present && (worktree === null || existsSync(worktree));
+  let state: State = live ? "unmerged" : "missing";
+  let found: Integration | null = null;
+  if (history !== undefined) {
+    if (history.history === undefined) {
+      collected.warn(
+        `bolt ${record.id}: the history of ${history.ref} cannot be walked (${history.failure ?? "unknown error"}); the state is unknown`,
+      );
+      state = "unknown";
+    } else {
+      found = history.history.find(record.id, intent);
+      if (found !== null) {
+        if (!present || branch === null || branch === topic) {
+          state = "integrated";
+        } else {
+          const contained = await containedIn(
+            collected.root,
+            branch,
+            history.ref,
+          );
+          if (contained === undefined) {
+            collected.warn(
+              `bolt ${record.id}: cannot decide whether ${branch} is contained in ${history.ref}; the state is unknown`,
+            );
+            state = "unknown";
+          } else {
+            state = contained ? "integrated" : "unmerged";
+          }
+        }
+      }
+    }
+  }
   return {
     bolt: record.id,
     provider: value(block, "provider"),
     branch,
     worktree,
     base_commit: value(block, "base_commit"),
-    integrated_commit: integrated,
-    state: integrated !== null ? "integrated" : live ? "unmerged" : "missing",
+    merge_commit: state === "integrated" ? (found?.commit ?? null) : null,
+    state,
   };
 }
 
@@ -383,17 +458,16 @@ async function intentEntry(
     }
     first = mergeBlocks(anyTip);
   }
-  const related = relatedBranches(
-    collected,
-    intent,
-    first === undefined ? null : value(first, "topic_branch"),
-  );
+  const recordedTopic =
+    first === undefined ? null : value(first, "topic_branch");
   const tipBlocks: (GitBlock | undefined)[] = [];
-  for (const branch of related) {
-    tipBlocks.push(await reader.block({ kind: "tip", branch }, file));
+  if (recordedTopic !== null && collected.branches.includes(recordedTopic)) {
+    tipBlocks.push(
+      await reader.block({ kind: "tip", branch: recordedTopic }, file),
+    );
   }
   const block = mergeBlocks([...treeBlocks, ...tipBlocks]);
-  const records = await boltRecords(collected, intent, related);
+  const records = await boltRecords(collected, intent, recordedTopic);
   if (block === undefined) {
     return {
       intent,
@@ -405,15 +479,19 @@ async function intentEntry(
         branch: null,
         worktree: null,
         base_commit: null,
-        integrated_commit: null,
+        merge_commit: null,
         state: "legacy",
       })),
     };
   }
   const topic = value(block, "topic_branch");
+  const history =
+    topic === null || records.length === 0
+      ? undefined
+      : await topicHistory(collected, topic);
   const bolts: BoltEntry[] = [];
   for (const record of records) {
-    const entry = boltEntry(collected, intent, topic, record);
+    const entry = await boltEntry(collected, intent, topic, history, record);
     if (entry !== undefined) {
       bolts.push(entry);
     }
