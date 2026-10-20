@@ -28,8 +28,10 @@ import {
   type GateDecisionCommand,
 } from "../../autonomy/rules.js";
 import {
-  boltOfWorktree,
+  canonical,
+  mainWorktree,
   resolveTrustedLevel,
+  worktreeKind,
 } from "../../autonomy/trusted-root.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { AidlcError, GitError, UsageError } from "../../shared/errors.js";
@@ -422,6 +424,34 @@ async function boltIntent(ctx: GateContext): Promise<string | null> {
 }
 
 /**
+ * EN: Event log root of a decision taken in a bolt worktree: the trusted topic worktree, else the main work tree of the
+ * EN: repository; never the bolt worktree itself. Without such a root holding the intent the decision is refused
+ * EN: (exit 3), so no decision goes unlogged.
+ * RU: Корень журнала событий для решения в рабочем дереве болта: доверенное тематическое рабочее дерево, иначе главное
+ * RU: рабочее дерево репозитория; никогда само рабочее дерево болта. Без такого корня с намерением решение отклоняется
+ * RU: (код 3), поэтому ни одно решение не остается без записи.
+ */
+async function decisionLogRoot(
+  ctx: GateContext,
+  intent: string,
+  trusted: string | null,
+): Promise<string> {
+  const own = await canonical(ctx.root);
+  for (const candidate of [trusted, await mainWorktree(ctx.root)]) {
+    if (
+      candidate !== null &&
+      (await canonical(candidate)) !== own &&
+      (await intentExists(candidate, intent))
+    ) {
+      return candidate;
+    }
+  }
+  throw new ConditionError(
+    `the decision cannot be logged: no topic worktree or main work tree outside the bolt worktree ${ctx.root} holds memory-bank/intents/${intent}; run the command in the coordinator work tree`,
+  );
+}
+
+/**
  * EN: Authorises a decision before the command writes anything. The intent comes from `bolt.md`; the level and the
  * EN: event log are read in the coordinator work tree (interpretation 7) at this call (decision-record EC-2). A bolt
  * EN: without intent records a human decision with level `unknown` and no event line, and refuses a coordinator
@@ -454,9 +484,11 @@ export async function authorizeGateDecision(
   }
   let level: AutonomyLevel | null;
   let log: AuthorizedDecision["log"] = null;
-  if ((await boltOfWorktree(ctx.root)) !== null) {
-    // EN: In a bolt worktree the level comes from the topic, never from files the worker can edit (runner-plan PC-5).
-    // RU: В рабочем дереве болта уровень берется из темы, а не из файлов, которые может менять рабочий (runner-plan PC-5).
+  if ((await worktreeKind(ctx.root)).kind !== "other") {
+    // EN: In a bolt worktree (or one that may be) the level comes from the topic, never from files the worker can edit
+    // EN: (runner-plan PC-5).
+    // RU: В рабочем дереве болта (или возможно болта) уровень берется из темы, а не из файлов, которые может менять
+    // RU: рабочий (runner-plan PC-5).
     const trusted = await resolveTrustedLevel(ctx.root, intent);
     if (trusted.status === "fail-closed") {
       if (request.decidedBy === "coordinator") {
@@ -468,11 +500,15 @@ export async function authorizeGateDecision(
       level = null;
     } else {
       level = trusted.level;
-      log =
-        trusted.coordinatorRoot === null
-          ? null
-          : { root: trusted.coordinatorRoot, intent };
     }
+    log = {
+      root: await decisionLogRoot(
+        ctx,
+        intent,
+        trusted.status === "trusted" ? trusted.coordinatorRoot : null,
+      ),
+      intent,
+    };
   } else {
     const root = await coordinatorRoot(ctx.root, intent);
     if (await intentExists(root, intent)) {

@@ -45,6 +45,19 @@ selection and the launch builder exist once, in `src/run/`.
 Replaced: the roles of a bolt run as subagents of the bolt executor. Work that must run in its own Orca process is a
 bolt started with `aidlc-run start --backend orca` (or `orca_required` in `memory-bank/execution.yaml`).
 
+## Worker marker: residual risk (runner-plan PC-3)
+
+A worker is recognised by the marker variables `AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT` and
+`AIDLC_COORDINATOR_ROOT` (Orca worker: set by the launch command; subagent worker: the required Bash prefix). The
+`PreToolUse` hook denies every Bash command that removes or overrides a marker in shell syntax (`unset`, `env -u`,
+`env -i`, an assignment or `export` of a marker, `export -n`), and `aidlc-gate` refuses human decisions while
+`AIDLC_ROLE` holds a worker value. Residual risk, accepted: a program that edits its own environment before it starts
+`aidlc-gate`, for example an interpreter one-liner (`node -e`, `python -c`) that deletes `AIDLC_ROLE` from its
+environment and spawns the gate, is not recognised by the hook, because the hook reads the command text, not the
+behaviour of the program. The gate's human-decision refusal then does not apply to that process. The permission
+profile limits this: interpreters are not in the allow list of the profile, so under `dontAsk` such a call is denied
+unless a verification command of the profile runs it.
+
 ## Alternatives
 
 - Keep `delegate` as a stage-scoped front end of `selectBackend`: rejected for reason 4 and because the bolt-start

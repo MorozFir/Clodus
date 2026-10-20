@@ -101,8 +101,7 @@ async function workerDecision(
   ) {
     return decision;
   }
-  const problem = worker.markerProblem(command);
-  return problem === null ? decision : deny(problem);
+  return worker.markerDenial(command) ?? decision;
 }
 
 /**

@@ -3,6 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { subagentCommandPrefix } from "../hook/worker-profile.js";
+import { workerEnvironment } from "./launch.js";
 import { RunConfigError, type Backend } from "./types.js";
 
 // EN: Repository-relative directory of the bolt type definitions.
@@ -19,6 +20,11 @@ export interface BriefInput {
   readonly stories: readonly string[];
   readonly worktree: string;
   readonly backend: Backend;
+  // EN: The launch applies the permission profile and the worker marker; `false` for the single-step launch of a client
+  // EN: other than the subagent client. Absent means `true`.
+  // RU: Запуск применяет профиль разрешений и маркер рабочего; `false` для одношагового запуска клиента, отличного от
+  // RU: клиента субагентов. Отсутствие означает `true`.
+  readonly profileEnforced?: boolean;
 }
 
 /**
@@ -53,11 +59,20 @@ export async function boltTypeStages(
 }
 
 function markerSection(input: BriefInput): string[] {
+  if (input.backend === "orca" && input.profileEnforced === false) {
+    return [
+      "You are an Orca bolt worker started directly by Orca: no permission profile and no worker marker are applied,",
+      "so keep to the rules below yourself; every action outside the paths of the bolt goes to the coordinator.",
+    ];
+  }
   if (input.backend === "orca") {
     return [
-      "You are an Orca bolt worker. The launch command of your terminal sets `AIDLC_ROLE=worker`,",
-      `\`AIDLC_BOLT=${input.bolt}\` and \`AIDLC_COORDINATOR_ROOT=${input.root}\` in your environment; the hooks and`,
-      "`aidlc-gate` recognise you by them. Never unset, override or export these variables.",
+      "You are an Orca bolt worker. The launch command of your terminal sets these variables in your environment:",
+      "",
+      ...workerEnvironment(input.bolt, input.root).map((word) => `    ${word}`),
+      "",
+      "The hooks and `aidlc-gate` recognise you by them. Never unset, override or export `AIDLC_ROLE`,",
+      "`AIDLC_BACKEND`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT`.",
     ];
   }
   if (input.backend === "subagent") {
@@ -68,7 +83,7 @@ function markerSection(input: BriefInput): string[] {
       "",
       `    ${subagentCommandPrefix(input.worktree)}`,
       "",
-      "Never unset or override `AIDLC_ROLE`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT`.",
+      "Never unset or override `AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT`.",
     ];
   }
   return [
@@ -122,7 +137,9 @@ export async function renderBrief(input: BriefInput): Promise<string> {
     `- Stories: ${input.stories.length === 0 ? "none" : input.stories.join(", ")}`,
     `- Worktree: ${input.worktree}`,
     `- Backend: ${input.backend}`,
-    `- Permission profile: \`${profile}\` of the coordinator root ${input.root}`,
+    input.profileEnforced === false
+      ? "- Permission profile: none (single-step Orca launch of the client)"
+      : `- Permission profile: \`${profile}\` of the coordinator root ${input.root}`,
     "",
     "## Worker marker",
     "",

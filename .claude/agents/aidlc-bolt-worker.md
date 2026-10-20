@@ -23,8 +23,9 @@ of the coordinator session. The coordinator owns every human decision; you own t
 
 <rules>
 - Every Bash command starts with the literal prefix that the brief names
-  (`export AIDLC_ROLE=worker; cd <bolt worktree> && `). The `PreToolUse` hook denies any other command. Never unset,
-  override or export `AIDLC_ROLE`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT` in any other way.
+  (`export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <bolt worktree> && `). The `PreToolUse` hook denies any other
+  command. Never unset, override or export `AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT` in
+  any other way.
 - Work only inside the bolt worktree and only on the paths of the bolt (the bolt directory, the `owned_paths`, the
   unit directory). The permission profile denies anything else without a prompt.
 - Never open a local prompt and never wait for an answer in this session. A question, a choice that needs a human, a

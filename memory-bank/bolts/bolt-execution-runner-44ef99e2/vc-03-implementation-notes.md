@@ -75,3 +75,30 @@ None.
 - `docs/en|ru/model-selection/{guide,configuration}.md` still describe `aidlc-models delegate`; they are updated by `methodology-docs` (coordinator decision).
 - `bolt-execution-effort-44ef99e2` adds the same coverage mapping line and edits other catalogue lines; `human-interface-questions-44ef99e2` adds lines at the top of `preToolUse`: merges at integration.
 - Work trees checked out with umask 002 give 0775 launchers; `src/models/cli/launcher.test.ts` expects 0755 (environment, not code).
+
+## Fix Round 1 (after verification round 1, lock epoch 4)
+
+- f-1ad29eecb509 / f-c9d6cf5d2c4f: every subagent call other than `aidlc-bolt-worker` is bound to the running
+  subagent run whose worktree contains its working directory, a static `cd`/`pushd`/`git -C` target or the written
+  path (plain and real path); run states are searched in the hook root, the main work tree and `CLAUDE_PROJECT_DIR`;
+  a bound call is denied with the profile reason and one escalation line. Residual: a `cd` to a run-time path does
+  not bind a nested subagent.
+- f-7b8b525c51f4: the marker guard of a bound worker runs inside the profile check (action, profile and marker in the
+  reason, one escalation line); unbound workers get the marker denial after the existing rules.
+- f-dad656d40527 / f-dd984416c562: the hook treats `git ... --output[=]<file>` and its abbreviations as a write for
+  bound workers; the profile denies `git diff|log|show *--out*` (also denies `--output-indicator-*`); verification
+  allow rules are the words before the first option plus the configured form up to the first placeholder.
+- f-5ede7a6da03c: worktree kind is read from the `HEAD` file; a linked worktree with a detached or unreadable `HEAD`
+  or an invalid `bolt/` id fails closed. A detached main work tree still counts as `other`.
+- f-3eac7346e917: every decision in a non-`other` work tree is logged to the trusted topic worktree, else the main
+  work tree, never the bolt worktree; without the intent there the command exits 3 and the state is unchanged.
+- f-1b8a42f03ad4: the profile allows `aidlc-run finish <own bolt>` only; `finish` refuses a worker naming another bolt.
+- f-150c131b5d80: brief and profile are built for the planned worktree before `aidlc-git`, rebuilt for the real one;
+  a failure after the git step names the remaining branch and worktree.
+- f-8fea661a413d: a model that is not a native alias of the client makes `subagent` unavailable.
+- f-ed8fdc8a2100 / f-ff182667d8a1: other clients get the single-step `worker-start --agent <orca_agent>` launch, no
+  profile file, `permission_profile: null`, note `profile_enforced: false`; a client without `orca_agent` exits 5.
+- f-8721246c9b35: `bolt-start.md` step 6 starts a planned bolt with `aidlc-run start` when model selection is set up
+  (`aidlc-git bolt start` only without it); patch re-recorded, drift 0.
+- f-3f34018bbb0c, f-e2083d25ff82, f-b87c3019fe82: comment wording, decision-record residual risk, worker definition
+  and briefs with the `AIDLC_BACKEND` prefix.

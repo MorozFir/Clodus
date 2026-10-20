@@ -104,7 +104,21 @@ diff --git a/.specsmd/aidlc/skills/construction/bolt-replan.md b/.specsmd/aidlc/
 diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
 --- a/.specsmd/aidlc/skills/construction/bolt-start.md
 +++ b/.specsmd/aidlc/skills/construction/bolt-start.md
-@@ -134,6 +134,21 @@
+@@ -110,6 +110,13 @@
+ 
+ First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
+ 
++- **Model selection set up** (`memory-bank/model-selection.yaml` exists): start the planned bolt with
++  `aidlc-run start <bolt-id>` as described in step 7, item 2, before anything else of this step. The runner accepts only
++  a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
++  change the status before it. The status change, the construction log and the freeze below are then done by the
++  session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
++- **Model selection not set up**: create them directly:
++
+ ```text
+ aidlc-git bolt start <bolt-id>
+ ```
+@@ -134,6 +141,21 @@
  
  **Also update construction log** (see "Update Construction Log" section below).
  
@@ -126,7 +140,7 @@ diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/s
  ### 7. Execute Stage
  
  For the current stage, follow the bolt type definition:
-@@ -156,16 +171,62 @@
+@@ -156,16 +178,62 @@
     {From bolt instance}
     ```
  
@@ -191,7 +205,7 @@ diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/s
  ### 8. Handle Checkpoints (As Defined by Bolt Type)
  
  The bolt type definition specifies:
-@@ -174,6 +235,9 @@
+@@ -174,6 +242,9 @@
  - **What to present at each checkpoint**
  - **What approval means**
  
@@ -201,7 +215,7 @@ diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/s
  If the current stage has a checkpoint:
  
  ```text
-@@ -257,6 +321,16 @@
+@@ -257,6 +328,16 @@
  If you skip this, the memory-bank becomes inconsistent.
  Do NOT manually edit story files - the script handles everything.
  ```

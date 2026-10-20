@@ -38,6 +38,11 @@ export interface SelectionInputs {
   // RU: `--coordinator-mode`, `null`, если неизвестен.
   readonly coordinatorMode: string | null;
   readonly acceptCoordinatorPrompts: boolean;
+  // EN: The model of the assignment is a native model id of the client (the subagent model check of the client
+  // EN: descriptor); `false` makes `subagent` unavailable, absent means not checked.
+  // RU: Модель назначения - нативный идентификатор модели клиента (проверка модели субагента по описанию клиента);
+  // RU: `false` делает `subagent` недоступным, отсутствие означает «не проверялось».
+  readonly nativeModel?: boolean;
 }
 
 export interface Selection {
@@ -48,7 +53,7 @@ export interface Selection {
 
 // EN: The client that has subagents (catalogue `executor_kinds`).
 // RU: Клиент, у которого есть субагенты (`executor_kinds` каталога).
-const SUBAGENT_CLIENT = "claude-code";
+export const SUBAGENT_CLIENT = "claude-code";
 
 // EN: Coordinator permission modes that override the `dontAsk` mode of the bolt worker definition.
 // RU: Режимы разрешений координатора, перекрывающие режим `dontAsk` определения рабочего болта.
@@ -72,6 +77,12 @@ function subagentAvailability(inputs: SelectionInputs): Availability {
     return {
       ok: false,
       reason: `client ${inputs.client} has no subagent executor kind`,
+    };
+  }
+  if (inputs.nativeModel === false) {
+    return {
+      ok: false,
+      reason: "the model is not accepted by a native subagent of the client",
     };
   }
   const mode = inputs.coordinatorMode;

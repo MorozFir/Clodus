@@ -6,8 +6,8 @@
 // RU: тематическое рабочее дерево берутся из `requirements.md` на `base_commit` состояния ворот, уровень - из
 // RU: тематического рабочего дерева (если в нем выгружена тематическая ветка) или из самой тематической ветки; файлы
 // RU: рабочего дерева болта игнорируются. Любое несоответствие приводит к отказу в безопасную сторону.
-import { realpath, stat } from "node:fs/promises";
-import { resolve } from "node:path";
+import { readFile, realpath, stat } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { boltPaths } from "../gate/loop/paths.js";
 import { readLoopState } from "../gate/loop/state.js";
 import { AidlcError } from "../shared/errors.js";
@@ -55,6 +55,9 @@ const GIT_ENV: Readonly<Record<string, string>> = {
   LC_ALL: "C",
 };
 
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 interface GitOutput {
   readonly ok: boolean;
   readonly stdout: string;
@@ -78,32 +81,95 @@ async function git(root: string, args: readonly string[]): Promise<GitOutput> {
   }
 }
 
-/**
- * EN: Short name of the branch checked out in `root`, or `null` (detached HEAD, not a repository).
- * RU: Короткое имя ветки, выгруженной в `root`, либо `null` (отсоединенный HEAD, не репозиторий).
- */
-export async function currentBranch(root: string): Promise<string | null> {
-  const result = await git(root, [
-    "symbolic-ref",
-    "--quiet",
-    "--short",
-    "HEAD",
-  ]);
-  const branch = result.stdout.trim();
-  return result.ok && branch !== "" ? branch : null;
+// EN: What a work tree is for the trusted level: a bolt worktree, any other work tree, or not known (fail closed).
+// RU: Чем является рабочее дерево для доверенного уровня: рабочее дерево болта, любое другое или неизвестно (отказ).
+export type WorktreeKind =
+  | { readonly kind: "bolt"; readonly bolt: string }
+  | { readonly kind: "other" }
+  | { readonly kind: "unknown"; readonly reason: string };
+
+const SYMBOLIC_HEAD = /^ref:\s*refs\/heads\/(\S+)\s*$/;
+// EN: Placeholder branch of `HEAD` in a reftable repository; the real branch is read through git.
+// RU: Ветка-заполнитель `HEAD` в репозитории reftable; настоящая ветка читается через git.
+const REFTABLE_PLACEHOLDER = ".invalid";
+
+// EN: The branch named by `HEAD` (`null`: detached), read from the file; `HEAD` of a linked work tree lives in the
+// EN: directory its `.git` file names. Throws when the files cannot be read.
+// RU: Ветка, названная `HEAD` (`null`: отсоединен), прочитанная из файла; `HEAD` связанного рабочего дерева лежит в
+// RU: каталоге, названном его файлом `.git`. Бросает исключение, если файлы нельзя прочитать.
+async function headBranch(
+  root: string,
+  dotGit: string,
+  linked: boolean,
+): Promise<string | null> {
+  let admin = dotGit;
+  if (linked) {
+    const gitdir = /^gitdir:\s*(.+)$/m.exec(
+      await readFile(dotGit, "utf8"),
+    )?.[1];
+    if (gitdir === undefined) {
+      throw new Error(`${dotGit} names no gitdir`);
+    }
+    admin = resolve(root, gitdir.trim());
+  }
+  const head = (await readFile(join(admin, "HEAD"), "utf8")).trim();
+  const branch = SYMBOLIC_HEAD.exec(head)?.[1] ?? null;
+  if (branch !== REFTABLE_PLACEHOLDER) {
+    return branch;
+  }
+  const result = await git(root, ["symbolic-ref", "--quiet", "HEAD"]);
+  const ref = result.stdout.trim();
+  if (result.ok && ref.startsWith("refs/heads/")) {
+    return ref.slice("refs/heads/".length);
+  }
+  throw new Error("git cannot name the branch of HEAD");
 }
 
 /**
- * EN: Bolt id of a bolt worktree (current branch `bolt/<id>` with a kebab-case id), else `null`.
- * RU: Идентификатор болта рабочего дерева болта (текущая ветка `bolt/<id>` с идентификатором kebab-case), иначе `null`.
+ * EN: Kind of the work tree `root`: `bolt` for the branch `bolt/<id>` with a kebab-case id, `other` for any other branch
+ * EN: or a directory that is not a git work tree, `unknown` when `HEAD` cannot be read, names an invalid bolt id, or is
+ * EN: detached in a linked work tree (it may be a bolt worktree). `HEAD` is read from the files, so a failing or slow
+ * EN: git process cannot turn a bolt worktree into another work tree.
+ * RU: Вид рабочего дерева `root`: `bolt` для ветки `bolt/<id>` с идентификатором kebab-case, `other` для любой другой
+ * RU: ветки или каталога, не являющегося рабочим деревом git, `unknown`, если `HEAD` нельзя прочитать, он называет
+ * RU: неверный идентификатор болта или отсоединен в связанном рабочем дереве (оно может быть рабочим деревом болта).
+ * RU: `HEAD` читается из файлов, поэтому сбойный или медленный процесс git не превращает рабочее дерево болта в другое.
  */
-export async function boltOfWorktree(root: string): Promise<string | null> {
-  const branch = await currentBranch(root);
-  if (branch?.startsWith(BOLT_BRANCH_PREFIX) !== true) {
-    return null;
+export async function worktreeKind(root: string): Promise<WorktreeKind> {
+  const dotGit = join(root, ".git");
+  let linked: boolean;
+  try {
+    linked = !(await stat(dotGit)).isDirectory();
+  } catch {
+    return { kind: "other" };
+  }
+  let branch: string | null;
+  try {
+    branch = await headBranch(root, dotGit, linked);
+  } catch (error) {
+    return {
+      kind: "unknown",
+      reason: `the branch of the work tree ${root} cannot be read (${messageOf(error)}), so it may be a bolt worktree`,
+    };
+  }
+  if (branch === null) {
+    return linked
+      ? {
+          kind: "unknown",
+          reason: `HEAD of the linked work tree ${root} is detached, so it may be a bolt worktree`,
+        }
+      : { kind: "other" };
+  }
+  if (!branch.startsWith(BOLT_BRANCH_PREFIX)) {
+    return { kind: "other" };
   }
   const bolt = branch.slice(BOLT_BRANCH_PREFIX.length);
-  return BOLT_ID.test(bolt) ? bolt : null;
+  return BOLT_ID.test(bolt)
+    ? { kind: "bolt", bolt }
+    : {
+        kind: "unknown",
+        reason: `the branch ${branch} of ${root} does not name a valid bolt id`,
+      };
 }
 
 // EN: One entry of `git worktree list --porcelain`; `branch` is the full ref or `null` (detached, bare).
@@ -140,7 +206,20 @@ export async function listWorktrees(root: string): Promise<WorktreeEntry[]> {
   return entries;
 }
 
-async function canonical(path: string): Promise<string> {
+/**
+ * EN: Main work tree of the repository of `root` (the first entry of `git worktree list`), or `null`.
+ * RU: Главное рабочее дерево репозитория `root` (первая запись `git worktree list`) либо `null`.
+ */
+export async function mainWorktree(root: string): Promise<string | null> {
+  const [main] = await listWorktrees(root);
+  return main === undefined ? null : canonical(main.path);
+}
+
+/**
+ * EN: The real path of `path`, or the resolved path when it does not exist.
+ * RU: Реальный путь `path` либо разрешенный путь, если его нет.
+ */
+export async function canonical(path: string): Promise<string> {
   try {
     return await realpath(path);
   } catch {
@@ -155,9 +234,6 @@ async function isDirectory(path: string): Promise<boolean> {
     return false;
   }
 }
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 // EN: A string value of the `git` mapping of a frontmatter, or `null`.
 // RU: Строковое значение отображения `git` во frontmatter либо `null`.
@@ -320,25 +396,29 @@ async function topicLevel(
 
 /**
  * EN: Trusted level of `intent` for a decision taken in the work tree `root`. In a bolt worktree the level comes from the
- * EN: topic (see the module header) and every inconsistency is `fail-closed` with a reason naming the source; in any
- * EN: other work tree it is the level resolved in `root` (`resolveLevel`, whose errors propagate).
+ * EN: topic (see the module header) and every inconsistency is `fail-closed` with a reason naming the source, as is a
+ * EN: work tree of `unknown` kind (`worktreeKind`); in any other work tree it is the level resolved in `root`
+ * EN: (`resolveLevel`, whose errors propagate).
  * RU: Доверенный уровень намерения `intent` для решения, принимаемого в рабочем дереве `root`. В рабочем дереве болта
  * RU: уровень берется из темы (см. заголовок модуля), и любое несоответствие - `fail-closed` с причиной, называющей
- * RU: источник; в любом другом рабочем дереве это уровень, разрешенный в `root` (`resolveLevel`, ошибки которого
- * RU: передаются дальше).
+ * RU: источник, как и рабочее дерево вида `unknown` (`worktreeKind`); в любом другом рабочем дереве это уровень,
+ * RU: разрешенный в `root` (`resolveLevel`, ошибки которого передаются дальше).
  */
 export async function resolveTrustedLevel(
   root: string,
   intent: string,
 ): Promise<TrustedLevel> {
   assertIntentId(intent);
-  const bolt = await boltOfWorktree(root);
-  if (bolt === null) {
+  const kind = await worktreeKind(root);
+  if (kind.kind === "other") {
     const { level } = await resolveLevel(root, intent);
     return { status: "trusted", level, source: root, coordinatorRoot: root };
   }
+  if (kind.kind === "unknown") {
+    return { status: "fail-closed", reason: kind.reason };
+  }
   try {
-    return await topicLevel(root, bolt, intent);
+    return await topicLevel(root, kind.bolt, intent);
   } catch (error) {
     if (error instanceof FailClosed) {
       return { status: "fail-closed", reason: error.message };

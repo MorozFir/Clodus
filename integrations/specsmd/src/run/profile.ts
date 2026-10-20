@@ -1,10 +1,13 @@
-// EN: Permission profile of a bolt worker: `memory-bank/bolts/<bolt-id>/run/permissions.json` in the Claude Code settings form.
-// RU: Профиль разрешений рабочего болта: `memory-bank/bolts/<bolt-id>/run/permissions.json` в форме настроек Claude Code.
+// EN: Permission profile of a bolt worker: `memory-bank/bolts/<bolt-id>/run/permissions.json` in the settings file form
+// EN: of the client (permission rules `allow`, `deny` and the mode `dontAsk`).
+// RU: Профиль разрешений рабочего болта: `memory-bank/bolts/<bolt-id>/run/permissions.json` в форме файла настроек
+// RU: клиента (правила разрешений `allow`, `deny` и режим `dontAsk`).
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { stagePaths, toPathspec } from "../git/commands/commit-paths.js";
 import { loadEffectiveConfig } from "../gate/tests/config.js";
 import { HUMAN_ONLY_GATE_COMMANDS } from "../hook/types.js";
+import { subagentCommandPrefix } from "../hook/worker-profile.js";
 import { RunRefusedError } from "./types.js";
 
 export interface PermissionProfile {
@@ -38,9 +41,17 @@ const LAUNCHER_DIR = "integrations/specsmd/bin";
 // RU: Программы инструментария, которые рабочий запускает с любыми аргументами.
 const TOOLKIT_PROGRAMS = ["aidlc-git", "aidlc-gate", "aidlc-models"] as const;
 
-// EN: `aidlc-run` commands a worker runs: questions to the coordinator and the end of its own run.
-// RU: Команды `aidlc-run`, которые выполняет рабочий: вопросы координатору и завершение собственного запуска.
-const WORKER_RUN_COMMANDS = ["ask", "finish"] as const;
+// EN: `aidlc-run` commands a worker runs with any arguments: questions to the coordinator. `finish` is allowed only for
+// EN: the bolt of the worker (see `allowRules`).
+// RU: Команды `aidlc-run`, которые рабочий выполняет с любыми аргументами: вопросы координатору. `finish` разрешен только
+// RU: для болта рабочего (см. `allowRules`).
+const WORKER_RUN_COMMANDS = ["ask"] as const;
+
+// EN: Git commands of the allow list that write their output to a file with `--output=<file>` (or an abbreviation of
+// EN: it, accepted by git); such a call is denied, since the file may lie outside the paths of the profile.
+// RU: Команды git из списка разрешений, которые пишут вывод в файл через `--output=<file>` (или его сокращение,
+// RU: принимаемое git); такой вызов запрещен, поскольку файл может лежать вне путей профиля.
+const OUTPUT_FILE_GIT_COMMANDS = ["git diff", "git log", "git show"] as const;
 
 // EN: `aidlc-run` commands that record a human decision or start bolts; denied for a worker.
 // RU: Команды `aidlc-run`, которые записывают решение человека или запускают болты; запрещены рабочему.
@@ -84,8 +95,8 @@ const GLOB_CHARS = /[*?[{]/;
 
 const bashRule = (prefix: string): string => `Bash(${prefix}:*)`;
 
-// EN: Claude Code path rule of an absolute path: a leading `//` anchors it at the file system root.
-// RU: Правило пути Claude Code для абсолютного пути: ведущий `//` привязывает его к корню файловой системы.
+// EN: Path rule of the client for an absolute path: a leading `//` anchors it at the file system root.
+// RU: Правило пути клиента для абсолютного пути: ведущий `//` привязывает его к корню файловой системы.
 const absolute = (path: string): string => `/${path}`;
 
 const unique = (items: readonly string[]): string[] => [...new Set(items)];
@@ -125,11 +136,20 @@ const writeRules = (patterns: readonly string[]): string[] =>
     WRITE_TOOLS.map((tool) => `${tool}(${absolute(pattern)})`),
   );
 
-// EN: Command prefix of a verification argv: the words before the first placeholder.
-// RU: Префикс команды из argv проверки: слова до первой подстановки.
-function commandPrefix(argv: readonly string[]): string {
-  const at = argv.findIndex((word) => word.includes("{"));
-  return (at === -1 ? argv : argv.slice(0, at)).join(" ");
+// EN: Command prefixes of a verification argv: the words before the first option or placeholder (the program and its
+// EN: subcommand words, so the worker may pass its own arguments) and the words before the first placeholder (the
+// EN: configured form).
+// RU: Префиксы команды из argv проверки: слова до первой опции или подстановки (программа и слова подкоманды, чтобы
+// RU: рабочий мог передавать свои аргументы) и слова до первой подстановки (настроенная форма).
+function commandPrefixes(argv: readonly string[]): string[] {
+  const before = (stop: (word: string) => boolean): string => {
+    const at = argv.findIndex(stop);
+    return (at === -1 ? argv : argv.slice(0, at)).join(" ");
+  };
+  return [
+    before((word) => word.startsWith("-") || word.includes("{")),
+    before((word) => word.includes("{")),
+  ];
 }
 
 // EN: Build, typecheck, lint, test and list commands of the verification profile of the bolt; none without the config.
@@ -145,7 +165,7 @@ async function verificationCommands(
   return unique(
     Object.values(config.profile_config.commands)
       .filter((argv): argv is readonly string[] => Array.isArray(argv))
-      .map(commandPrefix)
+      .flatMap(commandPrefixes)
       .filter((prefix) => prefix !== ""),
   );
 }
@@ -183,7 +203,7 @@ function allowRules(
     ...TOOLKIT_PROGRAMS.flatMap((program) =>
       launcherForms(input, program).map(bashRule),
     ),
-    ...WORKER_RUN_COMMANDS.flatMap((command) =>
+    ...[...WORKER_RUN_COMMANDS, `finish ${input.bolt}`].flatMap((command) =>
       launcherForms(input, "aidlc-run").map((form) =>
         bashRule(`${form} ${command}`),
       ),
@@ -193,7 +213,7 @@ function allowRules(
     ...(input.orcaBinaries ?? []).map((binary) =>
       bashRule(`${binary} orchestration`),
     ),
-    "Bash(export AIDLC_ROLE=worker)",
+    `Bash(${(subagentCommandPrefix(input.worktree).split(";")[0] ?? "").trim()})`,
     `Bash(cd ${input.worktree})`,
   ]);
 }
@@ -212,6 +232,7 @@ function denyRules(input: ProfileInput): string[] {
   ];
   return unique([
     bashRule("git push"),
+    ...OUTPUT_FILE_GIT_COMMANDS.map((command) => `Bash(${command} *--out*)`),
     bashRule("gh"),
     ...HUMAN_ONLY_GATE_COMMANDS.flatMap((command) =>
       gateForms.map((form) => bashRule(`${form} ${command}`)),

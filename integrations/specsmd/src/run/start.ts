@@ -9,9 +9,12 @@ import { assertIdentifier } from "../git/ids/ids.js";
 import { buildBoltBranchName } from "../git/rules/branch-names.js";
 import { IntegrationHistory } from "../git/state/integration.js";
 import { gitWorktreePath } from "../git/worktree/git-provider.js";
+import { contextFor, loadLayers } from "../models/cli/context.js";
 import { resolveForCommand } from "../models/cli/resolve.js";
+import { nativeModelPattern } from "../models/delegate/executor.js";
+import { effectiveProfile } from "../models/resolve/resolve.js";
 import type { CommandOutcome } from "../shared/cli.js";
-import { AidlcError } from "../shared/errors.js";
+import { AidlcError, exitCodeOf, formatError } from "../shared/errors.js";
 import { exec as defaultExec } from "../shared/exec.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
 import { boltTypeStages, renderBrief } from "./brief.js";
@@ -21,19 +24,25 @@ import {
   readPersonalExecutor,
 } from "./execution-config.js";
 import {
+  buildAgentLaunch,
   buildOrcaLaunch,
   checkLaunchValue,
+  type AgentLaunch,
   type OrcaLaunch,
 } from "./launch.js";
 import { probeOrca, resolveOrcaBinary } from "./orca-binary.js";
-import { buildPermissionProfile, checkOwnedPaths } from "./profile.js";
+import {
+  buildPermissionProfile,
+  checkOwnedPaths,
+  type PermissionProfile,
+} from "./profile.js";
 import {
   activeRun,
   readRunState,
   updateRunState,
   type RunEntry,
 } from "./run-state.js";
-import { selectBackend, type Selection } from "./select.js";
+import { SUBAGENT_CLIENT, selectBackend, type Selection } from "./select.js";
 import { buildSpawnSpec, type SpawnSpec } from "./subagent.js";
 import {
   RunConfigError,
@@ -237,14 +246,39 @@ interface Plan {
   readonly effort: string | null;
   readonly notes: readonly string[];
   readonly binary: string;
+  // EN: Orca agent of a client other than the subagent client: the worker starts in one step without the profile and
+  // EN: the worker marker; `null` for the two-step launch with both.
+  // RU: Агент Orca клиента, отличного от клиента субагентов: рабочий запускается в один шаг без профиля и маркера
+  // RU: рабочего; `null` для двухшагового запуска с ними.
+  readonly agent: string | null;
 }
+
+// EN: Note of a run whose launch carries no permission profile and no worker marker.
+// RU: Примечание запуска, который не несет профиль разрешений и маркер рабочего.
+export const PROFILE_NOT_ENFORCED_NOTE = "profile_enforced: false";
+
+const profileEnforced = (plan: Plan): boolean =>
+  !(plan.selection.backend === "orca" && plan.agent !== null);
 
 function launchOf(
   plan: Plan,
   root: string,
   worktree: string,
-): { launch: OrcaLaunch | null; spawn: SpawnSpec | null } {
+): { launch: OrcaLaunch | AgentLaunch | null; spawn: SpawnSpec | null } {
   const files = runFiles(root, plan.bolt.id);
+  if (plan.selection.backend === "orca" && plan.agent !== null) {
+    return {
+      launch: buildAgentLaunch({
+        binary: plan.binary,
+        agent: plan.agent,
+        worktree,
+        brief: files.brief,
+        model: plan.model,
+        effort: plan.effort,
+      }),
+      spawn: null,
+    };
+  }
   if (plan.selection.backend === "orca") {
     return {
       launch: buildOrcaLaunch({
@@ -296,7 +330,7 @@ function resultOf(
     worktree: place.worktree,
     branch: place.branch,
     brief: files.brief,
-    permission_profile: files.profile,
+    permission_profile: profileEnforced(plan) ? files.profile : null,
     launch,
     spawn,
     notes: plan.notes,
@@ -311,12 +345,12 @@ function textOf(result: Record<string, unknown>): string {
     `brief ${String(result["brief"])}`,
     `permission profile ${String(result["permission_profile"])}`,
   ];
-  const launch = result["launch"] as OrcaLaunch | null;
+  const launch = result["launch"] as Partial<OrcaLaunch> | null;
   if (launch !== null) {
-    lines.push(
-      `prepare: ${JSON.stringify(launch.prepare)}`,
-      `launch: ${JSON.stringify(launch.argv)}`,
-    );
+    if (launch.prepare !== undefined) {
+      lines.push(`prepare: ${JSON.stringify(launch.prepare)}`);
+    }
+    lines.push(`launch: ${JSON.stringify(launch.argv)}`);
   }
   const spawn = result["spawn"] as SpawnSpec | null;
   if (spawn !== null) {
@@ -345,6 +379,13 @@ async function makePlan(
   const config = await loadExecutionConfig(root);
   const platform = deps.platform ?? process.platform;
   const binary = resolveOrcaBinary(env, platform);
+  const layers = loadLayers(root);
+  const descriptor = effectiveProfile(
+    contextFor(layers, assignment.client),
+    assignment.client,
+  );
+  const nativeModel =
+    nativeModelPattern(descriptor)?.test(assignment.model) === true;
   const probe = (): Promise<OrcaProbeResult> =>
     probeOrca({
       env,
@@ -368,9 +409,23 @@ async function makePlan(
       orcaRequired: config.orca_required[bolt.id] ?? [],
       coordinatorMode: options.coordinatorMode,
       acceptCoordinatorPrompts: config.accept_coordinator_prompts,
+      nativeModel,
     },
     probe,
   );
+  const agent =
+    assignment.client === SUBAGENT_CLIENT
+      ? null
+      : (descriptor.orca_agent ?? null);
+  if (
+    selection.backend === "orca" &&
+    assignment.client !== SUBAGENT_CLIENT &&
+    agent === null
+  ) {
+    throw new RunConfigError(
+      `client ${assignment.client} names no orca_agent in the catalogue, so no Orca worker can be started for it`,
+    );
+  }
   checkLaunchValue("model", assignment.model);
   if (assignment.client_effort !== null) {
     checkLaunchValue("effort", assignment.client_effort);
@@ -381,8 +436,15 @@ async function makePlan(
     client: assignment.client,
     model: assignment.model,
     effort: assignment.client_effort,
-    notes: [...assignment.notes, ...selection.notes],
+    notes: [
+      ...assignment.notes,
+      ...selection.notes,
+      ...(selection.backend === "orca" && agent !== null
+        ? [PROFILE_NOT_ENFORCED_NOTE]
+        : []),
+    ],
     binary,
+    agent,
   };
 }
 
@@ -526,45 +588,32 @@ export async function runStart(
       value: undefined,
     };
   });
+  const files = runFiles(root, bolt.id);
+  let created: GitPlace | null = null;
   try {
+    // EN: Brief and profile are computed for the planned worktree before anything is created, so a configuration
+    // EN: error stops the start before the git step.
+    // RU: Задание и профиль вычисляются для планируемого worktree до создания чего-либо, поэтому ошибка конфигурации
+    // RU: останавливает запуск до шага git.
+    const planned = await plannedPlace(root, bolt.id, backend, deps);
+    await runFilesFor(options, deps, plan, bolt, planned.worktree);
     const place = await gitStart(options, deps, backend);
-    const files = runFiles(root, bolt.id);
-    const brief = await renderBrief({
-      root,
-      bolt: bolt.id,
-      intent: bolt.intent,
-      unit: bolt.unit,
-      type: bolt.type,
-      stories: bolt.stories,
-      worktree: place.worktree,
-      backend,
-    });
-    const platform = deps.platform ?? process.platform;
-    const profile = await buildPermissionProfile({
-      root,
-      bolt: bolt.id,
-      intent: bolt.intent,
-      unit: bolt.unit,
-      type: bolt.type,
-      worktree: place.worktree,
-      ownedPaths: bolt.ownedPaths,
-      ...(backend === "orca"
-        ? {
-            orcaBinaries: [
-              ...new Set([
-                plan.binary,
-                resolveOrcaBinary(
-                  { ...options.env, ORCA_TERMINAL_HANDLE: "worker-terminal" },
-                  platform,
-                ),
-              ]),
-            ],
-          }
-        : {}),
-    });
+    created = place;
+    const contents = await runFilesFor(
+      options,
+      deps,
+      plan,
+      bolt,
+      place.worktree,
+    );
     await mkdir(files.dir, { recursive: true });
-    await writeFile(files.brief, brief);
-    await writeFile(files.profile, `${JSON.stringify(profile, null, 2)}\n`);
+    await writeFile(files.brief, contents.brief);
+    if (contents.profile !== null) {
+      await writeFile(
+        files.profile,
+        `${JSON.stringify(contents.profile, null, 2)}\n`,
+      );
+    }
     const result = resultOf(plan, root, place, false);
     await updateRunState(root, bolt.intent, (state) => ({
       state: {
@@ -589,6 +638,65 @@ export async function runStart(
       state: { ...state, runs: withoutStarting(state.runs, bolt.id, started) },
       value: undefined,
     }));
-    throw error;
+    if (created === null) {
+      throw error;
+    }
+    throw new AidlcError(
+      "run-after-git-step",
+      `start of bolt ${bolt.id} failed after aidlc-git created branch ${created.branch} and worktree ${created.worktree}: ${formatError(error)}; the brief, the profile and the run entry were rolled back, remove the branch and the worktree before the next start`,
+      { cause: error, exitCode: exitCodeOf(error) },
+    );
   }
+}
+
+// EN: Brief text and permission profile of a run for a worktree; no profile for a launch that does not enforce it.
+// RU: Текст задания и профиль разрешений запуска для worktree; без профиля для запуска, который его не применяет.
+async function runFilesFor(
+  options: StartOptions,
+  deps: RunDeps,
+  plan: Plan,
+  bolt: PlannedBolt,
+  worktree: string,
+): Promise<{ brief: string; profile: PermissionProfile | null }> {
+  const { root } = options;
+  const backend = plan.selection.backend;
+  const enforced = profileEnforced(plan);
+  const brief = await renderBrief({
+    root,
+    bolt: bolt.id,
+    intent: bolt.intent,
+    unit: bolt.unit,
+    type: bolt.type,
+    stories: bolt.stories,
+    worktree,
+    backend,
+    profileEnforced: enforced,
+  });
+  if (!enforced) {
+    return { brief, profile: null };
+  }
+  const platform = deps.platform ?? process.platform;
+  const profile = await buildPermissionProfile({
+    root,
+    bolt: bolt.id,
+    intent: bolt.intent,
+    unit: bolt.unit,
+    type: bolt.type,
+    worktree,
+    ownedPaths: bolt.ownedPaths,
+    ...(backend === "orca"
+      ? {
+          orcaBinaries: [
+            ...new Set([
+              plan.binary,
+              resolveOrcaBinary(
+                { ...options.env, ORCA_TERMINAL_HANDLE: "worker-terminal" },
+                platform,
+              ),
+            ]),
+          ],
+        }
+      : {}),
+  });
+  return { brief, profile };
 }

@@ -120,3 +120,52 @@ export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
     ],
   };
 }
+
+export interface AgentLaunchInput {
+  readonly binary: string;
+  // EN: Orca agent of the client (`orca_agent` of the catalogue client).
+  // RU: Агент Orca клиента (`orca_agent` клиента каталога).
+  readonly agent: string;
+  readonly worktree: string;
+  readonly brief: string;
+  readonly model: string;
+  readonly effort: string | null;
+}
+
+export interface AgentLaunch {
+  readonly argv: string[];
+}
+
+/**
+ * EN: The single-step launch of an Orca bolt worker of a client other than the subagent client:
+ * EN: `<binary> orchestration worker-start --agent <agent> --model <model> [--effort <effort>] --worktree
+ * EN: path:<worktree> --spec <brief>`. Orca starts the agent of the client itself, so neither the permission profile
+ * EN: nor the worker marker is applied.
+ * RU: Одношаговый запуск рабочего болта Orca для клиента, отличного от клиента субагентов:
+ * RU: `<binary> orchestration worker-start --agent <agent> --model <model> [--effort <effort>] --worktree
+ * RU: path:<worktree> --spec <brief>`. Orca сам запускает агента клиента, поэтому ни профиль разрешений, ни маркер
+ * RU: рабочего не применяются.
+ */
+export function buildAgentLaunch(input: AgentLaunchInput): AgentLaunch {
+  checkLaunchValue("agent", input.agent);
+  checkLaunchValue("model", input.model);
+  if (input.effort !== null) {
+    checkLaunchValue("effort", input.effort);
+  }
+  return {
+    argv: [
+      input.binary,
+      "orchestration",
+      "worker-start",
+      "--agent",
+      input.agent,
+      "--model",
+      input.model,
+      ...(input.effort === null ? [] : ["--effort", input.effort]),
+      "--worktree",
+      `path:${input.worktree}`,
+      "--spec",
+      input.brief,
+    ],
+  };
+}

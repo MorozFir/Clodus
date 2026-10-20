@@ -6,10 +6,10 @@
 // RU: `AIDLC_BOLT` + `AIDLC_COORDINATOR_ROOT`, рабочий-субагент по `agent_type` и префиксу `cd <worktree>` по
 // RU: `run-state.json`), сопоставление сгенерированных правил `Bash(...)`, `Edit(...)`, `Write(...)`, защита маркера
 // RU: рабочего и событие эскалации для запрещенного вызова. Рабочего никогда не спрашивают: решение - allow или deny.
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { globMatch } from "../shared/glob.js";
 import { checkDecisions, nextDirectory } from "./bash-rules.js";
 import { parseCommandLine, type Redirect } from "./shell.js";
@@ -104,7 +104,7 @@ const baseName = (word: string): string =>
   word.slice(word.lastIndexOf("/") + 1);
 
 const markerReason = (marker: string, how: string): string =>
-  `the command ${how} the worker marker ${marker}; a worker keeps ${WORKER_MARKERS.join(", ")} as the runner set them, ${ESCALATE}`;
+  `the command ${how} the worker marker ${marker}; a worker keeps ${WORKER_MARKERS.join(", ")} as the runner set them`;
 
 // EN: Problem of the arguments of `env` from `start`: clearing the environment, unsetting or assigning a marker.
 // RU: Проблема аргументов `env` начиная с `start`: очистка окружения, удаление или присваивание маркера.
@@ -232,6 +232,17 @@ export function markerProblem(command: string): string | null {
   return null;
 }
 
+/**
+ * EN: Deny of a marker removal or override by a worker without a bolt binding (no profile, no escalation line), else
+ * EN: `null`.
+ * RU: Запрет удаления или переопределения маркера рабочим без привязки к болту (без профиля и строки эскалации),
+ * RU: иначе `null`.
+ */
+export function markerDenial(command: string): Decision | null {
+  const problem = markerProblem(command);
+  return problem === null ? null : deny(`${problem}; ${ESCALATE}`);
+}
+
 // ---------------------------------------------------------------------------
 // EN: Worker lookup.  RU: Поиск рабочего.
 // ---------------------------------------------------------------------------
@@ -309,17 +320,93 @@ function contextOf(
   };
 }
 
+// EN: Main work tree of the repository of a linked work tree `root` (its `.git` file names the common directory), else
+// EN: `null`.
+// RU: Главное рабочее дерево репозитория связанного рабочего дерева `root` (его файл `.git` называет общий каталог),
+// RU: иначе `null`.
+function mainWorktreeOf(root: string): string | null {
+  try {
+    const dotGit = join(root, ".git");
+    if (!statSync(dotGit).isFile()) {
+      return null;
+    }
+    const gitdir = /^gitdir:\s*(.+)$/m.exec(readFileSync(dotGit, "utf8"))?.[1];
+    if (gitdir === undefined) {
+      return null;
+    }
+    const admin = resolve(root, gitdir.trim());
+    const common = resolve(
+      admin,
+      readFileSync(join(admin, "commondir"), "utf8").trim(),
+    );
+    return basename(common) === ".git" ? dirname(common) : null;
+  } catch {
+    return null;
+  }
+}
+
+// EN: The path and, when it exists, its real path. RU: Путь и, если он существует, его реальный путь.
+function pathForms(path: string): string[] {
+  const lexical = resolve(path);
+  try {
+    const real = realpathSync(lexical);
+    return real === lexical ? [lexical] : [lexical, real];
+  } catch {
+    return [lexical];
+  }
+}
+
+// EN: Where a call acts: its working directory, for Bash every static `cd` / `pushd` and `git -C` target, for a write
+// EN: tool the target path.
+// RU: Где действует вызов: его рабочий каталог, для Bash каждая статическая цель `cd` / `pushd` и `git -C`, для
+// RU: инструмента записи - целевой путь.
+function effectiveLocations(input: HookInput, cwd: string): string[] {
+  const found = [cwd];
+  const command = input.toolInput["command"];
+  if (input.toolName === "Bash" && typeof command === "string") {
+    let directory: string | null = cwd;
+    for (const simple of parseCommandLine(command).commands) {
+      const words = simple.words;
+      if (DIRECTORY_WORDS.has(words[0] ?? "")) {
+        directory = nextDirectory(directory, words);
+        if (directory !== null) {
+          found.push(directory);
+        }
+        continue;
+      }
+      if (baseName(words[0] ?? "") === "git") {
+        words.forEach((word, at) => {
+          const value = words[at + 1];
+          if (word === "-C" && value !== undefined) {
+            found.push(resolve(directory ?? cwd, value));
+          }
+        });
+      }
+    }
+  } else {
+    const path = targetPath(input);
+    if (path !== undefined) {
+      found.push(resolve(cwd, path));
+    }
+  }
+  return found.flatMap(pathForms);
+}
+
 /**
  * EN: Worker context of a hook call, or `null` for a call without a bolt binding. An Orca worker is bound by
  * EN: `AIDLC_BOLT` and `AIDLC_COORDINATOR_ROOT` (the active run of the bolt in that root); a subagent bolt worker by its
  * EN: agent type and, for Bash, the prefix of an active subagent run of `run-state.json` under the hook root or
  * EN: `CLAUDE_PROJECT_DIR` (a write is matched to the single active subagent run, or the one whose worktree holds the
- * EN: path). A marked call that cannot be bound raises `WorkerContextError`.
+ * EN: path). Any other subagent call is bound to the active subagent run whose worktree holds its working directory,
+ * EN: a `cd` / `git -C` target or the written path (roots: the hook root, the main work tree of its repository and
+ * EN: `CLAUDE_PROJECT_DIR`). A bolt worker call that cannot be bound raises `WorkerContextError`.
  * RU: Контекст рабочего для вызова хука либо `null` для вызова без привязки к болту. Рабочий Orca привязан через
  * RU: `AIDLC_BOLT` и `AIDLC_COORDINATOR_ROOT` (активный запуск болта в этом корне); рабочий-субагент - через тип агента
  * RU: и, для Bash, префикс активного запуска субагента из `run-state.json` в корне хука или `CLAUDE_PROJECT_DIR` (запись
- * RU: сопоставляется с единственным активным запуском субагента или с тем, чье рабочее дерево содержит путь). Вызов с
- * RU: маркером, который нельзя привязать, вызывает `WorkerContextError`.
+ * RU: сопоставляется с единственным активным запуском субагента или с тем, чье рабочее дерево содержит путь). Любой
+ * RU: другой вызов субагента привязывается к активному запуску субагента, рабочее дерево которого содержит его рабочий
+ * RU: каталог, цель `cd` / `git -C` или записываемый путь (корни: корень хука, главное рабочее дерево его репозитория и
+ * RU: `CLAUDE_PROJECT_DIR`). Вызов рабочего болта, который нельзя привязать, вызывает `WorkerContextError`.
  */
 export async function findWorkerContext(
   input: HookInput,
@@ -352,13 +439,16 @@ export async function findWorkerContext(
       findWorktreeRoot(cwd, vars["CLAUDE_PROJECT_DIR"] ?? "") ?? cwd,
     );
   }
-  if (input.agentType !== BOLT_WORKER_AGENT_TYPE) {
+  const boltWorker = input.agentType === BOLT_WORKER_AGENT_TYPE;
+  if (!boltWorker && input.agentId === undefined) {
     return null;
   }
+  const hookRoot = findWorktreeRoot(cwd, vars["CLAUDE_PROJECT_DIR"] ?? "");
   const roots = [
     ...new Set(
       [
-        findWorktreeRoot(cwd, vars["CLAUDE_PROJECT_DIR"] ?? ""),
+        hookRoot,
+        hookRoot === null ? null : mainWorktreeOf(hookRoot),
         nonEmpty(vars["CLAUDE_PROJECT_DIR"]),
       ].filter((item): item is string => item !== null && isAbsolute(item)),
     ),
@@ -366,10 +456,29 @@ export async function findWorkerContext(
   const runs: FoundRun[] = [];
   for (const candidate of roots) {
     for (const run of await activeRuns(candidate)) {
-      if (run.backend === "subagent" && run.worktree !== null) {
+      if (
+        run.backend === "subagent" &&
+        run.worktree !== null &&
+        !runs.some(
+          (item) => item.bolt === run.bolt && item.intent === run.intent,
+        )
+      ) {
         runs.push(run);
       }
     }
+  }
+  if (!boltWorker) {
+    // EN: Any other subagent (a role or a nested subagent of a subagent bolt worker) is held to the profile of the run
+    // EN: whose worktree its working directory, a `cd` / `git -C` target or the written path resolves into.
+    // RU: Любой другой субагент (роль или вложенный субагент рабочего-субагента) подчиняется профилю запуска, в
+    // RU: рабочее дерево которого попадает его рабочий каталог, цель `cd` / `git -C` или записываемый путь.
+    const locations = effectiveLocations(input, cwd);
+    const owner = runs.find((run) =>
+      pathForms(run.worktree ?? "").some((worktree) =>
+        locations.some((location) => inside(location, worktree)),
+      ),
+    );
+    return owner === undefined ? null : contextOf(owner, "subagent", null, cwd);
   }
   if (runs.length === 0) {
     throw new WorkerContextError(
@@ -538,6 +647,78 @@ function writeProblem(
 const writesFile = (redirect: Redirect): boolean =>
   WRITE_REDIRECT.test(redirect.op) && !SINK_FILES.has(redirect.target);
 
+// EN: Global options of git that take a separate value. RU: Глобальные опции git с отдельным значением.
+const GIT_VALUE_OPTIONS = new Set([
+  "-C",
+  "-c",
+  "--git-dir",
+  "--work-tree",
+  "--namespace",
+  "--super-prefix",
+  "--config-env",
+]);
+
+// EN: Shortest abbreviation of `--output` read as that option (fail closed: `--outp`, `--outpu`, `--output`).
+// RU: Кратчайшее сокращение `--output`, читаемое как эта опция (с запретом при сомнении: `--outp`, `--outpu`, `--output`).
+const MIN_OUTPUT_ABBREVIATION = "--out".length;
+
+/**
+ * EN: Problem of a git command whose `--output[=]<file>` (or an abbreviation such as `--outp=`) writes a file, checked
+ * EN: as a write of that file like a redirect; `-C <dir>` moves the base of a relative file. Else `null`.
+ * RU: Проблема команды git, чья опция `--output[=]<файл>` (или сокращение вроде `--outp=`) пишет файл; проверяется как
+ * RU: запись этого файла, подобно перенаправлению; `-C <каталог>` переносит основу относительного файла. Иначе `null`.
+ */
+function gitOutputProblem(
+  words: readonly string[],
+  directory: string | null,
+  rules: Rules,
+  worktree: string,
+): string | null {
+  if (baseName(words[0] ?? "") !== "git") {
+    return null;
+  }
+  let base = directory;
+  for (let at = 1; at < words.length; at += 1) {
+    const word = words[at] ?? "";
+    if (word === "--") {
+      return null;
+    }
+    if (GIT_VALUE_OPTIONS.has(word)) {
+      if (word === "-C") {
+        const value = words[at + 1] ?? "";
+        base = isAbsolute(value)
+          ? value
+          : base === null
+            ? null
+            : resolve(base, value);
+      }
+      at += 1;
+      continue;
+    }
+    if (!word.startsWith("--")) {
+      continue;
+    }
+    const equals = word.indexOf("=");
+    const name = equals === -1 ? word : word.slice(0, equals);
+    if (name.length < MIN_OUTPUT_ABBREVIATION || !"--output".startsWith(name)) {
+      continue;
+    }
+    const target = equals === -1 ? words[at + 1] : word.slice(equals + 1);
+    if (target === undefined || target === "" || /[$`]/.test(target)) {
+      return `git ${word} writes a file known only at run time`;
+    }
+    const root = isAbsolute(target) ? "/" : base;
+    if (root === null) {
+      return `git ${word} writes ${target} after a cd whose target is not known`;
+    }
+    const problem = writeProblem(resolve(root, target), rules, worktree);
+    if (problem !== null) {
+      return `git ${word} is a write: ${problem}`;
+    }
+  }
+  return null;
+}
+
 // EN: Problem of a Bash command line: every simple command must match an allow rule and no deny rule, and every file a
 // EN: redirect writes is checked as a write. A directory change is not a command of the profile.
 // RU: Проблема командной строки Bash: каждая простая команда должна совпасть с правилом allow и ни с одним правилом
@@ -570,6 +751,10 @@ function bashProblem(
       if (!rules.allow.some((rule) => bashRuleMatches(rule, text, "allow"))) {
         return `${text} matches no allow rule`;
       }
+    }
+    const output = gitOutputProblem(words, directory, rules, worktree);
+    if (output !== null) {
+      return output;
     }
     for (const redirect of simple.redirects.filter(writesFile)) {
       if (/^[0-9]+-?$|^-$/.test(redirect.target)) {
@@ -682,12 +867,14 @@ export async function checkWorkerProfile(
     if (command !== null) {
       const rest =
         worker.prefix === null ? command : command.slice(worker.prefix.length);
-      problem = bashProblem(
-        rest,
-        worker.prefix === null ? cwd : worker.worktree,
-        rules,
-        worker.worktree,
-      );
+      problem =
+        markerProblem(rest) ??
+        bashProblem(
+          rest,
+          worker.prefix === null ? cwd : worker.worktree,
+          rules,
+          worker.worktree,
+        );
       if (problem === null) {
         const guard = await checkDecisions(command, {
           root: findWorktreeRoot(cwd, env.vars["CLAUDE_PROJECT_DIR"] ?? ""),
@@ -743,12 +930,14 @@ export async function checkWorkerProfile(
 }
 
 /**
- * EN: Worker checks of a worker-marked Bash or write call, before the other rules: the worker binding, the marker guard
- * EN: and the profile. `profiled` is false when the call has no bolt binding (a role run or a worker role of the
- * EN: coordinator session); the caller then applies `markerProblem` after its own rules.
- * RU: Проверки рабочего для вызова Bash или записи с маркером рабочего, до остальных правил: привязка рабочего, защита
- * RU: маркера и профиль. `profiled` равно false, если у вызова нет привязки к болту (запуск роли или роль рабочего в
- * RU: сессии координатора); тогда вызывающий применяет `markerProblem` после собственных правил.
+ * EN: Worker checks of a worker-marked Bash or write call, before the other rules: the worker binding, then the marker
+ * EN: guard and the profile, whose denials name the action and the profile and are escalated. `profiled` is false when
+ * EN: the call has no bolt binding (a role run or a worker role of the coordinator session); the caller then applies
+ * EN: `markerDenial` after its own rules.
+ * RU: Проверки рабочего для вызова Bash или записи с маркером рабочего, до остальных правил: привязка рабочего, затем
+ * RU: защита маркера и профиль, запреты которых называют действие и профиль и эскалируются. `profiled` равно false, если
+ * RU: у вызова нет привязки к болту (запуск роли или роль рабочего в сессии координатора); тогда вызывающий применяет
+ * RU: `markerDenial` после собственных правил.
  */
 export async function checkWorkerCall(
   input: HookInput,
@@ -765,13 +954,6 @@ export async function checkWorkerCall(
   }
   if (worker === null) {
     return { decision: null, profiled: false };
-  }
-  const command = input.toolInput["command"];
-  if (input.toolName === "Bash" && typeof command === "string") {
-    const problem = markerProblem(command.slice(worker.prefix?.length ?? 0));
-    if (problem !== null) {
-      return { decision: deny(problem), profiled: true };
-    }
   }
   return {
     decision: await checkWorkerProfile(input, worker, env),

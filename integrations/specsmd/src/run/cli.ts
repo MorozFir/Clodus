@@ -25,8 +25,15 @@ import {
   SCHEDULER_COMMANDS,
   runSchedulerCommand,
 } from "./scheduler/commands.stub.js";
+import { isWorkerRole } from "../gate/loop/worker-role.js";
 import { runStart } from "./start.js";
-import { BACKENDS, type Backend, type Env, type RunDeps } from "./types.js";
+import {
+  BACKENDS,
+  RunRefusedError,
+  type Backend,
+  type Env,
+  type RunDeps,
+} from "./types.js";
 
 interface RawResult {
   readonly exitCode: number;
@@ -240,6 +247,13 @@ function finishSpec(deps: RunDeps): CommandSpec {
     },
     run: async (context) => {
       const outcome = parseOutcome(context.requireString("outcome"));
+      const bolt = context.positionals[0] ?? "";
+      const own = context.env["AIDLC_BOLT"];
+      if (isWorkerRole(context.env) && own !== bolt) {
+        throw new RunRefusedError(
+          `aidlc-run finish ${bolt}: a worker may end only the run of its own bolt (AIDLC_BOLT=${own ?? ""}); the coordinator ends the other runs`,
+        );
+      }
       const coordinator = context.env["AIDLC_COORDINATOR_ROOT"];
       const root =
         coordinator !== undefined && coordinator !== ""
@@ -249,7 +263,7 @@ function finishSpec(deps: RunDeps): CommandSpec {
         {
           root,
           env: context.env,
-          bolt: context.positionals[0] ?? "",
+          bolt,
           outcome,
           orcaDispatch: context.getString("orca-dispatch") ?? null,
           observedModel: context.getString("observed-model") ?? null,

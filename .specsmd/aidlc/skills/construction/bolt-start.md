@@ -110,6 +110,13 @@ Based on bolt state:
 
 First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
 
+- **Model selection set up** (`memory-bank/model-selection.yaml` exists): start the planned bolt with
+  `aidlc-run start <bolt-id>` as described in step 7, item 2, before anything else of this step. The runner accepts only
+  a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
+  change the status before it. The status change, the construction log and the freeze below are then done by the
+  session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
+- **Model selection not set up**: create them directly:
+
 ```text
 aidlc-git bolt start <bolt-id>
 ```
