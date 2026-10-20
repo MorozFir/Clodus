@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 2,
+  "finding": "f-41f33fe8220b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:145-152",
+      "note": "git log is run with --topo-order and the NUL format only; no --no-show-signature, so a user's log.showSignature setting is honored"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:8-24",
+      "note": "defaultGitRun adds only GIT_TERMINAL_PROMPT, LC_ALL and -c core.quotepath=off"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-65",
+      "note": "the child environment starts from process.env, so HOME and the global git configuration apply"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:81-96",
+      "note": "parseLog strips only leading newlines from the commit field; with gpg lines before the id OBJECT_ID (line 51, anchored ^...$) fails and RefusalError is thrown for the whole walk"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:508",
+      "note": "bolt start reaches the walk through integrationOf"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:339",
+      "note": "status reads the same history"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/integration-state-from-git.md:87",
+      "note": "the exit-3 / unknown path is specified for a failed walk of a corrupt repository, not for a healthy one"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether display configuration that makes git log print signature verification lines on stdout reaches the parser of IntegrationHistory.read. The walk passes no --no-show-signature and inherits the user's environment (git-run.ts:8-24, exec.ts:58-65), and running the exact format with --show-signature on signed commit 2c0c3c1 printed three gpg lines on stdout before the NUL-separated record, which parseLog's anchored OBJECT_ID check at integration.ts:85-96 refuses. So a healthy repository with log.showSignature=true takes the corrupt-repository refusal path of EC-5 for bolt start, integrate, finish and status; medium fits because it fails closed and needs that user setting."
+}
