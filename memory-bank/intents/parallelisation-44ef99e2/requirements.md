@@ -224,12 +224,15 @@ branch per isolated bolt, and every integration is one merge commit.
   leaves the host branch clean and gives the resolution procedure; docs state the policy.
 - **Priority**: Must
 
-### FR-15: Migration of existing intents
-- **Description**: Existing `git:` blocks of intents and bolts (stage fields, `integrated_commit`, legacy intents
-  without a block) are migrated to the new schema; integration of historical bolts is derived from their existing
-  "integrate bolt" merges. The legacy code path is removed after migration.
-- **Acceptance Criteria**: migration is one idempotent command with a dry run; after it `status` reports all 80
-  historical bolts consistently; no "legacy" branch remains in skills or code.
+### FR-15: Conversion of existing git blocks and removal of the legacy path
+- **Description**: Existing `git:` blocks of intents and bolts of this repository (stage fields, `integrated_commit`,
+  legacy intents without a block) are converted once to the new schema by a one-off coordinator script that is not
+  part of the toolkit; integration of historical bolts is derived from their existing "integrate bolt" merges. The
+  legacy code path is removed. (Scope change 2026-10-20: no `aidlc-git migrate` command, the repository has a single
+  user.)
+- **Acceptance Criteria**: after the one-off conversion `status` reports all historical bolts consistently; no
+  "legacy" branch remains in skills or code; the conversion script is kept only in the bolt directory of
+  `git-model-migration-44ef99e2` as a record.
 - **Priority**: Must
 
 ### FR-16: Rules, skills and documentation
