@@ -126,6 +126,7 @@ For each bolt, determine:
 
 - `requires_bolts`: Which bolts must complete first?
 - `enables_bolts`: Which bolts are waiting on this one?
+- `owned_paths`: Which paths (globs relative to the repository root) does the bolt change? Bolts that can run in the same wave must not own overlapping paths; if they do, add a dependency between them or narrow the paths
 
 #### 5c. Unit Dependencies (cross-unit)
 
@@ -248,6 +249,7 @@ Establish execution order based on dependencies:
    # Dependency Tracking (REQUIRED)
    requires_bolts: [auth-service-foundation-87d7fac1]       # Bolts that must complete first
    enables_bolts: [auth-service-hardening-87d7fac1, api-service-core-87d7fac1] # Bolts that depend on this
+   owned_paths: [src/auth/**, tests/auth/**]                # Paths the bolt may change; no overlap between bolts of one wave
    requires_units: [auth-service]           # Units that must be complete
    blocks: false                            # true if waiting on dependency
 
@@ -329,6 +331,7 @@ Check the plan against:
 - [ ] `created` - Timestamp present
 - [ ] `requires_bolts` - Dependency array present (can be empty `[]`)
 - [ ] `enables_bolts` - Enables array present (can be empty `[]`)
+- [ ] `owned_paths` - Non-empty array of path globs for a bolt that changes files
 - [ ] `complexity` - Complexity block with all 4 fields
 - [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
 
@@ -340,6 +343,15 @@ Check the plan against:
 - [ ] No bolt is too large (max 5-6 stories)
 - [ ] No circular dependencies exist
 - [ ] Cross-unit dependencies are explicit
+- [ ] `aidlc-run plan --intent <intent-id>` reports no cycle and no `owned_paths` overlap between bolts that can run in the same wave
+
+Run the check before the inception review:
+
+```text
+aidlc-run plan --intent <intent-id>
+```
+
+On a reported cycle or an `owned_paths` overlap, stop: re-plan the bolts (add a dependency or narrow `owned_paths`), then run the command again. Do not continue to the review until it reports neither.
 
 ### 10. Commit the Bolt Plan
 
@@ -349,16 +361,9 @@ Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git di
 aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
 ```
 
-An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
 
-The bolt directories are outside the stage paths of `aidlc-git commit`. Until the command covers `memory-bank/bolts` in the inception stage commit, commit them with a plain commit: write a Conventional Commit message `docs(<intent-id>): plan bolts of unit <unit-slug>` to a message file, then run:
-
-```text
-git add -- memory-bank/bolts
-git commit -F <message-file>
-```
-
-Do this before `review` integrates the inception stage, so that the inception worktree is clean. Skip it for an intent without a `git:` block.
+The stage commit covers the `bolt.md` of every bolt of the intent; no separate commit of `memory-bank/bolts` is needed.
 
 ---
 

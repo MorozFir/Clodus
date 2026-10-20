@@ -42,13 +42,11 @@ Create deployable packages (containers, functions, bundles) for a Unit and docum
 
 ### 0. Start the Operations Stage
 
-Create the branch and worktree of the operations stage once per intent (skip when the `git:` block of `requirements.md` already records an operations branch):
+The operations stage runs on the topic branch in the coordinator terminal; it has no branch and no worktree of its own. Run the build and write the build documentation in the current checkout. Commit the operations artifacts with:
 
 ```text
-aidlc-git stage start --intent <intent-id> --stage operations
+aidlc-git commit --intent <intent-id> --stage operations --summary "<summary>"
 ```
-
-Run the build and write the build documentation in the operations worktree that the command prints.
 
 ### 1. Verify Prerequisites
 

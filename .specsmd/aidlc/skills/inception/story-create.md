@@ -270,7 +270,7 @@ Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git di
 aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
 ```
 
-An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
+An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
 
 ---
 

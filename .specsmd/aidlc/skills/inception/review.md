@@ -205,7 +205,7 @@ Ready to start construction?
 
 **Wait for user response.**
 
-**After approval** (option 1 or 2), close the inception stage:
+**After approval** (option 1 or 2), close the inception stage on the topic branch:
 
 1. Commit the final state of the inception artifacts: stage them with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
 
@@ -213,17 +213,11 @@ Ready to start construction?
    aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
    ```
 
-   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit` and the merge below, and tell the user that nothing was committed or integrated.
+   An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
 
-   When `git status --porcelain` shows nothing to commit, skip the commit and continue with the integrate step.
+   When `git status --porcelain` shows nothing to commit, skip the commit and continue.
 
-2. Merge the inception branch into the topic branch. Run the call from the topic worktree recorded in `git.topic_worktree` of `requirements.md`, not the inception worktree (the command refuses to merge a branch from its own worktree):
-
-   ```text
-   aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"
-   ```
-
-If the user chooses option 3, do not commit or integrate.
+If the user chooses option 3, do not commit.
 
 ---
 

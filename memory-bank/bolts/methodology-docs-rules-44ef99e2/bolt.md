@@ -40,6 +40,12 @@ models:
     rationale: score 5 (1+1+2+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/methodology-docs-rules-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-methodology-docs-rules-44ef99e2
+  base_commit: b4c7b74895395d416be52fcaa55f5a8c7e27b37b
 ---
 
 # Bolt: methodology-docs-rules-44ef99e2

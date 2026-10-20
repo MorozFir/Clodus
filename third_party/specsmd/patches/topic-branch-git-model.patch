@@ -1,0 +1,279 @@
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -126,6 +126,7 @@
+ 
+ - `requires_bolts`: Which bolts must complete first?
+ - `enables_bolts`: Which bolts are waiting on this one?
++- `owned_paths`: Which paths (globs relative to the repository root) does the bolt change? Bolts that can run in the same wave must not own overlapping paths; if they do, add a dependency between them or narrow the paths
+ 
+ #### 5c. Unit Dependencies (cross-unit)
+ 
+@@ -248,6 +249,7 @@
+    # Dependency Tracking (REQUIRED)
+    requires_bolts: [auth-service-foundation-87d7fac1]       # Bolts that must complete first
+    enables_bolts: [auth-service-hardening-87d7fac1, api-service-core-87d7fac1] # Bolts that depend on this
++   owned_paths: [src/auth/**, tests/auth/**]                # Paths the bolt may change; no overlap between bolts of one wave
+    requires_units: [auth-service]           # Units that must be complete
+    blocks: false                            # true if waiting on dependency
+ 
+@@ -329,6 +331,7 @@
+ - [ ] `created` - Timestamp present
+ - [ ] `requires_bolts` - Dependency array present (can be empty `[]`)
+ - [ ] `enables_bolts` - Enables array present (can be empty `[]`)
++- [ ] `owned_paths` - Non-empty array of path globs for a bolt that changes files
+ - [ ] `complexity` - Complexity block with all 4 fields
+ - [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
+ 
+@@ -340,25 +343,27 @@
+ - [ ] No bolt is too large (max 5-6 stories)
+ - [ ] No circular dependencies exist
+ - [ ] Cross-unit dependencies are explicit
++- [ ] `aidlc-run plan --intent <intent-id>` reports no cycle and no `owned_paths` overlap between bolts that can run in the same wave
+ 
+-### 10. Commit the Bolt Plan
++Run the check before the inception review:
+ 
+-Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+-
+ ```text
+-aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
++aidlc-run plan --intent <intent-id>
+ ```
+ 
+-An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
++On a reported cycle or an `owned_paths` overlap, stop: re-plan the bolts (add a dependency or narrow `owned_paths`), then run the command again. Do not continue to the review until it reports neither.
+ 
+-The bolt directories are outside the stage paths of `aidlc-git commit`. Until the command covers `memory-bank/bolts` in the inception stage commit, commit them with a plain commit: write a Conventional Commit message `docs(<intent-id>): plan bolts of unit <unit-slug>` to a message file, then run:
++### 10. Commit the Bolt Plan
+ 
++Stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++
+ ```text
+-git add -- memory-bank/bolts
+-git commit -F <message-file>
++aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+ ```
+ 
+-Do this before `review` integrates the inception stage, so that the inception worktree is clean. Skip it for an intent without a `git:` block.
++An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
++
++The stage commit covers the `bolt.md` of every bolt of the intent; no separate commit of `memory-bank/bolts` is needed.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/intent-create.md b/.specsmd/aidlc/skills/inception/intent-create.md
+--- a/.specsmd/aidlc/skills/inception/intent-create.md
++++ b/.specsmd/aidlc/skills/inception/intent-create.md
+@@ -153,15 +153,36 @@
+ 
+ Once confirmed, perform these operations:
+ 
+-0. **Create the Topic Branch**: with the checked intent id, create the topic branch, its worktree and the inception branch and worktree:
++0. **Start the Intent**: with the checked intent id, run in the coordinator terminal:
+ 
+    ```text
+-   aidlc-git topic start --type <feature|fix|hotfix> --name <topic-name> --intent <intent-id>
++   aidlc-git intent start --intent <intent-id>
+    ```
+ 
+-   The command prints the paths of the branches and worktrees. Create all artifacts of the inception stage in the
+-   inception worktree that `topic start` prints, not in the current checkout. The command records the branches and
+-   worktrees in the `git:` block of the intent's `requirements.md`; keep that block unchanged when the file is edited.
++   The topic branch is the branch checked out in the coordinator terminal; the inception stage has no branch or
++   worktree of its own. Pass `--type <feature|fix|hotfix> --name <topic-name>` only when the checked-out branch is protected
++   (`main`, `dev`): the tool then creates `<type>/<name>` from it and switches to it. Pass `--target <branch>` only to
++   override the project target branch (`target_branch` of `memory-bank/git.yaml`). When the requested target equals the
++   topic branch the tool refuses; show the refusal and ask for another target. When the `git:` block already exists in
++   `requirements.md`, skip this command and keep the block unchanged.
++
++   Create all artifacts in the current checkout. The command records `topic_branch`, `target_branch` and
++   `topic_worktree` in the `git:` block of the intent's `requirements.md`; keep that block unchanged when the file is
++   edited. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema
++   aidlc-git-state/v2`; it is converted once, outside the skill.
++
++0a. **Choose the Autonomy Level**: ask the developer for the autonomy level of this intent. Options: `supervised`,
++   `assisted`, `autonomous`; the recommended option is the project default printed by:
++
++   ```text
++   aidlc-run autonomy get --project
++   ```
++
++   Record the answer before requirements are gathered (`aidlc-run autonomy set --intent` writes into the `requirements.md` that `intent start` created):
++
++   ```text
++   aidlc-run autonomy set --intent <intent-id> --level <level> --set-by "<developer>"
++   ```
+ 
+ 1. **Read Schema**: Check `.specsmd/aidlc/memory-bank.yaml` for `intents` path
+    *(Default: `memory-bank/intents/{intent-name}/`)*
+diff --git a/.specsmd/aidlc/skills/inception/requirements.md b/.specsmd/aidlc/skills/inception/requirements.md
+--- a/.specsmd/aidlc/skills/inception/requirements.md
++++ b/.specsmd/aidlc/skills/inception/requirements.md
+@@ -199,13 +199,13 @@
+ 
+ 1. Save to `{intent}/requirements.md`
+ 2. Update inception-log.md with artifact status
+-3. Commit the requirements to the inception branch: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
++3. Commit the requirements to the topic branch: stage the artifacts with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+ 
+    ```text
+    aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+    ```
+ 
+-   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
++   An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
+ 
+ 4. Proceed to generate remaining artifacts (Context + Units + Stories + Bolts)
+ 
+diff --git a/.specsmd/aidlc/skills/inception/review.md b/.specsmd/aidlc/skills/inception/review.md
+--- a/.specsmd/aidlc/skills/inception/review.md
++++ b/.specsmd/aidlc/skills/inception/review.md
+@@ -205,7 +205,7 @@
+ 
+ **Wait for user response.**
+ 
+-**After approval** (option 1 or 2), close the inception stage:
++**After approval** (option 1 or 2), close the inception stage on the topic branch:
+ 
+ 1. Commit the final state of the inception artifacts: stage them with `git add memory-bank/intents/{intent-id}`, read `git diff --cached`, write the summary from the diff following `commit.style` and `commit.language` of `memory-bank/git.yaml`, then call:
+ 
+@@ -213,17 +213,11 @@
+    aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+    ```
+ 
+-   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit` and the merge below, and tell the user that nothing was committed or integrated.
++   An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
+ 
+-   When `git status --porcelain` shows nothing to commit, skip the commit and continue with the integrate step.
++   When `git status --porcelain` shows nothing to commit, skip the commit and continue.
+ 
+-2. Merge the inception branch into the topic branch. Run the call from the topic worktree recorded in `git.topic_worktree` of `requirements.md`, not the inception worktree (the command refuses to merge a branch from its own worktree):
+-
+-   ```text
+-   aidlc-git integrate --intent <intent-id> --stage inception --summary "<summary>"
+-   ```
+-
+-If the user chooses option 3, do not commit or integrate.
++If the user chooses option 3, do not commit.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/story-create.md b/.specsmd/aidlc/skills/inception/story-create.md
+--- a/.specsmd/aidlc/skills/inception/story-create.md
++++ b/.specsmd/aidlc/skills/inception/story-create.md
+@@ -270,7 +270,7 @@
+ aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+ ```
+ 
+-An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
++An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/inception/units.md b/.specsmd/aidlc/skills/inception/units.md
+--- a/.specsmd/aidlc/skills/inception/units.md
++++ b/.specsmd/aidlc/skills/inception/units.md
+@@ -236,7 +236,7 @@
+    aidlc-git commit --intent <intent-id> --stage inception --summary "<summary>"
+    ```
+ 
+-   An intent without a `git:` block in `requirements.md` has no inception branch: skip `aidlc-git commit`, commit nothing here and tell the user that the artifacts are not committed.
++   An intent without a `git:` block in `requirements.md` is not started: run `aidlc-git intent start --intent <intent-id>` first. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2`; it is converted once, outside the skill, before work continues. Commit nothing until the block is valid.
+ 
+ ### 8. Validate Independence
+ 
+diff --git a/.specsmd/aidlc/skills/master/analyze-context.md b/.specsmd/aidlc/skills/master/analyze-context.md
+--- a/.specsmd/aidlc/skills/master/analyze-context.md
++++ b/.specsmd/aidlc/skills/master/analyze-context.md
+@@ -72,13 +72,13 @@
+ 
+ ### 5a. Locate the Git Branches and Worktrees
+ 
+-Report where the work of each active intent lives. Read the `git:` block in the frontmatter of `requirements.md` (intent level: topic branch, stage branches and worktrees) and of `bolt.md` (bolt branch and worktree), or run:
++Report where the work of each active intent lives. Read the `git:` block in the frontmatter of `requirements.md` (intent level: topic branch, target branch and topic worktree) and of `bolt.md` (bolt branch and worktree), or run:
+ 
+ ```text
+ aidlc-git status --json
+ ```
+ 
+-Add `--intent <intent-id>` to limit the report to one intent. Report the topic branch, the stage branches, the bolt branches, the worktrees and the merge state (merged into the topic branch or not) of each. An intent or a bolt without a `git:` block is reported as legacy: it has no recorded branch, and its work is in the current checkout.
++Add `--intent <intent-id>` to limit the report to one intent. Report the topic branch, the target branch, the `bolt/<bolt-id>` branches, the worktrees and the integration state (merged into the topic branch or not) of each; a session bolt runs on the topic branch and has no bolt branch. An intent or a bolt without a valid `git:` block is not started: run `aidlc-git intent start --intent <intent-id>` for a new intent; a block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2` and is converted once, outside the skill.
+ 
+ ### 6. Validate Status Integrity
+ 
+@@ -196,7 +196,7 @@
+ - **Active Bolt**: {id or "None"}
+ 
+ ### Git Locations
+-- Topic branch, stage branches, bolt branches, worktrees and merge state per intent ({legacy} for artifacts without a `git:` block)
++- Topic branch, target branch, bolt branches, worktrees and integration state per intent ({not started} for artifacts without a valid `git:` block)
+ 
+ ### Evidence
+ - Intents found: {count} ({list names})
+diff --git a/.specsmd/aidlc/skills/master/route-request.md b/.specsmd/aidlc/skills/master/route-request.md
+--- a/.specsmd/aidlc/skills/master/route-request.md
++++ b/.specsmd/aidlc/skills/master/route-request.md
+@@ -38,13 +38,13 @@
+ 
+ ### 1a. Locate the Work
+ 
+-Before the handoff, find where the work lives. Read the `git:` block of `requirements.md` (topic branch, stage branches, worktrees) and of `bolt.md` (bolt branch, worktree) of the matched intent or bolt, or run:
++Before the handoff, find where the work lives. Read the `git:` block of `requirements.md` (topic branch, target branch, topic worktree) and of `bolt.md` (bolt branch, worktree) of the matched intent or bolt, or run:
+ 
+ ```text
+ aidlc-git status --json
+ ```
+ 
+-Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, stage branches, bolt branches, worktrees and merge state in the recommendation, and tell the user to continue in the worktree of the matched stage or bolt. An artifact without a `git:` block is legacy: route it without branch information.
++Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, the target branch, the `bolt/<bolt-id>` branches, worktrees and integration state in the recommendation, and tell the user to continue in the coordinator terminal of the topic branch; a bolt with its own `bolt/<bolt-id>` branch runs in the worktree of that branch. An artifact without a valid `git:` block is not started: route a new intent to `aidlc-git intent start --intent <intent-id>`; a block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2` and is converted once, outside the skill.
+ 
+ ### 2. Handle Special Cases
+ 
+@@ -93,7 +93,7 @@
+ 
+ ### Where the Work Lives
+ 
+-{topic branch, stage or bolt branch, worktree and merge state, or "legacy (no git block)"}
++{topic branch, target branch, bolt branch, worktree and integration state, or "not started (no valid git block)"}
+ 
+ ### Actions
+ 
+diff --git a/.specsmd/aidlc/skills/operations/build.md b/.specsmd/aidlc/skills/operations/build.md
+--- a/.specsmd/aidlc/skills/operations/build.md
++++ b/.specsmd/aidlc/skills/operations/build.md
+@@ -42,13 +42,11 @@
+ 
+ ### 0. Start the Operations Stage
+ 
+-Create the branch and worktree of the operations stage once per intent (skip when the `git:` block of `requirements.md` already records an operations branch):
++The operations stage runs on the topic branch in the coordinator terminal; it has no branch and no worktree of its own. Run the build and write the build documentation in the current checkout. Commit the operations artifacts with:
+ 
+ ```text
+-aidlc-git stage start --intent <intent-id> --stage operations
++aidlc-git commit --intent <intent-id> --stage operations --summary "<summary>"
+ ```
+-
+-Run the build and write the build documentation in the operations worktree that the command prints.
+ 
+ ### 1. Verify Prerequisites
+ 
+diff --git a/.specsmd/aidlc/templates/construction/bolt-template.md b/.specsmd/aidlc/templates/construction/bolt-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-template.md
+@@ -43,6 +43,7 @@
+ # Bolt Dependencies (for execution ordering)
+ requires_bolts: []          # Bolts that must complete before this bolt can start
+ enables_bolts: []           # Bolts that become unblocked when this bolt completes
++owned_paths: []             # Path globs this bolt may change; bolts of one wave must not overlap
+ requires_units: []          # Units that must exist (usually empty)
+ blocks: false               # Computed: true if any requires_bolts are incomplete
+ 
+@@ -83,6 +84,7 @@
+ | `created` | **YES** | Creation timestamp |
+ | `requires_bolts` | **YES** | Array of bolt IDs this depends on (can be empty `[]`) |
+ | `enables_bolts` | **YES** | Array of bolt IDs waiting on this (can be empty `[]`) |
++| `owned_paths` | **YES** | Array of path globs the bolt may change (can be empty `[]` for a bolt without file changes) |
+ | `complexity` | **YES** | Complexity assessment block |
+ | `models` | No | Complexity level and optional pin; written by `aidlc-models complexity` at bolt planning. A missing block resolves as level `medium` (source `defaulted`) |
+ 
