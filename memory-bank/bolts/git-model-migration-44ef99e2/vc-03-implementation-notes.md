@@ -90,8 +90,10 @@ None.
 
 ## Developer Notes
 
-- After this bolt is integrated, every `aidlc-git` command refuses the v1 block of `parallelisation-44ef99e2` until the
-  conversion script has run on the topic worktree. This is constraint D1 of the plan. The script is
+- After this bolt is integrated, every `aidlc-git` command that reads the intent block (`status`, `bolt start`,
+  `integrate`, `sync`, `pr prepare`, `intent finish`, `intent start`, `publish`, `release`, `hotfix`, the intent-stage
+  `commit`) refuses the v1 block of `parallelisation-44ef99e2` until the conversion script has run on the topic
+  worktree; the bolt-stage `commit --bolt` reads only the bolt record and is not refused (f-553f15217bc6, accepted). This is constraint D1 of the plan. The script is
   `memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs`, and it has no locked tests.
 - Local runs before the green gate: the ten planned test files (58 tests) passed. These also passed: `src/git/commands`,
   the rest of `src/git`, `src/hook/git-*`, the other `src/hook` suites, `test/`, `src/gate`. In the batch `src/bin`,

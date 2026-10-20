@@ -93,3 +93,18 @@ git:
 ### Enables
 
 - methodology-docs-skills-44ef99e2
+
+### Model Usage
+
+<!-- aidlc-models:summary:start -->
+| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| construction.tdd.plan | session | deep | opus | high | 2 | unknown | unknown |
+| construction.tdd.report | session | fast | opus | low | 1 | unknown | unknown |
+| verify.edge-case-auditor | subagent | deep | claude-opus-5-5 | high | 1 | 6650836 | 4.7441 |
+| verify.finding-refuter | subagent | deep | claude-opus-5-5 | high | 7 | 3673483 | 3.6106 |
+| verify.functional-verifier | subagent | deep | claude-opus-5-5 | high | 1 | 8329394 | 5.4725 |
+| verify.implementer | subagent | deep | claude-opus-5-5 | high | 2 | 16611798 | 10.1748 |
+| verify.security-verifier | subagent | deep | claude-opus-5-5 | high | 1 | 1839433 | 1.6435 |
+| verify.test-author | subagent | deep | claude-opus-5-5 | high | 7 | 66912975 | 35.1819 |
+<!-- aidlc-models:summary:end -->

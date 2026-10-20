@@ -190,8 +190,9 @@ none
    exits 3 until the conversion script has run on that tree. Decided at the first CP-A (D1, adapted to the script):
    the coordinator runs the script on the topic worktree right after integrating this bolt and commits it, and reruns
    it after each later integration of an old-tooling bolt.
-2. Stage commits after stage 3 use the topic worktree build of `aidlc-git` (D2), because this worktree's build refuses
-   the v1 block of this intent.
+2. Stage commits after stage 3 use the topic worktree build of `aidlc-git` or plain conventional commits (D2); the
+   intent-stage form of `commit` refuses the v1 block of this intent with this worktree's build, the bolt-stage form
+   does not read the intent block (corrected after f-553f15217bc6).
 3. Metrics: `src/metrics/git-metrics.ts` reads `inception_branch` / `operations_branch`; the conversion removes them
    (D3, note for `process-metrics-report-44ef99e2`).
 4. The topic branch is never merged into this bolt branch.

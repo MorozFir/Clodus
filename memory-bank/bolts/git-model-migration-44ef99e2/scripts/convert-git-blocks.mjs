@@ -60,6 +60,21 @@ async function candidates(root, collector) {
         { directory: "memory-bank/intents", file: "requirements.md" },
         { directory: "memory-bank/bolts", file: "bolt.md" },
     ];
+    // EN: A record directory that is itself a symbolic link would let the writes leave the work tree.
+    // RU: Каталог записей, сам являющийся символической ссылкой, позволил бы записи выйти за рабочее дерево.
+    for (const directory of ["memory-bank", ...groups.map((group) => group.directory)]) {
+        try {
+            if ((await lstat(join(root, directory))).isSymbolicLink()) {
+                collector.refusals.push(`${directory} is a symbolic link; nothing is migrated through it`);
+                return [];
+            }
+        }
+        catch (error) {
+            if (error.code !== "ENOENT") {
+                throw new RefusalError(`cannot inspect ${directory}: ${formatError(error)}`, { cause: error });
+            }
+        }
+    }
     for (const group of groups) {
         const kind = group.file === "bolt.md" ? "bolt" : "intent";
         let entries;
@@ -306,10 +321,12 @@ async function unmergedBranch(root, branch) {
     return contained.status !== 0;
 }
 // EN: Checks of a bolt whose block is migrated: a recorded `integrated_commit` must equal the integration derived from
-// EN: the history of `HEAD`; a recorded branch of a complete bolt that exists locally must be an ancestor of `HEAD` (of
+// EN: the history of `HEAD`; a recorded branch (`git.branch`, `git.work_branch` or the top-level `work_branch`) of a
+// EN: complete bolt that exists locally must be an ancestor of `HEAD` (of
 // EN: a bolt that is not complete it is reported as a warning); a complete bolt with neither is "not integrated".
 // RU: Проверки болта, чей блок мигрируется: записанный `integrated_commit` должен совпадать с интеграцией, выведенной
-// RU: из истории `HEAD`; записанная ветка завершенного болта, существующая локально, должна быть предком `HEAD` (для
+// RU: из истории `HEAD`; записанная ветка (`git.branch`, `git.work_branch` или `work_branch` верхнего уровня)
+// RU: завершенного болта, существующая локально, должна быть предком `HEAD` (для
 // RU: незавершенного болта это предупреждение); завершенный болт без того и другого - "not integrated".
 async function checkBolt(root, candidate, document, old, history, collector) {
     const complete = document.get("status") === "complete";
@@ -325,7 +342,15 @@ async function checkBolt(root, candidate, document, old, history, collector) {
     else if (complete && derived === null) {
         collector.notIntegrated.push(candidate.id);
     }
-    const branches = new Set([filled(old?.["branch"]), filled(old?.["work_branch"])].filter((branch) => branch !== undefined));
+    // EN: The top-level `work_branch` of a bolt record is where most bolts of the old model recorded their work branch.
+    // RU: Ключ верхнего уровня `work_branch` записи болта - место, где большинство болтов старой модели записали свою
+    // RU: рабочую ветку.
+    const topLevel = document.get("work_branch");
+    const branches = new Set([
+        filled(old?.["branch"]),
+        filled(old?.["work_branch"]),
+        typeof topLevel === "string" ? filled(topLevel) : undefined,
+    ].filter((branch) => branch !== undefined));
     for (const branch of branches) {
         if (!(await unmergedBranch(root, branch))) {
             continue;
@@ -360,10 +385,30 @@ async function planRecord(options, candidate, history, collector) {
         collector.refusals.push(`${candidate.path}: the git key is not a mapping`);
         return;
     }
+    // EN: A value that YAML reads as a number or a boolean (for example a commit id of digits only) would be written
+    // EN: back as a different text, so such a block is converted by hand.
+    // RU: Значение, которое YAML читает как число или логическое значение (например, id коммита только из цифр), было
+    // RU: бы записано обратно другим текстом, поэтому такой блок преобразуется вручную.
+    if (old !== undefined) {
+        const typed = Object.entries(raw).filter(([, value]) => value !== null && value !== undefined && typeof value !== "string");
+        if (typed.length > 0) {
+            collector.refusals.push(`${candidate.path}: the git block has values that are not text (${typed.map(([key]) => key).join(", ")}); quote them or convert the block by hand`);
+            return;
+        }
+    }
     if (old !== undefined) {
         const unknown = unknownKeys(old, candidate.kind);
         if (unknown.length > 0) {
-            collector.warnings.push(`${candidate.path}: the git block has the unknown keys ${unknown.join(", ")}; it is left unchanged`);
+            // EN: A v2 block with unknown keys stays as it is; an old block with unknown keys cannot be converted
+            // EN: without dropping a value, so the run is refused.
+            // RU: Блок v2 с неизвестными ключами остается как есть; старый блок с неизвестными ключами нельзя
+            // RU: преобразовать без потери значения, поэтому запуск отклоняется.
+            if (old["schema"] === GIT_STATE_V2) {
+                collector.warnings.push(`${candidate.path}: the git block has the unknown keys ${unknown.join(", ")}; it is left unchanged`);
+            }
+            else {
+                collector.refusals.push(`${candidate.path}: the old git block has the unknown keys ${unknown.join(", ")}; convert it by hand`);
+            }
             return;
         }
         if (migrated(old, candidate.kind)) {
@@ -464,8 +509,17 @@ export async function applyMigration(root, plan) {
             throw new RefusalError(`${file.path} changed after the migration was planned; nothing written`);
         }
     }
+    const written = [];
     for (const file of plan.files) {
-        await writeAtomic(join(root, file.path), file.after);
+        try {
+            await writeAtomic(join(root, file.path), file.after);
+        }
+        catch (error) {
+            // EN: The run is idempotent: a rerun after the cause is fixed converts the remaining files.
+            // RU: Запуск идемпотентен: повторный запуск после устранения причины преобразует оставшиеся файлы.
+            throw new Error(`cannot write ${file.path}: ${formatError(error)}; already converted: ${written.length === 0 ? "none" : written.join(", ")}`, { cause: error });
+        }
+        written.push(file.path);
     }
 }
 // EN: Command line entry: options, repository root of the current directory, project configuration, report.
