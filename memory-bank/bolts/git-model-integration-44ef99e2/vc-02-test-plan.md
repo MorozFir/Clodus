@@ -214,3 +214,7 @@ two `start-session-unparsable-record.test.ts` entries above, outside the red set
 ## Extensions
 
 None yet.
+
+## Amendments
+
+- Conflict `c-fa505e3037e1` (resolved test-wrong): `integrate-single-merge.test.ts` AC-5 expects `orca.removed` to be `[bolt.dir]`, because the failed first removal of the Orca double is not recorded; nothing else changed.

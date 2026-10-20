@@ -221,7 +221,9 @@ describe("integration of an isolated bolt", () => {
     });
     expect(hasBranch(env.repo, bolt.branch)).toBe(false);
     expect(worktreeOf(env.repo, bolt.branch)).toBeUndefined();
-    expect(orca.removed).toEqual([bolt.dir, bolt.dir]);
+    // EN: The failed first call rejects before the fake records it, so only the removal of the rerun is recorded.
+    // RU: Неудачный первый вызов отклоняется до того, как двойник его запишет, поэтому записано только удаление повтора.
+    expect(orca.removed).toEqual([bolt.dir]);
   });
 
   it.each([
