@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-6ae7d315ebb4",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/state/integration.ts:45-46", "note": "RS \\x1e ends records and US \\x1f separates fields; nothing escapes them in commit text" },
+    { "ref": "integrations/specsmd/src/git/state/integration.ts:123-129", "note": "format %H US %P US %s US %(trailers:only,unfold) RS prints the subject between separators" },
+    { "ref": "integrations/specsmd/src/git/state/integration.ts:72-89", "note": "parseLog splits on RS then US and accepts any commit and parents field without checking they are object ids" },
+    { "ref": "integrations/specsmd/src/git/state/integration.ts:146-153", "note": "find returns the first entry whose subject equals the integration subject, with merge true when the parents field has two items" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/integration-state-from-git.md:30-35", "note": "AC-3 and AC-4: only a Bolt trailer or a commit whose subject is the integration subject counts" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a commit subject containing the bytes \\x1e and \\x1f reaches parseLog unchanged through git log %s. The parser at integration.ts:72-89 splits on those bytes with no validation of the commit or parent fields, so if git keeps the bytes the forged record becomes an entry whose subject matches at integration.ts:149 and find returns a non-integrated bolt as integrated with merge true, which AC-3 and AC-4 do not allow. Whether git commit stores and git log %s prints these control bytes verbatim is behavior of git itself, which is not in the repository, and the read-only role cannot create a commit to observe it. A repro test creates an empty commit with subject `chore(x): note\\x1e<40 zeros>\\x1fa b\\x1fmerge(<intent>): integrate bolt <bolt>\\x1f` in a temporary repository and expects integrationOf(repo, <bolt>, <intent>, topic) to return null."
+}

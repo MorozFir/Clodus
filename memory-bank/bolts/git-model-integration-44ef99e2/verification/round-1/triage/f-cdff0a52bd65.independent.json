@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-cdff0a52bd65",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:118-127",
+      "note": "merge arguments are --no-ff --no-edit --cleanup=verbatim -F <file>; no --no-log, so merge.log from the user's config decides whether a shortlog is added"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:59-66",
+      "note": "the child env is a copy of process.env plus GIT_ENV, so global and system git config (merge.log) apply"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:8-24",
+      "note": "defaultGitRun only adds GIT_TERMINAL_PROMPT, LC_ALL and core.quotepath; nothing disables merge.log"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/messages/templates.ts:92-95",
+      "note": "the Bolt/Intent trailers are the last paragraph of the generated message, so any text appended after it ends the trailer block"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/single-merge-integration.md:26-28",
+      "note": "AC-2 requires git interpret-trailers --parse to return exactly Bolt and Intent"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `git merge -F` with `merge.log` set adds text after the generated trailer paragraph. mergeBranch passes no `--no-log` (integrate.ts:118-127), exec copies process.env so the user's git config applies (exec.ts:59-66), and the installed git-merge(1) man page states for -F that with --log a shortlog of the merged commits is appended to the given message, while merge.log sets that default. The appended shortlog then follows the trailers (templates.ts:92-95), so the merge does not meet AC-2 under that non-default config; the trailers did not exist at base_commit, so the defect is introduced, and `low` fits because merge.log defaults to false."
+}

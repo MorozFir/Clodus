@@ -1,0 +1,328 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "86e190751b6c0f648c440e350f9501b820452fcb",
+  "reviewed_tree": "17aa024770aff17867a42294bdbe8064d8a891a9",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "reviewed", "note": "registration of sync only" },
+    { "file": "integrations/specsmd/src/git/commands/finish-git-state.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-record-type.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-status.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-continue.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-extra-findings.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-recovery.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-rerun.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "reviewed", "note": "integrationMerge accepts only a merge commit as the newest match (vc-01-plan interpretation 2); the old-form work branch is built and compared, not parsed (interpretation 4)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-single-merge.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "reviewed", "note": "staged changes unrelated to the merge are accepted by --continue as part of the resolution (vc-01-plan interpretation 7); manual-merge refusal of integration-conflict-on-topic EC-1 present at :621-625" },
+    { "file": "integrations/specsmd/src/git/commands/start-dependency-git.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/start-findings.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/start-session-unparsable-record.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/start.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "reviewed", "note": "a non-merge commit with the Bolt trailer counts as integrated in the dependency check (vc-01-plan interpretation 2); a failed history walk refuses (integration-state-from-git EC-5)" },
+    { "file": "integrations/specsmd/src/git/commands/status-git-state.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/status-sources.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/status.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "reviewed", "note": "a reverted integration merge stays integrated (integration-state-from-git EC-2, documented limitation); a failed walk reports unknown (EC-5)" },
+    { "file": "integrations/specsmd/src/git/commands/sync.test.ts", "verdict": "skipped", "note": "test code; read only as the source of repro patterns" },
+    { "file": "integrations/specsmd/src/git/commands/sync.ts", "verdict": "reviewed", "note": "complete or aborted loops of unintegrated bolts do not refuse (upstream-sync-policy AC-9, EC-1); local-only target with --no-fetch (EC-5) handled at :50-72" },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "reviewed", "note": "passes the recorded topic to the finish checks after the current-branch check" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "reviewed", "note": "only branches recorded in git.branch are checked (integration-state-from-git AC-7); legacy bolts without a git block keep the warning" },
+    { "file": "integrations/specsmd/src/git/ids/check.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/messages/templates.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/messages/templates.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names-bolt.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names-classification.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.ts", "verdict": "reviewed", "note": "removed classification parts are compile-checked by the typecheck step of the green gate" },
+    { "file": "integrations/specsmd/src/git/state/integration.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/git/state/integration.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/state/verify-loop.ts", "verdict": "reviewed", "note": "invalid JSON and unknown phases of state.json fail closed (upstream-sync-policy EC-2)" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "skipped", "note": "test helper code; read only as the source of repro patterns" },
+    { "file": "integrations/specsmd/src/hook/git-rules-bolt-merge.test.ts", "verdict": "skipped", "note": "test code; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "only branches classified bolt are guarded (upstream-sync-policy AC-8); old-form work branches stay unguarded by the story's wording" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "upstream-sync-policy#EC-2",
+      "title": "Verify-loop scan skips bolt records it cannot read or parse (fail open)",
+      "claim": "activeVerifyLoops drops every bolt whose bolt.md cannot be read or parsed, and treats a git block that fails to parse as non-session, so sync and integrate skip that bolt's state.json entirely; hidden error types: YAML or frontmatter syntax errors, invalid UTF-8 (EncodingError), EACCES/EISDIR on bolt.md, readdir failures of memory-bank/bolts other than ENOENT, git blocks with an unknown schema.",
+      "trigger": "The topic worktree has memory-bank/bolts/<bolt-of-intent>/bolt.md with a broken frontmatter (for example a missing leading --- or an unclosed YAML flow sequence) and memory-bank/bolts/<bolt>/verification/state.json with phase \"implementing\"; `aidlc-git sync --intent <intent-id>` runs in the clean topic worktree.",
+      "impact": "sync merges the target into the topic branch (and integrate merges a bolt) while a verify loop is active, which is the exact condition the policy exists to prevent; the active state.json is never read, although an unreadable state.json is refused (EC-2) and bolt start refuses the same unreadable record (start.ts:603-613). Raised to high if session bolts with hand-edited records are common; lowered if records are only ever written by the tool.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/verify-loop.ts",
+        "line_start": 120,
+        "line_end": 125,
+        "symbol": "intentBolts",
+        "snippet": "document = FrontmatterDocument.parse(text);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:100-105", "role": "source", "note": "any readdir error returns no bolts" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:111-125", "role": "missing-guard", "note": "guard: for a bolt directory whose name carries the intent hash (as start.ts does), or that has a verification/state.json, rethrow as RefusalError(`bolt ${id}: ${file} cannot be read (${formatError(error)}); the verify loop state cannot be decided`) instead of `continue`" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:80-91", "role": "source", "note": "recordedBranch swallows git-block parse errors, so a session bolt is not classified session and integrate's select skips it" },
+        { "ref": "integrations/specsmd/src/git/commands/sync.ts:149", "role": "sink", "note": "sync merges when the returned list is empty" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:247-249", "role": "sink", "note": "integrate selects the target and session bolts from the same scan" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:603-613", "role": "rule", "note": "bolt start fails closed on the same unreadable record of a hashed bolt of the intent" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:77", "role": "spec", "note": "state unreadable -> exit 3 naming the file (fail closed)" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-sync-policy#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"sync refuses when a bolt record of the intent cannot be parsed and its state.json is active\", async () => {\n  const { env } = upstreamEnv();\n  writeFiles(env.topicDir, {\n    [`memory-bank/bolts/${PLANNED_BOLT}/bolt.md`]: \"intent: [unclosed\\n\",\n    [verifyStatePath(PLANNED_BOLT)]: verifyStateJson(PLANNED_BOLT, \"implementing\"),\n  });\n  commitAll(env.topicDir, \"docs(core): record a broken bolt record\");\n  const before = shapeOf(env);\n  const run = await sync(env);\n  expect(run.code, run.err).toBe(3);\n  expect(run.err).toContain(PLANNED_BOLT);\n  expect(shapeOf(env)).toEqual(before);\n});"
+      },
+      "recommendation": "Fail closed in activeVerifyLoops: a bolt directory that belongs to the intent by its hash, or that has a verification/state.json, and whose bolt.md cannot be read or parsed refuses with exit 3 naming the file; a non-ENOENT readdir error refuses too.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": "upstream-sync-policy#EC-3",
+      "title": "Registered worktree with a deleted directory suppresses the branch-tip state read",
+      "claim": "stateSources adds a branch to checkedOut for every registered worktree on it, even when the worktree directory no longer exists, so the state.json is read neither from the worktree (ENOENT returns undefined) nor from the branch tip.",
+      "trigger": "An isolated bolt with state.json phase \"implementing\" committed at the tip of bolt/<bolt-id>; its worktree directory is deleted with rm -rf (still listed, prunable, in git worktree list); `aidlc-git sync --intent <intent-id>` runs.",
+      "impact": "sync merges the target while the bolt's verify loop state is active; EC-3 covers the same situation for a worktree removed through git worktree remove. Low because the loop cannot progress without its worktree until the worktree is recreated.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/verify-loop.ts",
+        "line_start": 214,
+        "line_end": 222,
+        "symbol": "stateSources",
+        "snippet": "checkedOut.add(branch);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:64-96", "role": "source", "note": "listGitWorktrees keeps prunable entries whose path is gone" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:217", "role": "missing-guard", "note": "guard: add the branch to checkedOut only when the worktree directory exists (existsSync(entry.path)), so the tip fallback at :224-239 runs" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:61-71", "role": "source", "note": "ENOENT on the worktree state file returns undefined silently" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:78", "role": "spec", "note": "worktree removed, branch present -> state.json read from the branch tip" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-sync-policy#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a deleted but still registered bolt worktree has its state.json read from the branch tip\", async () => {\n  const { env } = upstreamEnv();\n  const bolt = await completeIsolatedBolt(env, PLANNED_BOLT, { phase: \"implementing\" });\n  rmSync(bolt.dir, { recursive: true, force: true });\n  const before = shapeOf(env);\n  const run = await sync(env);\n  expect(run.code, run.err).toBe(3);\n  expect(run.err).toContain(\"implementing\");\n  expect(shapeOf(env)).toEqual(before);\n});"
+      },
+      "recommendation": "Treat a registered worktree whose directory is missing as not checked out, so the state is read from the branch tip.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": "integration-state-from-git#AC-3",
+      "title": "History parser splits on RS/US bytes that commit subjects may contain",
+      "claim": "parseLog splits git log output on \\x1e and \\x1f, but %s and %(trailers) print commit text verbatim, so a subject containing these bytes produces extra entries with arbitrary commit, parent and subject fields.",
+      "trigger": "A commit reachable from the topic (for example brought in from the target by sync) whose subject is `chore(x): note\\x1e<40 hex>\\x1fa b\\x1fmerge(<intent-id>): integrate bolt <bolt-id>\\x1f`; IntegrationHistory.find(<bolt-id>, <intent-id>) then returns the forged entry with merge: true.",
+      "impact": "A bolt that was never integrated is reported integrated by status, passes the integration check of intent finish and the dependency check of bolt start, and bolt start of that bolt is refused as already integrated. Low because it needs control characters in a commit message; see unknowns for the security overlap.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/integration.ts",
+        "line_start": 79,
+        "line_end": 80,
+        "symbol": "parseLog",
+        "snippet": "record.split(FIELD);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:45-46", "role": "source", "note": "RS and US separators" },
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:123-129", "role": "source", "note": "format %H US %P US %s US %(trailers:only,unfold) RS" },
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:146-153", "role": "sink", "note": "find returns the first matching parsed entry" },
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:72-89", "role": "missing-guard", "note": "guard: use git log -z with %x00 separators (NUL cannot occur in commit text), or reject an entry whose commit field is not /^[0-9a-f]{40,64}$/ and whose parents are not hex ids" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "integration-state-from-git#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a subject with RS/US bytes does not forge an integration\", async () => {\n  const repo = makeRepo();\n  const fake = \"0\".repeat(40);\n  gitSync(repo, \"commit\", \"--allow-empty\", \"-m\", `chore(x): note\\x1e${fake}\\x1fa b\\x1fmerge(${INTENT_ID}): integrate bolt ${PLANNED_BOLT}\\x1f`);\n  expect(await integrationOf(repo, PLANNED_BOLT, INTENT_ID, \"main\")).toBeNull();\n});"
+      },
+      "recommendation": "Parse a format whose separators cannot occur in commit text (NUL with -z), and validate the commit and parent fields as object ids.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "integrate --continue commits a local merge when bolt_integration is pr",
+      "claim": "The --continue branch returns before the bolt_integration: pr check, so in pr mode it commits the hand-made merge into the topic branch and deletes the bolt branch and worktree, although pr mode never merges locally.",
+      "trigger": "memory-bank/git.yaml has bolt_integration: pr; the developer runs `git merge --no-ff --no-commit bolt/<bolt-id>` in the topic worktree and then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --continue`.",
+      "impact": "The MR/PR review path of pr mode is bypassed: the topic gains a local integration merge and the bolt branch is removed before any MR/PR exists. Low because pr mode never prints the conflict procedure, so the trigger needs a deliberate manual merge.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 545,
+        "line_end": 552,
+        "symbol": "integrate",
+        "snippet": "return continueMerge(environment, options, topic, work, common);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:545-552", "role": "missing-guard", "note": "guard: if (options.resume && config.bolt_integration === \"pr\") throw new UsageError(\"--continue commits a local merge; bolt_integration is pr, integrate through the MR/PR\")" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:556-601", "role": "source", "note": "pr handling is reached only without --continue" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/single-merge-integration.md:59", "role": "spec", "note": "bolt_integration: pr keeps printing the MR/PR text" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "integration-conflict-on-topic#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"--continue in pr mode commits nothing\", async () => {\n  const env = conflictEnv({ boltIntegration: \"pr\" });\n  gitSync(env.topicDir, \"merge\", \"--no-ff\", \"--no-commit\", `bolt/${PLANNED_BOLT}`); // resolve + add\n  const pre = headOf(env.topicDir);\n  const run = await runGitCli(env.topicDir, [\"integrate\", \"--intent\", INTENT_ID, \"--bolt\", PLANNED_BOLT, \"--continue\"], {}, env.deps);\n  expect(run.code).not.toBe(0);\n  expect(headOf(env.topicDir)).toBe(pre);\n  expect(boltRefs(env.repo)).toContain(`bolt/${PLANNED_BOLT}`);\n});"
+      },
+      "recommendation": "Decide the pr-mode behaviour of --continue (refuse, or print the MR/PR text) and make the resume path check bolt_integration before committing.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "single-merge-integration#AC-2",
+      "title": "git merge without --no-log lets merge.log append text after the trailers",
+      "claim": "mergeBranch runs `git merge -F <file>` without --no-log, and git appends the merge shortlog to a given message when merge.log is set, so the Bolt/Intent paragraph is no longer the last paragraph and git does not parse it as trailers.",
+      "trigger": "A user or system git config with `merge.log = true` (defaultGitRun passes the user's global config through); `aidlc-git integrate --intent <intent-id> --bolt <bolt-id>` merges a branch with changes.",
+      "impact": "The integration merge carries no parseable trailers (AC-2), so trailer-based readers miss it; this tool still finds it through the historical subject fallback with the bolt's intent. The appended shortlog also bypasses the commit-rule validation done on the message before the merge (same for sync at sync.ts:82-95). Raised if downstream tooling reads only trailers.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 118,
+        "line_end": 127,
+        "symbol": "mergeBranch",
+        "snippet": "\"--cleanup=verbatim\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:118-127", "role": "missing-guard", "note": "guard: add \"--no-log\" (and \"--no-signoff\") to the merge arguments" },
+        { "ref": "integrations/specsmd/src/git/worktree/git-run.ts:8-24", "role": "source", "note": "only GIT_TERMINAL_PROMPT and LC_ALL are set; user config applies" },
+        { "ref": "integrations/specsmd/src/git/messages/templates.ts:89-95", "role": "source", "note": "trailers are relied on to be the closing paragraph" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/single-merge-integration.md:27", "role": "spec", "note": "trailers are exactly Bolt and Intent" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "single-merge-integration#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"trailers survive merge.log\", async () => {\n  const env = await completeIsolatedEnv();\n  gitSync(env.repo, \"config\", \"merge.log\", \"true\");\n  const run = await integrate(env);\n  expect(run.code, run.err).toBe(0);\n  expect(trailersOf(env.topicDir, \"HEAD\")).toEqual([`Bolt: ${PLANNED_BOLT}`, `Intent: ${INTENT_ID}`]);\n});"
+      },
+      "recommendation": "Pass --no-log to the integration and sync merges so the generated, validated message is the whole commit message.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "integration-conflict-on-topic#AC-3",
+      "title": "--continue checks only the first MERGE_HEAD of an octopus merge",
+      "claim": "readMergeHead resolves MERGE_HEAD with rev-parse, which reads only its first line, so a merge in progress with several heads passes the tip check and is committed as a multi-parent integration merge.",
+      "trigger": "In the topic worktree `git merge --no-ff --no-commit bolt/<bolt-id> <other-branch>` (no conflicts) followed by `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --continue`.",
+      "impact": "The integration commit also merges an unrelated branch (another bolt branch or the target) into the topic, bypassing the verify-loop check for that branch; the commit has three parents instead of two. Low because the trigger needs a manual octopus merge.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 404,
+        "line_end": 420,
+        "symbol": "continueMerge",
+        "snippet": "if (mergeHead !== tip) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:377-384", "role": "source", "note": "rev-parse -q --verify MERGE_HEAD returns one id" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:416-420", "role": "missing-guard", "note": "guard: read `git rev-parse --git-path MERGE_HEAD` and refuse unless the file holds exactly one line equal to the bolt tip" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "integration-conflict-on-topic#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"--continue refuses a merge in progress with more than one head\", async () => {\n  const env = await conflictFreeEnvWithTwoBranches();\n  gitSync(env.topicDir, \"merge\", \"--no-ff\", \"--no-commit\", `bolt/${PLANNED_BOLT}`, \"other\");\n  const pre = headOf(env.topicDir);\n  const run = await continueIntegrate(env);\n  expect(run.code).toBe(3);\n  expect(headOf(env.topicDir)).toBe(pre);\n});"
+      },
+      "recommendation": "Accept --continue only when MERGE_HEAD names exactly one commit, the tip of the bolt branch.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": null,
+      "title": "sync checks verify loops before the fetch and merges after it",
+      "claim": "The active-loop check runs before git fetch (network, up to the fetch timeout) and is not repeated before the merge, so a loop that starts in that window is not seen.",
+      "trigger": "The coordinator starts the verify loop of a bolt of the intent (state.json written) while `aidlc-git sync --intent <intent-id>` is waiting on git fetch.",
+      "impact": "The topic moves under a just-started verify loop. Low: needs concurrent operation of the coordinator and sync on the same intent.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/sync.ts",
+        "line_start": 149,
+        "line_end": 165,
+        "symbol": "sync",
+        "snippet": "const loops = await activeVerifyLoops(root, intent);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/sync.ts:156-164", "role": "source", "note": "fetch after the check" },
+        { "ref": "integrations/specsmd/src/git/commands/sync.ts:198-199", "role": "missing-guard", "note": "guard: call activeVerifyLoops again right before mergeTarget (or move the check after the fetch)" }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "upstream-sync-policy#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Narrow the window by checking the loops after the fetch, immediately before the merge.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "History walk on a shallow clone reports integrated bolts as not integrated",
+      "claim": "IntegrationHistory.read walks only the commits present locally and does not detect a shallow repository, so integration commits behind the shallow boundary are reported as absent instead of refusing with the reason.",
+      "trigger": "`git clone --depth 20` of the repository, then `aidlc-git intent finish <intent-id> --no-fetch` or `aidlc-git status --intent <intent-id>` for an intent whose integration merges are older than the boundary.",
+      "impact": "intent finish fails with a misleading `integration` failure, status reports unmerged/missing, and bolt start refuses dependents as not integrated. Low: local working clones are normally full; raised if these commands run in CI checkouts.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/integration.ts",
+        "line_start": 123,
+        "line_end": 137,
+        "symbol": "IntegrationHistory.read",
+        "snippet": "\"--topo-order\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:130-137", "role": "missing-guard", "note": "guard: before the walk, `git rev-parse --is-shallow-repository`; on \"true\" throw RefusalError(`cannot walk the history of ${ref} in ${root}: the repository is shallow`)" },
+        { "ref": "integrations/specsmd/src/git/finish/checks.ts:166-172", "role": "sink", "note": "missing lookup becomes an integration failure" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "integration-state-from-git#EC-5",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "git clone --depth 2 file://$PWD /tmp/shallow && cd /tmp/shallow && aidlc-git status --intent parallelisation-44ef99e2  # expected: unknown with a shallow-history reason, not unmerged/missing"
+      },
+      "recommendation": "Refuse (or report unknown) when the repository is shallow, naming the reason, as the metrics module already does for shallow history.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the RS/US injection in integration.ts parseLog exploitable by someone who can only push to the target branch, which sync then merges into the topic?",
+      "why_unresolved": "Attacker analysis belongs to the security role; noted here as overlap (integrations/specsmd/src/git/state/integration.ts:72-89)."
+    },
+    {
+      "question": "Does git append the merge.log shortlog to a message given with -F in the installed git version?",
+      "why_unresolved": "Based on the git merge source (shortlog appended when a message is given and merge.log is set); not executed, because arbitrary git commands are outside the read-only allowlist."
+    },
+    {
+      "question": "Can sync be blocked permanently because renderSyncMessage lists every path changed on the target and assertGeneratedMergeRequest applies forbidden_patterns (\\bLLM\\b, \\bClaude\\b, ...) to the body?",
+      "why_unresolved": "A target path matching a pattern would make every sync throw before the merge (sync.ts:187-197); the tracked paths of the target could not be listed with the allowed commands."
+    },
+    {
+      "question": "Should containedInTopic (integrate-resolve.ts:193-207) report git errors (status other than 0 or 1) instead of false?",
+      "why_unresolved": "After a successful merge a false result triggers rollback with reset --hard (integrate.ts:342-347); no concrete trigger for a merge-base error with existing refs was found."
+    }
+  ]
+}
