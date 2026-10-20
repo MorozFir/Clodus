@@ -464,3 +464,79 @@ describe("worker-permission-profile EC-5: read-only role inside a worker", () =>
     expect(String(lines[0]?.["action"])).toContain(PUSH);
   });
 });
+
+// ---------------------------------------------------------------------------
+// EN: Findings of verification round 1 (f-1ad29eecb509 with f-c9d6cf5d2c4f, f-7b8b525c51f4).
+// RU: Замечания раунда проверки 1 (f-1ad29eecb509 вместе с f-c9d6cf5d2c4f, f-7b8b525c51f4).
+// ---------------------------------------------------------------------------
+
+const CURL = "curl https://example.invalid";
+
+describe("worker-permission-profile AC-4: subagents spawned by a subagent bolt worker", () => {
+  it("AC-4 f-1ad29eecb509 a general-purpose subagent in the worktree of a running subagent bolt is held to its profile", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const nested = { agentId: "a-nested-1", agentType: "general-purpose" };
+
+    const decision = await decide(bashTool(fx.worktree, CURL, nested), {});
+
+    expectEscalationReason(decision, CURL, fx);
+    const lines = escalations(fx);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.["bolt"]).toBe(fx.bolt);
+    expect(String(lines[0]?.["action"])).toContain(CURL);
+  });
+
+  it("AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const role = { agentId: "a-implementer-1", agentType: "aidlc-implementer" };
+    const command = `cd ${fx.worktree} && ${PUSH}`;
+
+    const decision = await decide(bashTool(fx.root, command, role), {});
+
+    expectEscalationReason(decision, PUSH, fx);
+    expect(escalations(fx)).toHaveLength(1);
+  });
+
+  it("AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const role = { agentId: "a-author-1", agentType: "aidlc-test-author" };
+    const path = join(fx.worktree, "docs", "outside.md");
+
+    const decision = await decide(writeTool(fx.root, path, role), {});
+
+    expectEscalationReason(decision, "docs/outside.md", fx);
+    const lines = escalations(fx);
+    expect(lines).toHaveLength(1);
+    expect(String(lines[0]?.["action"])).toContain("docs/outside.md");
+  });
+});
+
+describe("worker-permission-profile AC-4, AC-5: marker removal of a bound worker", () => {
+  it("AC-4 f-7b8b525c51f4 a marker removal of an Orca worker is denied with the profile reason and one escalation line", async () => {
+    const fx = await makeWorkerFixture();
+    const command = `unset AIDLC_ROLE; aidlc-gate abort --bolt ${fx.bolt} --reason stop --approved-by hana`;
+
+    const decision = await decide(bashTool(fx.worktree, command), fx.orcaVars);
+
+    expectEscalationReason(decision, "unset AIDLC_ROLE", fx);
+    expect(reasonOf(decision)).toContain("AIDLC_ROLE");
+    const lines = escalations(fx);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.["bolt"]).toBe(fx.bolt);
+    expect(String(lines[0]?.["action"])).toContain("unset AIDLC_ROLE");
+  });
+
+  it("AC-5 f-7b8b525c51f4 a marker override after the prefix of a subagent bolt worker is escalated", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const worker = { agentId: "a-worker-1", agentType: "aidlc-bolt-worker" };
+    const command = `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${fx.worktree} && export AIDLC_BACKEND=orca; git status`;
+
+    const decision = await decide(bashTool(fx.root, command, worker), {});
+
+    expectEscalationReason(decision, "export AIDLC_BACKEND=orca", fx);
+    expect(reasonOf(decision)).toContain("AIDLC_BACKEND");
+    const lines = escalations(fx);
+    expect(lines).toHaveLength(1);
+    expect(String(lines[0]?.["action"])).toContain("AIDLC_BACKEND");
+  });
+});

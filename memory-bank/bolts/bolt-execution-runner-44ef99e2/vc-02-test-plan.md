@@ -293,6 +293,7 @@ criteria:
   "bolt-runner-contract#AC-3":
     tests:
       - "integrations/specsmd/src/run/start.test.ts::aidlc-run start contract > bolt-runner-contract#AC-3 a subagent start prints the spawn spec of the decision table and starts no process"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-8fea661a413d a model id that is not a native alias makes subagent unavailable"
   "bolt-runner-contract#AC-4":
     tests:
       - "integrations/specsmd/src/run/brief.test.ts::brief of a started run > bolt-runner-contract#AC-4 the brief of every bolt type names the bolt, worktree, type, stories and the stages in order"
@@ -326,6 +327,7 @@ criteria:
   "bolt-runner-contract#EC-4":
     tests:
       - "integrations/specsmd/src/run/start.test.ts::aidlc-run start contract > bolt-runner-contract#EC-4 a failed aidlc-git bolt start rolls back the brief, the profile and the run state and reports its exit code"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-150c131b5d80 a failure after the git step leaves no worktree and branch behind unless the error names them"
   "bolt-runner-contract#EC-5":
     tests:
       - "integrations/specsmd/src/run/finish.test.ts::aidlc-run finish > bolt-runner-contract#EC-5 finish of a bolt that was never started exits 3 and writes no run record"
@@ -356,6 +358,7 @@ criteria:
       - "integrations/specsmd/src/run/select.test.ts::selectBackend rows > backend-selection#AC-4 a forced subagent for a client that is not claude-code exits 3 naming the client"
       - "integrations/specsmd/src/run/select.test.ts::selectBackend rows > backend-selection#AC-4 the rule non-claude-client selects orca for a client that is not claude-code"
       - "integrations/specsmd/src/run/start.test.ts::aidlc-run start backend selection > backend-selection#AC-4 a forced subagent for a codex assignment exits 3 naming the client; auto selects orca by non-claude-client"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-ed8fdc8a2100 a non-Claude client gets the single-step worker-start with its orca agent and no claude command"
   "backend-selection#AC-5":
     tests:
       - "integrations/specsmd/src/run/start.test.ts::aidlc-run start backend selection > backend-selection#AC-5 an intent setting outside auto|orca|subagent|session exits 5 naming the file and the key without falling back"
@@ -435,6 +438,7 @@ criteria:
   "stage-delegation-reconcile#AC-5":
     tests:
       - "integrations/specsmd/test/run-wiring.test.ts::aidlc-run wiring > stage-delegation-reconcile#AC-5 the skill and the bolt type describe aidlc-run start and finish and no removed command"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-8721246c9b35 bolt-start leaves the start of a planned bolt to aidlc-run start before any aidlc-git bolt start"
   "stage-delegation-reconcile#AC-6":
     tests:
       - "integrations/specsmd/src/run/source-scan.test.ts::production sources > stage-delegation-reconcile#AC-6 the delegate module keeps only nativeModelPattern and the hook still forces the role model and effort"
@@ -491,6 +495,8 @@ criteria:
     tests:
       - "integrations/specsmd/src/run/profile.test.ts::permission profile of a started run > worker-permission-profile#AC-2 write rules stay inside the worktree for the bolt directory, the owned paths and the unit directory"
       - "integrations/specsmd/src/run/profile.test.ts::permission profile of a started run > worker-permission-profile#AC-2 commands of the verification profile, the toolkit and local git are allowed; push, gh, human-only gate commands and guarded writes are denied"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dad656d40527 git diff, log and show with --output are denied to a worker like a redirect"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-1b8a42f03ad4 a worker cannot run aidlc-run finish for another bolt"
   "worker-permission-profile#AC-3":
     tests:
       - "integrations/specsmd/src/run/launch.test.ts::buildOrcaLaunch > worker-permission-profile#AC-3 the Orca launch carries the profile and AIDLC_ROLE=worker in the worker command"
@@ -504,10 +510,15 @@ criteria:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: out-of-profile calls of a worker > AC-4 denies git push of an Orca worker with a reason naming the action, the profile and the coordinator"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: out-of-profile calls of a worker > AC-4 denies a write of an Orca worker outside the profile paths"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: out-of-profile calls of a worker > AC-4 denies an out-of-profile write of a subagent bolt worker marked by agent_id"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 a general-purpose subagent in the worktree of a running subagent bolt is held to its profile"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4, AC-5: marker removal of a bound worker > AC-4 f-7b8b525c51f4 a marker removal of an Orca worker is denied with the profile reason and one escalation line"
   "worker-permission-profile#AC-5":
     tests:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-5, PC-9: escalation event line > AC-5 appends one escalation line to events.jsonl of the coordinator root for a denied call"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-5, PC-9: escalation event line > AC-5 appends one line per denied call and none for allowed calls"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4, AC-5: marker removal of a bound worker > AC-5 f-7b8b525c51f4 a marker override after the prefix of a subagent bolt worker is escalated"
   "worker-permission-profile#AC-6":
     tests:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-6: no ask for a worker > AC-6 every rule module answers a worker with allow, deny or update and denies the out-of-profile calls"
@@ -517,6 +528,7 @@ criteria:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-7: fake worker per bolt type > AC-7 fake ddd-construction-bolt worker runs its stage commands and is denied git push with an escalation line"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-7: fake worker per bolt type > AC-7 fake spike-bolt worker runs its stage commands and is denied git push with an escalation line"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-7: fake worker per bolt type > AC-7 fake tdd-verified-construction-bolt worker runs its stage commands and is denied git push with an escalation line"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dd984416c562 verification allow rules stop at the first option, so ordinary test and build forms are allowed"
   "worker-permission-profile#EC-1":
     tests:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile EC-1: bolt without owned_paths > EC-1 allows the bolt and unit directories and escalates a code write"
@@ -574,6 +586,7 @@ criteria:
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_BACKEND of an Orca worker"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies env -u AIDLC_BACKEND of an Orca worker"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies unset and export of AIDLC_BACKEND after the prefix of a subagent bolt worker"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-e2083d25ff82 the decision record records the residual risk of the worker marker"
   "runner-plan#PC-4":
     tests:
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command without the prefix and names the required prefix"
@@ -581,6 +594,7 @@ criteria:
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command whose prefix sets another role value"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command whose prefix sets another backend value"
       - "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-1: refusal independent of the start form > PC-1 refuses a gate command after the subagent worker prefix"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-b87c3019fe82 the bolt worker definition and the briefs give the D2 prefix and protect AIDLC_BACKEND"
   "runner-plan#PC-5":
     tests:
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: trusted level source in a bolt worktree > PC-5 decide-allowed in a bolt worktree ignores the worker edit of requirements.md and autonomy.yaml"
@@ -591,6 +605,10 @@ criteria:
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: trusted level source in a bolt worktree > PC-5 fails closed naming the base commit when it does not exist"
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: trusted level source in a bolt worktree > PC-5 fails closed naming the topic branch when it cannot be read"
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: trusted level source in a bolt worktree > PC-5 resolveTrustedLevel gives the topic level in a bolt worktree and fails closed without a gate state"
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree is on another branch is logged or refused"
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree path does not exist is logged or refused"
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a bolt worktree with a detached HEAD fails closed"
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a failing branch lookup of git in a bolt worktree fails closed"
   "runner-plan#PC-6":
     tests:
       - "integrations/specsmd/src/autonomy/decide-allowed-runner.test.ts::runner-plan PC-6: launcher forms of decide-allowed --command > PC-6 classifies the shell, env, time, command, exec, nohup, path and node launcher forms"
@@ -620,9 +638,131 @@ properties:
   - { ref: "bolt-runner-contract#EC-2", test: "integrations/specsmd/src/run/launch.test.ts::buildOrcaLaunch > bolt-runner-contract#EC-2 property: any brief path is exactly one element of argv" }
   - { ref: "bolt-runner-contract#EC-3", test: "integrations/specsmd/src/run/launch.test.ts::buildOrcaLaunch > bolt-runner-contract#EC-3 property: any model id with a leading dash or a shell metacharacter exits 5" }
   - { ref: "runner-plan#PC-1", test: "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-1: aidlc-gate refuses human-decision commands of a worker > PC-1 property: any non-empty worker role value is refused for every human-decision command with byte-identical state" }
-extensions: {}
+extensions:
+  "f-1ad29eecb509":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 a general-purpose subagent in the worktree of a running subagent bolt is held to its profile"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile"
+  "f-7b8b525c51f4":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4, AC-5: marker removal of a bound worker > AC-4 f-7b8b525c51f4 a marker removal of an Orca worker is denied with the profile reason and one escalation line"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4, AC-5: marker removal of a bound worker > AC-5 f-7b8b525c51f4 a marker override after the prefix of a subagent bolt worker is escalated"
+  "f-3eac7346e917":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree path does not exist is logged or refused"
+  "f-5ede7a6da03c":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a bolt worktree with a detached HEAD fails closed"
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a failing branch lookup of git in a bolt worktree fails closed"
+  "f-dad656d40527":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dad656d40527 git diff, log and show with --output are denied to a worker like a redirect"
+      - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dd984416c562 verification allow rules stop at the first option, so ordinary test and build forms are allowed"
+  "f-1b8a42f03ad4":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-1b8a42f03ad4 a worker cannot run aidlc-run finish for another bolt"
+  "f-150c131b5d80":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-150c131b5d80 a failure after the git step leaves no worktree and branch behind unless the error names them"
+  "f-8fea661a413d":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-8fea661a413d a model id that is not a native alias makes subagent unavailable"
+  "f-ed8fdc8a2100":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-ed8fdc8a2100 a non-Claude client gets the single-step worker-start with its orca agent and no claude command"
+  "f-8721246c9b35":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-8721246c9b35 bolt-start leaves the start of a planned bolt to aidlc-run start before any aidlc-git bolt start"
+  "f-3f34018bbb0c":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-3f34018bbb0c no production comment of the run module names the client product"
+  "f-e2083d25ff82":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-e2083d25ff82 the decision record records the residual risk of the worker marker"
+  "f-b87c3019fe82":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-b87c3019fe82 the bolt worker definition and the briefs give the D2 prefix and protect AIDLC_BACKEND"
+  "f-3650b45734e6":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/brief.test.ts::brief of a started run > bolt-runner-contract#AC-4 the brief sends every question and out-of-profile action to the coordinator, never to a local prompt"
+  "f-45133c0a7644":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/start.test.ts::aidlc-run start contract > bolt-runner-contract#AC-6 a dry run prints the same result with dry_run true and creates nothing"
 ```
 
 ## Extensions
 
-None yet.
+### Extensions round 1 - run module
+
+Epoch 4. New tests are in `integrations/specsmd/src/run/findings-r1.test.ts`; the two weak-test findings are fixed by
+amending the named tests in place (assertions added, none removed). At the run of this round every new test fails
+with an assertion; the two strengthened tests pass against the current code (the defect they guard against is
+not present), so the red gate reports `f-3650b45734e6` and `f-45133c0a7644` as not-reproduced.
+
+- `f-dad656d40527` (epoch 4, `worker-permission-profile#AC-2`): Worker profile allows git diff/log/show --output, writing any file - `integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dad656d40527 git diff, log and show with --output are denied to a worker like a redirect`
+- `f-dd984416c562` (epoch 4, `worker-permission-profile#AC-7`): Verification allow rules pin leading options of the argv (accepted; implemented with f-dad656d40527, its test is linked to the f-dad656d40527 extension entry) - `integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dd984416c562 verification allow rules stop at the first option, so ordinary test and build forms are allowed`
+- `f-1b8a42f03ad4` (epoch 4, `worker-permission-profile#AC-2`): Worker may run aidlc-run finish for any bolt in the coordinator root - `integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-1b8a42f03ad4 a worker cannot run aidlc-run finish for another bolt`
+- `f-150c131b5d80` (epoch 4, `bolt-runner-contract#EC-4`): Failure after aidlc-git bolt start leaves worktree and branch; retry refused - `integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-150c131b5d80 a failure after the git step leaves no worktree and branch behind unless the error names them`
+- `f-8fea661a413d` (epoch 4, `bolt-runner-contract#AC-3`): Subagent spawn no longer checks that the model is a native alias - `integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-8fea661a413d a model id that is not a native alias makes subagent unavailable`
+- `f-ed8fdc8a2100` (epoch 4, `backend-selection#AC-4`): Orca launch always starts claude, also for a non-Claude client (with the decision of accepted f-ff182667d8a1) - `integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-ed8fdc8a2100 a non-Claude client gets the single-step worker-start with its orca agent and no claude command`
+- `f-8721246c9b35` (epoch 4, `stage-delegation-reconcile#AC-5`): bolt-start skill runs aidlc-git bolt start before aidlc-run start, which then refuses - `integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-8721246c9b35 bolt-start leaves the start of a planned bolt to aidlc-run start before any aidlc-git bolt start`
+- `f-3f34018bbb0c` (epoch 4, no criterion: coding standard): New production comments name Claude Code - `integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-3f34018bbb0c no production comment of the run module names the client product`
+- `f-e2083d25ff82` (epoch 4, `runner-plan#PC-3`): Decision record does not record the PC-3 residual risk - `integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-e2083d25ff82 the decision record records the residual risk of the worker marker`
+- `f-b87c3019fe82` (epoch 4, `runner-plan#PC-4`): Worker definition and brief still give the pre-AIDLC_BACKEND marker text - `integrations/specsmd/src/run/findings-r1.test.ts::text findings of round 1 > f-b87c3019fe82 the bolt worker definition and the briefs give the D2 prefix and protect AIDLC_BACKEND`
+- `f-3650b45734e6` (epoch 4, `bolt-runner-contract#AC-4`): Brief question-routing test matches words present elsewhere in the brief (not-reproduced: strengthened test, passes now) - `integrations/specsmd/src/run/brief.test.ts::brief of a started run > bolt-runner-contract#AC-4 the brief sends every question and out-of-profile action to the coordinator, never to a local prompt`
+- `f-45133c0a7644` (epoch 4, `bolt-runner-contract#AC-6`): Dry-run test does not compare with the result of a real start (not-reproduced: strengthened test, passes now) - `integrations/specsmd/src/run/start.test.ts::aidlc-run start contract > bolt-runner-contract#AC-6 a dry run prints the same result with dry_run true and creates nothing`
+
+Expected behaviour encoded: git `--output` forms (also abbreviated) of diff/log/show are denied to a worker; the
+verification allow rules end at the first option, so `npx vitest run <file>`, `npm run build` and `npm run typecheck`
+match a profile rule and pass the hook; `aidlc-run finish` of another bolt matches no profile rule and is denied;
+a failure after the git step removes the bolt branch or names branch and worktree in the error; a non-alias model
+(`claude-sonnet-4-5`) makes `subagent` unavailable (auto selects another backend, forced subagent exits 3); a
+`codex` assignment gets `<binary> orchestration worker-start --agent codex --model <m> --effort <e> --worktree
+path:<wt> --spec <brief>` without `prepare` and with `profile_enforced: false`; bolt-start step 6 names `aidlc-run
+start` and no `aidlc-git bolt start` precedes it; no comment of `src/run` names `Claude Code`; the decision record
+names the residual risk (interpreter); the worker definition and both briefs use the D2 prefix and protect
+`AIDLC_BACKEND`.
+
+### Extensions round 1 - hook, gate and policy
+
+Epoch 4. Tests are additive (new `describe` blocks at the end of the files); no existing test changed.
+
+- `f-1ad29eecb509` (epoch 4, `worker-permission-profile#AC-4`; also covers accepted `f-c9d6cf5d2c4f`): Subagents
+  spawned by a subagent bolt worker run without the profile -
+  `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 a general-purpose subagent in the worktree of a running subagent bolt is held to its profile`,
+  `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile`,
+  `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile`
+- `f-7b8b525c51f4` (epoch 4, `worker-permission-profile#AC-4`, `#AC-5`): Marker-guard denial of a bound worker skips
+  profile reason and escalation line - `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4, AC-5: marker removal of a bound worker > AC-4 f-7b8b525c51f4 a marker removal of an Orca worker is denied with the profile reason and one escalation line`,
+  `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4, AC-5: marker removal of a bound worker > AC-5 f-7b8b525c51f4 a marker override after the prefix of a subagent bolt worker is escalated`
+- `f-3eac7346e917` (epoch 4, `runner-plan#PC-5`): Human decisions in a bolt worktree can lose their events.jsonl line -
+  `integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree path does not exist is logged or refused`. The variant "topic worktree checked out on another branch" passes against the current code (the
+  existing topic worktree directory is used as the log destination), so
+  `integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree is on another branch is logged or refused` is linked only to `runner-plan#PC-5` as a guard, not to the finding.
+- `f-5ede7a6da03c` (epoch 4, `runner-plan#PC-5`): Git failure makes a bolt worktree look like a non-bolt worktree -
+  `integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a bolt worktree with a detached HEAD fails closed`,
+  `integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a failing branch lookup of git in a bolt worktree fails closed` (spawns `dist/bin/aidlc-run.js` with a `git` on `PATH` that fails `symbolic-ref`,
+  `--abbrev-ref` and `--show-current`).
+
+Expected behaviour encoded: a nested or role subagent call whose cwd, `cd` target or write path lies in the worktree
+of a running subagent bolt is denied outside the profile with the AC-4 reason and one escalation line; a marker
+removal or override of a bound worker is denied with the AC-4 reason (action, profile, coordinator, escalate), still
+names the marker variable and writes one escalation line; a human checkpoint in a bolt worktree is either logged in an
+`events.jsonl` (topic root or bolt worktree) or refused with the state unchanged; a detached HEAD or a failing branch
+lookup in a bolt worktree fails closed (`resolveTrustedLevel` status `fail-closed`, decision `human`).

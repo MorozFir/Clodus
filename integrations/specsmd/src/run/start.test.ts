@@ -251,6 +251,15 @@ describe("aidlc-run start contract", () => {
       "aidlc-bolt-worker",
     );
     expectNothingCreated(fixture, B.short);
+    // EN: Finding f-45133c0a7644: the dry run predicts the result of a real start of the same bolt.
+    // RU: Замечание f-45133c0a7644: пробный прогон предсказывает результат настоящего запуска того же болта.
+    const real = await start(fixture, B.long, ["--backend", "orca"], fake);
+    expect(real.code, real.stderr).toBe(0);
+    const withoutDryRun = (value: Record<string, unknown>) =>
+      Object.fromEntries(
+        Object.entries(value).filter(([key]) => key !== "dry_run"),
+      );
+    expect(withoutDryRun(result)).toEqual(withoutDryRun(resultOf(real)));
   });
 
   it("bolt-runner-contract#AC-8 the model and effort of a whole-bolt worker resolve from construction.worker", async () => {

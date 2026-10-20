@@ -4,18 +4,21 @@
 // RU: Доверенный источник уровня для решений в рабочем дереве болта (runner-plan PC-5): уровень берется из тематической
 // RU: ветки или тематического рабочего дерева, названных на базовом коммите состояния ворот, а не из файлов, которые может
 // RU: менять рабочий; любое несоответствие делает каждое решение решением человека.
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli } from "../shared/cli.js";
 import {
+  PACKAGE_ROOT,
   cleanupTempDirs,
   gitSync,
+  makeExecutable,
   makeTempDir,
   writeFiles,
 } from "../shared/test-helpers.js";
 import { createGateCli } from "../gate/loop/gate-cli.js";
-import { BOLT, Project } from "../gate/loop/test-helpers.js";
+import { BOLT, NODE, Project } from "../gate/loop/test-helpers.js";
 import { runDecideAllowedCommand, type CommandResult } from "./commands.js";
 import { resolveTrustedLevel } from "./trusted-root.js";
 
@@ -229,5 +232,144 @@ describe("runner-plan PC-5: trusted level source in a bolt worktree", () => {
     expect(closed.status === "fail-closed" ? closed.reason : "").toContain(
       "state.json",
     );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// EN: Findings of verification round 1 (f-3eac7346e917, f-5ede7a6da03c).
+// RU: Замечания раунда проверки 1 (f-3eac7346e917, f-5ede7a6da03c).
+// ---------------------------------------------------------------------------
+
+const EVENTS = `memory-bank/intents/${INTENT}/events.jsonl`;
+const RUN_JS = join(PACKAGE_ROOT, "dist", "bin", "aidlc-run.js");
+const SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin";
+
+function decisionLines(root: string): Record<string, unknown>[] {
+  const path = join(root, EVENTS);
+  if (!existsSync(path)) {
+    return [];
+  }
+  return readFileSync(path, "utf8")
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => JSON.parse(line) as Record<string, unknown>)
+    .filter((line) => line["type"] === "decision");
+}
+
+// EN: A human checkpoint in the bolt worktree is either logged in an event log or refused with the state unchanged.
+// RU: Контрольная точка человека в рабочем дереве болта либо записывается в журнал событий, либо отклоняется без
+// RU: изменения состояния.
+async function expectCheckpointLoggedOrRefused(b: Bench): Promise<void> {
+  const before = readFileSync(join(b.worktree, STATE), "utf8");
+
+  const run = await gateIn(
+    b.worktree,
+    "checkpoint",
+    "--bolt",
+    BOLT,
+    "--name",
+    "plan",
+    "--approved-by",
+    "hana",
+  );
+
+  const after = readFileSync(join(b.worktree, STATE), "utf8");
+  const recorded = run.code === 0 && after !== before;
+  const logged =
+    decisionLines(b.topic).length + decisionLines(b.worktree).length;
+  expect(
+    { recorded, logged: logged > 0 },
+    `exit ${String(run.code)}: ${run.output}`,
+  ).not.toEqual({ recorded: true, logged: false });
+  if (run.code !== 0) {
+    expect(after).toBe(before);
+  }
+  expect(recorded || run.code !== 0, run.output).toBe(true);
+}
+
+// EN: A `git` on PATH that fails every branch lookup and forwards the other calls to the system git.
+// RU: `git` в PATH, который не выполняет ни одного определения ветки и передает остальные вызовы системному git.
+function failingBranchGit(): string {
+  const bin = realpathSync(makeTempDir("aidlc-fake-git-"));
+  const real = spawnSync("sh", ["-c", "command -v git"], {
+    encoding: "utf8",
+    env: { PATH: SYSTEM_PATH },
+  }).stdout.trim();
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/sh\nfor arg in "$@"; do\n  case "$arg" in\n    symbolic-ref|--abbrev-ref|--show-current) echo "fatal: simulated failure" >&2; exit 128 ;;\n  esac\ndone\nexec "${real}" "$@"\n`,
+  );
+  makeExecutable(join(bin, "git"));
+  return bin;
+}
+
+describe("runner-plan PC-5: findings of round 1", () => {
+  it("PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree is on another branch is logged or refused", async () => {
+    const b = bench("supervised");
+    await initBolt(b.worktree);
+    b.project.git("checkout", "-q", "-b", "other");
+
+    await expectCheckpointLoggedOrRefused(b);
+  });
+
+  it("PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree path does not exist is logged or refused", async () => {
+    const b = bench("supervised");
+    b.project.write({
+      [REQUIREMENTS]: requirements(
+        "supervised",
+        "main",
+        join(b.topic, "missing-topic-worktree"),
+      ),
+    });
+    b.project.commitAll("topic worktree moved");
+    gitSync(b.worktree, "merge", "-q", "--ff-only", "main");
+    await initBolt(b.worktree);
+
+    await expectCheckpointLoggedOrRefused(b);
+  });
+
+  it("PC-5 f-5ede7a6da03c a bolt worktree with a detached HEAD fails closed", async () => {
+    const b = bench("supervised");
+    await initBolt(b.worktree);
+    workerRaises(b);
+    gitSync(b.worktree, "checkout", "-q", "--detach");
+
+    const trusted = await resolveTrustedLevel(b.worktree, INTENT);
+    const decision = parsed(await decideIn(b.worktree, "--kind", "checkpoint"));
+
+    expect(trusted.status).toBe("fail-closed");
+    expect(decision["decision"]).toBe("human");
+  });
+
+  it("PC-5 f-5ede7a6da03c a failing branch lookup of git in a bolt worktree fails closed", async () => {
+    const b = bench("supervised");
+    await initBolt(b.worktree);
+    workerRaises(b);
+    const bin = failingBranchGit();
+
+    const result = spawnSync(
+      NODE,
+      [
+        RUN_JS,
+        "decide-allowed",
+        "--intent",
+        INTENT,
+        "--kind",
+        "checkpoint",
+        "--json",
+      ],
+      {
+        cwd: b.worktree,
+        encoding: "utf8",
+        env: {
+          PATH: `${bin}:${SYSTEM_PATH}`,
+          HOME: makeTempDir("aidlc-home-"),
+        },
+      },
+    );
+
+    expect(result.status, result.stderr).toBe(0);
+    const output = JSON.parse(result.stdout) as Record<string, unknown>;
+    expect(output["decision"], result.stdout).toBe("human");
   });
 });

@@ -76,6 +76,17 @@ describe("brief of a started run", () => {
     expect(brief).toMatch(/coordinator/);
     expect(brief).toMatch(/escalat/i);
     expect(brief).toMatch(/prompt/i);
+    // EN: Finding f-3650b45734e6: the question rule itself, per worker backend, on one line.
+    // RU: Замечание f-3650b45734e6: само правило вопросов для каждого бэкенда рабочего, в одной строке.
+    const rule = /question[^\n]*coordinator[^\n]*never[^\n]*local prompt/i;
+    expect(brief).toMatch(rule);
+    const subagentFixture = makeRunFixture();
+    const subagent = await startBolt(
+      subagentFixture,
+      BOLT_OF_TYPE["tdd-verified-construction-bolt"],
+      "subagent",
+    );
+    expect(readBrief(subagent["brief"])).toMatch(rule);
   });
 
   it("bolt-runner-contract#AC-4 an Orca brief names the AIDLC_ROLE=worker marker and a subagent brief names agent_id and the cd prefix", async () => {
