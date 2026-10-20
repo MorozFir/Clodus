@@ -1,9 +1,10 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { formatError } from "../../shared/errors.js";
 import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import { FINAL_PHASES, PHASES } from "../../gate/loop/types.js";
 import { RefusalError } from "../errors.js";
+import { parseIntentId } from "../ids/ids.js";
 import { listGitWorktrees } from "../worktree/git-provider.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { parseGitBlock } from "./git-state.js";
@@ -90,41 +91,82 @@ function recordedBranch(text: string | undefined): string | undefined {
   }
 }
 
-// EN: The bolts whose `bolt.md` in the topic worktree names the intent; unreadable records are skipped.
-// RU: Болты, чей `bolt.md` в worktree topic указывает интент; нечитаемые записи пропускаются.
+// EN: Hash of a bolt id of the form `<unit-slug>-<bolt-slug>-<hash>`.
+// RU: Хеш идентификатора болта вида `<unit-slug>-<bolt-slug>-<hash>`.
+const HASHED_BOLT = /^.+-([0-9a-f]{8})$/;
+
+// EN: The bolts whose `bolt.md` in the topic worktree names the intent. The scan fails closed, like the session check
+// EN: of `bolt start`: a record that cannot be read or parsed, or whose `intent` is not a string, is refused (exit 3)
+// EN: naming the file when the bolt id carries the hash of the intent, since it may be an active bolt of the intent;
+// EN: such a record of a bolt with another hash belongs to another intent and is skipped.
+// RU: Болты, чей `bolt.md` в worktree topic указывает интент. Проверка отказывает при сомнении, как проверка сессии
+// RU: в `bolt start`: запись, которую нельзя прочитать или разобрать или чей `intent` не строка, отклоняется (код 3) с
+// RU: указанием файла, если id болта содержит хеш интента, так как это может быть активный болт интента; такая запись
+// RU: болта с другим хешем относится к другому интенту и пропускается.
 async function intentBolts(
   root: string,
   intent: string,
   topic: string | undefined,
 ): Promise<VerifyLoopBolt[]> {
+  const directory = join(root, "memory-bank", "bolts");
   let names: string[];
   try {
-    names = await readdir(join(root, "memory-bank", "bolts"));
-  } catch {
-    return [];
+    names = await readdir(directory);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw new RefusalError(
+      `cannot list ${directory} to find the bolts of intent ${intent}: ${formatError(error)}`,
+      { cause: error },
+    );
   }
+  const parsed = parseIntentId(intent);
+  const hash = "legacy" in parsed ? undefined : parsed.hash;
+  const hashed = (id: string): boolean =>
+    hash !== undefined && HASHED_BOLT.exec(id)?.[1] === hash;
+  const unreadable = (file: string, id: string, error: unknown): never => {
+    throw new RefusalError(
+      `bolt ${id} of intent ${intent} has a record that cannot be read or parsed (${file}: ${formatError(error)}), so its verify loop state cannot be decided; repair the record of ${id} first`,
+      { cause: error },
+    );
+  };
   const bolts: VerifyLoopBolt[] = [];
   for (const id of names.sort()) {
     if (!BOLT_ID.test(id)) {
       continue;
     }
+    const file = join(directory, id, "bolt.md");
     let text: string;
     try {
-      text = await readFile(
-        join(root, "memory-bank", "bolts", id, "bolt.md"),
-        "utf8",
-      );
-    } catch {
-      continue;
+      text = await readFile(file, "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT" || !hashed(id)) {
+        continue;
+      }
+      return unreadable(file, id, error);
     }
     let document: FrontmatterDocument;
     try {
       document = FrontmatterDocument.parse(text);
-    } catch {
-      continue;
+    } catch (error) {
+      if (!hashed(id)) {
+        continue;
+      }
+      return unreadable(file, id, error);
     }
-    if (document.get("intent") !== intent) {
-      continue;
+    const recordedIntent = document.get("intent");
+    if (recordedIntent !== intent) {
+      if (typeof recordedIntent === "string" || !hashed(id)) {
+        continue;
+      }
+      return unreadable(
+        file,
+        id,
+        new Error(
+          `the intent key is ${recordedIntent === undefined ? "missing" : "not a string"}`,
+        ),
+      );
     }
     const branch = recordedBranch(text);
     bolts.push({
@@ -169,17 +211,37 @@ async function currentBranchOf(root: string): Promise<string | undefined> {
   return result.status === 0 && name !== "" ? name : undefined;
 }
 
+// EN: True when the directory of a registered worktree exists; a worktree whose directory is gone (not yet pruned)
+// EN: holds no state, so the state of its branch is read at the branch tip. Any other failure is refused naming it.
+// RU: Истина, если каталог зарегистрированного worktree существует; worktree, чей каталог исчез (еще не удален через
+// RU: prune), не хранит состояния, поэтому состояние его ветки читается на вершине ветки. Любой другой сбой - отказ с
+// RU: указанием каталога.
+async function worktreePresent(path: string): Promise<boolean> {
+  try {
+    return (await stat(path)).isDirectory();
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return false;
+    }
+    throw new RefusalError(
+      `cannot check the worktree directory ${path}: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+}
+
 interface StateSource {
   readonly label: string;
   readonly text: string;
 }
 
-// EN: The state files of a bolt: in the topic worktree, in every other worktree that has the branch of the bolt checked
-// EN: out (its `bolt.md` there records that branch, or the branch is `bolt/<bolt-id>`), and at the tip of the recorded
-// EN: branch or of `bolt/<bolt-id>` when no worktree has it.
-// RU: Файлы состояния болта: в worktree topic, в каждом другом worktree с выбранной веткой болта (его `bolt.md` там
-// RU: записывает эту ветку, либо ветка - `bolt/<bolt-id>`) и на вершине записанной ветки или `bolt/<bolt-id>`, если ни
-// RU: один worktree ее не выбрал.
+// EN: The state files of a bolt: in the topic worktree, in every other worktree whose directory exists and that has the
+// EN: branch of the bolt checked out (its `bolt.md` there records that branch, or the branch is `bolt/<bolt-id>`), and
+// EN: at the tip of the recorded branch or of `bolt/<bolt-id>` when no existing worktree has it.
+// RU: Файлы состояния болта: в worktree topic, в каждом другом worktree, чей каталог существует и в котором выбрана
+// RU: ветка болта (его `bolt.md` там записывает эту ветку, либо ветка - `bolt/<bolt-id>`), и на вершине записанной
+// RU: ветки или `bolt/<bolt-id>`, если ни один существующий worktree ее не выбрал.
 async function stateSources(
   root: string,
   bolt: VerifyLoopBolt,
@@ -199,7 +261,11 @@ async function stateSources(
   const built = `bolt/${bolt.id}`;
   for (const entry of worktrees) {
     const branch = entry.branch;
-    if (branch === null || branch === topic) {
+    if (
+      branch === null ||
+      branch === topic ||
+      !(await worktreePresent(entry.path))
+    ) {
       continue;
     }
     const recorded =

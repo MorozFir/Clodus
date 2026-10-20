@@ -91,6 +91,51 @@ None.
   a second Orca removal of an already removed worktree, outside the criterion. Every other assertion of the test passes.
   Recorded as conflict `c-fa505e3037e1`; the phase is `awaiting-human` until a human resolves it.
 
+## Round 1 fixes
+
+Fix round after verification round 1 (lock epoch 3). No test file, no dependency and no public interface changed.
+
+### Files changed
+
+- `integrations/specsmd/src/hook/git-rules.ts`: `checkBoltMerge`.
+- `integrations/specsmd/src/git/state/verify-loop.ts`: `intentBolts`, `stateSources`, new helper `worktreePresent`.
+- `integrations/specsmd/src/git/state/integration.ts`: log format and `parseLog` of `IntegrationHistory`.
+- `integrations/specsmd/src/git/commands/integrate.ts`: `mergeBranch`, `continueMerge`, `integrate`; `readMergeHead`
+  replaced by `readMergeHeads`.
+- `integrations/specsmd/src/git/commands/sync.ts`: the sync merge invocation.
+
+### Decisions
+
+- **f-0b59373b9995, f-01b343c2a7a4**: on a bolt branch `git merge` is allowed only when its arguments after the
+  subcommand are exactly one of `--abort`, `--quit`, `--continue`; a control word as an option value (`-m`, `-F`) or
+  next to any other argument no longer exempts the command, so every merge of a ref and every `git pull` is denied.
+- **f-04cb6f4c050e, f-78b728db55a6**: a registered worktree whose directory does not exist (not pruned) is ignored as a
+  state source and does not mark its branch as checked out, so the state file is read at the tip of the recorded branch
+  or of `bolt/<bolt-id>`. Any stat failure other than a missing path is refused (exit 3) naming the directory.
+- **f-e3cd6f6a1f75, f-3e78bdd288e6**: `intentBolts` fails closed with the same rule as `assertNoActiveSession` of
+  `bolt start`: a `bolt.md` that cannot be read (other than missing) or parsed, or whose `intent` key is missing or not a
+  string, is refused (exit 3) naming the file when the bolt id carries the hash of the intent; the same record of a bolt
+  with another hash is skipped. A failure to list `memory-bank/bolts` other than a missing directory is refused too.
+  Both `sync` and `integrate` (also `integrate --continue`) reach this check before any merge.
+- **f-cdff0a52bd65**: the integration merge of `integrate` and the merge of `sync` pass `--no-log`, so a `merge.log`
+  setting does not append a shortlog after the trailers. `integrate --continue` already commits with the message file,
+  which `merge.log` does not change.
+- **f-476c9280d206**: `integrate --continue` reads every line of the `MERGE_HEAD` file (located with
+  `git rev-parse --git-path MERGE_HEAD`) and refuses (exit 3) when it holds more than one commit, listing them; the
+  merge in progress is left untouched.
+- **f-6ae7d315ebb4**: the history walk prints its fields separated and ended by NUL (`%x00`), a byte git does not keep
+  in commit text, instead of RS/US; records are parsed as fixed groups of four fields, and a record whose commit or
+  parents are not full object ids (40 or 64 hex), or trailing output that is not a whole record, is refused (exit 3).
+- **f-a6ceac78dc14 (accepted, decision)**: `integrate --continue` with `bolt_integration: pr` is refused (exit 3) right
+  after the configuration is loaded, before any resolution, commit or removal; the merge in progress stays as it is.
+
+### Verification
+
+- Targeted run of the five epoch 3 test files: 23 passed.
+- `src/git` and `src/hook` suites: 149 files, 2431 passed, 1 skipped; wiring tests under `test/` touching git
+  commands and `test/e2e`: 14 files, 55 passed.
+- `tsc --noEmit`, `eslint . --max-warnings 0` and `prettier --check`: clean.
+
 ## Green Gate
 
 - Last green report: not run by the implementer (the orchestrator runs `aidlc-gate green`)

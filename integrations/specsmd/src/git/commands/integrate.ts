@@ -1,4 +1,5 @@
 import { realpathSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type {
   CommandContext,
@@ -105,8 +106,10 @@ type MergeOutcome =
   | { readonly kind: "merged" }
   | { readonly kind: "conflict"; readonly files: string[] };
 
-// EN: Runs `git merge --no-ff` with the message; a started merge is aborted whatever failed.
-// RU: Выполняет `git merge --no-ff` с сообщением; начатое слияние отменяется при любой ошибке.
+// EN: Runs `git merge --no-ff` with the message; a started merge is aborted whatever failed. `--no-log` keeps a
+// EN: `merge.log` setting from appending a shortlog after the trailers `Bolt:`/`Intent:`.
+// RU: Выполняет `git merge --no-ff` с сообщением; начатое слияние отменяется при любой ошибке. `--no-log` не дает
+// RU: настройке `merge.log` дописать shortlog после трейлеров `Bolt:`/`Intent:`.
 async function mergeBranch(
   run: GitRun,
   topic: ResolvedTopic,
@@ -120,6 +123,7 @@ async function mergeBranch(
         "merge",
         "--no-ff",
         "--no-edit",
+        "--no-log",
         "--cleanup=verbatim",
         "-F",
         paths["message.txt"] ?? "",
@@ -374,23 +378,47 @@ async function finishIntegration(
   };
 }
 
-async function readMergeHead(cwd: string): Promise<string | undefined> {
-  const result = await defaultGitRun(
-    ["rev-parse", "-q", "--verify", "MERGE_HEAD"],
+// EN: Every commit of `MERGE_HEAD` of the work tree, one per merged head; empty when no merge is in progress.
+// RU: Все коммиты `MERGE_HEAD` рабочего дерева, по одному на сливаемую вершину; пусто, если слияние не выполняется.
+async function readMergeHeads(cwd: string): Promise<string[]> {
+  const located = await defaultGitRun(
+    ["rev-parse", "--git-path", "MERGE_HEAD"],
     { cwd },
   );
-  const head = result.stdout.trim();
-  return result.status === 0 && head !== "" ? head : undefined;
+  const path = located.stdout.trim();
+  if (located.status !== 0 || path === "") {
+    throw new RefusalError(
+      `cannot locate MERGE_HEAD of ${cwd}: ${gitOutput(located)}`,
+    );
+  }
+  let text: string;
+  try {
+    text = await readFile(resolve(cwd, path), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return [];
+    }
+    throw new RefusalError(
+      `cannot read MERGE_HEAD of ${cwd}: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
 }
 
 // EN: `integrate --continue`: commits the merge of the bolt branch that is in progress in the topic worktree and was
 // EN: resolved by hand, as the integration merge with the trailers, then removes the bolt worktree and branch. Refuses
-// EN: (exit 3) without a merge in progress, with a `MERGE_HEAD` other than the bolt tip, with unmerged paths or with
-// EN: unstaged or untracked changes; the merge in progress is never touched by a refusal.
+// EN: (exit 3) without a merge in progress, with a `MERGE_HEAD` other than exactly the bolt tip (also one that holds
+// EN: more heads), with unmerged paths or with unstaged or untracked changes; the merge in progress is never touched
+// EN: by a refusal.
 // RU: `integrate --continue`: коммитит незавершенное слияние ветки болта в worktree topic, разрешенное вручную, как
 // RU: слияние интеграции с трейлерами, затем удаляет worktree и ветку болта. Отказывает (код 3) без незавершенного
-// RU: слияния, при `MERGE_HEAD`, отличном от вершины болта, при неслитых путях или при непроиндексированных либо
-// RU: неотслеживаемых изменениях; отказ никогда не трогает незавершенное слияние.
+// RU: слияния, при `MERGE_HEAD`, отличном ровно от вершины болта (в том числе содержащем несколько вершин), при
+// RU: неслитых путях или при непроиндексированных либо неотслеживаемых изменениях; отказ никогда не трогает
+// RU: незавершенное слияние.
 async function continueMerge(
   environment: StartEnvironment,
   options: Options,
@@ -401,7 +429,8 @@ async function continueMerge(
   const run = defaultGitRun;
   const cwd = topic.worktree;
   const kept = "nothing committed or removed";
-  const mergeHead = await readMergeHead(cwd);
+  const mergeHeads = await readMergeHeads(cwd);
+  const mergeHead = mergeHeads[0];
   if (mergeHead === undefined) {
     throw new RefusalError(
       `no merge is in progress in the topic worktree ${cwd}; start it with git merge --no-ff --no-commit ${work.branch}, resolve the conflicts, stage them with git add and run --continue again; ${kept}`,
@@ -413,6 +442,11 @@ async function continueMerge(
       { cwd },
     )
   ).stdout.trim();
+  if (mergeHeads.length > 1) {
+    throw new RefusalError(
+      `the merge in progress in ${cwd} merges ${String(mergeHeads.length)} commits (${mergeHeads.join(", ")}); an integration merges only the tip ${tip} of ${work.branch}; ${kept}`,
+    );
+  }
   if (mergeHead !== tip) {
     throw new RefusalError(
       `the merge in progress in ${cwd} has MERGE_HEAD ${mergeHead}, not the tip ${tip} of ${work.branch}; ${kept}`,
@@ -483,6 +517,13 @@ async function integrate(
   const run = defaultGitRun;
   const environment = await openEnvironment(context, deps);
   const { config } = environment;
+  // EN: With `bolt_integration: pr` the bolt is integrated through the MR/PR, so no merge is committed locally.
+  // RU: При `bolt_integration: pr` болт интегрируется через MR/PR, поэтому локально слияние не коммитится.
+  if (options.resume && config.bolt_integration === "pr") {
+    throw new RefusalError(
+      "integrate --continue is refused with bolt_integration: pr: the bolt is integrated through the MR/PR, not by a local merge commit; the merge in progress, if any, is left untouched; nothing committed or removed",
+    );
+  }
   const topic = await resolveTopicWorktree(
     environment,
     options.intent,

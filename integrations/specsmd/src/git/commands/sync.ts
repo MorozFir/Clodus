@@ -85,6 +85,7 @@ async function mergeTarget(
         "merge",
         "--no-ff",
         "--no-edit",
+        "--no-log",
         "--cleanup=verbatim",
         "-F",
         paths["message.txt"] ?? "",

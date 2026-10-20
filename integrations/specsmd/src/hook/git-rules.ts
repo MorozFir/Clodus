@@ -2162,11 +2162,14 @@ async function checkBranchName(
 // RU: Опции `git merge`, которые только завершают или отменяют начатое слияние; на ветке болта они разрешены.
 const MERGE_CONTROL = new Set(["--abort", "--quit", "--continue"]);
 
-// EN: Denies `git pull` and every `git merge` other than `--abort`, `--quit` and `--continue` in a worktree on a branch
-// EN: classified `bolt`: bolt branches receive no merges, conflicts are resolved on the topic branch after the bolt
-// EN: is complete.
-// RU: Запрещает `git pull` и любой `git merge`, кроме `--abort`, `--quit` и `--continue`, в worktree на ветке вида
-// RU: `bolt`: ветки болтов не принимают слияний, конфликты разрешаются в ветке topic после завершения болта.
+// EN: Denies `git pull` and every `git merge` other than a bare `--abort`, `--quit` or `--continue` in a worktree on a
+// EN: branch classified `bolt`: bolt branches receive no merges, conflicts are resolved on the topic branch after the
+// EN: bolt is complete. A control word counts only as the single argument of `git merge`; as the value of an option
+// EN: such as `-m` or `-F`, or next to a ref, it does not make the merge allowed.
+// RU: Запрещает `git pull` и любой `git merge`, кроме голых `--abort`, `--quit` или `--continue`, в worktree на ветке
+// RU: вида `bolt`: ветки болтов не принимают слияний, конфликты разрешаются в ветке topic после завершения болта.
+// RU: Управляющее слово учитывается только как единственный аргумент `git merge`; как значение опции вроде `-m` или
+// RU: `-F` или рядом со ссылкой оно не делает слияние разрешенным.
 async function checkBoltMerge(
   run: Run,
   inv: Invocation,
@@ -2175,7 +2178,11 @@ async function checkBoltMerge(
   if (git === null || git.help || (git.sub !== "merge" && git.sub !== "pull")) {
     return null;
   }
-  if (git.sub === "merge" && git.rest.some((arg) => MERGE_CONTROL.has(arg))) {
+  if (
+    git.sub === "merge" &&
+    git.rest.length === 1 &&
+    MERGE_CONTROL.has(git.rest[0] ?? "")
+  ) {
     return null;
   }
   const current = await branchOf(run, inv);

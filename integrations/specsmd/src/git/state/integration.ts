@@ -40,10 +40,15 @@ export function integrationSubject(intent: string, bolt: string): string {
   return `merge(${intent}): integrate bolt ${bolt}`;
 }
 
-// EN: Separators of the log format: records end with RS, fields are split by US.
-// RU: Разделители формата журнала: записи завершаются RS, поля разделяются US.
-const RECORD = "\x1e";
-const FIELD = "\x1f";
+// EN: Field separator of the log format: NUL, the one byte that git does not keep in commit text, so no subject or
+// EN: trailer can shift the fields of a record. Every record has `FIELDS` fields, each ended by NUL, and git ends the
+// EN: record with a newline.
+// RU: Разделитель полей формата журнала: NUL, единственный байт, который git не сохраняет в тексте коммита, поэтому
+// RU: ни заголовок, ни трейлер не сдвигают поля записи. В каждой записи `FIELDS` полей, каждое завершается NUL, а git
+// RU: завершает запись переводом строки.
+const FIELD = "\0";
+const FIELDS = 4;
+const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
 interface LogEntry {
   readonly commit: string;
@@ -69,21 +74,38 @@ function boltValues(trailers: string): string[] {
   return values;
 }
 
-function parseLog(output: string): LogEntry[] {
+// EN: Entries of the log output; a record whose commit or parents are not full object ids is refused (exit 3), so a
+// EN: malformed output never yields an integration.
+// RU: Записи вывода журнала; запись, у которой коммит или родители не являются полными идентификаторами объектов,
+// RU: отклоняется (код 3), поэтому неверный вывод никогда не дает интеграцию.
+function parseLog(output: string, ref: string): LogEntry[] {
+  const fields = output.split(FIELD);
   const entries: LogEntry[] = [];
-  for (const raw of output.split(RECORD)) {
-    const record = raw.replace(/^\n+/, "");
-    if (record === "") {
-      continue;
+  for (let index = 0; index + FIELDS <= fields.length; index += FIELDS) {
+    const commit = (fields[index] ?? "").replace(/^\n+/, "");
+    const parents = (fields[index + 1] ?? "")
+      .split(" ")
+      .filter((item) => item !== "");
+    if (
+      !OBJECT_ID.test(commit) ||
+      !parents.every((parent) => OBJECT_ID.test(parent))
+    ) {
+      throw new RefusalError(
+        `cannot read the history of ${ref}: git log printed a record without a valid commit id near ${JSON.stringify(commit.slice(0, 80))}`,
+      );
     }
-    const [commit = "", parents = "", subject = "", trailers = ""] =
-      record.split(FIELD);
     entries.push({
       commit,
-      parents: parents.split(" ").filter((item) => item !== "").length,
-      subject,
-      bolts: boltValues(trailers),
+      parents: parents.length,
+      subject: fields[index + 2] ?? "",
+      bolts: boltValues(fields[index + 3] ?? ""),
     });
+  }
+  const rest = fields.slice(fields.length - (fields.length % FIELDS)).join("");
+  if (rest.trim() !== "") {
+    throw new RefusalError(
+      `cannot read the history of ${ref}: git log printed an incomplete record`,
+    );
   }
   return entries;
 }
@@ -123,7 +145,7 @@ export class IntegrationHistory {
     const args = [
       "log",
       "--topo-order",
-      `--format=%H${FIELD}%P${FIELD}%s${FIELD}%(trailers:only,unfold)${RECORD}`,
+      "--format=%H%x00%P%x00%s%x00%(trailers:only,unfold)%x00",
       ref,
       "--",
     ];
@@ -134,7 +156,7 @@ export class IntegrationHistory {
         `cannot walk the history of ${ref} in ${root}: git log exited with ${String(result.status)}${detail === "" ? "" : `: ${detail}`}`,
       );
     }
-    return new IntegrationHistory(parseLog(result.stdout));
+    return new IntegrationHistory(parseLog(result.stdout, ref));
   }
 
   /**
