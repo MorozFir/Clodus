@@ -14,6 +14,12 @@
           "at": "2026-10-20T11:04:51Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T11:48:49Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
         }
       ],
       "id": "f-053229972d4e",
@@ -78,10 +84,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Documented fail-closed limit: case branches, arrays and regex groups that leave a non-literal word in program position are denied to workers; workers can use other forms.",
+        "round": 3,
+        "rule": "human"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -224,6 +239,12 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T11:48:48Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
         }
       ],
       "id": "f-11214ba1099d",
@@ -293,10 +314,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "bolt-execution-runner-44ef99e2: refuse human-only gate and run commands inside the gate when the worker role is set; covers xargs long-option forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "A literal gate command behind xargs long options is a shell form the Bash guard does not parse; gate-level refusal under the worker role covers any shell form.",
+        "round": 3,
+        "rule": "human"
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -553,6 +583,12 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T11:48:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
         }
       ],
       "id": "f-42ff26b7e693",
@@ -612,10 +648,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "bolt-execution-runner-44ef99e2: refuse human-only gate and run commands inside the gate when the worker role is set; covers coproc and trap forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Commands run through coproc and trap are shell forms the Bash guard does not read; gate-level refusal under the worker role covers any shell form.",
+        "round": 3,
+        "rule": "human"
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1789,6 +1834,12 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-20T12:00:27Z",
+          "detail": "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single- or double-quoted text holding brackets, braces or glob characters, integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single-quoted text holding $ expansions, command substitutions and backticks, integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a literal non-human-only gate command of a worker with quoted values holding brackets, braces, globs or single-quoted $ stays allowed",
+          "event": "linked-test",
+          "round": 3
         }
       ],
       "id": "f-89a410cbffac",
@@ -1857,7 +1908,11 @@
       "reporters": [
         "functional"
       ],
-      "repro_tests": [],
+      "repro_tests": [
+        "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a literal non-human-only gate command of a worker with quoted values holding brackets, braces, globs or single-quoted $ stays allowed",
+        "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single- or double-quoted text holding brackets, braces or glob characters",
+        "integrations/specsmd/src/hook/bash-rules-autonomy-findings-r3.test.ts::f-89a410cbffac a worker may ask with single-quoted text holding $ expansions, command substitutions and backticks"
+      ],
       "resolution": null,
       "severity": "medium",
       "severity_reported": "medium",
