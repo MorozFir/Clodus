@@ -8,11 +8,32 @@
         "integrations/specsmd/src/git/commands/integrate-single-merge.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/git/commands/history-walk-failure.test.ts",
+        "integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts",
+        "integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts",
+        "integrations/specsmd/src/git/state/integration-separators.test.ts",
+        "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts"
+      ],
+      "findings": [
+        "f-04cb6f4c050e",
+        "f-0b59373b9995",
+        "f-3e78bdd288e6",
+        "f-476c9280d206",
+        "f-6ae7d315ebb4",
+        "f-78b728db55a6",
+        "f-cdff0a52bd65",
+        "f-e3cd6f6a1f75"
+      ],
+      "kind": "extension"
     }
   ],
   "bolt": "git-model-integration-44ef99e2",
-  "created": "2026-10-20T01:19:10.386Z",
-  "epoch": 2,
+  "created": "2026-10-20T10:55:35.632Z",
+  "epoch": 3,
   "files": {
     "integrations/specsmd/src/gate/ledger/fingerprint.test.ts": {
       "assertions": 47,
@@ -2459,6 +2480,18 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/git/commands/history-walk-failure.test.ts": {
+      "assertions": 9,
+      "names_source": "runner",
+      "sha256": "bc155046e943e9f9ac37492c0cea5347699e31bf4adbc12f523ec34f40db4e31",
+      "skip_markers": 0,
+      "tests": [
+        "a history walk of the topic branch that fails > integration-state-from-git#EC-5 f-ab9721a5bb38 bolt start of a bolt with a required bolt exits 3 naming the failed history walk and creates nothing",
+        "a history walk of the topic branch that fails > integration-state-from-git#EC-5 f-ab9721a5bb38 intent finish exits 3 when the history walk of the topic branch fails",
+        "a history walk of the topic branch that fails > integration-state-from-git#EC-5 f-ab9721a5bb38 status reports the bolt as unknown with a warning that names the bolt and the failure of the walk"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/git/commands/hooks-mode.test.ts": {
       "assertions": 13,
       "names_source": "runner",
@@ -2591,6 +2624,20 @@
         "integrate in pr mode checks the MR/PR sections against the forbidden patterns > render-message-templates AC-5 f-39bbec72936b a --verification text matching Generated-with is refused with exit 3 and nothing is returned as title or body",
         "integrate in pr mode checks the MR/PR sections against the forbidden patterns > render-message-templates AC-5 f-39bbec72936b a --verification text matching co-author is refused with exit 3 and nothing is returned as title or body",
         "integrate refuses a work branch that is the topic or a protected branch > integrate-work-branch AC-1 f-acd95368de47 a bolt.md git.branch equal to the topic branch is refused with exit 3 and the topic branch and worktree are kept"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts": {
+      "assertions": 17,
+      "names_source": "runner",
+      "sha256": "ff095f550a264a9983f5cd30ac4d481e8a24d5d7929fc59d9c8d47d1fd713cfa",
+      "skip_markers": 0,
+      "tests": [
+        "integrate --continue and the merge in progress > integration-conflict-on-topic#AC-4 f-2c04d7a3c7ad --continue without a merge in progress exits 3 saying that no merge is in progress",
+        "integrate --continue and the merge in progress > integration-conflict-on-topic#AC-4 f-476c9280d206 --continue with a MERGE_HEAD of two commits, the bolt tip first, exits 3 and nothing is committed or removed",
+        "integrate --continue in pr mode > integration-conflict-on-topic#AC-3 f-a6ceac78dc14 with bolt_integration pr, --continue of a resolved merge in progress exits 3 and nothing is committed or removed",
+        "integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log 20 in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse",
+        "integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log true in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse"
       ],
       "unresolved_titles": 0
     },
@@ -3147,6 +3194,21 @@
         "sync properties > upstream-sync-policy#AC-3 property: any refused sync leaves the topic HEAD, every bolt/<bolt-id> ref and the status of the topic worktree unchanged and exits with the code of its cause",
         "sync with a local-only target branch > upstream-sync-policy#EC-5 with --no-fetch a local-only target merges refs/heads/<target>",
         "sync with a local-only target branch > upstream-sync-policy#EC-5 without --no-fetch a target missing on the remote exits 3 naming the missing remote branch"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts": {
+      "assertions": 13,
+      "names_source": "runner",
+      "sha256": "b6b6649ba52786746577f28a47ecffa733ee279d34ba8e203a16fa22d9d5fdf4",
+      "skip_markers": 0,
+      "tests": [
+        "integrate and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 f-3e78bdd288e6 integrate of a complete bolt while another bolt.md of the intent cannot be parsed and has an active state.json exits 3 naming the file and nothing is merged",
+        "sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-3e78bdd288e6' a bolt.md with 'an unclosed flow in the id key' and an active state.json exits 3 naming the file and nothing is merged",
+        "sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-e3cd6f6a1f75' a bolt.md with 'a directory in place of bolt.md' and an active state.json exits 3 naming the file and nothing is merged",
+        "sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-e3cd6f6a1f75' a bolt.md with 'an unclosed flow in the intent key' and an active state.json exits 3 naming the file and nothing is merged",
+        "sync and a bolt worktree whose directory is gone > upstream-sync-policy#EC-3 'f-04cb6f4c050e' with the bolt record 'only in the bolt worktree', a deleted but still registered bolt worktree has its state.json read from the branch tip: exit 3 naming the bolt and its phase",
+        "sync and a bolt worktree whose directory is gone > upstream-sync-policy#EC-3 'f-78b728db55a6' with the bolt record 'also on the topic branch', a deleted but still registered bolt worktree has its state.json read from the branch tip: exit 3 naming the bolt and its phase"
       ],
       "unresolved_titles": 0
     },
@@ -3900,6 +3962,18 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/git/state/integration-separators.test.ts": {
+      "assertions": 3,
+      "names_source": "runner",
+      "sha256": "3b6ed07331a3aa77dba98934daf28ca6d8e5665ce8856459d758a205b194bda7",
+      "skip_markers": 0,
+      "tests": [
+        "integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'a trailer value' do not forge an integration of the bolt",
+        "integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'the subject' do not forge an integration of the bolt",
+        "integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 a forged record in a newer subject does not hide the real trailer commit of the bolt"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/git/state/integration.test.ts": {
       "assertions": 16,
       "names_source": "runner",
@@ -4639,6 +4713,21 @@
         "the Bash guard and bolt branches > short-bolt-branches#AC-6 git switch -c bolt/<valid-bolt-id> is allowed by the branch-name rule",
         "the Bash guard and bolt branches > short-bolt-branches#AC-6 git switch -c bolt/Bad_Id is denied and the message lists bolt/<bolt-id> among the expected names",
         "the repository git hooks and bolt branches > short-bolt-branches#AC-6 the pre-commit branch check accepts a commit on bolt/<valid-bolt-id>"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts": {
+      "assertions": 4,
+      "names_source": "runner",
+      "sha256": "7b6417d7f42ca857aa911520b4a7cd1fc6aafbb0f326c6ab5e7418bbcc394086",
+      "skip_markers": 0,
+      "tests": [
+        "merges into a bolt branch property > upstream-sync-policy#AC-8 f-01b343c2a7a4 property: on a bolt branch every git merge of a ref and every git pull is denied, whatever the options",
+        "merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge --no-ff -m --abort origin/dev on a bolt branch is denied like any merge of a ref",
+        "merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -F --continue feature/x on a bolt branch is denied like any merge of a ref",
+        "merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --abort feature/x on a bolt branch is denied like any merge of a ref",
+        "merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --continue origin/dev on a bolt branch is denied like any merge of a ref",
+        "merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --quit feature/x on a bolt branch is denied like any merge of a ref"
       ],
       "unresolved_titles": 0
     },
