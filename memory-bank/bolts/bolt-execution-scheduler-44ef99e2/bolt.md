@@ -12,8 +12,11 @@ stories:
 created: 2026-10-19T18:30:00Z
 started: 2026-10-20T14:05:06Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-20T14:08:41Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts:
   - methodology-docs-skills-44ef99e2
