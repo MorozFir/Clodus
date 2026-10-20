@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-effort-44ef99e2",
+  "round": 1,
+  "finding": "f-3fec995eab74",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/effort-by-complexity.md:26",
+      "note": "AC-5 speaks of support 'for the model' and of handling 'as for tiers today', leaving per-model lists and the fail policy open"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:268-294",
+      "note": "nearestSupportedEffort reads only profile.effort (the client map); preferLower is the only policy input and the function never fails"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:143-147",
+      "note": "on_unavailable is passed only as the tie preference (=== nearest-lower); fail is not honoured for effort"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/availability.ts:46-48",
+      "note": "the tier walk under fail returns only the start tier, so tiers today fail where effort silently falls back"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:179-196",
+      "note": "per-model effort lists clients.<client>.models.<id>.effort are validated profile data but not used by the effort rule"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-effort-44ef99e2/verification/conflicts.json:7",
+      "note": "the resolved conflict c-3ca66a94bdc6 covers only the client-map nearest-effort case, not fail or per-model lists"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-5's wording 'for the model' and 'as for tiers today' requires per-model effort lists and the on_unavailable fail policy to take part in the nearest-effort rule. nearestSupportedEffort uses only the client effort map and resolve.ts passes on_unavailable solely as a tie preference, while the tier walk under fail returns only the start tier and per-model effort lists are validated but never consulted. The criterion therefore admits readings the code does not implement, the only recorded decision (c-3ca66a94bdc6) settles just the client-map case, and the low severity fits because the current project file lists every effort for every model."
+}
