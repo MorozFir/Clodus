@@ -33,7 +33,9 @@ complexity:
   max_dependencies: 3
   testing_scope: 3
 owned_paths:
-  - integrations/specsmd/src/run/**
+  - integrations/specsmd/src/run/*.ts
+  - integrations/specsmd/src/run/scheduler/commands.stub.ts
+  - integrations/specsmd/src/run/questions/commands.stub.ts
   - integrations/specsmd/src/bin/aidlc-run.ts
   - integrations/specsmd/bin/aidlc-run
   - integrations/specsmd/package.json
@@ -67,6 +69,7 @@ owned_paths:
   - .gitignore
 owned_paths_extension:
   approved_by: Egor Morozov (coordinator, CP-A 2026-10-20)
+  seam_contract: src/run/scheduler/** and src/run/questions/** belong to bolt-execution-scheduler-44ef99e2 and human-interface-questions-44ef99e2 except the two commands.stub.ts files (coordinator msg_99e32b39bf82, 2026-10-20)
   reason: stories and deferred findings require hook, gate, policy, models, skill-text and agent-definition changes (vc-01-plan.md, Owned paths extension)
 models:
   complexity:

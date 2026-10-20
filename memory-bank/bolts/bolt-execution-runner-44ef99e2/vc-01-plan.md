@@ -382,3 +382,15 @@ Test files (new unless noted): `src/run/cli.test.ts`, `src/run/start.test.ts`, `
 `memory-bank/standards/decision-index.md` does not exist. Binding: CP3 decisions 3, 6, 11, 13, 14; spike CP correction
 of the setting-row order (decision table section 3, G10); human decisions of `human-interface-autonomy-44ef99e2`
 deferring findings to this bolt (rounds 1-4).
+
+## Changes after CP-A
+
+- 2026-10-20, coordinator seam contract (msg_99e32b39bf82): `bolt-execution-scheduler-44ef99e2` and
+  `human-interface-questions-44ef99e2` run in parallel with this bolt. `owned_paths` narrowed to `src/run/*.ts` plus
+  `src/run/scheduler/commands.stub.ts` and `src/run/questions/commands.stub.ts`; the stubs export
+  `runSchedulerCommand(argv, ctx)` / `runQuestionsCommand(argv, ctx)` returning `{ exitCode, stdout, stderr }` (exit 1,
+  `aidlc-run <command>: not implemented (unit <unit>)`), and `cli.ts` imports them by these names.
+- 2026-10-20, coordinator decision on the seam (option a): `aidlc-run finish` stays in this bolt. `src/run/finish.ts`
+  exports `runFinishCommand(argv, ctx)` (seam signature) and `finishRun(...)`; `cli.ts` routes `finish` to it and
+  `plan|next|state|cleanup` to `runSchedulerCommand`. The scheduler bolt adds its finish steps by calling `finishRun`
+  and changes the route in `cli.ts` when it integrates.
