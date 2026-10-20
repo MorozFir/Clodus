@@ -45,6 +45,16 @@ tests with `<topic>--construction--<segment>--<intent>` branches and `integrated
 - `integrations/specsmd/src/git/rules/branch-names-classification.test.ts` - integration-state-from-git AC-8 (runtime
   check; the `typecheck` step of the green gate checks the type).
 - `integrations/specsmd/src/git/commands/start-session-unparsable-record.test.ts` - f-a57d6bff14e3, outside the red set.
+- `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts` - f-0b59373b9995 (control word as the value of
+  `-m` / `-F`), property of upstream-sync-policy AC-8 (f-01b343c2a7a4).
+- `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts` - f-04cb6f4c050e, f-78b728db55a6
+  (deleted registered bolt worktree), f-e3cd6f6a1f75, f-3e78bdd288e6 (unparsable or unreadable bolt record of the intent
+  for `sync` and `integrate`).
+- `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts` - f-cdff0a52bd65 (`merge.log`), f-476c9280d206
+  (octopus `MERGE_HEAD`), f-a6ceac78dc14 (`--continue` in pr mode), f-2c04d7a3c7ad (reason without a merge).
+- `integrations/specsmd/src/git/state/integration-separators.test.ts` - f-6ae7d315ebb4 (RS / US bytes in commit text).
+- `integrations/specsmd/src/git/commands/history-walk-failure.test.ts` - f-ab9721a5bb38 (integration-state-from-git EC-5
+  for `bolt start`, `intent finish` and the reason in `status`).
 
 ## Stubs
 
@@ -127,7 +137,17 @@ properties:
   - { ref: "upstream-sync-policy#AC-6", test: "integrations/specsmd/src/git/commands/sync.test.ts::sync properties > upstream-sync-policy#AC-3 property: any refused sync leaves the topic HEAD, every bolt/<bolt-id> ref and the status of the topic worktree unchanged and exits with the code of its cause" }
   - { ref: "integration-conflict-on-topic#AC-4", test: "integrations/specsmd/src/git/commands/integrate-continue.test.ts::integrate --continue edge cases > integration-conflict-on-topic#AC-4 property: any refused integrate --continue leaves the topic HEAD, the bolt refs, the status and the merge in progress of the topic worktree unchanged" }
   - { ref: "integration-state-from-git#AC-3", test: "integrations/specsmd/src/git/state/integration.test.ts::integrationOf by trailer > integration-state-from-git#AC-3 property: integrationOf returns a commit only when it is reachable and its Bolt trailer equals the id exactly or its subject is the integration subject of the bolt's intent" }
-extensions: {}
+  - { ref: "upstream-sync-policy#AC-8", test: "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch property > upstream-sync-policy#AC-8 f-01b343c2a7a4 property: on a bolt branch every git merge of a ref and every git pull is denied, whatever the options" }
+extensions:
+  "f-04cb6f4c050e": { tests: ["integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt worktree whose directory is gone > upstream-sync-policy#EC-3 'f-04cb6f4c050e' with the bolt record 'only in the bolt worktree', a deleted but still registered bolt worktree has its state.json read from the branch tip: exit 3 naming the bolt and its phase"], epoch: 3 }
+  "f-0b59373b9995": { tests: ["integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --abort feature/x on a bolt branch is denied like any merge of a ref", "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --quit feature/x on a bolt branch is denied like any merge of a ref", "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --continue origin/dev on a bolt branch is denied like any merge of a ref", "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge --no-ff -m --abort origin/dev on a bolt branch is denied like any merge of a ref", "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -F --continue feature/x on a bolt branch is denied like any merge of a ref", "integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch property > upstream-sync-policy#AC-8 f-01b343c2a7a4 property: on a bolt branch every git merge of a ref and every git pull is denied, whatever the options"], epoch: 3 }
+  "f-e3cd6f6a1f75": { tests: ["integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-e3cd6f6a1f75' a bolt.md with 'an unclosed flow in the intent key' and an active state.json exits 3 naming the file and nothing is merged", "integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-e3cd6f6a1f75' a bolt.md with 'a directory in place of bolt.md' and an active state.json exits 3 naming the file and nothing is merged"], epoch: 3 }
+  "f-3e78bdd288e6": { tests: ["integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-3e78bdd288e6' a bolt.md with 'an unclosed flow in the id key' and an active state.json exits 3 naming the file and nothing is merged", "integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::integrate and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 f-3e78bdd288e6 integrate of a complete bolt while another bolt.md of the intent cannot be parsed and has an active state.json exits 3 naming the file and nothing is merged"], epoch: 3 }
+  "f-78b728db55a6": { tests: ["integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt worktree whose directory is gone > upstream-sync-policy#EC-3 'f-78b728db55a6' with the bolt record 'also on the topic branch', a deleted but still registered bolt worktree has its state.json read from the branch tip: exit 3 naming the bolt and its phase"], epoch: 3 }
+  "f-cdff0a52bd65": { tests: ["integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log true in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse", "integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log 20 in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse"], epoch: 3 }
+  "f-476c9280d206": { tests: ["integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue and the merge in progress > integration-conflict-on-topic#AC-4 f-476c9280d206 --continue with a MERGE_HEAD of two commits, the bolt tip first, exits 3 and nothing is committed or removed"], epoch: 3 }
+  "f-6ae7d315ebb4": { tests: ["integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'the subject' do not forge an integration of the bolt", "integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'a trailer value' do not forge an integration of the bolt", "integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 a forged record in a newer subject does not hide the real trailer commit of the bolt"], epoch: 3 }
+  "f-a6ceac78dc14": { tests: ["integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue in pr mode > integration-conflict-on-topic#AC-3 f-a6ceac78dc14 with bolt_integration pr, --continue of a resolved merge in progress exits 3 and nothing is committed or removed"], epoch: 3 }
 ```
 
 ## Properties
@@ -213,7 +233,56 @@ two `start-session-unparsable-record.test.ts` entries above, outside the red set
 
 ## Extensions
 
-None yet.
+Fix round 1 (lock epoch 3). Each linked test fails against the current code on an assertion (vitest
+`AssertionError`; the guard property reports it through `assertProperty`). Test ids are `<file>::<full test name>`.
+
+- `f-04cb6f4c050e` (epoch 3): sync misses an active loop at the branch tip when the registered bolt worktree directory is deleted
+  - `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt worktree whose directory is gone > upstream-sync-policy#EC-3 'f-04cb6f4c050e' with the bolt record 'only in the bolt worktree', a deleted but still registered bolt worktree has its state.json read from the branch tip: exit 3 naming the bolt and its phase`
+- `f-0b59373b9995` (epoch 3): bolt-branch guard allows git merge whose -m/-F value is a control word
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --abort feature/x on a bolt branch is denied like any merge of a ref`
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --quit feature/x on a bolt branch is denied like any merge of a ref`
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -m --continue origin/dev on a bolt branch is denied like any merge of a ref`
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge --no-ff -m --abort origin/dev on a bolt branch is denied like any merge of a ref`
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch with a control word as an option value > upstream-sync-policy#AC-8 f-0b59373b9995 git merge -F --continue feature/x on a bolt branch is denied like any merge of a ref`
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch property > upstream-sync-policy#AC-8 f-01b343c2a7a4 property: on a bolt branch every git merge of a ref and every git pull is denied, whatever the options`
+- `f-e3cd6f6a1f75` (epoch 3): sync skips a bolt whose bolt.md cannot be read or parsed (silent failure)
+  - `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-e3cd6f6a1f75' a bolt.md with 'an unclosed flow in the intent key' and an active state.json exits 3 naming the file and nothing is merged`
+  - `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-e3cd6f6a1f75' a bolt.md with 'a directory in place of bolt.md' and an active state.json exits 3 naming the file and nothing is merged`
+- `f-3e78bdd288e6` (epoch 3): sync and integrate skip an unparsable bolt record of the intent (fail open)
+  - `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 'f-3e78bdd288e6' a bolt.md with 'an unclosed flow in the id key' and an active state.json exits 3 naming the file and nothing is merged`
+  - `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::integrate and a bolt record of the intent that cannot be parsed > upstream-sync-policy#AC-3 f-3e78bdd288e6 integrate of a complete bolt while another bolt.md of the intent cannot be parsed and has an active state.json exits 3 naming the file and nothing is merged`
+- `f-78b728db55a6` (epoch 3): state read neither from the deleted worktree nor from the branch tip
+  - `integrations/specsmd/src/git/commands/verify-loop-sources-findings.test.ts::sync and a bolt worktree whose directory is gone > upstream-sync-policy#EC-3 'f-78b728db55a6' with the bolt record 'also on the topic branch', a deleted but still registered bolt worktree has its state.json read from the branch tip: exit 3 naming the bolt and its phase`
+- `f-cdff0a52bd65` (epoch 3): merge.log appends a shortlog after the trailers of the integration merge
+  - `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log true in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse`
+  - `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log 20 in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse`
+- `f-476c9280d206` (epoch 3): integrate --continue commits a merge in progress with more than one MERGE_HEAD
+  - `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue and the merge in progress > integration-conflict-on-topic#AC-4 f-476c9280d206 --continue with a MERGE_HEAD of two commits, the bolt tip first, exits 3 and nothing is committed or removed`
+- `f-6ae7d315ebb4` (epoch 3): RS/US bytes in commit text forge an integration entry
+  - `integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'the subject' do not forge an integration of the bolt`
+  - `integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'a trailer value' do not forge an integration of the bolt`
+  - `integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 a forged record in a newer subject does not hide the real trailer commit of the bolt`
+- `f-a6ceac78dc14` (epoch 3): integrate --continue commits and removes in bolt_integration pr mode (decision: refuse with exit 3)
+  - `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue in pr mode > integration-conflict-on-topic#AC-3 f-a6ceac78dc14 with bolt_integration pr, --continue of a resolved merge in progress exits 3 and nothing is committed or removed`
+
+`f-a6ceac78dc14` is linked as the decision of the finding (accepted; `integrate --continue` in `bolt_integration: pr`
+mode refuses with exit 3, nothing committed or removed). The property test listed under `f-0b59373b9995` also closes
+the test gap `f-01b343c2a7a4` (property of upstream-sync-policy#AC-8 over option and ref shapes of `git merge` and
+`git pull`); for every shape other than an option whose value is a control word it already holds.
+
+### Additional tests of test-gap findings
+
+These tests strengthen coverage named by test-gap findings. They pass against the current code, so they are not
+finding repros and are not in the `extensions` map; they are locked with the other tests and checked by every green run.
+
+- `f-2c04d7a3c7ad`
+  - `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue and the merge in progress > integration-conflict-on-topic#AC-4 f-2c04d7a3c7ad --continue without a merge in progress exits 3 saying that no merge is in progress`
+- `f-ab9721a5bb38`
+  - `integrations/specsmd/src/git/commands/history-walk-failure.test.ts::a history walk of the topic branch that fails > integration-state-from-git#EC-5 f-ab9721a5bb38 bolt start of a bolt with a required bolt exits 3 naming the failed history walk and creates nothing`
+  - `integrations/specsmd/src/git/commands/history-walk-failure.test.ts::a history walk of the topic branch that fails > integration-state-from-git#EC-5 f-ab9721a5bb38 intent finish exits 3 when the history walk of the topic branch fails`
+  - `integrations/specsmd/src/git/commands/history-walk-failure.test.ts::a history walk of the topic branch that fails > integration-state-from-git#EC-5 f-ab9721a5bb38 status reports the bolt as unknown with a warning that names the bolt and the failure of the walk`
+- `f-01b343c2a7a4` (linked above under `f-0b59373b9995`; fails until that finding is fixed)
+  - `integrations/specsmd/src/hook/git-rules-bolt-merge-findings.test.ts::merges into a bolt branch property > upstream-sync-policy#AC-8 f-01b343c2a7a4 property: on a bolt branch every git merge of a ref and every git pull is denied, whatever the options`
 
 ## Amendments
 
