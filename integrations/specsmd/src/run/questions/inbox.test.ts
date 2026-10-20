@@ -48,6 +48,13 @@ import {
   writeRunState,
   type Json,
 } from "./test-helpers.js";
+import {
+  COORDINATOR_HANDLE,
+  ok,
+  RUN,
+  valueAfter,
+  WORKER_HANDLE,
+} from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
 
@@ -489,5 +496,113 @@ describe("many pending questions", () => {
     expect(first.map((item) => item["id"])).toEqual([imported[0]?.["id"]]);
     expect(first[0]).toMatchObject({ kind: null, needs: "human" });
     expect(second.map((item) => item["id"])).toEqual([imported[0]?.["id"]]);
+  });
+});
+
+describe("inbox in an Orca terminal", () => {
+  it("lists a worker_done notice, records one orca-message line, drops heartbeats and acknowledges the batch once", async () => {
+    const root = makeQuestionsRoot();
+    const body = questionBody({ id: "q-0c1d2e3f" });
+    const heartbeat = orcaMessage("msg_hb1", "heartbeat", "alive", {
+      from_handle: WORKER_HANDLE,
+      subject: "heartbeat",
+      thread_id: null,
+    });
+    const done = orcaMessage(
+      "msg_done1",
+      "worker_done",
+      "bolt unit-b-api-1a2b3c4d finished: succeeded",
+      {
+        from_handle: "term_worker-2",
+        subject: "worker_done",
+        thread_id: null,
+        payload: JSON.stringify({
+          taskId: "task_2",
+          dispatchId: "ctx_2",
+          outcome: "succeeded",
+        }),
+      },
+    );
+    const question = orcaMessage("msg_q7", "question", JSON.stringify(body));
+    const messages = [heartbeat, done, question];
+    const orca = makeFakeOrca([
+      {
+        match: ["orchestration", "check"],
+        lacks: ["--ack"],
+        times: 1,
+        stdout: batch("delivery_n1", messages),
+      },
+      {
+        match: ["orchestration", "check"],
+        lacks: ["--ack"],
+        stdout: ok({
+          runId: RUN,
+          deliveryId: "delivery_n1",
+          count: messages.length,
+          timedOut: false,
+          replayed: true,
+          messages,
+        }),
+      },
+      ...coordinatorRules(),
+    ]);
+
+    const first = await run(root, ["inbox", "--intent", INTENT, "--json"], {
+      env: coordinatorOrcaEnv(orca),
+    });
+
+    expect(first.exitCode, first.stderr).toBe(0);
+    const output = JSON.parse(first.stdout) as unknown;
+    expect(Array.isArray(output), first.stdout).toBe(false);
+    const document = output as Json;
+    const questions = document["questions"] as Json[];
+    const notices = document["notices"] as Json[];
+    expect(questions.map((item) => item["id"])).toEqual(["q-0c1d2e3f"]);
+    expect(notices).toHaveLength(1);
+    expect(notices[0]).toMatchObject({
+      message_id: "msg_done1",
+      type: "worker_done",
+      body: "bolt unit-b-api-1a2b3c4d finished: succeeded",
+    });
+    expect(first.stdout).not.toContain("msg_hb1");
+    const records = eventsOfType(root, "orca-message");
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      v: 1,
+      type: "orca-message",
+      message_id: "msg_done1",
+      msg_type: "worker_done",
+    });
+    expect(rawLog(root)).not.toContain("msg_hb1");
+    expect(eventsOfType(root, "question").map((event) => event["id"])).toEqual([
+      "q-0c1d2e3f",
+    ]);
+    const calls = orca.calls();
+    const check = calls.findIndex(
+      (argv) =>
+        isCall(argv, "orchestration", "check") && !argv.includes("--ack"),
+    );
+    const acks = calls
+      .map((argv, index) => ({ argv, index }))
+      .filter(
+        ({ argv }) =>
+          isCall(argv, "orchestration", "check") && argv.includes("--ack"),
+      );
+    expect(check).toBeGreaterThanOrEqual(0);
+    expect(valueAfter(calls[check] ?? [], "--terminal")).toBe(
+      COORDINATOR_HANDLE,
+    );
+    expect(acks).toHaveLength(1);
+    expect(valueAfter(acks[0]?.argv ?? [], "--ack")).toBe("delivery_n1");
+    expect(acks[0]?.index ?? -1).toBeGreaterThan(check);
+
+    const second = await run(root, ["inbox", "--intent", INTENT, "--json"], {
+      env: coordinatorOrcaEnv(orca),
+    });
+
+    expect(second.exitCode, second.stderr).toBe(0);
+    expect(eventsOfType(root, "orca-message")).toHaveLength(1);
+    expect(eventsOfType(root, "question")).toHaveLength(1);
+    expect(rawLog(root)).not.toContain("msg_hb1");
   });
 });

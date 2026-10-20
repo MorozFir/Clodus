@@ -154,6 +154,7 @@ criteria:
     tests:
       - "integrations/specsmd/src/run/questions/inbox.test.ts::inbox listing > lists unanswered questions oldest first with their fields, needs and rule, and appends shown lines"
       - "integrations/specsmd/src/run/questions/inbox.test.ts::inbox listing > refuses inbox and answer under the worker role"
+      - "integrations/specsmd/src/run/questions/inbox.test.ts::inbox in an Orca terminal > lists a worker_done notice, records one orca-message line, drops heartbeats and acknowledges the batch once"
   "coordinator-inbox#AC-2":
     tests:
       - "integrations/specsmd/src/run/questions/inbox.test.ts::inbox wait > returns within 5 s with a question appended while it waits"
@@ -383,4 +384,10 @@ extensions: {}
 
 ## Extensions
 
-None yet.
+Tests added in phase `extending-tests` after conflict `c-3f28fb482d2a` (resolved `test-wrong`, additive only; oracle
+gap of decision D7 / interpretation I-11 for a plain `inbox` call in an Orca terminal). No finding is involved, so the
+`extensions` map stays empty and the test is listed under `coordinator-inbox#AC-1` in the traceability block.
+
+- `c-3f28fb482d2a` (epoch 2): plain inbox in an Orca terminal lists `worker_done` as a notice, writes one
+  `orca-message` line, drops heartbeats, acknowledges the batch once and does not duplicate the line on a replay -
+  `integrations/specsmd/src/run/questions/inbox.test.ts::inbox in an Orca terminal > lists a worker_done notice, records one orca-message line, drops heartbeats and acknowledges the batch once`
