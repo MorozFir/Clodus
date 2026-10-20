@@ -55,6 +55,8 @@ model, so that the practice no longer lives in personal memory files.
 | parallel-execution-guide | Parallel execution and human interface guide (en, ru) | Must | Planned |
 | git-model-guide | Git model and migration guide (en, ru) | Must | Planned |
 | memory-practice-pointers | Memory practice reduced to pointers | Should | Planned |
+| fix-round-severity-policy | Low edge-case findings settled at CP-C, not in fix rounds | Must | Planned |
+| tool-level-enforcement | Restrictions enforced in the tool, text guards best effort | Must | Planned |
 
 ## Dependencies
 
@@ -80,5 +82,5 @@ model, so that the practice no longer lives in personal memory files.
 
 | Bolt | Type | Stories |
 |------|------|---------|
-| methodology-docs-skills-44ef99e2 | simple-construction-bolt | coordinator-loop-skill, inception-operations-git-skills, project-rules-update |
+| methodology-docs-skills-44ef99e2 | simple-construction-bolt | coordinator-loop-skill, inception-operations-git-skills, project-rules-update, fix-round-severity-policy, tool-level-enforcement |
 | methodology-docs-guide-44ef99e2 | simple-construction-bolt | parallel-execution-guide, git-model-guide, memory-practice-pointers |

@@ -84,6 +84,7 @@ simplified git model (host branch, short bolt branches, no stage branches, no re
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+| 2026-10-20T17:30:00Z | Stories fix-round-severity-policy and tool-level-enforcement added to methodology-docs-skills | Developer: apply measures 1 and 4 after the verifier statistics (edge-case role drives most fix rounds) | +2 stories, no new bolt |
 | 2026-10-20T13:40:00Z | FR-15: no `aidlc-git migrate` command; one-off conversion script of the coordinator, legacy path still removed | Developer: single user of the repository | story git-block-migration reduced to the one-off conversion; bolt git-model-migration-44ef99e2 re-scoped |
 
 ## Ready for Construction

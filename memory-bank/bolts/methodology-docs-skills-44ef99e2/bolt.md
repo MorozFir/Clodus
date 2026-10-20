@@ -8,6 +8,8 @@ stories:
   - coordinator-loop-skill
   - inception-operations-git-skills
   - project-rules-update
+  - fix-round-severity-policy
+  - tool-level-enforcement
 created: 2026-10-19T18:30:00Z
 started: null
 completed: null
@@ -34,6 +36,7 @@ owned_paths:
   - memory-bank/git.yaml
   - memory-bank/intents/*/requirements.md
   - memory-bank/bolts/*/bolt.md
+  - memory-bank/standards/coding-standards.md
 models:
   complexity:
     level: medium
@@ -56,6 +59,8 @@ Skills, agents and bolt types drive the coordinator loop, question routing and a
 - [ ] **coordinator-loop-skill**
 - [ ] **inception-operations-git-skills**
 - [ ] **project-rules-update**
+- [ ] **fix-round-severity-policy**
+- [ ] **tool-level-enforcement**
 
 ## Expected Outputs
 
