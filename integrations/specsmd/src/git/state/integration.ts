@@ -142,8 +142,15 @@ export class IntegrationHistory {
     ref: string,
     run: GitRun = defaultGitRun,
   ): Promise<IntegrationHistory> {
+    // EN: `--no-show-signature` overrides `log.showSignature`: with it set, git log prints the verification lines of
+    // EN: signed commits on stdout ahead of each record. The explicit `--format` already overrides `format.pretty`,
+    // EN: and that format prints no decoration, notes or colour, so the records depend only on the history.
+    // RU: `--no-show-signature` перекрывает `log.showSignature`: при этой настройке git log печатает строки проверки
+    // RU: подписанных коммитов в stdout перед каждой записью. Явный `--format` уже перекрывает `format.pretty`, а этот
+    // RU: формат не печатает украшения, заметки и цвет, поэтому записи зависят только от истории.
     const args = [
       "log",
+      "--no-show-signature",
       "--topo-order",
       "--format=%H%x00%P%x00%s%x00%(trailers:only,unfold)%x00",
       ref,

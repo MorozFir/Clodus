@@ -136,6 +136,34 @@ Fix round after verification round 1 (lock epoch 3). No test file, no dependency
   commands and `test/e2e`: 14 files, 55 passed.
 - `tsc --noEmit`, `eslint . --max-warnings 0` and `prettier --check`: clean.
 
+## Round 2 fix
+
+Finding f-41f33fe8220b, locked repro tests `src/git/state/integration-signature.test.ts` (lock epoch 4).
+
+### Files changed
+
+- `integrations/specsmd/src/git/state/integration.ts`: `IntegrationHistory.read` passes `--no-show-signature` to
+  `git log`, with a bilingual comment on why.
+
+### Decisions
+
+- The history walk now overrides `log.showSignature`, so the verification lines of signed commits no longer reach
+  stdout ahead of the records; `integrationOf` and its callers in `status.ts`, `finish/checks.ts`,
+  `integrate-resolve.ts` and `start.ts` all read history through `IntegrationHistory.read` and get the fix together;
+  `sync.ts` does not walk the log.
+- The other display settings need no flag: the explicit `--format` overrides `format.pretty`, and the format has no
+  `%d`, `%N` or `%C` placeholders, so decoration, notes and colour settings do not change the output.
+- The other git invocations added by this bolt were checked: `rev-list --merges --parents` in `status.ts` is plumbing
+  and does not read `log.*` settings; `show <ref>:<path>` in `start.ts`, `status-sources.ts` and `verify-loop.ts`
+  prints a blob, which carries no signature; `for-each-ref --format=%(refname)` and `merge-base --is-ancestor` print
+  no commit records. None of them was changed.
+
+### Verification
+
+- `src/git/state/integration-signature.test.ts`: 2 passed.
+- `src/git/state` with the `status*` and `finish*` test files of `src/git/commands`: 16 files, 133 passed.
+- `tsc --noEmit`, `eslint` with zero warnings and `prettier --check`: clean.
+
 ## Green Gate
 
 - Last green report: not run by the implementer (the orchestrator runs `aidlc-gate green`)
