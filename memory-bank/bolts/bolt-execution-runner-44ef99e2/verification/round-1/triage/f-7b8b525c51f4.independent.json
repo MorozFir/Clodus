@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-7b8b525c51f4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:770-775",
+      "note": "for a bound worker a non-null markerProblem returns deny(problem) directly, before checkWorkerProfile is called"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:208-212",
+      "note": "unset of a marker yields markerReason, so `unset AIDLC_ROLE; ...` takes the early return"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:106-107",
+      "note": "marker reason names the marker and the escalate instruction but neither the action nor the profile path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:716-742",
+      "note": "only checkWorkerProfile builds the action/profile reason and appends the escalation event"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:196-197",
+      "note": "the only marker-related allow rule is the exact `export AIDLC_ROLE=worker`, so an unset is outside the profile"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:37-43",
+      "note": "AC-4 requires the reason to name action and profile for any call outside the profile; AC-5 requires one escalation line per such denied call"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bound worker's marker-removing Bash call, which is outside the profile, gets the AC-4 reason and the AC-5 escalation line. checkWorkerCall returns deny(markerReason) at worker-profile.ts:771-773 before checkWorkerProfile, the only path that names the action and profile and appends the event (716-742), while profile.ts:196 allows only the exact `export AIDLC_ROLE=worker`. The call is still denied, but its reason lacks the action and profile and no escalation line is written, so AC-4/AC-5 are not met for this case and low severity fits."
+}

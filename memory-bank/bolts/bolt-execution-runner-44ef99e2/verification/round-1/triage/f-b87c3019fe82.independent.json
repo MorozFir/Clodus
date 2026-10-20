@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-b87c3019fe82",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".claude/agents/aidlc-bolt-worker.md:25-27", "note": "Example prefix is `export AIDLC_ROLE=worker; cd <bolt worktree> && ` and the protected list names only AIDLC_ROLE, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT." },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:87-89", "note": "Actual required prefix is `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <worktree> && `." },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:379-393", "note": "Bash command not starting with that exact prefix is denied with the required prefix in the reason." },
+    { "ref": "integrations/specsmd/src/run/brief.ts:69-71", "note": "Brief prints the correct prefix but its marker line omits AIDLC_BACKEND." },
+    { "ref": "integrations/specsmd/src/hook/worker-markers.ts:10-15", "note": "Guarded marker table includes AIDLC_BACKEND." },
+    { "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:405-409", "note": "Change after CP-A: subagent prefix becomes the AIDLC_BACKEND=subagent form and the marker guard includes AIDLC_BACKEND." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the worker definition and brief text match the prefix and marker set the hook enforces after the CP-A alignment. The definition's example prefix lacks `AIDLC_BACKEND=subagent` while subagentCommandPrefix and findWorkerContext require and enforce it, and both the definition and brief.ts:71 omit AIDLC_BACKEND from the protected markers that WORKER_MARKERS guards. The text is inconsistent with the plan's changed PC-4 wording, but the brief prints the correct literal prefix and the deny reason names it, so the reported low severity fits."
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-c9d6cf5d2c4f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".claude/agents/aidlc-bolt-worker.md:35-36",
+      "note": "the subagent bolt worker spawns the roles of the bolt type (test author, implementer, verifiers, refuter) as its own subagents"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/research/backend-decision-table.md:116",
+      "note": "with max_spawn_depth >= 2 (the default) the bolt subagent itself spawns the roles; hooks fire for the role with its own agent_id"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-nested.md:60-65",
+      "note": "a nested subagent's PreToolUse carries its own agent_id and agent_type; nothing links it to the parent bolt worker in the hook input"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-markers.ts:34-39",
+      "note": "the role call is worker-marked only through agent_id, so preToolUse goes to workerDecision"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:329-357",
+      "note": "no AIDLC_BOLT/AIDLC_COORDINATOR_ROOT in the coordinator environment, and agentType of a role is not aidlc-bolt-worker, so findWorkerContext returns null; no code binds by agentId"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:766-767",
+      "note": "null context yields decision null, profiled false: no profile and no prefix check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:151-189",
+      "note": "baseDecision takes the root from the hook cwd (the coordinator worktree per decision table K5/G9) and discovers active bolts there; with none, writes are allowed and Bash gets the git rules only"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2519-2523",
+      "note": "with no active views checkBash returns after checkGit, so the read-only role allowlist and write guard never run for the role"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:89",
+      "note": "worker-permission-profile#EC-5: a role inside a worker gets its role rules in addition to the profile"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a role subagent spawned by a subagent bolt worker is bound to the bolt profile or the bolt's verification state in the hook. findWorkerContext binds only the Orca env marker or agentType aidlc-bolt-worker (worker-profile.ts:329-357), so a nested role call with its own agent_id/agent_type returns null and falls to baseDecision rooted at the coordinator worktree, where no active bolt state exists and writes are allowed and Bash sees only git rules (pre-tool-use.ts:184-189, bash-rules.ts:2519-2523). This is the designed path for subagent bolts (decision table row at line 116, agent definition line 35), so EC-5 and the profile coverage of AC-4 are not met for roles of subagent bolts; medium fits since the roles are normally instructed to work in the bolt worktree and the harm needs a role that strays or edits protected paths."
+}

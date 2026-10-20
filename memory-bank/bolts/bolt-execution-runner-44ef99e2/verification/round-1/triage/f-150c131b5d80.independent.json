@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-150c131b5d80",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:530",
+      "note": "gitStart creates the worktree and branch before the brief and profile are built"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:543-564",
+      "note": "buildPermissionProfile runs after the git step"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:141-144",
+      "note": "with verification.yaml present the profile build calls loadEffectiveConfig for the bolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/config.ts:780-786",
+      "note": "bolt.md verification override is read and passed to resolveEffectiveConfig, which throws ConfigError on an invalid override"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:586-592",
+      "note": "catch removes only run files and the starting entry; worktree and branch are not removed or named"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:457-462",
+      "note": "removeRunFiles deletes brief, profile and run dir only"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:179-196",
+      "note": "validate does not check the bolt override or an existing bolt branch, so a retry passes it"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:531-537",
+      "note": "aidlc-git refuses the retry because branch bolt/<id> is taken"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a failure after gitStart leaves the worktree and branch behind with no run entry, blocking a retry. runStart calls gitStart at start.ts:530 before buildPermissionProfile, which loads the bolt override via loadEffectiveConfig (profile.ts:144, config.ts:780-786) and can throw ConfigError, and the catch at start.ts:586-592 only removes run files and the starting entry, while validate (start.ts:179-196) does not detect the leftover and aidlc-git refuses at git/commands/start.ts:535-536. The rollback therefore does not restore a restartable state, contrary to the EC-4 intent that a failed start leaves nothing behind; the cited line numbers match and the file is new relative to base_commit."
+}

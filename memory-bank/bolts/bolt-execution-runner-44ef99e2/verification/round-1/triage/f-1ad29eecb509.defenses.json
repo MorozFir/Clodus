@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-1ad29eecb509",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".claude/agents/aidlc-bolt-worker.md:4", "note": "the subagent bolt worker definition grants the Agent tool, and line 35 tells it to spawn the role subagents itself" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:355-357", "note": "a call whose agent_type is not aidlc-bolt-worker (and with no AIDLC_BOLT/AIDLC_COORDINATOR_ROOT in the hook env) gets no worker context; nothing ties a nested agent_id to its parent run" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:766-767", "note": "no context returns decision null, profiled false, so checkWorkerProfile (allowlist, write paths, prefix) is skipped" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:94-105", "note": "an unprofiled worker-marked call only gets baseDecision plus markerProblem" },
+    { "ref": "integrations/specsmd/src/hook/path-rules.ts:97-118", "note": "base write rules guard only the verification directory, read-only role outputs and locked tests; writes outside owned_paths or the worktree are not denied for a role-null caller (general-purpose, implementer, test author)" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1709-1724", "note": "base Bash rules for an agent_id caller only deny aidlc-gate/aidlc-run human-only use, eval and run-time program words; there is no command allowlist, so a command like curl is allowed" },
+    { "ref": "integrations/specsmd/src/hook/agent-rules.ts:38-45", "note": "the worker's Agent call with a non-aidlc subagent_type is allowed with no restriction" },
+    { "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-nested.md:42-44", "note": "measured: nested subagents run with their own agentType and agent_id at spawnDepth 2" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:84", "note": "the story expects a role inside a worker to get the role rules in addition to the profile" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether anything other than findWorkerContext limits a subagent that a subagent bolt worker spawns, since that subagent has its own agent_type and agent_id. No such limit exists: worker-profile.ts:355-357 binds only the aidlc-bolt-worker type, the hook does not track parent agent ids, and the base rules applied afterwards (path-rules.ts:97-118, bash-rules.ts:1709-1724) have no command allowlist and no write-path restriction to owned paths, while the Agent call itself is allowed by agent-rules.ts:38-45. For the subagent backend the profile is enforced only through this hook, so a nested subagent works outside the profile that worker-permission-profile AC-4 and its edge case at line 84 require; only the coordinator's own permission mode remains as a limit, and the reported impact already accounts for that."
+}
