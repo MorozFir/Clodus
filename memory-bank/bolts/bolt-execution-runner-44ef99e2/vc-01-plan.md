@@ -168,6 +168,14 @@ carry the deferred findings and the decisions this plan adds (each names its sou
   **Then** `memory-bank/intents/*/run-state.json` and `memory-bank/bolts/*/run/` are ignored; `run-state.json` has
   `schema: aidlc-run-state/v1` and is written atomically under a lock.
 
+- `runner-plan#PC-13` (coordinator msg_0ac14a6257a9, scheduler seam; added in implementing through conflict
+  c-2716e1348870, test-wrong): **Given** `memory-bank/execution.yaml`, **When** `loadExecutionConfig(root)` reads it,
+  **Then** it returns `backend` (`auto|orca|subagent|session`, default `auto`), `max_parallel_bolts` (integer >= 1,
+  default 5), `verifiers_per_bolt` (default 3), `max_parallel_refuters` (default 4), `min_free_memory_mb` (integer
+  >= 0, default 1024), `tests.max_parallel_runs` (default 1), `tests.max_workers` (default 2), `orca_required`,
+  `accept_coordinator_prompts` (default false); a missing file gives all defaults; an invalid value or an unknown key
+  exits 5 naming the file and the key.
+
 ## Interpretations
 
 - I-1 `bolt-runner-contract#AC-1`: `autonomy` is no longer a stub. `human-interface-autonomy-44ef99e2` is integrated and

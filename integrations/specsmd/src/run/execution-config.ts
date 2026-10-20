@@ -19,8 +19,11 @@ export interface ExecutionConfig {
   readonly max_parallel_bolts: number;
   readonly verifiers_per_bolt: number;
   readonly max_parallel_refuters: number;
-  readonly memory_threshold_mb: number | null;
-  readonly test_concurrency: number;
+  readonly min_free_memory_mb: number;
+  readonly tests: {
+    readonly max_parallel_runs: number;
+    readonly max_workers: number;
+  };
   readonly orca_required: Readonly<Record<string, readonly OrcaRequirement[]>>;
   readonly accept_coordinator_prompts: boolean;
 }
@@ -52,4 +55,14 @@ export function readPersonalExecutor(
   _root: string,
 ): Promise<"orca" | "subagent" | null> {
   return Promise.reject(new NotImplementedError("readPersonalExecutor"));
+}
+
+/**
+ * EN: Execution settings of `root` with every key: a missing file or key gives its default (`backend: auto`); an invalid
+ * EN: value or an unknown key is a `RunConfigError` (exit 5) naming the file and the key (stub).
+ * RU: Настройки выполнения `root` со всеми ключами: отсутствующий файл или ключ дает значение по умолчанию
+ * RU: (`backend: auto`); неверное значение или неизвестный ключ - `RunConfigError` (код 5) с именем файла и ключа (заглушка).
+ */
+export function loadExecutionConfig(_root: string): Promise<ExecutionConfig> {
+  return Promise.reject(new NotImplementedError("loadExecutionConfig"));
 }

@@ -300,8 +300,10 @@ backend: ${backend}
 max_parallel_bolts: 5
 verifiers_per_bolt: 3
 max_parallel_refuters: 4
-memory_threshold_mb: 2048
-test_concurrency: 1
+min_free_memory_mb: 1024
+tests:
+  max_parallel_runs: 1
+  max_workers: 2
 accept_coordinator_prompts: ${String(acceptCoordinatorPrompts)}
 orca_required:
   ${B.visible}: [visible-terminal]

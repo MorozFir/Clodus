@@ -61,6 +61,7 @@ Contract choices the tests fix (from the plan and its interpretations):
 | `integrations/specsmd/src/run/brief.test.ts` | 3 | `bolt-runner-contract#AC-4` |
 | `integrations/specsmd/src/run/profile.test.ts` | 5 | `worker-permission-profile#AC-1..AC-3` |
 | `integrations/specsmd/src/run/source-scan.test.ts` | 4 | `orca-binary-resolution#AC-6`; `stage-delegation-reconcile#AC-2,3,6` |
+| `integrations/specsmd/src/run/execution-config.test.ts` | 15 | `runner-plan#PC-13` (key set of `memory-bank/execution.yaml` fixed by the coordinator after conflict c-2716e1348870: defaults, every key, exit 5 naming file and key for invalid values and unknown keys) |
 | `integrations/specsmd/test/run-wiring.test.ts` | 5 | `bolt-runner-contract#AC-1,AC-8`; `runner-plan#PC-12`; `stage-delegation-reconcile#AC-4,AC-5` |
 
 ### Stubs
@@ -423,6 +424,23 @@ criteria:
     tests:
       - "integrations/specsmd/test/run-wiring.test.ts::aidlc-run wiring > runner-plan#PC-12 the repository ignores run-state.json of every intent and the run directory of every bolt"
       - "integrations/specsmd/src/run/start.test.ts::aidlc-run start contract > runner-plan#PC-12 the run state has schema aidlc-run-state/v1 and keeps concurrent starts without temporary files"
+  "runner-plan#PC-13":
+    tests:
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a missing execution.yaml gives every default with backend auto"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 absent keys take their defaults, also inside the tests block"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 every key of the file is read"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a non-integer max_parallel_bolts exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a fractional max_parallel_bolts exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 max_parallel_bolts below 1 exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 verifiers_per_bolt below 1 exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 max_parallel_refuters below 1 exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a negative min_free_memory_mb exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 tests.max_parallel_runs below 1 exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a non-integer tests.max_workers exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 an unknown backend exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 an unknown orca requirement exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a non-boolean accept_coordinator_prompts exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 an unknown top-level key exits 5 naming the file and the key"
   "worker-permission-profile#AC-1":
     tests:
       - "integrations/specsmd/src/run/profile.test.ts::permission profile of a started run > worker-permission-profile#AC-1 every bolt type gets run/permissions.json in the settings form with dontAsk and the result points to it"
