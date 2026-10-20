@@ -1,22 +1,9 @@
-// EN: Types of the question events of `events.jsonl`, the message bodies of the question bridges and the sentinel error
-// EN: of bodies that are not implemented yet.
-// RU: Типы событий вопросов в `events.jsonl`, тела сообщений мостов вопросов и сигнальная ошибка еще не реализованных
-// RU: тел функций.
+// EN: Types of the question events of `events.jsonl`, the message bodies of the question bridges and the errors of the
+// EN: question commands.
+// RU: Типы событий вопросов в `events.jsonl`, тела сообщений мостов вопросов и ошибки команд вопросов.
 import type { DecisionKind } from "../../autonomy/rules.js";
 import { AidlcError } from "../../shared/errors.js";
 import { EXIT_ERROR } from "../../shared/exit-codes.js";
-
-/**
- * EN: Raised by a body that is not implemented yet; exit code 1.
- * RU: Бросается телом функции, которое еще не реализовано; код завершения 1.
- */
-export class NotImplementedError extends AidlcError {
-  constructor(name: string) {
-    super("not-implemented", `${name}: not implemented`, {
-      exitCode: EXIT_ERROR,
-    });
-  }
-}
 
 // EN: Body schema of a question sent by a worker through Orca.
 // RU: Схема тела вопроса, отправленного рабочим через Orca.
@@ -30,6 +17,22 @@ export const NEEDS_DECISION_SCHEMA = "aidlc-needs-decision/v1";
 // EN: Largest question text in bytes (UTF-8).
 // RU: Наибольший текст вопроса в байтах (UTF-8).
 export const MAX_QUESTION_BYTES = 8192;
+// EN: Format of a question id: `q-` and 8 lowercase hex digits.
+// RU: Формат идентификатора вопроса: `q-` и 8 шестнадцатеричных цифр в нижнем регистре.
+export const QUESTION_ID = /^q-[0-9a-f]{8}$/;
+// EN: Rule recorded for a question without a kind (free text, escalation): always the human.
+// RU: Правило для вопроса без вида (свободный текст, эскалация): всегда человек.
+export const UNCLASSIFIED_RULE = "always-human.unclassified";
+
+/**
+ * EN: A transport (Orca, notification program, file of another work tree) failed; exit code 1.
+ * RU: Сбой транспорта (Orca, программа уведомлений, файл другого рабочего дерева); код завершения 1.
+ */
+export class TransportError extends AidlcError {
+  constructor(message: string, options: { cause?: unknown } = {}) {
+    super("question-transport", message, { ...options, exitCode: EXIT_ERROR });
+  }
+}
 
 // EN: Backends a question can come from.
 // RU: Источники, из которых может прийти вопрос.
@@ -41,11 +44,9 @@ export type QuestionSource = Readonly<
   { backend: QuestionBackend } & Record<string, unknown>
 >;
 
-// EN: `question` line of the log.
-// RU: Строка `question` журнала.
-export interface QuestionEvent {
-  readonly v: 1;
-  readonly type: "question";
+// EN: Fields of a question shared by the log line, the Orca body and the subagent block.
+// RU: Поля вопроса, общие для строки журнала, тела Orca и блока субагента.
+export interface QuestionFields {
   readonly id: string;
   readonly intent: string;
   readonly kind: DecisionKind | null;
@@ -55,6 +56,16 @@ export interface QuestionEvent {
   readonly options: readonly string[];
   readonly recommendation: string | null;
   readonly asked_at: string;
+  // EN: File with the details of a summarised question (`--details`).
+  // RU: Файл с подробностями сокращенного вопроса (`--details`).
+  readonly details?: string;
+}
+
+// EN: `question` line of the log.
+// RU: Строка `question` журнала.
+export interface QuestionEvent extends QuestionFields {
+  readonly v: 1;
+  readonly type: "question";
   readonly source: QuestionSource;
 }
 
@@ -73,17 +84,25 @@ export interface AnsweredEvent {
   readonly approver: string | null;
 }
 
+// EN: Status of a delivery attempt.
+// RU: Статус попытки доставки.
+export type DeliveryStatus = "delivered" | "failed" | "pending";
+
 // EN: `delivery` line of the log.
 // RU: Строка `delivery` журнала.
 export interface DeliveryEvent {
   readonly v: 1;
   readonly type: "delivery";
   readonly id: string;
-  readonly status: "delivered" | "failed" | "pending";
+  readonly status: DeliveryStatus;
   readonly method: string;
   readonly at: string;
   readonly error: string | null;
 }
+
+// EN: Channel of a notification.
+// RU: Канал уведомления.
+export type NotifyChannel = "command" | "notify-send" | "bell";
 
 // EN: `notified` line of the log.
 // RU: Строка `notified` журнала.
@@ -92,7 +111,7 @@ export interface NotifiedEvent {
   readonly type: "notified";
   readonly id: string;
   readonly at: string;
-  readonly channel: "command" | "notify-send" | "bell";
+  readonly channel: NotifyChannel;
   readonly status: "ok" | "failed";
   readonly error?: string | null;
 }
@@ -103,17 +122,8 @@ export type QuestionStatus = "pending" | "shown" | "answered";
 
 // EN: State of one question folded from the log.
 // RU: Состояние одного вопроса, свернутое из журнала.
-export interface QuestionState {
-  readonly id: string;
-  readonly intent: string;
-  readonly kind: DecisionKind | null;
-  readonly bolt: string | null;
-  readonly stage: string | null;
-  readonly question: string;
-  readonly options: readonly string[];
-  readonly recommendation: string | null;
+export interface QuestionState extends QuestionFields {
   readonly source: QuestionSource;
-  readonly asked_at: string;
   readonly shown_at: string | null;
   readonly answered_at: string | null;
   readonly status: QuestionStatus;
