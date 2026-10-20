@@ -136,6 +136,30 @@ Contract choices the tests fix (from the plan and its interpretations):
   of the tdd bolt type names `subagent` and `aidlc-run start`.
 - PC-11 peek output: `dispatchId` is read from `result.dispatchId` of `orchestration check --peek --json`.
 
+## Extension 2 (run module)
+
+Conflict c-6124f92ca239 resolved test-wrong; binding changes of the coordinator. Changed files and items:
+
+- `integrations/specsmd/src/run/brief.test.ts` (D2): the subagent prefix is
+  `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <worktree> && `.
+- `integrations/specsmd/src/run/launch.test.ts` (D2): the worker command carries `AIDLC_BACKEND=orca` right after
+  `AIDLC_ROLE=worker` (exact string, `sh` word list, and one added assertion on the word order).
+- `integrations/specsmd/src/run/start.test.ts` (D2, W): PC-10 worker command with `AIDLC_BACKEND=orca`; every whole-bolt
+  worker resolves to `sonnet` / `medium` (AC-2, AC-3, AC-6, AC-8 expectations; test names unchanged).
+- `integrations/specsmd/src/run/profile.test.ts` (D2): the Orca worker command contains
+  `AIDLC_ROLE=worker AIDLC_BACKEND=orca`.
+- `integrations/specsmd/src/run/finish.test.ts` (W, F3): the orca record has model `sonnet`; EC-1 reads the runner
+  record (no usage) from `usage_unknown` and the stage-path line from `by_stage`.
+- `integrations/specsmd/src/run/execution-config.test.ts` (D3): defaults and the full-key read include
+  `subagent_resume` (default true); new tests "subagent_resume defaults to true when the key is absent" and "a
+  non-boolean subagent_resume exits 5 naming the file and the key"; the full-key read reports a load error as an
+  assertion.
+- `integrations/specsmd/test/run-wiring.test.ts` (W): catalogue entry `construction.worker: { tier: standard, effort:
+  medium }`.
+- `integrations/specsmd/src/models/catalog/test-helpers.ts` (F2): `ALL_KEYS` lists `construction.worker` (30 keys).
+
+D5 (`inbox` refused for workers) and the D2 marker guard on `AIDLC_BACKEND` belong to the hook, gate and policy part.
+
 ## Hook, gate and policy
 
 Criteria: `worker-permission-profile#AC-4..AC-7`, `#EC-1`, `#EC-3..EC-5`, `runner-plan#PC-1..PC-9`. 72 tests (1
@@ -231,6 +255,23 @@ temporary `PATH`; they need `sh`, `bash` and `zsh`.
 - `runner-plan#PC-8`: rule `always-human.bolt-state-unreadable`; checked for invalid JSON and an unknown schema under
   the root, a broken state in the `git worktree list` worktree of `bolt/<id>` (a repaired state gives `coordinator`),
   and a broken state in the worktree recorded in `run-state.json`; the file name `state.json` appears in the output.
+
+## Extension 2 - hook, gate and policy
+
+Conflict `c-6124f92ca239` resolved `test-wrong`; items D2, D5, F1. No test removed, no assertion removed, names kept.
+
+- `integrations/specsmd/src/hook/worker-marker.test.ts` (D2): the subagent prefix is
+  `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <worktree> && ` in every PC-3/PC-4 test; the PC-4 test with
+  another role value keeps `AIDLC_BACKEND=subagent`. New: PC-3 export, prefix assignment, `unset` and `env -u` of
+  `AIDLC_BACKEND` by an Orca worker; PC-3 `unset` and `export` of `AIDLC_BACKEND` after the subagent prefix; PC-4 a
+  prefix with `AIDLC_BACKEND=orca` is denied with the required prefix in the reason.
+- `integrations/specsmd/src/hook/test-helpers.ts` (D2): `makeWorkerFixture` Orca environment adds
+  `AIDLC_BACKEND=orca` (the worker command of D2).
+- `integrations/specsmd/src/gate/loop/worker-role.test.ts` (D2, D5): the PC-1/PC-4 subagent-prefix start form uses the
+  D2 prefix; new PC-2 test: `aidlc-run inbox --intent <id>` exits 3 under the worker role (empty stdout, stderr naming
+  `inbox` and the worker, state unchanged) and is not refused (exit other than 3) for the coordinator environment.
+- `integrations/specsmd/src/hook/worker-profile.test.ts` (F1): the AC-7 fake worker commits with
+  `git commit -m "feat(x): change x"`.
 
 ## Traceability
 
@@ -441,6 +482,8 @@ criteria:
       - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 an unknown orca requirement exits 5 naming the file and the key"
       - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a non-boolean accept_coordinator_prompts exits 5 naming the file and the key"
       - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 an unknown top-level key exits 5 naming the file and the key"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 subagent_resume defaults to true when the key is absent"
+      - "integrations/specsmd/src/run/execution-config.test.ts::loadExecutionConfig > runner-plan#PC-13 a non-boolean subagent_resume exits 5 naming the file and the key"
   "worker-permission-profile#AC-1":
     tests:
       - "integrations/specsmd/src/run/profile.test.ts::permission profile of a started run > worker-permission-profile#AC-1 every bolt type gets run/permissions.json in the settings form with dontAsk and the result points to it"
@@ -512,6 +555,7 @@ criteria:
     tests:
       - "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses autonomy set at intent and project scope under AIDLC_ROLE=worker and keeps autonomy get"
       - "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses answer under AIDLC_ROLE=worker and keeps decide-allowed"
+      - "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses inbox under AIDLC_ROLE=worker and leaves it to the coordinator"
   "runner-plan#PC-3":
     tests:
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_ROLE of an Orca worker and allows the same line in the coordinator session"
@@ -525,11 +569,17 @@ criteria:
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies export AIDLC_COORDINATOR_ROOT of an Orca worker"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies export -n AIDLC_ROLE of an Orca worker"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_ROLE after the prefix of a subagent bolt worker"
+      - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies export AIDLC_BACKEND of an Orca worker"
+      - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies a prefix assignment of AIDLC_BACKEND of an Orca worker"
+      - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_BACKEND of an Orca worker"
+      - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies env -u AIDLC_BACKEND of an Orca worker"
+      - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-3: worker marker removal or override > PC-3 denies unset and export of AIDLC_BACKEND after the prefix of a subagent bolt worker"
   "runner-plan#PC-4":
     tests:
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command without the prefix and names the required prefix"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 allows the prefixed in-profile command and denies the prefix of a worktree that is not running"
       - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command whose prefix sets another role value"
+      - "integrations/specsmd/src/hook/worker-marker.test.ts::runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command whose prefix sets another backend value"
       - "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-1: refusal independent of the start form > PC-1 refuses a gate command after the subagent worker prefix"
   "runner-plan#PC-5":
     tests:

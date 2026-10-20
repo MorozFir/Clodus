@@ -33,8 +33,8 @@ export const CATALOGUE_FILE = join(
   "model-catalog.yaml",
 );
 
-// EN: The 29 stage keys of design section 3.
-// RU: 29 ключей стадий из раздела 3 дизайна.
+// EN: The 30 stage keys: the 29 of design section 3 and `construction.worker` (whole-bolt worker).
+// RU: 30 ключей стадий: 29 из раздела 3 дизайна и `construction.worker` (рабочий всего болта).
 export const ALL_KEYS: readonly string[] = [
   "master.route",
   "inception.requirements",
@@ -55,6 +55,7 @@ export const ALL_KEYS: readonly string[] = [
   "construction.spike.document",
   "construction.tdd.plan",
   "construction.tdd.report",
+  "construction.worker",
   "verify.test-author",
   "verify.implementer",
   "verify.security-verifier",

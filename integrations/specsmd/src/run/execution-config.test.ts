@@ -4,17 +4,16 @@
 // RU: ключа и код 5 с именем файла и ключа для неверного значения или неизвестного ключа.
 import { afterEach, describe, expect, it } from "vitest";
 import { makeTempDir, writeFiles } from "../shared/test-helpers.js";
-import {
-  loadExecutionConfig,
-  type ExecutionConfig,
-} from "./execution-config.js";
+import { loadExecutionConfig } from "./execution-config.js";
 import { cleanupTempDirs } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
 
 const FILE = "memory-bank/execution.yaml";
 
-const DEFAULTS: ExecutionConfig = {
+// EN: Extension 2 (D3): `subagent_resume` (boolean, default true) belongs to the key set.
+// RU: Расширение 2 (D3): `subagent_resume` (логическое, по умолчанию true) входит в набор ключей.
+const DEFAULTS = {
   backend: "auto",
   max_parallel_bolts: 5,
   verifiers_per_bolt: 3,
@@ -23,6 +22,7 @@ const DEFAULTS: ExecutionConfig = {
   tests: { max_parallel_runs: 1, max_workers: 2 },
   orca_required: {},
   accept_coordinator_prompts: false,
+  subagent_resume: true,
 };
 
 function rootWith(body: string | null): string {
@@ -88,9 +88,18 @@ describe("loadExecutionConfig", () => {
       "  core-a-1a2b3c4d: [visible-terminal]",
       "  core-b-1a2b3c4d: [survive-restart, visible-terminal]",
       "accept_coordinator_prompts: true",
+      "subagent_resume: false",
       "",
     ].join("\n");
-    expect(await loadExecutionConfig(rootWith(body))).toEqual({
+    let loaded: unknown = null;
+    let failure: unknown = null;
+    try {
+      loaded = await loadExecutionConfig(rootWith(body));
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeNull();
+    expect(loaded).toEqual({
       backend: "session",
       max_parallel_bolts: 2,
       verifiers_per_bolt: 1,
@@ -102,6 +111,7 @@ describe("loadExecutionConfig", () => {
         "core-b-1a2b3c4d": ["survive-restart", "visible-terminal"],
       },
       accept_coordinator_prompts: true,
+      subagent_resume: false,
     });
   });
 
@@ -169,6 +179,20 @@ describe("loadExecutionConfig", () => {
   it("runner-plan#PC-13 an unknown top-level key exits 5 naming the file and the key", async () => {
     await expectConfigError("memory_threshold_mb: 2048\n", [
       "memory_threshold_mb",
+    ]);
+  });
+
+  it("runner-plan#PC-13 subagent_resume defaults to true when the key is absent", async () => {
+    const config = (await loadExecutionConfig(
+      rootWith("backend: subagent\n"),
+    )) as unknown as Record<string, unknown>;
+    expect(config["subagent_resume"]).toBe(true);
+    expect(config["backend"]).toBe("subagent");
+  });
+
+  it("runner-plan#PC-13 a non-boolean subagent_resume exits 5 naming the file and the key", async () => {
+    await expectConfigError("subagent_resume: sometimes\n", [
+      "subagent_resume",
     ]);
   });
 });

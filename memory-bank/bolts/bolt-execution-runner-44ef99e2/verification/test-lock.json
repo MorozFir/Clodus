@@ -8,11 +8,20 @@
         "integrations/specsmd/src/run/start.test.ts"
       ],
       "kind": "amendment"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "conflict": "c-6124f92ca239",
+      "epoch": 3,
+      "files": [
+        "integrations/specsmd/src/hook/worker-profile.test.ts"
+      ],
+      "kind": "amendment"
     }
   ],
   "bolt": "bolt-execution-runner-44ef99e2",
-  "created": "2026-10-20T14:12:58.446Z",
-  "epoch": 2,
+  "created": "2026-10-20T18:19:13.139Z",
+  "epoch": 3,
   "files": {
     "integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts": {
       "assertions": 8,
@@ -1174,9 +1183,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/gate/loop/worker-role.test.ts": {
-      "assertions": 24,
+      "assertions": 30,
       "names_source": "runner",
-      "sha256": "da19a117419e2dd468d4715c692ffb504acd97fa9fb85c944e07b4adca87c045",
+      "sha256": "254f4bcb181f982960f64c7bb751a4ccffb07f5131566090e205e8bcfff23299",
       "skip_markers": 0,
       "tests": [
         "runner-plan PC-1: aidlc-gate refuses human-decision commands of a worker > PC-1 keeps status working for a worker while refusing abort",
@@ -1200,7 +1209,8 @@
         "runner-plan PC-1: refusal independent of the start form > PC-1 refuses a gate command started through a zsh glob path",
         "runner-plan PC-1: refusal independent of the start form > PC-1 refuses a gate command through an ssh-like wrapper that re-parses the words",
         "runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses answer under AIDLC_ROLE=worker and keeps decide-allowed",
-        "runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses autonomy set at intent and project scope under AIDLC_ROLE=worker and keeps autonomy get"
+        "runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses autonomy set at intent and project scope under AIDLC_ROLE=worker and keeps autonomy get",
+        "runner-plan PC-2: aidlc-run refuses decisions of a worker > PC-2 refuses inbox under AIDLC_ROLE=worker and leaves it to the coordinator"
       ],
       "unresolved_titles": 0
     },
@@ -6026,29 +6036,35 @@
     "integrations/specsmd/src/hook/test-helpers.ts": {
       "assertions": 0,
       "names_source": "scan",
-      "sha256": "216c6ef8a84e2c877d8155b610d5a15d2fde985b43278ba59ede816cb599a94f",
+      "sha256": "10f5a98950829922579fa62125c369d13fc4f1965d95557286a81e2c9e482824",
       "skip_markers": 0,
       "tests": [],
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/hook/worker-marker.test.ts": {
-      "assertions": 13,
+      "assertions": 19,
       "names_source": "runner",
-      "sha256": "3a2a059972cdeb73dfbca986d23faf70edd25c69c90769de243663cc0a711495",
+      "sha256": "d26179371786a70643315577a9342e0993ab3b4f5903f9bfb38deeb36e237419",
       "skip_markers": 0,
       "tests": [
+        "runner-plan PC-3: worker marker removal or override > PC-3 denies a prefix assignment of AIDLC_BACKEND of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies a prefix assignment of AIDLC_ROLE of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies an assignment of AIDLC_BOLT of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies env --ignore-environment of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies env --unset=AIDLC_ROLE of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies env -i of an Orca worker",
+        "runner-plan PC-3: worker marker removal or override > PC-3 denies env -u AIDLC_BACKEND of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies env -u AIDLC_ROLE of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies export -n AIDLC_ROLE of an Orca worker",
+        "runner-plan PC-3: worker marker removal or override > PC-3 denies export AIDLC_BACKEND of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies export AIDLC_COORDINATOR_ROOT of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies export AIDLC_ROLE of an Orca worker",
+        "runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_BACKEND of an Orca worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_ROLE after the prefix of a subagent bolt worker",
         "runner-plan PC-3: worker marker removal or override > PC-3 denies unset AIDLC_ROLE of an Orca worker and allows the same line in the coordinator session",
+        "runner-plan PC-3: worker marker removal or override > PC-3 denies unset and export of AIDLC_BACKEND after the prefix of a subagent bolt worker",
         "runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 allows the prefixed in-profile command and denies the prefix of a worktree that is not running",
+        "runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command whose prefix sets another backend value",
         "runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command whose prefix sets another role value",
         "runner-plan PC-4: command prefix of a subagent bolt worker > PC-4 denies a subagent worker command without the prefix and names the required prefix"
       ],
@@ -6057,7 +6073,7 @@
     "integrations/specsmd/src/hook/worker-profile.test.ts": {
       "assertions": 51,
       "names_source": "runner",
-      "sha256": "a83f11a3601ebefc190d17e9f615845f39409b8b6e138c5442e116bdfc3984e8",
+      "sha256": "6c5263f6c2a732b1adaa469dafb961fb64cba66ade1d85acd3b6a89af23aeea6",
       "skip_markers": 0,
       "tests": [
         "worker-permission-profile AC-4: out-of-profile calls of a worker > AC-4 denies a write of an Orca worker outside the profile paths",
@@ -6373,7 +6389,7 @@
     "integrations/specsmd/src/models/catalog/test-helpers.ts": {
       "assertions": 1,
       "names_source": "scan",
-      "sha256": "08c84d9ca8b8bbf4e06bf3bc877cf9c7f4a8c917b5e93b85a018599409b6cbfc",
+      "sha256": "55c4161a5cb87a84432988800d9fcd3afec0654af31dc40a39518ba9b5edf2c4",
       "skip_markers": 0,
       "tests": [],
       "unresolved_titles": 0
@@ -7170,7 +7186,7 @@
     "integrations/specsmd/src/run/brief.test.ts": {
       "assertions": 15,
       "names_source": "runner",
-      "sha256": "f6ecd05c1da51cb91d045e4160084b54fa587a28dd00d252fb632216ca9b6d79",
+      "sha256": "4b73d5f1a7e5eb245a15e861825a51ecdf3a642c1f2b68fb2e1116a33830ea1e",
       "skip_markers": 0,
       "tests": [
         "brief of a started run > bolt-runner-contract#AC-4 an Orca brief names the AIDLC_ROLE=worker marker and a subagent brief names agent_id and the cd prefix",
@@ -7193,15 +7209,16 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/run/execution-config.test.ts": {
-      "assertions": 8,
+      "assertions": 11,
       "names_source": "runner",
-      "sha256": "cee3936393d333bc24383d0a1da3303f247513de24e21c8d85cbbb2cfa6d3c96",
+      "sha256": "46746470260d4a6f4ccf7946d78330b90dce349d001ca8b135e474be459fc7be",
       "skip_markers": 0,
       "tests": [
         "loadExecutionConfig > runner-plan#PC-13 a fractional max_parallel_bolts exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 a missing execution.yaml gives every default with backend auto",
         "loadExecutionConfig > runner-plan#PC-13 a negative min_free_memory_mb exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 a non-boolean accept_coordinator_prompts exits 5 naming the file and the key",
+        "loadExecutionConfig > runner-plan#PC-13 a non-boolean subagent_resume exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 a non-integer max_parallel_bolts exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 a non-integer tests.max_workers exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 absent keys take their defaults, also inside the tests block",
@@ -7211,15 +7228,16 @@
         "loadExecutionConfig > runner-plan#PC-13 every key of the file is read",
         "loadExecutionConfig > runner-plan#PC-13 max_parallel_bolts below 1 exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 max_parallel_refuters below 1 exits 5 naming the file and the key",
+        "loadExecutionConfig > runner-plan#PC-13 subagent_resume defaults to true when the key is absent",
         "loadExecutionConfig > runner-plan#PC-13 tests.max_parallel_runs below 1 exits 5 naming the file and the key",
         "loadExecutionConfig > runner-plan#PC-13 verifiers_per_bolt below 1 exits 5 naming the file and the key"
       ],
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/run/finish.test.ts": {
-      "assertions": 30,
+      "assertions": 32,
       "names_source": "runner",
-      "sha256": "7c76739219700dcd9720e774014cf4f9be11778a49b44a5f999aba6293c2864c",
+      "sha256": "575aa28986529669d0b40f69b31435f6298db8f0b120ffac830ebb259abee550",
       "skip_markers": 0,
       "tests": [
         "aidlc-run finish > backend-selection#AC-6 the run record carries the selected backend in executor and the table rule in the note",
@@ -7232,9 +7250,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/run/launch.test.ts": {
-      "assertions": 28,
+      "assertions": 29,
       "names_source": "runner",
-      "sha256": "36235169d417abd19f5f33278a42d2121a6e26af94e9d27924373d77fbc69c11",
+      "sha256": "6c1335382b7a32c7b441a3566c1d42bb0b724b0409d62568b1373bf3c3ef9051",
       "skip_markers": 0,
       "tests": [
         "buildOrcaLaunch > bolt-runner-contract#EC-2 a brief and paths with spaces are single elements and quoted words of the command",
@@ -7277,7 +7295,7 @@
     "integrations/specsmd/src/run/profile.test.ts": {
       "assertions": 38,
       "names_source": "runner",
-      "sha256": "af83a07afbd101a4c57de51eb3ca93ef2dce4b2e04836bdeebb7c08e1cecaca2",
+      "sha256": "81498634397be5b9f59892bb526de0954cbefc3b6df5409a2d40251cc1498dbe",
       "skip_markers": 0,
       "tests": [
         "permission profile of a started run > worker-permission-profile#AC-1 every bolt type gets run/permissions.json in the settings form with dontAsk and the result points to it",
@@ -7329,7 +7347,7 @@
     "integrations/specsmd/src/run/start.test.ts": {
       "assertions": 116,
       "names_source": "runner",
-      "sha256": "7ff7d2642d612601fef9e344f11de692e2af0f222e03baa26dc0f184a753a865",
+      "sha256": "afd2c89851cd4e87314e03cf4f6e5cb1577d5e62bf4ddac8ec66469da6c19636",
       "skip_markers": 0,
       "tests": [
         "aidlc-run start backend selection > backend-selection#AC-1 without a flag the intent setting, the project setting and the table rules decide, with the rule in the result",
@@ -8316,7 +8334,7 @@
     "integrations/specsmd/test/run-wiring.test.ts": {
       "assertions": 23,
       "names_source": "runner",
-      "sha256": "62278a8b9af7042410f90dc4bffd53b7c0438f37be3e28711a792254483781e1",
+      "sha256": "b912e5e8627888e19064cfb1b9ba90ea0ab6c0e1045389807f748ee9cde7a2de",
       "skip_markers": 0,
       "tests": [
         "aidlc-run wiring > bolt-runner-contract#AC-1 the launcher, the entry point and the bin entry exist and the command line lists start and finish",

@@ -85,7 +85,7 @@ describe("aidlc-run finish", () => {
     expect(lines[0]).toMatchObject({
       executor: "orca",
       outcome: "failed",
-      model: "opus",
+      model: "sonnet",
     });
     expect(notesOf(lines[0])).toContain("backend-rule:flag");
   });
@@ -168,12 +168,32 @@ describe("aidlc-run finish", () => {
       cwd: fixture.root,
     });
     expect(code, stderr).toBe(0);
+    // EN: Extension 2 (F3): a runner record without usage is listed under `usage_unknown`, the stage-path line with
+    // EN: usage under `by_stage`; both lines are read.
+    // RU: Расширение 2 (F3): запись исполнителя без расхода перечислена в `usage_unknown`, строка пути стадий с
+    // RU: расходом - в `by_stage`; обе строки прочитаны.
     const report = (
-      JSON.parse(stdout) as { report?: { by_stage?: { key: string }[] } }
+      JSON.parse(stdout) as {
+        report?: {
+          by_stage?: { key: string }[];
+          usage_unknown?: { stage: string; executor: string }[];
+        };
+      }
     ).report;
-    const stages = (report?.by_stage ?? []).map((row) => row.key);
+    const stages = [
+      ...(report?.by_stage ?? []).map((row) => row.key),
+      ...(report?.usage_unknown ?? []).map((row) => row.stage),
+    ];
     expect(stages).toEqual(
       expect.arrayContaining(["verify.implementer", WORKER_STAGE]),
+    );
+    expect((report?.by_stage ?? []).map((row) => row.key)).toContain(
+      "verify.implementer",
+    );
+    expect(report?.usage_unknown ?? []).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ stage: WORKER_STAGE, executor: "subagent" }),
+      ]),
     );
   });
 });

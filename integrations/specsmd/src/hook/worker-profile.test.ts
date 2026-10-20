@@ -78,7 +78,7 @@ function commonCommands(fx: WorkerFixture): string[] {
     "git diff",
     "git log --oneline -5",
     "git add src/x.ts",
-    'git commit -m "feat: change x"',
+    'git commit -m "feat(x): change x"',
     "npm run build -w integrations/specsmd",
     "npm run typecheck -w integrations/specsmd",
     "npm run lint -w integrations/specsmd",

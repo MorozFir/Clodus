@@ -53,7 +53,8 @@ describe("aidlc-run wiring", () => {
       repositoryText(".specsmd/aidlc/model-catalog.yaml"),
     ) as { stages: Record<string, unknown> };
     expect(catalogue.stages["construction.worker"]).toEqual({
-      by_complexity: { low: "standard", medium: "standard", high: "deep" },
+      tier: "standard",
+      effort: "medium",
     });
   });
 

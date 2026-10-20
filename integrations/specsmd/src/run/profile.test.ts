@@ -157,7 +157,7 @@ describe("permission profile of a started run", () => {
     const result = await startBolt(fixture, B.short, "orca");
     const prepare = field(result, "launch")["prepare"] as string[] | undefined;
     const command = prepare?.[prepare.indexOf("--command") + 1] ?? "";
-    expect(command).toContain("AIDLC_ROLE=worker");
+    expect(command).toContain("AIDLC_ROLE=worker AIDLC_BACKEND=orca");
     expect(command).toContain("--permission-mode dontAsk");
     expect(command).toContain(
       `--settings '${profilePath(fixture.root, B.short)}'`,

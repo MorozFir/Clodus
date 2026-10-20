@@ -340,6 +340,7 @@ export async function makeWorkerFixture(
     eventsPath: join(root, "memory-bank", "intents", intent, "events.jsonl"),
     orcaVars: {
       AIDLC_ROLE: "worker",
+      AIDLC_BACKEND: "orca",
       AIDLC_BOLT: bolt,
       AIDLC_COORDINATOR_ROOT: root,
     },

@@ -84,8 +84,8 @@ describe("aidlc-run start contract", () => {
       bolt: B.long,
       backend: "orca",
       rule: "flag",
-      model: "opus",
-      effort: "high",
+      model: "sonnet",
+      effort: "medium",
       worktree,
       branch: `bolt/${B.long}`,
       brief: briefPath(fixture.root, B.long),
@@ -129,7 +129,7 @@ describe("aidlc-run start contract", () => {
     ]);
     expect(prepare.at(-1)).toBe("--json");
     expect(prepare[prepare.indexOf("--command") + 1]).toBe(
-      `env AIDLC_ROLE=worker AIDLC_BOLT=${B.long} AIDLC_COORDINATOR_ROOT='${fixture.root}' claude --model opus --effort high --permission-mode dontAsk --settings '${profilePath(fixture.root, B.long)}'`,
+      `env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=${B.long} AIDLC_COORDINATOR_ROOT='${fixture.root}' claude --model sonnet --effort medium --permission-mode dontAsk --settings '${profilePath(fixture.root, B.long)}'`,
     );
     expect(launch["argv"]).toEqual([
       "orca-ide",
@@ -153,8 +153,8 @@ describe("aidlc-run start contract", () => {
     const spawn = field(result, "spawn");
     expect(spawn).toMatchObject({
       agent_type: "aidlc-bolt-worker",
-      model: "opus",
-      effort: "high",
+      model: "sonnet",
+      effort: "medium",
       run_in_background: true,
       isolation: null,
       workdir: worktreeOf(fixture, B.long),
@@ -230,8 +230,8 @@ describe("aidlc-run start contract", () => {
       bolt: B.long,
       backend: "orca",
       rule: "flag",
-      model: "opus",
-      effort: "high",
+      model: "sonnet",
+      effort: "medium",
       brief: briefPath(fixture.root, B.long),
       permission_profile: profilePath(fixture.root, B.long),
     });
@@ -257,7 +257,7 @@ describe("aidlc-run start contract", () => {
     const fixture = makeRunFixture();
     const fake = makeFakeExec(fixture);
     const expected: [string, string, string][] = [
-      [B.long, "opus", "high"],
+      [B.long, "sonnet", "medium"],
       [B.many, "sonnet", "medium"],
       [B.short, "sonnet", "medium"],
     ];

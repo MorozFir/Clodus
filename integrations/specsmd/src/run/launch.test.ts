@@ -62,7 +62,7 @@ describe("buildOrcaLaunch", () => {
       "--title",
       "core-long-1a2b3c4d",
       "--command",
-      "env AIDLC_ROLE=worker AIDLC_BOLT=core-long-1a2b3c4d AIDLC_COORDINATOR_ROOT='/work/topic' claude --model opus --effort high --permission-mode dontAsk --settings '/work/topic/memory-bank/bolts/core-long-1a2b3c4d/run/permissions.json'",
+      "env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=core-long-1a2b3c4d AIDLC_COORDINATOR_ROOT='/work/topic' claude --model opus --effort high --permission-mode dontAsk --settings '/work/topic/memory-bank/bolts/core-long-1a2b3c4d/run/permissions.json'",
       "--json",
     ]);
     expect(launch.argv).toEqual([
@@ -84,6 +84,7 @@ describe("buildOrcaLaunch", () => {
     expect(shellWords(commandOf(launch.prepare))).toEqual([
       "env",
       "AIDLC_ROLE=worker",
+      "AIDLC_BACKEND=orca",
       "AIDLC_BOLT=core-long-1a2b3c4d",
       "AIDLC_COORDINATOR_ROOT=/work/topic",
       "claude",
@@ -101,6 +102,9 @@ describe("buildOrcaLaunch", () => {
     const words = shellWords(commandOf(launch.prepare));
     expect(words[0]).toBe("env");
     expect(words).toContain("AIDLC_ROLE=worker");
+    expect(words[words.indexOf("AIDLC_ROLE=worker") + 1]).toBe(
+      "AIDLC_BACKEND=orca",
+    );
     const settings = words.indexOf("--settings");
     expect(words[settings + 1]).toBe(INPUT.profile);
     const mode = words.indexOf("--permission-mode");

@@ -43,7 +43,7 @@ async function expectMarkerDenied(
 }
 
 function prefix(worktree: string): string {
-  return `export AIDLC_ROLE=worker; cd ${worktree} && `;
+  return `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${worktree} && `;
 }
 
 describe("runner-plan PC-3: worker marker removal or override", () => {
@@ -115,6 +115,51 @@ describe("runner-plan PC-3: worker marker removal or override", () => {
     expect(decision.kind).toBe("deny");
     expect(reasonOf(decision)).toContain("AIDLC_ROLE");
   });
+
+  it("PC-3 denies export AIDLC_BACKEND of an Orca worker", async () => {
+    await expectMarkerDenied(
+      "export AIDLC_BACKEND=subagent; git status",
+      "AIDLC_BACKEND",
+    );
+  });
+
+  it("PC-3 denies a prefix assignment of AIDLC_BACKEND of an Orca worker", async () => {
+    await expectMarkerDenied(
+      "AIDLC_BACKEND=subagent git status",
+      "AIDLC_BACKEND",
+    );
+  });
+
+  it("PC-3 denies unset AIDLC_BACKEND of an Orca worker", async () => {
+    await expectMarkerDenied(
+      "unset AIDLC_BACKEND; git status",
+      "AIDLC_BACKEND",
+    );
+  });
+
+  it("PC-3 denies env -u AIDLC_BACKEND of an Orca worker", async () => {
+    await expectMarkerDenied(
+      "env -u AIDLC_BACKEND git status",
+      "AIDLC_BACKEND",
+    );
+  });
+
+  it("PC-3 denies unset and export of AIDLC_BACKEND after the prefix of a subagent bolt worker", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const unset = `${prefix(fx.worktree)}unset AIDLC_BACKEND; git status`;
+    const override = `${prefix(fx.worktree)}export AIDLC_BACKEND=orca; git status`;
+
+    const unsetDecision = await decide(bashTool(fx.root, unset, SUBAGENT), {});
+    const overrideDecision = await decide(
+      bashTool(fx.root, override, SUBAGENT),
+      {},
+    );
+
+    expect(unsetDecision.kind).toBe("deny");
+    expect(reasonOf(unsetDecision)).toContain("AIDLC_BACKEND");
+    expect(overrideDecision.kind).toBe("deny");
+    expect(reasonOf(overrideDecision)).toContain("AIDLC_BACKEND");
+  });
 });
 
 describe("runner-plan PC-4: command prefix of a subagent bolt worker", () => {
@@ -156,7 +201,17 @@ describe("runner-plan PC-4: command prefix of a subagent bolt worker", () => {
 
   it("PC-4 denies a subagent worker command whose prefix sets another role value", async () => {
     const fx = await makeWorkerFixture({ backend: "subagent" });
-    const command = `export AIDLC_ROLE=coordinator; cd ${fx.worktree} && git status`;
+    const command = `export AIDLC_ROLE=coordinator AIDLC_BACKEND=subagent; cd ${fx.worktree} && git status`;
+
+    const decision = await decide(bashTool(fx.root, command, SUBAGENT), {});
+
+    expect(decision.kind).toBe("deny");
+    expect(reasonOf(decision)).toContain(prefix(fx.worktree));
+  });
+
+  it("PC-4 denies a subagent worker command whose prefix sets another backend value", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const command = `export AIDLC_ROLE=worker AIDLC_BACKEND=orca; cd ${fx.worktree} && git status`;
 
     const decision = await decide(bashTool(fx.root, command, SUBAGENT), {});
 

@@ -384,7 +384,8 @@ describe("runner-plan PC-1: refusal independent of the start form", () => {
   it("PC-1 refuses a gate command after the subagent worker prefix", async () => {
     await expectShellFormRefused(
       "bash",
-      () => `export AIDLC_ROLE=worker; cd . && ${ABORT_LINE}`,
+      () =>
+        `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd . && ${ABORT_LINE}`,
       false,
     );
   });
@@ -476,5 +477,28 @@ describe("runner-plan PC-2: aidlc-run refuses decisions of a worker", () => {
     expect(answer.stderr).toContain("answer");
     expect(answer.stderr).toMatch(/worker/i);
     expect(decide.status, decide.stderr).toBe(0);
+  });
+
+  it("PC-2 refuses inbox under AIDLC_ROLE=worker and leaves it to the coordinator", () => {
+    const root = intentRoot();
+    const before = snapshot(root);
+    const coordinatorEnv: NodeJS.ProcessEnv = {
+      PATH: SYSTEM_PATH,
+      HOME: makeTempDir("aidlc-home-"),
+    };
+
+    const worker = runRun(root, ["inbox", "--intent", INTENT], workerEnv());
+    const coordinator = runRun(
+      root,
+      ["inbox", "--intent", INTENT],
+      coordinatorEnv,
+    );
+
+    expect(worker.status, worker.stderr).toBe(3);
+    expect(worker.stdout).toBe("");
+    expect(worker.stderr).toContain("inbox");
+    expect(worker.stderr).toMatch(/worker/i);
+    expect(snapshot(root)).toEqual(before);
+    expect(coordinator.status, coordinator.stderr).not.toBe(3);
   });
 });

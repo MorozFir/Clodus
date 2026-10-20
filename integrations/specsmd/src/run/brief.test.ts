@@ -95,7 +95,7 @@ describe("brief of a started run", () => {
     const brief = readBrief(subagent["brief"]);
     expect(brief).toContain("agent_id");
     expect(brief).toContain(
-      `export AIDLC_ROLE=worker; cd ${String(subagent["worktree"])} && `,
+      `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${String(subagent["worktree"])} && `,
     );
   });
 });
