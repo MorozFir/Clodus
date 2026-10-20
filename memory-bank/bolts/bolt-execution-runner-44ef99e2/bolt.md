@@ -13,8 +13,11 @@ stories:
 created: 2026-10-19T18:30:00Z
 started: 2026-10-20T13:24:16Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-20T13:31:53Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - bolt-execution-spike-44ef99e2
   - human-interface-autonomy-44ef99e2
