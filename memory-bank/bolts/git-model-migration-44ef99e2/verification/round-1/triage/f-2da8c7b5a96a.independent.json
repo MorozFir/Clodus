@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-migration-44ef99e2",
+  "round": 1,
+  "finding": "f-2da8c7b5a96a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs:328-339",
+      "note": "the branches checked come only from old?.branch and old?.work_branch of the git block; for a bolt without a block the set is empty and no refusal can be pushed"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs:357-358",
+      "note": "old is the parsed git key only; the top-level work_branch frontmatter key is never read"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/bolt.md:6",
+      "note": "status: complete; the file has no git: line (grep), so old is undefined"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/bolt.md:14",
+      "note": "the old work branch is recorded at top level: work_branch: feature/git-workflow--construction--git-cli-commits--git-workflow-87d7fac1"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/git-block-migration.md:45-48",
+      "note": "AC-5 refuses on 'a recorded old work branch of a complete bolt', without restricting it to block keys"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:154-155",
+      "note": "interpretation (a) only says the script does not touch the top-level work_branch; it does not exclude it from the AC-5 check"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the AC-5 unmerged-branch refusal reads the top-level work_branch key where this repository records old work branches. checkBolt builds its branch set only from old?.branch and old?.work_branch of the git block (convert-git-blocks.mjs:328), and the complete bolt git-cli-commits-87d7fac1 has no git block and records its old work branch at top level (bolt.md:14), as do 74 bolt.md files, with 77 bolt.md files lacking a git: line. AC-5 does not limit 'a recorded old work branch' to block keys and interpretation (a) covers only rewriting, so the gap and the open reading are real as stated, at the reported low severity since no such unmerged local branch is shown to exist."
+}

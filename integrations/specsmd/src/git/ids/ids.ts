@@ -142,8 +142,8 @@ export async function newBoltId(options: NewBoltIdOptions): Promise<string> {
 }
 
 /**
- * EN: Bolt segment of a construction branch: the bolt id without the intent hash; legacy bolts keep the full id.
- * RU: Сегмент болта в ветке construction: идентификатор болта без хеша интента; устаревшие болты сохраняют полный идентификатор.
+ * EN: Bolt segment of a construction branch: the bolt id without the intent hash; bolts of legacy intents keep the full id.
+ * RU: Сегмент болта в ветке construction: идентификатор болта без хеша интента; болты устаревших интентов сохраняют полный идентификатор.
  */
 export function boltSegment(boltId: string, intentId: string): string {
   const parsed = parseIntentId(intentId);

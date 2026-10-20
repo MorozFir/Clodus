@@ -17,7 +17,6 @@ import {
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
   REQUIREMENTS_PATH,
   TOPIC,
@@ -173,12 +172,10 @@ function topicStartLayout(env: WorkEnv): void {
   gitSync(env.inceptionDir, "reset", "-q", "--hard", topicTip);
   writeFiles(env.inceptionDir, {
     [REQUIREMENTS_PATH]: requirementsMd({
+      schema: "aidlc-git-state/v2",
       topic_branch: TOPIC,
-      base_branch: "dev",
+      target_branch: "dev",
       topic_worktree: env.topicDir,
-      inception_branch: INCEPTION_BRANCH,
-      inception_worktree: env.inceptionDir,
-      inception_provider: "git",
       provider: "git",
     }),
     [`memory-bank/intents/${INTENT_ID}/stories/s1.md`]: "# Story 1\n",

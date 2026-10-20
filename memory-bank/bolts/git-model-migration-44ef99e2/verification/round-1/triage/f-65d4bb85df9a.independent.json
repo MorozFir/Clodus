@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-migration-44ef99e2",
+  "round": 1,
+  "finding": "f-65d4bb85df9a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.ts:110-131",
+      "note": "an unterminated frontmatter or a duplicate key (uniqueKeys: true) throws FrontmatterError"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-sources.ts:271-280",
+      "note": "parse catches the error, calls warn() and returns undefined"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:461-486",
+      "note": "an undefined document is skipped, decisive stays undefined and the convert refusal is thrown"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:607-613",
+      "note": "collected warnings are logged only after every intentEntry returned"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/common.ts:41-46",
+      "note": "refusing logs and returns only the refusal message"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/git-state.ts:38-39",
+      "note": "the refusal text tells the user to convert the git block"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a requirements.md that fails to parse reaches the convert refusal while its parse warning is dropped. FrontmatterDocument.parse throws on an unterminated header or duplicate key, SourceReader.parse turns that into warn() plus undefined, intentBlock skips the undefined document and throws RefusalError(unconvertedIntentMessage) at status.ts:484-486, and the warnings loop at status.ts:611-613 is never reached because the throw escapes to refusing, which emits only the refusal message. The diff against base shows the old code returned a legacy entry and then logged the warnings, so the lost cause is introduced by this bolt; AC-1 does not cover unparseable files, so this is a low-severity error-context defect under the coding standard, as reported."
+}

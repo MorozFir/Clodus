@@ -5,7 +5,6 @@ import { GitError, UsageError, formatError } from "../../shared/errors.js";
 import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
 import { fetchRemote, staleRemoteWarning } from "../fetch.js";
-import { buildBranchName } from "../rules/branch-names.js";
 import { assertIdentifier, parseIntentId } from "./ids.js";
 
 // EN: Uniqueness check of ids against the work tree, the remote base branch, branch names and worktrees.
@@ -170,71 +169,26 @@ interface Matcher {
   matches(branch: string): boolean;
 }
 
-// EN: A branch name matches a plain id when one of its segments equals the id. A bolt matches its branch
-// EN: `bolt/<bolt-id>` built from the id; a hashed bolt also matches its old work branch
-// EN: `<topic>--construction--<segment>--<intent>` (segment = bolt id without hash, intent ending with the bolt hash,
-// EN: or equal to `--intent`), or a branch recorded in a `git:` block of the bolt. The old work branch is recognised by
-// EN: building it with `buildBranchName` from the bolt id and each candidate topic and intent around the built marker
-// EN: `--construction--<segment>--` and comparing the built name with the branch; no part is read as an id.
-// RU: Имя ветки совпадает с обычным id, если один из ее сегментов равен id. Болт совпадает со своей веткой
-// RU: `bolt/<bolt-id>`, построенной по id; болт с хешем также совпадает со своей старой рабочей веткой
-// RU: `<topic>--construction--<segment>--<intent>` (сегмент - id болта без хеша, интент оканчивается хешем болта либо
-// RU: равен `--intent`) или с веткой, записанной в блоке `git:` болта. Старая рабочая ветка распознается построением
-// RU: через `buildBranchName` по id болта и каждой паре topic и интента вокруг построенного маркера
-// RU: `--construction--<segment>--` и сравнением построенного имени с веткой; ни одна часть не читается как id.
+// EN: A branch name matches an id when it is `bolt/<bolt-id>` of a bolt, when it is recorded in `git.branch` of the
+// EN: `bolt.md` of the bolt (work tree or tree of any ref), or, for a plain id (an intent, or a bolt without a hash),
+// EN: when one of its segments equals the id. No part of a branch name is read as an id: an old work branch of a hashed
+// EN: bolt is found only through the branch recorded in its block.
+// RU: Имя ветки совпадает с id, если это `bolt/<bolt-id>` болта, если оно записано в `git.branch` файла `bolt.md`
+// RU: болта (рабочее дерево или дерево любой ссылки) либо, для обычного id (интент или болт без хеша), если один из
+// RU: ее сегментов равен id. Ни одна часть имени ветки не читается как id: старая рабочая ветка болта с хешем
+// RU: находится только через ветку, записанную в его блоке.
 function matcherOf(
   options: CheckIdOptions,
   recorded: ReadonlySet<string>,
 ): Matcher {
   const { kind, id } = options;
-  const hashed = kind === "bolt" ? HASHED_BOLT.exec(id) : null;
-  const slug = hashed?.[1];
-  const hash = hashed?.[2];
+  const hashed = kind === "bolt" && HASHED_BOLT.test(id);
   const boltBranch = kind === "bolt" ? `bolt/${id}` : undefined;
-  // EN: The length limit applies to new names only; an existing branch is matched whatever its length.
-  // RU: Ограничение длины действует только для новых имен; существующая ветка сопоставляется при любой длине.
-  const config: GitConfig = {
-    ...options.config,
-    name_max_length: Number.MAX_SAFE_INTEGER,
-  };
-  const builtEquals = (branch: string, topic: string, intent: string) => {
-    try {
-      return (
-        buildBranchName(
-          { topic, stage: "construction", intent, bolt: id },
-          config,
-        ) === branch
-      );
-    } catch {
-      return false;
-    }
-  };
   return {
-    matches: (branch) => {
-      if (recorded.has(branch) || branch === boltBranch) {
-        return true;
-      }
-      if (slug === undefined || hash === undefined) {
-        return segmentsOf(branch).includes(id);
-      }
-      const marker = `--construction--${slug}--`;
-      for (
-        let at = branch.indexOf(marker);
-        at > 0;
-        at = branch.indexOf(marker, at + 1)
-      ) {
-        const topic = branch.slice(0, at);
-        const intent = branch.slice(at + marker.length);
-        const owned =
-          options.intent === undefined
-            ? intent.endsWith(`-${hash}`)
-            : intent === options.intent;
-        if (owned && builtEquals(branch, topic, intent)) {
-          return true;
-        }
-      }
-      return false;
-    },
+    matches: (branch) =>
+      recorded.has(branch) ||
+      branch === boltBranch ||
+      (!hashed && segmentsOf(branch).includes(id)),
   };
 }
 

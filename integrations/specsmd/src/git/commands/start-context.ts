@@ -5,7 +5,12 @@ import { formatError } from "../../shared/errors.js";
 import type { Logger } from "../../shared/log.js";
 import { type GitConfig, loadGitConfig } from "../config/config.js";
 import { RefusalError } from "../errors.js";
-import { readGitBlock, type GitBlock } from "../state/git-state.js";
+import {
+  isStateV2,
+  readGitBlock,
+  unconvertedIntentMessage,
+  type GitBlock,
+} from "../state/git-state.js";
 import { createOrcaClient, OrcaCreateError } from "../worktree/orca-client.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { gitWorktreePath } from "../worktree/git-provider.js";
@@ -119,8 +124,10 @@ export async function branchTaken(
 }
 
 /**
- * EN: The git block of `requirements.md` of an intent in the work tree; an unknown or legacy intent is refused (exit 3).
- * RU: Блок git файла `requirements.md` интента в рабочем дереве; неизвестный или устаревший интент отклоняется (код 3).
+ * EN: The git block of `requirements.md` of an intent in the work tree; an unknown intent, and an intent without a block
+ * EN: of schema `aidlc-git-state/v2`, are refused (exit 3), the latter with the instruction to convert its git block.
+ * RU: Блок git файла `requirements.md` интента в рабочем дереве; неизвестный интент и интент без блока схемы
+ * RU: `aidlc-git-state/v2` отклоняются (код 3), последний - с указанием преобразовать его блок git.
  */
 export async function readIntentGit(
   environment: StartEnvironment,
@@ -145,10 +152,8 @@ export async function readIntentGit(
     }
     throw error;
   }
-  if (block === undefined) {
-    throw new RefusalError(
-      `intent ${intent} is a legacy intent: requirements.md has no git block`,
-    );
+  if (!isStateV2(block)) {
+    throw new RefusalError(unconvertedIntentMessage(intent));
   }
   const topic = block["topic_branch"];
   if (topic === undefined || topic === null || topic === "") {

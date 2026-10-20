@@ -14,7 +14,6 @@ import {
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
   REQUIREMENTS_PATH,
   TOPIC,
@@ -503,12 +502,10 @@ describe("integrate and the topic worktree", () => {
     const env = makeWorkEnv();
     writeFiles(env.repo, {
       [REQUIREMENTS_PATH]: requirementsMd({
+        schema: "aidlc-git-state/v2",
         topic_branch: TOPIC,
-        base_branch: "dev",
+        target_branch: "dev",
         topic_worktree: env.inceptionDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: env.inceptionDir,
-        operations_branch: null,
         provider: "git",
       }),
     });

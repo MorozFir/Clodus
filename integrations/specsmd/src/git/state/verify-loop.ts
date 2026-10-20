@@ -96,13 +96,16 @@ function recordedBranch(text: string | undefined): string | undefined {
 const HASHED_BOLT = /^.+-([0-9a-f]{8})$/;
 
 // EN: The bolts whose `bolt.md` in the topic worktree names the intent. The scan fails closed, like the session check
-// EN: of `bolt start`: a record that cannot be read or parsed, or whose `intent` is not a string, is refused (exit 3)
-// EN: naming the file when the bolt id carries the hash of the intent, since it may be an active bolt of the intent;
-// EN: such a record of a bolt with another hash belongs to another intent and is skipped.
+// EN: of `bolt start`: a record that cannot be read or parsed, or whose `intent` is not a string, and a bolt directory
+// EN: whose `bolt.md` is missing while its `verification/state.json` exists, are refused (exit 3) naming the file,
+// EN: since they may be an active bolt of the intent. Such a record is skipped only when its bolt id positively belongs
+// EN: to another intent: it ends with an 8-hex hash other than the hash of the intent (for an intent without a hash,
+// EN: any 8-hex hash).
 // RU: Болты, чей `bolt.md` в worktree topic указывает интент. Проверка отказывает при сомнении, как проверка сессии
-// RU: в `bolt start`: запись, которую нельзя прочитать или разобрать или чей `intent` не строка, отклоняется (код 3) с
-// RU: указанием файла, если id болта содержит хеш интента, так как это может быть активный болт интента; такая запись
-// RU: болта с другим хешем относится к другому интенту и пропускается.
+// RU: в `bolt start`: запись, которую нельзя прочитать или разобрать или чей `intent` не строка, и каталог болта, где
+// RU: `bolt.md` нет, а `verification/state.json` есть, отклоняются (код 3) с указанием файла, так как это может быть
+// RU: активный болт интента. Такая запись пропускается, только если id болта заведомо принадлежит другому интенту:
+// RU: оканчивается 8-значным hex-хешем, отличным от хеша интента (для интента без хеша - любым 8-значным hex-хешем).
 async function intentBolts(
   root: string,
   intent: string,
@@ -123,8 +126,10 @@ async function intentBolts(
   }
   const parsed = parseIntentId(intent);
   const hash = "legacy" in parsed ? undefined : parsed.hash;
-  const hashed = (id: string): boolean =>
-    hash !== undefined && HASHED_BOLT.exec(id)?.[1] === hash;
+  const foreign = (id: string): boolean => {
+    const own = HASHED_BOLT.exec(id)?.[1];
+    return own !== undefined && own !== hash;
+  };
   const unreadable = (file: string, id: string, error: unknown): never => {
     throw new RefusalError(
       `bolt ${id} of intent ${intent} has a record that cannot be read or parsed (${file}: ${formatError(error)}), so its verify loop state cannot be decided; repair the record of ${id} first`,
@@ -137,27 +142,40 @@ async function intentBolts(
       continue;
     }
     const file = join(directory, id, "bolt.md");
+    const other = foreign(id);
     let text: string;
     try {
       text = await readFile(file, "utf8");
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT" || !hashed(id)) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (other) {
         continue;
       }
-      return unreadable(file, id, error);
+      if (code !== "ENOENT" && code !== "ENOTDIR") {
+        return unreadable(file, id, error);
+      }
+      const state = join(directory, id, "verification", "state.json");
+      if ((await optionalText(state, state)) === undefined) {
+        continue;
+      }
+      return unreadable(
+        file,
+        id,
+        new Error(`the record is missing while ${state} exists`),
+      );
     }
     let document: FrontmatterDocument;
     try {
       document = FrontmatterDocument.parse(text);
     } catch (error) {
-      if (!hashed(id)) {
+      if (other) {
         continue;
       }
       return unreadable(file, id, error);
     }
     const recordedIntent = document.get("intent");
     if (recordedIntent !== intent) {
-      if (typeof recordedIntent === "string" || !hashed(id)) {
+      if (typeof recordedIntent === "string" || other) {
         continue;
       }
       return unreadable(

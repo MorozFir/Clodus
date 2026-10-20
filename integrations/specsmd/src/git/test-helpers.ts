@@ -494,12 +494,10 @@ export function makeWorkEnv(options: WorkEnvOptions = {}): WorkEnv {
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: requirementsMd({
+      schema: "aidlc-git-state/v2",
       topic_branch: TOPIC,
-      base_branch: "dev",
+      target_branch: "dev",
       topic_worktree: topicDir,
-      inception_branch: INCEPTION_BRANCH,
-      inception_worktree: inceptionDir,
-      operations_branch: null,
       provider,
     }),
     [BOLT_PATH]: boltMd(),
@@ -665,12 +663,10 @@ export function makeDeliveryEnv(options: DeliveryOptions = {}): DeliveryEnv {
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: requirementsMd({
+      schema: "aidlc-git-state/v2",
       topic_branch: TOPIC,
-      base_branch: "dev",
+      target_branch: "dev",
       topic_worktree: topicDir,
-      inception_branch: null,
-      inception_worktree: null,
-      operations_branch: null,
       provider,
     }),
     "shared.txt": "base\n",
@@ -1514,4 +1510,185 @@ export function boltRefs(repo: string): string {
 export function dropCommitObject(repo: string, commit: string): void {
   const common = resolve(repo, gitSync(repo, "rev-parse", "--git-common-dir"));
   rmSync(join(common, "objects", commit.slice(0, 2), commit.slice(2)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Records in the shapes of this project after the conversion of their `git:` blocks to `aidlc-git-state/v2`, and
+// EN: the historical `integrate bolt` merges without trailers that the integration of their bolts is derived from.
+// RU: Записи в формах этого проекта после преобразования их блоков `git:` к `aidlc-git-state/v2` и исторические
+// RU: слияния `integrate bolt` без трейлеров, из которых выводится интеграция их болтов.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * EN: Topic branch checked out in the history fixture.
+ * RU: Ветка topic, выбранная в фикстуре истории.
+ */
+export const HISTORY_TOPIC = "feature/parallelisation";
+
+/**
+ * EN: The `git:` block of a bolt that completed before bolt blocks were recorded, after its conversion.
+ * RU: Блок `git:` болта, завершенного до записи блоков болтов, после его преобразования.
+ */
+export const CONVERTED_BOLT_BLOCK: Readonly<Record<string, string | null>> = {
+  schema: STATE_V2,
+  provider: null,
+  branch: null,
+  worktree: null,
+  base_commit: null,
+};
+
+/**
+ * EN: The `git:` block of an intent that had no block, after its conversion: no topic branch, the project target.
+ * RU: Блок `git:` интента, у которого не было блока, после его преобразования: без ветки topic, цель проекта.
+ */
+export function convertedIntentBlock(
+  target: string,
+): Record<string, string | null> {
+  return {
+    schema: STATE_V2,
+    topic_branch: null,
+    target_branch: target,
+    topic_worktree: null,
+  };
+}
+
+export interface HistoryRepo {
+  /** EN: Main work tree, checked out on the topic branch. RU: Основное рабочее дерево на ветке topic. */
+  readonly repo: string;
+  readonly bare: string;
+}
+
+/**
+ * EN: A repository with `origin/dev` and `origin/main`, checked out on `HISTORY_TOPIC` from `main`;
+ * EN: `memory-bank/git.yaml` holds the provider `git` and `target_branch` (`main` by default).
+ * RU: Репозиторий с `origin/dev` и `origin/main`, выбранный на `HISTORY_TOPIC` от `main`; `memory-bank/git.yaml`
+ * RU: содержит провайдер `git` и `target_branch` (по умолчанию `main`).
+ */
+export function makeHistoryRepo(
+  options: { target?: string } = {},
+): HistoryRepo {
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const made = makeRepoWithRemote({
+    "memory-bank/git.yaml": [
+      "schema: aidlc-git/v1",
+      "worktree_provider: git",
+      `worktree_root: ${JSON.stringify(root)}`,
+      `target_branch: ${options.target ?? "main"}`,
+      "",
+    ].join("\n"),
+  });
+  const repo = realpathSync(made.repo);
+  gitSync(repo, "config", "user.name", "Test");
+  gitSync(repo, "config", "user.email", "test@example.invalid");
+  gitSync(repo, "push", "-q", "origin", "main");
+  gitSync(repo, "fetch", "-q", "origin");
+  gitSync(repo, "checkout", "-q", "-b", HISTORY_TOPIC);
+  return { repo, bare: made.bare };
+}
+
+/**
+ * EN: Repository-relative path of the `requirements.md` of an intent.
+ * RU: Путь `requirements.md` интента относительно корня репозитория.
+ */
+export function intentFileOf(intent: string): string {
+  return `memory-bank/intents/${intent}/requirements.md`;
+}
+
+/**
+ * EN: Old work branch name of a bolt: `<topic>--construction--<segment>--<intent>`.
+ * RU: Имя старой рабочей ветки болта: `<topic>--construction--<segment>--<intent>`.
+ */
+export function oldWorkBranchName(
+  topic: string,
+  segment: string,
+  intent: string,
+): string {
+  return `${topic}--construction--${segment}--${intent}`;
+}
+
+/**
+ * EN: Commits a file on a new branch from `HEAD`, merges it into the current branch with `--no-ff` and the historical
+ * EN: subject `merge(<intent>): integrate bolt <bolt>` without trailers, deletes the branch and returns the merge.
+ * RU: Коммитит файл в новую ветку от `HEAD`, сливает ее в текущую ветку с `--no-ff` и историческим заголовком
+ * RU: `merge(<intent>): integrate bolt <bolt>` без трейлеров, удаляет ветку и возвращает коммит слияния.
+ */
+export function historicalMerge(
+  repo: string,
+  intent: string,
+  bolt: string,
+  branch: string,
+): string {
+  const current = gitSync(repo, "symbolic-ref", "--short", "HEAD");
+  gitSync(repo, "checkout", "-q", "-b", branch);
+  writeFiles(repo, { [`src/${bolt}.ts`]: `export const bolt = "${bolt}";\n` });
+  commitAll(repo, `feat(${bolt}): work of the bolt`);
+  gitSync(repo, "checkout", "-q", current);
+  gitSync(
+    repo,
+    "merge",
+    "-q",
+    "--no-ff",
+    "-m",
+    `merge(${intent}): integrate bolt ${bolt}`,
+    `refs/heads/${branch}`,
+  );
+  gitSync(repo, "branch", "-D", branch);
+  return headOf(repo);
+}
+
+/**
+ * EN: A `requirements.md` in the shape of the intents of this project with its status and an optional `git:` block.
+ * RU: `requirements.md` в форме интентов этого проекта со статусом и необязательным блоком `git:`.
+ */
+export function historyIntentMd(
+  intent: string,
+  options: { status?: string; git?: Record<string, string | null> } = {},
+): string {
+  return [
+    "---",
+    `intent: ${intent}`,
+    "phase: inception",
+    `status: ${options.status ?? "complete"}`,
+    "created: 2026-10-09T12:38:28.000Z",
+    "updated: 2026-10-09T12:49:38.000Z",
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Intent Requirements: ${intent}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: A complete `bolt.md` in the shape of the bolts of this project: an optional top-level `work_branch` and an
+ * EN: optional `git:` block.
+ * RU: Завершенный `bolt.md` в форме болтов этого проекта: необязательный `work_branch` верхнего уровня и
+ * RU: необязательный блок `git:`.
+ */
+export function historyBoltMd(
+  bolt: string,
+  intent: string,
+  options: { workBranch?: string; git?: Record<string, string | null> } = {},
+): string {
+  return [
+    "---",
+    `id: ${bolt}`,
+    `unit: ${UNIT}`,
+    `intent: ${intent}`,
+    "type: tdd-verified-construction-bolt",
+    "status: complete",
+    "created: 2026-10-12T12:00:00.000Z",
+    'completed: "2026-10-12T23:55:12Z"',
+    "requires_bolts: []",
+    ...(options.workBranch === undefined
+      ? []
+      : [`work_branch: ${options.workBranch}`]),
+    "owned_paths:",
+    `  - src/${bolt}.ts`,
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Bolt: ${bolt}`,
+    "",
+  ].join("\n");
 }

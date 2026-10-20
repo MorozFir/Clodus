@@ -75,11 +75,10 @@ describe("status of an intent recorded only uncommitted in the inception worktre
     expect(run.code, run.err).toBe(0);
     const result = parseSingleJson(run.out)["result"] as {
       intents: {
-        legacy: boolean;
         topic: { branch: string } | null;
       }[];
     };
-    expect(result.intents[0]?.legacy).toBe(false);
+    expect(result.intents[0]).not.toHaveProperty("legacy");
     expect(result.intents[0]?.topic).toMatchObject({ branch: TOPIC });
   });
 });

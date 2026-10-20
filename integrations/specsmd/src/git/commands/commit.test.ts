@@ -220,7 +220,7 @@ describe("commit of a bolt stage", () => {
   it("commit-stage-artifacts EC-6 a construction stage includes the unit directory and not the requirements.md of the intent", async () => {
     const env = stageEnv();
     writeFiles(env.workDir, {
-      [REQUIREMENTS_PATH]: `${requirementsMd({ topic_branch: TOPIC })}\nedited\n`,
+      [REQUIREMENTS_PATH]: `${requirementsMd({ schema: "aidlc-git-state/v2", topic_branch: TOPIC, target_branch: "dev" })}\nedited\n`,
       [`memory-bank/intents/${INTENT_ID}/units/core/unit-brief.md`]: "# Unit\n",
     });
     const result = await runCommit(env, env.workDir);
@@ -238,7 +238,7 @@ describe("commit of a bolt stage", () => {
   it("commit-stage-artifacts EC-6 the stage complete renders the completion message and adds the requirements.md of the intent", async () => {
     const env = stageEnv();
     writeFiles(env.workDir, {
-      [REQUIREMENTS_PATH]: `${requirementsMd({ topic_branch: TOPIC })}\nedited\n`,
+      [REQUIREMENTS_PATH]: `${requirementsMd({ schema: "aidlc-git-state/v2", topic_branch: TOPIC, target_branch: "dev" })}\nedited\n`,
     });
     const result = await runCommit(env, env.workDir, {
       "--stage": "complete",

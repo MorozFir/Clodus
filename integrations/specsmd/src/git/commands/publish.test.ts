@@ -673,11 +673,10 @@ describe("publish selectors and preconditions", () => {
       published.env.repo,
       {
         [REQUIREMENTS_PATH]: requirementsMd({
+          schema: "aidlc-git-state/v2",
           topic_branch: "main",
-          base_branch: "dev",
+          target_branch: "dev",
           topic_worktree: published.env.repo,
-          inception_branch: null,
-          operations_branch: null,
           provider: "git",
         }),
       },
