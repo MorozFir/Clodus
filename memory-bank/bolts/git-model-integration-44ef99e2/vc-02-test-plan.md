@@ -147,7 +147,6 @@ extensions:
   "f-cdff0a52bd65": { tests: ["integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log true in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse", "integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integration merge message under merge.log > single-merge-integration#AC-2 f-cdff0a52bd65 with merge.log 20 in the repository config the merge commit keeps exactly the trailers Bolt and Intent for git interpret-trailers --parse"], epoch: 3 }
   "f-476c9280d206": { tests: ["integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue and the merge in progress > integration-conflict-on-topic#AC-4 f-476c9280d206 --continue with a MERGE_HEAD of two commits, the bolt tip first, exits 3 and nothing is committed or removed"], epoch: 3 }
   "f-6ae7d315ebb4": { tests: ["integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'the subject' do not forge an integration of the bolt", "integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'a trailer value' do not forge an integration of the bolt", "integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 a forged record in a newer subject does not hide the real trailer commit of the bolt"], epoch: 3 }
-  "f-a6ceac78dc14": { tests: ["integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue in pr mode > integration-conflict-on-topic#AC-3 f-a6ceac78dc14 with bolt_integration pr, --continue of a resolved merge in progress exits 3 and nothing is committed or removed"], epoch: 3 }
 ```
 
 ## Properties
@@ -262,10 +261,11 @@ Fix round 1 (lock epoch 3). Each linked test fails against the current code on a
   - `integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'the subject' do not forge an integration of the bolt`
   - `integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 RS and US bytes in 'a trailer value' do not forge an integration of the bolt`
   - `integrations/specsmd/src/git/state/integration-separators.test.ts::integrationOf and commit text with the log separators > integration-state-from-git#AC-3 f-6ae7d315ebb4 a forged record in a newer subject does not hide the real trailer commit of the bolt`
-- `f-a6ceac78dc14` (epoch 3): integrate --continue commits and removes in bolt_integration pr mode (decision: refuse with exit 3)
+- `f-a6ceac78dc14` (epoch 3, decision test, not linked): integrate --continue commits and removes in bolt_integration pr mode (decision: refuse with exit 3)
   - `integrations/specsmd/src/git/commands/integrate-merge-findings.test.ts::integrate --continue in pr mode > integration-conflict-on-topic#AC-3 f-a6ceac78dc14 with bolt_integration pr, --continue of a resolved merge in progress exits 3 and nothing is committed or removed`
 
-`f-a6ceac78dc14` is linked as the decision of the finding (accepted; `integrate --continue` in `bolt_integration: pr`
+`f-a6ceac78dc14` is closed in the ledger as accepted, so its test is not linked in the traceability block; it is an
+additional test of the decision ( `integrate --continue` in `bolt_integration: pr`
 mode refuses with exit 3, nothing committed or removed). The property test listed under `f-0b59373b9995` also closes
 the test gap `f-01b343c2a7a4` (property of upstream-sync-policy#AC-8 over option and ref shapes of `git merge` and
 `git pull`); for every shape other than an option whose value is a control word it already holds.
