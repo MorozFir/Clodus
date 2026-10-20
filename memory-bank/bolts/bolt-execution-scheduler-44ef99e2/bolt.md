@@ -14,8 +14,7 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts:
-  - bolt-execution-runner-44ef99e2
+requires_bolts: []
 enables_bolts:
   - methodology-docs-skills-44ef99e2
 requires_units: []
@@ -63,7 +62,7 @@ Bolt DAG plan and ready set under `max_parallel_bolts` (default 5) and resource 
 
 ### Requires
 
-- bolt-execution-runner-44ef99e2
+- (replanned 2026-10-20) bolt-execution-runner-44ef99e2 no longer required: seam contract `src/run/scheduler/commands.ts` exports `runSchedulerCommand(argv, ctx)`; the runner registers it in `aidlc-run`
 
 ### Enables
 

@@ -17,7 +17,6 @@ current_stage: null
 stages_completed: []
 requires_bolts:
   - bolt-execution-spike-44ef99e2
-  - bolt-execution-runner-44ef99e2
   - human-interface-autonomy-44ef99e2
 enables_bolts:
   - methodology-docs-skills-44ef99e2
@@ -67,7 +66,7 @@ Question events and coordinator event log, `aidlc-run ask|inbox|answer`, Orca br
 ### Requires
 
 - bolt-execution-spike-44ef99e2
-- bolt-execution-runner-44ef99e2
+- (replanned 2026-10-20) bolt-execution-runner-44ef99e2 no longer required: seam contract `src/run/questions/commands.ts` exports `runQuestionsCommand(argv, ctx)`; the runner registers it in `aidlc-run`
 - human-interface-autonomy-44ef99e2
 
 ### Enables
