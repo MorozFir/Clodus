@@ -28,7 +28,7 @@ last_updated: 2026-10-19T19:16:00Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | bolt-execution-spike-44ef99e2 | subagent-backend-capabilities, orca-backend-capabilities, backend-decision-rules | ✅ completed | - |
-| bolt-execution-runner-44ef99e2 | bolt-runner-contract, backend-selection, orca-binary-resolution, worker-permission-profile, stage-delegation-reconcile | [ ] planned | - |
+| bolt-execution-runner-44ef99e2 | bolt-runner-contract, backend-selection, orca-binary-resolution, worker-permission-profile, stage-delegation-reconcile | ⏳ in-progress | plan |
 | bolt-execution-scheduler-44ef99e2 | bolt-dag-plan, owned-paths-overlap, execution-limits, loop-state-resume | [ ] planned | - |
 
 ## Execution History
@@ -39,6 +39,7 @@ last_updated: 2026-10-19T19:16:00Z
 | 2026-10-19T19:06:06Z | bolt-execution-spike-44ef99e2 | stage-complete | explore → document (CP-A approved by the coordinator, autonomous level) |
 | 2026-10-19T19:13:42Z | bolt-execution-spike-44ef99e2 | stage-complete | document (executor subagent sonnet/medium after the resolved orca launch was refused by the Orca depth limit; final checkpoint approved by the coordinator with the setting-row order correction) |
 | 2026-10-19T19:16:00Z | bolt-execution-spike-44ef99e2 | completed | All 2 stages done |
+| 2026-10-20T13:24:16Z | bolt-execution-runner-44ef99e2 | started | Stage 1: plan |
 
 ## Notes
 

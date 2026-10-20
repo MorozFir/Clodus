@@ -3,7 +3,7 @@ id: bolt-execution-runner-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - bolt-runner-contract
   - backend-selection
@@ -11,9 +11,9 @@ stories:
   - worker-permission-profile
   - stage-delegation-reconcile
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-20T13:24:16Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - bolt-execution-spike-44ef99e2
@@ -52,6 +52,10 @@ models:
     rationale: score 11 (3+2+3+3), risk public-interface -> high+1
     override_reason: null
   pin: null
+verification:
+  loop:
+    max_rounds: 4
+    max_extra_rounds: 1
 git:
   schema: aidlc-git-state/v2
   provider: orca
