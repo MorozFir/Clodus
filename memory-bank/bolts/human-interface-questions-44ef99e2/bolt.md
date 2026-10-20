@@ -40,6 +40,14 @@ models:
     rationale: score 11 (3+2+3+3) -> high
     override_reason: null
   pin: null
+verification:
+  loop:
+    max_rounds: 4
+    max_extra_rounds: 1
+  stub_files:
+    - integrations/specsmd/src/run/questions/**
+    - integrations/specsmd/src/hook/ask-user-question.ts
+    - integrations/specsmd/src/schema/event-log.schema.json
 git:
   schema: aidlc-git-state/v2
   provider: orca
