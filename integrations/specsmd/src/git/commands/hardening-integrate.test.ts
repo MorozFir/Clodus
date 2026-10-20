@@ -29,6 +29,7 @@ import {
   headOf,
   installHook,
   makeWorkEnv,
+  parentsOf,
   parseSingleJson,
   porcelain,
   requirementsMd,
@@ -40,8 +41,8 @@ import {
 
 afterEach(cleanupTempDirs);
 
-// EN: A custom type list without `merge`; `docs` stays because the record commit of `integrate` is a `docs` commit.
-// RU: Пользовательский список типов без `merge`; `docs` оставлен, потому что коммит записи `integrate` имеет тип `docs`.
+// EN: A custom type list without `merge`.
+// RU: Пользовательский список типов без `merge`.
 const TYPES = ["commit:", "  types: [feat, fix, docs]"];
 
 // EN: Text that matches a default forbidden pattern, built from neutral parts.
@@ -241,16 +242,15 @@ describe("an unreadable bolt record of the work worktree", () => {
   });
 });
 
-describe("a failed removal after the merge and the record", () => {
-  it("deferred-findings-git-cli#EC-22 the error reports the merge and the record commit and says that only the removal remains", async () => {
+describe("a failed removal after the merge", () => {
+  it("deferred-findings-git-cli#EC-22 the error reports the merge commit and says that only the removal remains", async () => {
     const env = makeWorkEnv();
     gitSync(env.repo, "worktree", "lock", env.workDir);
     const run = await runIntegrate(env, env.topicDir);
     expect(run.code).not.toBe(0);
-    const record = headOf(env.topicDir);
-    const merge = gitSync(env.topicDir, "rev-parse", "HEAD^");
+    const merge = headOf(env.topicDir);
+    expect(parentsOf(env.topicDir, merge)).toEqual([env.preMerge, env.workTip]);
     expect(run.err).toContain(merge);
-    expect(run.err).toContain(record);
     expect(run.err).toMatch(/only the removal remains/i);
   });
 });

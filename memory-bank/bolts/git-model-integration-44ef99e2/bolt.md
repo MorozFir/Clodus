@@ -59,6 +59,10 @@ models:
     rationale: score 9 (3+2+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/git/state/integration.ts
+    - integrations/specsmd/src/git/state/verify-loop.ts
 git:
   schema: aidlc-git-state/v2
   provider: orca

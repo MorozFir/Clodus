@@ -164,7 +164,17 @@ function intentEnv(
   );
   writeFiles(topicDir, { "src/core-base.txt": "integrated work\n" });
   gitSync(topicDir, "add", "-A");
-  gitSync(topicDir, "commit", "-q", "-m", "integrate core-base");
+  // EN: The integration of core-base is the commit with its trailer `Bolt:` (integration-state-from-git).
+  // RU: Интеграция core-base - коммит с ее трейлером `Bolt:` (integration-state-from-git).
+  gitSync(
+    topicDir,
+    "commit",
+    "-q",
+    "-m",
+    "integrate core-base",
+    "-m",
+    `Bolt: core-base-1a2b3c4d\nIntent: ${INTENT_ID}`,
+  );
   const integrated = gitSync(topicDir, "rev-parse", "HEAD");
   gitSync(repo, "branch", "side", "origin/dev");
   const sideDir = makeRealTempDir("aidlc-side-");

@@ -732,21 +732,38 @@ export function unitBriefMd(unit: string, status: string): string {
 }
 
 /**
- * EN: Makes the topic worktree a complete intent: one commit of work with mirrored docs, then a complete unit and a
- * EN: complete bolt whose `integrated_commit` is the work commit. Returns that commit.
- * RU: Делает worktree topic завершенным интентом: один коммит работы с зеркальными docs, затем завершенный модуль и
- * RU: завершенный болт, чей `integrated_commit` - коммит работы. Возвращает этот коммит.
+ * EN: Trailer paragraph that names a bolt and its intent, as the integration merge and the completion commit carry it.
+ * RU: Абзац трейлеров с болтом и его интентом, как его несут слияние интеграции и коммит завершения.
+ */
+export function boltTrailers(bolt: string, intent: string = INTENT_ID): string {
+  return `Bolt: ${bolt}\nIntent: ${intent}`;
+}
+
+/**
+ * EN: Makes the topic worktree a complete intent: one commit of work with mirrored docs that carries the trailers
+ * EN: `Bolt:`/`Intent:` of the fixture bolt (its integration commit), then a complete unit and the complete bolt with
+ * EN: its recorded old-form branch. Returns the integration commit.
+ * RU: Делает worktree topic завершенным интентом: один коммит работы с зеркальными docs, несущий трейлеры
+ * RU: `Bolt:`/`Intent:` болта фикстуры (его коммит интеграции), затем завершенный модуль и завершенный болт с записанной
+ * RU: веткой старой формы. Возвращает коммит интеграции.
  */
 export function completeTopic(env: DeliveryEnv): string {
-  const integrated = writeAndCommit(
+  writeFiles(env.topicDir, {
+    "src/feature.ts": "export const feature = 1;\n",
+    "docs/en/feature.md": "# Feature\n",
+    "docs/ru/feature.md": "# Функция\n",
+  });
+  gitSync(env.topicDir, "add", "-A");
+  gitSync(
     env.topicDir,
-    {
-      "src/feature.ts": "export const feature = 1;\n",
-      "docs/en/feature.md": "# Feature\n",
-      "docs/ru/feature.md": "# Функция\n",
-    },
+    "commit",
+    "-q",
+    "-m",
     "feature work",
+    "-m",
+    boltTrailers(BOLT_ID),
   );
+  const integrated = headOf(env.topicDir);
   writeAndCommit(
     env.topicDir,
     {
@@ -758,7 +775,6 @@ export function completeTopic(env: DeliveryEnv): string {
           branch: WORK_BRANCH,
           worktree: join(env.root, "gone"),
           base_commit: env.base,
-          integrated_commit: integrated,
         },
       }),
     },
@@ -1198,4 +1214,304 @@ export async function runGateCli(
     cwd,
   });
   return { code, out, err };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the integration tests of the git model: bolts of the branch model fixture started with
+// EN: `aidlc-git bolt start`, completed on their own branch or on the topic branch, and readers of the history that the
+// EN: integration leaves (parents, first-parent counts, trailers, merge in progress, verify loop state files).
+// RU: Фикстура тестов интеграции модели git: болты фикстуры модели веток, запущенные через `aidlc-git bolt start` и
+// RU: завершенные в своей ветке или в ветке topic, и чтение истории, которую оставляет интеграция (родители, число
+// RU: коммитов первой линии, трейлеры, незавершенное слияние, файлы состояния цикла проверки).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * EN: Repository-relative path of the verify loop state file of a bolt.
+ * RU: Путь файла состояния цикла проверки болта относительно корня репозитория.
+ */
+export function verifyStatePath(bolt: string): string {
+  return `memory-bank/bolts/${bolt}/verification/state.json`;
+}
+
+/**
+ * EN: Text of a verify loop state file of `bolt` in `phase`.
+ * RU: Текст файла состояния цикла проверки болта `bolt` в фазе `phase`.
+ */
+export function verifyStateJson(bolt: string, phase: string): string {
+  return `${JSON.stringify(
+    {
+      schema: "aidlc-loop-state/v1",
+      bolt,
+      phase,
+      round: 0,
+      lock_epoch: 0,
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+/**
+ * EN: Default work of a bolt: one source file and a mirrored documentation page, all named after the bolt.
+ * RU: Работа болта по умолчанию: один исходный файл и зеркальная страница документации, названные по болту.
+ */
+export function boltWorkFiles(id: string): Record<string, string> {
+  return {
+    [`src/${id}.ts`]: `export const value = ${JSON.stringify(id)};\n`,
+    [`docs/en/${id}.md`]: `# ${id}\n`,
+    [`docs/ru/${id}.md`]: `# ${id} (ru)\n`,
+  };
+}
+
+/**
+ * EN: Replaces the `status` key of the frontmatter of a `bolt.md`.
+ * RU: Заменяет ключ `status` во frontmatter файла `bolt.md`.
+ */
+export function setBoltStatus(file: string, status: string): void {
+  writeFileSync(
+    file,
+    readFileSync(file, "utf8").replace(/^status: .*$/m, `status: ${status}`),
+  );
+}
+
+export interface IsolatedBolt {
+  readonly id: string;
+  /** EN: `bolt/<bolt-id>`. RU: `bolt/<bolt-id>`. */
+  readonly branch: string;
+  /** EN: Worktree of the bolt branch. RU: Worktree ветки болта. */
+  readonly dir: string;
+  /** EN: Tip of the bolt branch after the completion commit. RU: Вершина ветки болта после коммита завершения. */
+  readonly tip: string;
+}
+
+export interface IsolatedBoltOptions {
+  /** EN: Work committed on the bolt branch; `boltWorkFiles(id)` by default. RU: Работа, коммитимая в ветке болта; по умолчанию `boltWorkFiles(id)`. */
+  readonly files?: Record<string, string>;
+  /** EN: Phase of a verify loop state file committed with the work; none by default. RU: Фаза файла состояния цикла проверки, коммитимого с работой; по умолчанию нет. */
+  readonly phase?: string;
+  /** EN: Where the bolt record lives: only in the bolt worktree (default) or also committed on the topic branch. RU: Где находится запись болта: только в worktree болта (по умолчанию) или еще и закоммичена в ветке topic. */
+  readonly record?: "worktree" | "topic";
+  /** EN: Keep the `branch-created` row of the construction log; true by default. RU: Сохранить строку `branch-created` журнала construction; по умолчанию true. */
+  readonly keepLog?: boolean;
+  /** EN: Dependencies of the CLI; those of the fixture by default. RU: Зависимости CLI; по умолчанию зависимости фикстуры. */
+  readonly deps?: GitCliDeps;
+}
+
+/**
+ * EN: Starts `id` with `bolt start --isolated` in the topic worktree, writes its work, sets `status: complete` and
+ * EN: commits everything on the bolt branch as the completion commit with the trailers `Bolt:`/`Intent:`.
+ * RU: Запускает `id` через `bolt start --isolated` в worktree topic, записывает его работу, ставит `status: complete` и
+ * RU: коммитит все в ветке болта как коммит завершения с трейлерами `Bolt:`/`Intent:`.
+ */
+export async function completeIsolatedBolt(
+  env: TopicEnv,
+  id: string,
+  options: IsolatedBoltOptions = {},
+): Promise<IsolatedBolt> {
+  const started = await runGitCli(
+    env.topicDir,
+    ["bolt", "start", id, "--isolated"],
+    {},
+    options.deps ?? env.deps,
+  );
+  if (started.code !== 0) {
+    throw new Error(`bolt start ${id} --isolated failed: ${started.err}`);
+  }
+  const branch = `bolt/${id}`;
+  const dir = worktreeOf(env.repo, branch);
+  if (dir === undefined) {
+    throw new Error(`no worktree has ${branch} checked out`);
+  }
+  if (options.keepLog === false) {
+    gitSync(dir, "checkout", "--", LOG_PATH);
+  }
+  writeFiles(dir, options.files ?? boltWorkFiles(id));
+  if (options.phase !== undefined) {
+    writeFiles(dir, {
+      [verifyStatePath(id)]: verifyStateJson(id, options.phase),
+    });
+  }
+  setBoltStatus(join(dir, boltFileOf(id)), "complete");
+  gitSync(dir, "add", "-A");
+  gitSync(
+    dir,
+    "commit",
+    "-q",
+    "-m",
+    `docs(${UNIT}): complete bolt ${id}`,
+    "-m",
+    boltTrailers(id),
+  );
+  if (options.record === "topic") {
+    writeFiles(env.topicDir, {
+      [boltFileOf(id)]: readFileSync(join(dir, boltFileOf(id)), "utf8"),
+    });
+    commitAll(env.topicDir, `docs(${UNIT}): record bolt ${id}`);
+  }
+  return { id, branch, dir, tip: headOf(dir) };
+}
+
+export interface SessionBoltOptions {
+  /** EN: Status written before the commit; `complete` by default. RU: Статус, записываемый перед коммитом; по умолчанию `complete`. */
+  readonly status?: string;
+  /** EN: Phase of a verify loop state file committed on the topic branch; none by default. RU: Фаза файла состояния цикла проверки, коммитимого в ветке topic; по умолчанию нет. */
+  readonly phase?: string;
+}
+
+/**
+ * EN: Starts `id` as a session bolt in the topic worktree and commits its record on the topic branch: with
+ * EN: `status: complete` as the completion commit with the trailers `Bolt:`/`Intent:`, otherwise as a stage record
+ * EN: without trailers. Returns that commit.
+ * RU: Запускает `id` как болт сессии в worktree topic и коммитит его запись в ветке topic: при `status: complete` как
+ * RU: коммит завершения с трейлерами `Bolt:`/`Intent:`, иначе как запись стадии без трейлеров. Возвращает этот коммит.
+ */
+export async function commitSessionBolt(
+  env: TopicEnv,
+  id: string,
+  options: SessionBoltOptions = {},
+): Promise<string> {
+  const started = await runGitCli(
+    env.topicDir,
+    ["bolt", "start", id],
+    {},
+    env.deps,
+  );
+  if (started.code !== 0) {
+    throw new Error(`bolt start ${id} failed: ${started.err}`);
+  }
+  const status = options.status ?? "complete";
+  setBoltStatus(join(env.topicDir, boltFileOf(id)), status);
+  writeFiles(env.topicDir, { [`src/${id}.ts`]: "export const session = 1;\n" });
+  if (options.phase !== undefined) {
+    writeFiles(env.topicDir, {
+      [verifyStatePath(id)]: verifyStateJson(id, options.phase),
+    });
+  }
+  gitSync(env.topicDir, "add", "-A");
+  if (status === "complete") {
+    gitSync(
+      env.topicDir,
+      "commit",
+      "-q",
+      "-m",
+      `docs(${UNIT}): complete bolt ${id}`,
+      "-m",
+      boltTrailers(id),
+    );
+  } else {
+    gitSync(
+      env.topicDir,
+      "commit",
+      "-q",
+      "-m",
+      `docs(${UNIT}): record stage implement of bolt ${id}`,
+    );
+  }
+  return headOf(env.topicDir);
+}
+
+/**
+ * EN: Merges `branch` into the current branch of `dir` with `--no-ff` and the message of an integration with the
+ * EN: trailers, as the integration writes it; returns the merge commit.
+ * RU: Сливает `branch` в текущую ветку `dir` с `--no-ff` и сообщением интеграции с трейлерами, как его пишет
+ * RU: интеграция; возвращает коммит слияния.
+ */
+export function trailerMerge(
+  dir: string,
+  branch: string,
+  bolt: string,
+  intent: string = INTENT_ID,
+): string {
+  gitSync(
+    dir,
+    "merge",
+    "-q",
+    "--no-ff",
+    "-m",
+    `merge(${intent}): integrate bolt ${bolt}`,
+    "-m",
+    boltTrailers(bolt, intent),
+    `refs/heads/${branch}`,
+  );
+  return headOf(dir);
+}
+
+/**
+ * EN: Parents of a commit, in order.
+ * RU: Родители коммита по порядку.
+ */
+export function parentsOf(dir: string, commit: string): string[] {
+  return gitSync(dir, "rev-list", "--parents", "-n", "1", commit)
+    .split(" ")
+    .slice(1);
+}
+
+/**
+ * EN: Number of first-parent commits of `to` that `from` does not contain.
+ * RU: Число коммитов первой линии `to`, которых не содержит `from`.
+ */
+export function firstParentCount(
+  dir: string,
+  from: string,
+  to = "HEAD",
+): number {
+  return Number(
+    gitSync(dir, "rev-list", "--first-parent", "--count", `${from}..${to}`),
+  );
+}
+
+/**
+ * EN: Output of `git interpret-trailers --parse` for the message of a commit.
+ * RU: Вывод `git interpret-trailers --parse` для сообщения коммита.
+ */
+export function trailersOf(dir: string, revision = "HEAD"): string {
+  const result = spawnSync("git", ["interpret-trailers", "--parse"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: gitTestEnv(),
+    input: commitMessage(dir, revision),
+  });
+  if (result.status !== 0) {
+    throw new Error(`git interpret-trailers failed: ${result.stderr}`);
+  }
+  return result.stdout.trim();
+}
+
+/**
+ * EN: `MERGE_HEAD` of a work tree; undefined when no merge is in progress.
+ * RU: `MERGE_HEAD` рабочего дерева; undefined, если слияние не выполняется.
+ */
+export function mergeHeadOf(dir: string): string | undefined {
+  const result = spawnSync(
+    "git",
+    ["rev-parse", "-q", "--verify", "MERGE_HEAD"],
+    {
+      cwd: dir,
+      encoding: "utf8",
+      env: gitTestEnv(),
+    },
+  );
+  return result.status === 0 ? result.stdout.trim() : undefined;
+}
+
+/**
+ * EN: Every `refs/heads/bolt/*` ref with its object id, one per line.
+ * RU: Каждая ссылка `refs/heads/bolt/*` с идентификатором объекта, по одной в строке.
+ */
+export function boltRefs(repo: string): string {
+  return gitSync(
+    repo,
+    "for-each-ref",
+    "--format=%(refname) %(objectname)",
+    "refs/heads/bolt",
+  );
+}
+
+/**
+ * EN: Deletes the loose object of `commit` from the object store of the repository, so that a walk through it fails.
+ * RU: Удаляет свободный объект `commit` из хранилища объектов репозитория, чтобы обход через него завершался ошибкой.
+ */
+export function dropCommitObject(repo: string, commit: string): void {
+  const common = resolve(repo, gitSync(repo, "rev-parse", "--git-common-dir"));
+  rmSync(join(common, "objects", commit.slice(0, 2), commit.slice(2)));
 }

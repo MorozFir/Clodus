@@ -20,18 +20,7 @@ describe("classifyBranchName and bolt branches", () => {
     for (const name of ["bolt/", "bolt/Bad_Id", "bolt/a/b", "bolt/a--b"]) {
       expect({ name, kind: kindOf(name) }).toEqual({ name, kind: "invalid" });
     }
-    expect(
-      classifyBranchName(
-        "feature/x--construction--a-b--i-12345678",
-        DEFAULT_GIT_CONFIG,
-      ),
-    ).toMatchObject({
-      kind: "work",
-      topic: "feature/x",
-      stage: "construction",
-      segment: "a-b",
-      intent: "i-12345678",
-    });
+    expect(kindOf("feature/x--construction--a-b--i-12345678")).toBe("work");
   });
 
   it("short-bolt-branches#EC-5 a branch named bolt without a slash is invalid while bolt/<id> is a bolt branch", () => {

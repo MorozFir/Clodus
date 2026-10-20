@@ -46,7 +46,7 @@ interface BranchJson {
 interface BoltJson extends BranchJson {
   readonly bolt: string;
   readonly base_commit: string | null;
-  readonly integrated_commit: string | null;
+  readonly merge_commit?: string | null;
 }
 
 interface IntentJson {
@@ -138,7 +138,6 @@ describe("status sources", () => {
       branch: TWO_BRANCH,
       worktree: twoDir,
       base_commit: env.base,
-      integrated_commit: null,
       state: "unmerged",
     });
     expect(intent.bolts[1]).toMatchObject({
@@ -146,7 +145,6 @@ describe("status sources", () => {
       branch: WORK_BRANCH,
       worktree: env.workDir,
       base_commit: env.base,
-      integrated_commit: null,
       state: "unmerged",
     });
   });
@@ -178,7 +176,7 @@ describe("status sources", () => {
     });
   });
 
-  it("status-worktree-sources AC-4 a bolt integrated by aidlc-git integrate is integrated by its recorded integrated_commit, a branch contained by ancestry alone is not", async () => {
+  it("status-worktree-sources AC-4 a bolt integrated by the integration merge with its trailer is integrated with that merge_commit, a branch contained by ancestry alone is not", async () => {
     const env = sourceEnv({ block: "committed" });
     addSecondBolt(env, "uncommitted");
     gitSync(
@@ -187,44 +185,26 @@ describe("status sources", () => {
       "-q",
       "--no-ff",
       "-m",
-      "merge(x): y",
+      `merge(${INTENT_ID}): integrate bolt ${BOLT_ID}`,
+      "-m",
+      `Bolt: ${BOLT_ID}\nIntent: ${INTENT_ID}`,
       WORK_BRANCH,
     );
     const merge = headOf(env.topicDir);
-    writeFileSync(
-      join(env.topicDir, BOLT_PATH),
-      boltMd(boltBlock(env, { integrated_commit: merge })),
-    );
-    commitAll(env.topicDir, "record the integration");
     gitSync(env.repo, "worktree", "remove", "--force", env.workDir);
     gitSync(env.repo, "branch", "-D", WORK_BRANCH);
     const { code, err, intent } = await statusFrom(env.repo);
     expect(code, err).toBe(0);
     expect(intent.bolts.find((item) => item.bolt === BOLT_ID)).toMatchObject({
       branch: WORK_BRANCH,
-      integrated_commit: merge,
+      merge_commit: merge,
       state: "integrated",
     });
     expect(
       gitSync(env.repo, "merge-base", "--is-ancestor", TWO_BRANCH, TOPIC),
     ).toBe("");
     expect(intent.bolts.find((item) => item.bolt === TWO)).toMatchObject({
-      integrated_commit: null,
       state: "unmerged",
-    });
-  });
-
-  it("status-worktree-sources AC-4 a recorded integrated_commit decides although the work branch is still present and not merged", async () => {
-    const env = sourceEnv({ block: "committed" });
-    writeFileSync(
-      join(env.workDir, BOLT_PATH),
-      boltMd(boltBlock(env, { integrated_commit: env.preMerge })),
-    );
-    const { code, err, intent } = await statusFrom(env.repo);
-    expect(code, err).toBe(0);
-    expect(intent.bolts.find((item) => item.bolt === BOLT_ID)).toMatchObject({
-      integrated_commit: env.preMerge,
-      state: "integrated",
     });
   });
 });
@@ -316,24 +296,6 @@ describe("status record precedence", () => {
     expect(intent.bolts.find((item) => item.bolt === BOLT_ID)).toMatchObject({
       provider: "orca",
       worktree: env.workDir,
-    });
-  });
-
-  it("status-worktree-sources EC-3 a non-null integrated_commit of any source counts although the record of the current tree has none", async () => {
-    const env = sourceEnv({ block: "committed" });
-    writeFileSync(
-      join(env.topicDir, BOLT_PATH),
-      boltMd(boltBlock(env, { integrated_commit: null })),
-    );
-    writeFileSync(
-      join(env.workDir, BOLT_PATH),
-      boltMd(boltBlock(env, { integrated_commit: env.preMerge })),
-    );
-    const { code, err, intent } = await statusFrom(env.topicDir);
-    expect(code, err).toBe(0);
-    expect(intent.bolts.find((item) => item.bolt === BOLT_ID)).toMatchObject({
-      integrated_commit: env.preMerge,
-      state: "integrated",
     });
   });
 });

@@ -1,29 +1,22 @@
 // EN: Repro tests of the extra fix round for story integrate-work-branch and render-message-templates: a work branch
-// EN: that equals the topic or a protected branch (AC-1), forbidden patterns in the MR/PR sections (AC-5) and a rerun
-// EN: over an integrated_commit that is not committed on the topic (EC-7).
+// EN: that equals the topic or a protected branch (AC-1) and forbidden patterns in the MR/PR sections (AC-5). The rerun
+// EN: over an uncommitted record (EC-7) is gone with the record commit (single-merge-integration).
 // RU: Репро-тесты дополнительного раунда исправлений историй integrate-work-branch и render-message-templates: рабочая
-// RU: ветка, совпадающая с topic или защищенной веткой (AC-1), запрещенные шаблоны в разделах MR/PR (AC-5) и повторный
-// RU: запуск при integrated_commit, не закоммиченном в topic (EC-7).
+// RU: ветка, совпадающая с topic или защищенной веткой (AC-1), и запрещенные шаблоны в разделах MR/PR (AC-5). Повторный
+// RU: запуск при незакоммиченной записи (EC-7) исчез вместе с коммитом записи (single-merge-integration).
 import { existsSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanupTempDirs,
-  gitSync,
-  writeFiles,
-} from "../../shared/test-helpers.js";
+import { cleanupTempDirs, writeFiles } from "../../shared/test-helpers.js";
 import {
   BOLT_ID,
   BOLT_PATH,
   INTENT_ID,
   TOPIC,
-  WORK_BRANCH,
   boltMd,
   commitAll,
   hasBranch,
   headOf,
   makeWorkEnv,
-  parseSingleJson,
-  porcelain,
   runGitCli,
   worktreeOf,
   type CliRun,
@@ -90,55 +83,5 @@ describe("integrate in pr mode checks the MR/PR sections against the forbidden p
 
   it("render-message-templates AC-5 f-39bbec72936b a --verification text matching co-author is refused with exit 3 and nothing is returned as title or body", async () => {
     await expectRefused("--verification", CO_AUTHORED + ": Someone");
-  });
-});
-
-describe("rerun over an integrated_commit that is not committed on the topic", () => {
-  // EN: The state of a run killed after the record was written and before the record commit: the merge is the topic
-  // EN: tip, bolt.md and the log carry the record as uncommitted changes, the work branch and worktree are present.
-  // RU: Состояние запуска, прерванного после записи и до коммита записи: слияние - вершина topic, bolt.md и журнал
-  // RU: содержат запись как незакоммиченные изменения, рабочая ветка и worktree на месте.
-  async function killedBeforeRecordCommit(): Promise<{
-    env: WorkEnv;
-    merge: string;
-  }> {
-    const env = makeWorkEnv();
-    const first = await integrateBolt(env, env.topicDir);
-    expect(first.code, first.err).toBe(0);
-    const merge = gitSync(env.topicDir, "rev-parse", "HEAD~1");
-    gitSync(env.topicDir, "reset", "-q", "--mixed", merge);
-    gitSync(env.repo, "branch", WORK_BRANCH, env.workTip);
-    gitSync(env.repo, "worktree", "add", "-q", env.workDir, WORK_BRANCH);
-    expect(porcelain(env.topicDir)).not.toBe("");
-    return { env, merge };
-  }
-
-  it("integrate-work-branch EC-7 f-3874bba9822b the rerun does not remove the work branch while the record is only a working-tree change of the topic", async () => {
-    const { env, merge } = await killedBeforeRecordCommit();
-    await integrateBolt(env, env.topicDir);
-    const recordCommitted =
-      porcelain(env.topicDir) === "" &&
-      gitSync(env.topicDir, "show", `HEAD:${BOLT_PATH}`).includes(merge);
-    const removed =
-      !existsSync(env.workDir) && !hasBranch(env.repo, WORK_BRANCH);
-    expect(recordCommitted || !removed).toBe(true);
-  });
-
-  it("integrate-work-branch EC-7 f-3874bba9822b the rerun does not report success with record_commit null while the topic tip lacks the record", async () => {
-    const { env, merge } = await killedBeforeRecordCommit();
-    const result = await integrateBolt(env, env.topicDir);
-    const tipHasRecord = gitSync(
-      env.topicDir,
-      "show",
-      `HEAD:${BOLT_PATH}`,
-    ).includes(merge);
-    if (result.code === 0) {
-      const json = parseSingleJson(result.out)["result"] as Record<
-        string,
-        unknown
-      >;
-      expect(json["record_commit"] !== null || tipHasRecord).toBe(true);
-    }
-    expect(result.code === 0 ? tipHasRecord : result.code === 3).toBe(true);
   });
 });
