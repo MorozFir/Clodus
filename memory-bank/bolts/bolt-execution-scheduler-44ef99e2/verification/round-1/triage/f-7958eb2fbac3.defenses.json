@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-7958eb2fbac3",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:127-129",
+      "note": "parseRun checks worktree only for string-or-null; no absolute-path, containment or registration check"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:216-224",
+      "note": "readRunState returns the parsed runs unchanged after schema and intent checks"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/commands.ts:200-216",
+      "note": "aidlc-run state reads run-state.json and passes it straight to classifyRuns"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:582-587",
+      "note": "the only guard before git runs in run.worktree is pathExists"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:375-382",
+      "note": "pathExists is a bare stat, it does not restrict the path"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:171-178",
+      "note": "git log runs with cwd set to the recorded worktree, with no -c safe.bareRepository or --git-dir"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:78-85",
+      "note": "the git helper passes only cwd and timeout to exec"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-74",
+      "note": "exec copies process.env as is and spawns with the given cwd; no GIT_DIR, GIT_CONFIG_* or safe.bareRepository hardening"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:134-142",
+      "note": "the registered-worktree check exists only in cleanup and is not applied in classifyRuns"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:50",
+      "note": "the spec wants run-state.json git-ignored, but an ignore rule does not stop a file the repository author commits"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether any validation, allowlist or git hardening sits between the worktree value read from run-state.json and the git log subprocess. None does: parseRun only type-checks worktree (state.ts:127-129), classifyRuns only calls a bare stat (state.ts:582, ports.ts:375-382), and git and exec pass cwd and the unchanged environment without safe.bareRepository or --git-dir (ports.ts:78-85, 171-178; exec.ts:58-74), while the registered-worktree check is found only in cleanup.ts:136-140. So git does run in a directory the author chooses, but code execution also needs a malicious clone, an embedded bare repository, git defaults that allow it and a config-driven helper that git log starts, which is why the severity drops one level to medium."
+}

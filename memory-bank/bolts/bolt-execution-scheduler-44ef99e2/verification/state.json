@@ -156,7 +156,7 @@
   },
   "created": "2026-10-20T14:06:10Z",
   "escalation": null,
-  "extra_rounds_used": 0,
+  "extra_rounds_used": 1,
   "history": [
     {
       "at": "2026-10-20T14:06:10Z",
@@ -225,6 +225,86 @@
       "event": "green",
       "from": "implementing",
       "to": "verifying"
+    },
+    {
+      "at": "2026-10-20T19:48:21Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T23:09:23Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-20T23:09:42Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T23:17:00Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T23:17:01Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-20T23:18:11Z",
+      "detail": "f-297659f776c7 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T23:18:12Z",
+      "detail": "f-819d59671d8d deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T23:18:18Z",
+      "decided_by": "human",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T23:18:20Z",
+      "detail": "done: clean",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-10-20T23:18:29Z",
+      "decided_by": "human",
+      "detail": "extra round 1 granted by Egor Morozov",
+      "event": "resume",
+      "from": "reporting",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-20T23:31:39Z",
+      "detail": "linked f-11032a68b8d1, f-16ce92ee9bae, f-364e909fd077, f-6e776c0e3d47, f-7958eb2fbac3, f-9757cbdc44e8, f-9c93b479b927, f-c8bb75cdbbe3; not reproduced f-9bf554f392b6",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-20T23:33:25Z",
+      "detail": "epoch 2",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
     }
   ],
   "last_green": {
@@ -238,29 +318,56 @@
   },
   "last_red": {
     "attempt": 1,
-    "created": "2026-10-20T18:05:51.950Z",
+    "created": "2026-10-20T23:31:39.226Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-0-1.json",
+    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-1-1.json",
     "reviewed_tree": null,
-    "round": 0
+    "round": 1
   },
   "last_red_pass": {
     "attempt": 1,
-    "created": "2026-10-20T18:05:51.950Z",
+    "created": "2026-10-20T23:31:39.226Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-0-1.json",
+    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-1-1.json",
     "reviewed_tree": null,
-    "round": 0
+    "round": 1
   },
-  "lock_epoch": 1,
+  "lock_epoch": 2,
   "lock_pending": false,
   "pending_outputs": {},
-  "phase": "verifying",
+  "phase": "implementing",
   "round": 1,
-  "round_stats": [],
+  "round_stats": [
+    {
+      "decision": "done",
+      "load_bearing": 0,
+      "reasons": [
+        "clean"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
   "schema": "aidlc-loop-state/v1",
-  "selected_for_fix": [],
-  "updated": "2026-10-20T19:47:39Z"
+  "selected_for_fix": [
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T23:18:29Z",
+      "findings": [
+        "f-7958eb2fbac3",
+        "f-6e776c0e3d47",
+        "f-9c93b479b927",
+        "f-364e909fd077",
+        "f-11032a68b8d1",
+        "f-9757cbdc44e8",
+        "f-c8bb75cdbbe3",
+        "f-9bf554f392b6",
+        "f-16ce92ee9bae"
+      ],
+      "round": 2
+    }
+  ],
+  "updated": "2026-10-20T23:33:25Z"
 }

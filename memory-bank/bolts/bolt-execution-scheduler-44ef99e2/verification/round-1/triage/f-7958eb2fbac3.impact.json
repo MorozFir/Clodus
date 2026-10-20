@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-7958eb2fbac3",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:582-588",
+      "note": "only pathExists gates the call; git and lastPhaseChange then run in run.worktree taken from run-state.json"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:127-129",
+      "note": "worktree is accepted as any string or null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:171-178",
+      "note": "git log -1 --format=%cI <ref> -- with no --no-show-signature, no -c safe.bareRepository=explicit and no --git-dir"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:78-85",
+      "note": "git is spawned with cwd set to the recorded worktree, so repository discovery and local config come from that directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-74",
+      "note": "environment is inherited unchanged; nothing disables repository config or signature verification"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:145-153",
+      "note": "the same codebase documents that log.showSignature makes git log verify signed commits despite an explicit --format and counters it with --no-show-signature; lastCommitTime lacks this flag"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration-signature.test.ts:1-6",
+      "note": "repository test against real git shows that log.showSignature in repository config triggers the verifier program (gpg.format/ssh) during git log"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "Under the impact lens the claim turns on whether git log run in an attacker-chosen directory can start a program from that directory's configuration. ports.ts:171-178 runs git log in run.worktree without --no-show-signature or any config hardening, while integration.ts:145-153 and the real-git test integration-signature.test.ts:1-6 in this repository show that log.showSignature in repository config makes git log invoke the signature verifier even with an explicit --format, and an embedded bare repository (git's default safe.bareRepository=all, no override in the host gitconfig) supplies that config including the verifier program path. The harm therefore follows as stated, code execution as the coordinator user from the read-only state command once a cloned repository plants run-state.json and the bare repository, which fits high since it requires the victim to run the toolkit on an untrusted repository."
+}

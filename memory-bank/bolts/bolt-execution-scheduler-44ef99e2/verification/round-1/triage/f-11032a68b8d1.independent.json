@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-11032a68b8d1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:110-113",
+      "note": "worker stop is awaited without try/catch for every orca handle of an ended bolt, before any keep/remove decision"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:368-372",
+      "note": "a non-zero exit of `orca orchestration worker-stop` throws RefusalError"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:123-128",
+      "note": "a spawn failure (missing orca binary) rejects with ExecError, which also propagates"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:74-77",
+      "note": "a bolt is skipped only when all its runs are cleaned, so a bolt with a kept item has its handles stopped again on every later call"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:153-180",
+      "note": "worktreeRemove and branchDelete already ran for earlier bolts, but markCleaned and the return of removed happen only after the whole loop"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:39-45",
+      "note": "cleanup must print every removed item and, for a kept item, list it in result.kept while the other items are removed and exit 3"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether one failing worker stop aborts cleanupIntent after other bolts' worktrees and branches were already removed. Line 111 awaits stopOrcaWorker with no catch, ports.ts:368-372 throws on a non-zero exit and exec.ts:123-128 rejects on a missing binary, while removals at lines 153 and 165 have already run and markCleaned and the removed list are produced only at lines 175-180, and lines 74-77 re-stop handles of any bolt that still has a kept item. So the earlier removals are neither reported nor marked cleaned, which contradicts the per-item keep and report contract of loop-state-resume AC-5/AC-6, and medium fits a failure on a secondary path that needs orca to fail."
+}

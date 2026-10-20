@@ -1,8 +1,31 @@
 {
-  "amendments": [],
+  "amendments": [
+    {
+      "epoch": 2,
+      "files": [
+        "integrations/specsmd/src/run/scheduler/admit-findings.test.ts",
+        "integrations/specsmd/src/run/scheduler/cleanup-findings.test.ts",
+        "integrations/specsmd/src/run/scheduler/dag-plan-findings.test.ts",
+        "integrations/specsmd/src/run/scheduler/properties-findings.test.ts",
+        "integrations/specsmd/src/run/scheduler/state-findings.test.ts"
+      ],
+      "findings": [
+        "f-11032a68b8d1",
+        "f-16ce92ee9bae",
+        "f-364e909fd077",
+        "f-6e776c0e3d47",
+        "f-7958eb2fbac3",
+        "f-9757cbdc44e8",
+        "f-9bf554f392b6",
+        "f-9c93b479b927",
+        "f-c8bb75cdbbe3"
+      ],
+      "kind": "extension"
+    }
+  ],
   "bolt": "bolt-execution-scheduler-44ef99e2",
-  "created": "2026-10-20T18:07:54.501Z",
-  "epoch": 1,
+  "created": "2026-10-20T23:33:25.307Z",
+  "epoch": 2,
   "files": {
     "integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts": {
       "assertions": 8,
@@ -7122,6 +7145,17 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/run/scheduler/admit-findings.test.ts": {
+      "assertions": 3,
+      "names_source": "runner",
+      "sha256": "6bdcde9741ba7a9ae6bf207c1052629bc2dda44d81b88fe95e16d2034faa0db4",
+      "skip_markers": 0,
+      "tests": [
+        "start next to a failed bolt > f-364e909fd077 execution-limits#AC-4 a bolt whose latest run failed does not take the free slot of a start",
+        "start next to a failed bolt > f-364e909fd077 owned-paths-overlap#AC-4 a bolt whose latest run failed does not block an overlapping start"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/run/scheduler/admit.test.ts": {
       "assertions": 14,
       "names_source": "runner",
@@ -7132,6 +7166,19 @@
         "execution-limits start > execution-limits#AC-5 start is refused below the memory threshold",
         "owned-paths-overlap start > owned-paths-overlap#AC-4 start is admitted after the overlapping bolt is integrated",
         "owned-paths-overlap start > owned-paths-overlap#AC-4 start is refused while an overlapping bolt runs, also with ignored limits"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/run/scheduler/cleanup-findings.test.ts": {
+      "assertions": 22,
+      "names_source": "runner",
+      "sha256": "e185ef9edc0020d80b74987438de5b6de77b409504f7f333ebeeb336ea04f7f7",
+      "skip_markers": 0,
+      "tests": [
+        "cleanup of a dirty worktree > f-16ce92ee9bae loop-state-resume#AC-6 the merged branch of a dirty worktree is listed as kept",
+        "cleanup when the main work tree is not on the topic branch > f-9757cbdc44e8 loop-state-resume#AC-5 merged bolt branches are deleted when the main work tree is on another branch",
+        "cleanup with a failing Orca worker stop > f-11032a68b8d1 loop-state-resume#AC-6 a failing stop of an already stopped worker does not abort the cleanup of another bolt",
+        "cleanup with a failing Orca worker stop > f-11032a68b8d1 loop-state-resume#AC-6 a worker that cannot be stopped is kept and the other bolt is cleaned"
       ],
       "unresolved_titles": 0
     },
@@ -7165,6 +7212,17 @@
         "loop-state-resume state command > loop-state-resume#AC-2 state without a state file prints an empty state",
         "scheduler command usage > an intent id that is not a kebab-case identifier is a usage error",
         "scheduler command usage > an unknown subcommand, a missing intent or a stray option is a usage error"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/run/scheduler/dag-plan-findings.test.ts": {
+      "assertions": 4,
+      "names_source": "runner",
+      "sha256": "cfb2692c0a62db4a3a2aa5943d5365873e141eb52b815a84b36980dc6c8f775a",
+      "skip_markers": 0,
+      "tests": [
+        "unreadable bolt.md of the intent > f-c8bb75cdbbe3 bolt-dag-plan#AC-5 next refuses a malformed bolt.md with exit 3 naming the bolt",
+        "unreadable bolt.md of the intent > f-c8bb75cdbbe3 bolt-dag-plan#AC-5 plan refuses a malformed bolt.md with exit 3 naming the bolt"
       ],
       "unresolved_titles": 0
     },
@@ -7264,6 +7322,32 @@
         "owned-paths-overlap patterns > owned-paths-overlap#EC-3 paths are case-sensitive",
         "owned-paths-overlap properties > owned-paths-overlap#AC-1 overlap is symmetric",
         "owned-paths-overlap properties > owned-paths-overlap#AC-2 a path matching both patterns implies overlap"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/run/scheduler/properties-findings.test.ts": {
+      "assertions": 11,
+      "names_source": "runner",
+      "sha256": "e6829735735ee72f63fcac73416920def06e5e24f958ef9b9778a9d24b7e91da",
+      "skip_markers": 0,
+      "tests": [
+        "next invariant properties > f-9bf554f392b6 bolt-dag-plan#AC-6 integrated bolts are never ready, open runs are running and a blocked status is a reason",
+        "next invariant properties > f-9bf554f392b6 execution-limits#AC-4 ready fits the free slots and overlaps no ready, running or started bolt for any run history",
+        "next invariant properties > f-9bf554f392b6 execution-limits#EC-3 a zero memory threshold never gives a memory reason or note",
+        "overlap invariant properties > f-9bf554f392b6 owned-paths-overlap#AC-6 the bolt directory and the shared unit directory are never compared"
+      ],
+      "unresolved_titles": 0
+    },
+    "integrations/specsmd/src/run/scheduler/state-findings.test.ts": {
+      "assertions": 14,
+      "names_source": "runner",
+      "sha256": "b522c8ffa43165bc82d4387ad7565a5521fe8a190fded56575ae554c2dd3109e",
+      "skip_markers": 0,
+      "tests": [
+        "state after a resume > f-6e776c0e3d47 loop-state-resume#AC-4 a resumed run closes the run it resumes once the resumed run finished",
+        "state after a resume > f-6e776c0e3d47 loop-state-resume#AC-4 runs marked cleaned after a resume are not reported lost",
+        "state after a resume > f-9c93b479b927 loop-state-resume#AC-3 a run resumed on an alive Orca worker leaves no lost run and no resume hint",
+        "state reads git only in registered worktrees > f-7958eb2fbac3 loop-state-resume#AC-2 a recorded worktree that is not registered in git worktree list gets no git query"
       ],
       "unresolved_titles": 0
     },
