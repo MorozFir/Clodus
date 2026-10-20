@@ -10,6 +10,10 @@ schema: aidlc-models-catalog/v1
 # RU: Усилие, если его не задали ни слой, ни запись стадии.
 tier_effort: { fast: low, standard: medium, deep: high }
 
+# EN: Effort of a stage without a declared effort, by bolt complexity; tier_effort applies only without this map.
+# RU: Усилие стадии без объявленного усилия по сложности болта; tier_effort действует только без этой карты.
+effort_by_complexity: { low: medium, medium: medium, high: high }
+
 clients:
   claude-code:
     executor_kinds: [subagent, orca]
@@ -43,6 +47,7 @@ stages:
   construction.spike.document: { tier: standard, effort: medium }
   construction.tdd.plan: { by_complexity: { low: standard, medium: standard, high: deep } }
   construction.tdd.report: { tier: fast, effort: low }
+  construction.worker: { tier: standard, effort: medium }
   verify.test-author: { by_complexity: { low: standard, medium: deep, high: deep } }
   verify.implementer: { by_complexity: { low: fast, medium: standard, high: deep } }
   verify.security-verifier: { tier: deep, effort: high }

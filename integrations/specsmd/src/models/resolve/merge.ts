@@ -4,7 +4,7 @@ import type { Catalogue } from "../catalog/types.js";
 import type { Complexity, Effort, Tier } from "../config/scales.js";
 import type { PersonalSettings, ProjectRules } from "../config/types.js";
 import { ModelConfigError } from "../config/errors.js";
-import type { Layer, Pin, TierSource } from "./types.js";
+import type { EffortSource, Layer, Pin, TierSource } from "./types.js";
 
 export interface MergeInput {
   readonly catalogue: Catalogue;
@@ -108,4 +108,46 @@ export function mergeStage(input: MergeInput): MergeResult {
     model: model?.value ?? null,
     modelSource: model?.source ?? null,
   };
+}
+
+export interface EffortInput {
+  readonly merged: MergeResult;
+  readonly catalogue: Catalogue;
+  readonly project: ProjectRules;
+  readonly personal: PersonalSettings;
+  // EN: Tier the stage runs on after constraints and availability.
+  // RU: Уровень, на котором выполняется стадия после ограничений и доступности.
+  readonly tier: Tier;
+  readonly level: Complexity;
+}
+
+/**
+ * EN: Effort of a stage, first match wins: a layer value of the merge (personal stage, pin, project stage, catalogue
+ * EN: stage), personal tier effort, project `effort_by_complexity[level]`, catalogue `effort_by_complexity[level]`,
+ * EN: catalogue `tier_effort[tier]`.
+ * RU: Усилие стадии, побеждает первое совпадение: значение слоя из слияния (персональная стадия, пин, стадия проекта,
+ * RU: стадия каталога), персональное усилие уровня, `effort_by_complexity[level]` проекта,
+ * RU: `effort_by_complexity[level]` каталога, `tier_effort[tier]` каталога.
+ */
+export function stageEffort(input: EffortInput): {
+  readonly effort: Effort;
+  readonly source: EffortSource;
+} {
+  const { merged, catalogue, project, personal, tier, level } = input;
+  if (merged.effort !== null && merged.effortSource !== null) {
+    return { effort: merged.effort, source: merged.effortSource };
+  }
+  const own = personal.tiers[tier]?.effort;
+  if (own !== undefined) {
+    return { effort: own, source: "personal-tier" };
+  }
+  const projectMapped = project.effort_by_complexity?.[level];
+  if (projectMapped !== undefined) {
+    return { effort: projectMapped, source: "project" };
+  }
+  const catalogueMapped = catalogue.effort_by_complexity?.[level];
+  if (catalogueMapped !== undefined) {
+    return { effort: catalogueMapped, source: "catalogue" };
+  }
+  return { effort: catalogue.tier_effort[tier], source: "tier_effort" };
 }

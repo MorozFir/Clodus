@@ -5,6 +5,18 @@ default_client: claude-code
 on_unavailable: nearest-higher
 discovery:
   max_age_days: 30
+# EN: Optional effort by bolt complexity (any subset of low, medium, high); it overrides the catalogue map
+# EN: `effort_by_complexity` for stages without a declared effort. Example:
+# RU: Необязательное усилие по сложности болта (любое подмножество low, medium, high); переопределяет карту каталога
+# RU: `effort_by_complexity` для стадий без объявленного усилия. Пример:
+# effort_by_complexity: { low: low, medium: medium, high: high }
+# EN: Optional effort of one stage, `stages.<key>.effort`; it wins over both maps and the declared catalogue effort.
+# EN: Example:
+# RU: Необязательное усилие одной стадии, `stages.<key>.effort`; побеждает обе карты и объявленное усилие каталога.
+# RU: Пример:
+# stages:
+#   construction.worker: { tier: deep, effort: high }
+#   verify.test-author: { effort: high }
 constraints:
   stages:
     verify.security-verifier:

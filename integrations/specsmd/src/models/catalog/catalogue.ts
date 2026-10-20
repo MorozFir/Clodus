@@ -84,8 +84,25 @@ function validateTierEffort(value: unknown, issues: Issues): void {
   }
 }
 
+// EN: The optional catalogue map from bolt complexity to effort: every level, values on the effort scale.
+// RU: Необязательная карта каталога от сложности болта к усилию: все уровни, значения из шкалы усилий.
+function validateEffortByComplexity(value: unknown, issues: Issues): void {
+  const path = "effort_by_complexity";
+  if (!isRecord(value)) {
+    issues.push({ path, message: "must be a mapping" });
+    return;
+  }
+  rejectUnknown(value, COMPLEXITIES, path, issues);
+  for (const complexity of COMPLEXITIES) {
+    checkEnum(value[complexity], EFFORTS, at(path, complexity), issues);
+  }
+}
+
 function validateSections(value: Json, issues: Issues): void {
   validateTierEffort(value["tier_effort"], issues);
+  if ("effort_by_complexity" in value) {
+    validateEffortByComplexity(value["effort_by_complexity"], issues);
+  }
   const clients = value["clients"];
   if (isRecord(clients)) {
     for (const [name, descriptor] of Object.entries(clients)) {
@@ -125,7 +142,7 @@ export function validateCatalogue(value: unknown, file: string): Catalogue {
   scanForbiddenKeys(value, "", issues);
   rejectUnknown(
     value,
-    ["schema", "tier_effort", "clients", "stages"],
+    ["schema", "tier_effort", "effort_by_complexity", "clients", "stages"],
     "",
     issues,
   );
@@ -170,7 +187,9 @@ export function catalogueStageKeys(catalogue: Catalogue): ReadonlySet<string> {
 
 /**
  * EN: Default tier, effort and interactive flag of a stage at a complexity; `null` for an unknown stage.
+ * EN: Effort: the declared effort of the entry, else `effort_by_complexity[complexity]`, else `tier_effort[tier]`.
  * RU: Уровень, усилие и признак interactive стадии по умолчанию при сложности; `null` для неизвестной стадии.
+ * RU: Усилие: объявленное усилие записи, иначе `effort_by_complexity[complexity]`, иначе `tier_effort[tier]`.
  */
 export function stageDefault(
   catalogue: Catalogue,
@@ -186,7 +205,10 @@ export function stageDefault(
   }
   return {
     tier,
-    effort: entry.effort ?? catalogue.tier_effort[tier],
+    effort:
+      entry.effort ??
+      catalogue.effort_by_complexity?.[complexity] ??
+      catalogue.tier_effort[tier],
     interactive: entry.interactive ?? false,
   };
 }

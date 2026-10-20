@@ -2,7 +2,11 @@
 // RU: Разрешение одной стадии в назначение и его побайтно стабильная сериализация.
 import { resolveFromDefinition } from "../catalog/definition.js";
 import { ModelConfigError } from "../config/errors.js";
-import { mapEffort, mergeProfiles } from "../config/profiles.js";
+import {
+  mapEffort,
+  mergeProfiles,
+  nearestSupportedEffort,
+} from "../config/profiles.js";
 import { TIERS, type Effort, type Tier } from "../config/scales.js";
 import type { EffectiveProfile } from "../config/types.js";
 import { selectModel, tierCandidates } from "./availability.js";
@@ -13,7 +17,7 @@ import {
   stageBounds,
 } from "./constraints.js";
 import { ResolutionError } from "./errors.js";
-import { mergeStage } from "./merge.js";
+import { mergeStage, stageEffort } from "./merge.js";
 import type {
   Assignment,
   BoltModels,
@@ -133,34 +137,49 @@ export function resolveStage(
     modelSource: ModelSource;
     source: Assignment["source"];
     notes: readonly string[];
-  }): Assignment => ({
-    stage,
-    client,
-    tier: fields.tier,
-    model: fields.model,
-    effort: fields.effort,
-    client_effort: mapEffort(profile, fields.effort),
-    complexity,
-    provenance: {
-      tier: merged.tierSource,
-      effort: fields.effortSource,
-      model: fields.modelSource,
-    },
-    notes: [...fields.notes, ...boltNotes],
-    source: fields.source,
-  });
-
-  // EN: Effort of the stage: a layer value, else personal tier effort, else the catalogue tier effort.
-  // RU: Усилие стадии: значение слоя, иначе персональное усилие уровня, иначе усилие уровня из каталога.
-  const effortFor = (tier: Tier): { effort: Effort; source: EffortSource } => {
-    if (merged.effort !== null && merged.effortSource !== null) {
-      return { effort: merged.effort, source: merged.effortSource };
-    }
-    const own = personal.tiers[tier]?.effort;
-    return own === undefined
-      ? { effort: catalogue.tier_effort[tier], source: "tier_effort" }
-      : { effort: own, source: "personal-tier" };
+  }): Assignment => {
+    // EN: An effort the client map lacks is replaced by the nearest supported one and reported in a note.
+    // RU: Усилие, которого нет в карте клиента, заменяется ближайшим поддерживаемым и указывается в примечании.
+    const effort = nearestSupportedEffort(
+      profile,
+      fields.effort,
+      project.on_unavailable === "nearest-lower",
+    );
+    const effortNote =
+      effort === fields.effort
+        ? []
+        : [
+            `effort: ${fields.effort} -> ${effort} (not supported by client ${client})`,
+          ];
+    return {
+      stage,
+      client,
+      tier: fields.tier,
+      model: fields.model,
+      effort,
+      client_effort: mapEffort(profile, effort),
+      complexity,
+      provenance: {
+        tier: merged.tierSource,
+        effort: fields.effortSource,
+        model: fields.modelSource,
+      },
+      notes: [...fields.notes, ...effortNote, ...boltNotes],
+      source: fields.source,
+    };
   };
+
+  // EN: Effort of the stage on `tier` by the shared precedence of `stageEffort`.
+  // RU: Усилие стадии на уровне `tier` по общему приоритету `stageEffort`.
+  const effortFor = (tier: Tier): { effort: Effort; source: EffortSource } =>
+    stageEffort({
+      merged,
+      catalogue,
+      project,
+      personal,
+      tier,
+      level: complexity.level,
+    });
 
   if (explicit.model !== null && merged.modelSource !== null) {
     const { effort, source } = effortFor(clamp.tier);
