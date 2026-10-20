@@ -3,15 +3,18 @@ id: git-model-migration-44ef99e2
 unit: git-model
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - git-block-migration
   - legacy-path-removal
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-20T12:26:29Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-10-20T12:31:20Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - git-model-integration-44ef99e2
 enables_bolts:
@@ -31,6 +34,12 @@ owned_paths:
   - integrations/specsmd/src/git/state/**
   - integrations/specsmd/src/git/finish/**
   - integrations/specsmd/testdata/git-model-migration-44ef99e2/**
+  - integrations/specsmd/src/git/ids/check.ts
+  - integrations/specsmd/src/hook/git-rules.ts
+  - integrations/specsmd/src/git/**/*.test.ts
+  - integrations/specsmd/src/git/test-helpers.ts
+  - integrations/specsmd/src/hook/git-*.test.ts
+  - integrations/specsmd/test/**
 models:
   complexity:
     level: high
@@ -41,6 +50,12 @@ models:
     rationale: score 8 (2+2+2+2), risk data-migration -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/git-model-migration-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-git-model-migration-44ef99e2
+  base_commit: a07659498be51008bc1e79cd0cc7fd7730b31d4f
 ---
 
 # Bolt: git-model-migration-44ef99e2
