@@ -43,6 +43,7 @@ owned_paths:
   - integrations/specsmd/src/hook/session-questions.test.ts
   - integrations/specsmd/src/hook/pre-tool-use.ts
   - .claude/settings.json
+  - integrations/specsmd/test/e2e/settings.test.ts
 models:
   complexity:
     level: high

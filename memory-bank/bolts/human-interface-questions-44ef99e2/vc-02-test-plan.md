@@ -391,3 +391,6 @@ gap of decision D7 / interpretation I-11 for a plain `inbox` call in an Orca ter
 - `c-3f28fb482d2a` (epoch 2): plain inbox in an Orca terminal lists `worker_done` as a notice, writes one
   `orca-message` line, drops heartbeats, acknowledges the batch once and does not duplicate the line on a replay -
   `integrations/specsmd/src/run/questions/inbox.test.ts::inbox in an Orca terminal > lists a worker_done notice, records one orca-message line, drops heartbeats and acknowledges the batch once`
+- `c-566f1b5c34be` (epoch 3): amendment of an existing test (conflict resolved `test-wrong`): the expected `PreToolUse`
+  matcher gains `AskUserQuestion` (`question-event-log#AC-7`) and the expected `SessionStart` matcher gains `startup`
+  (`coordinator-inbox#AC-7`); only the two expected strings changed - `integrations/specsmd/test/e2e/settings.test.ts::settings file (AC-1, AC-4) > matches design 6.1: events, matchers, commands through $CLAUDE_PROJECT_DIR, timeouts`
