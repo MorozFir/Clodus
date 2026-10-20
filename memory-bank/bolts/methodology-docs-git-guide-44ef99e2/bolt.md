@@ -3,12 +3,12 @@ id: methodology-docs-git-guide-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - git-model-guide
-created: 2026-10-20T17:15:00Z
+created: 2026-10-20T17:15:00.000Z
 started: "2026-10-20T14:20:00Z"
-completed: null
+completed: "2026-10-20T14:23:49Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
