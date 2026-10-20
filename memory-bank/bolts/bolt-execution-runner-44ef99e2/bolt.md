@@ -52,6 +52,12 @@ models:
     rationale: score 11 (3+2+3+3), risk public-interface -> high+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-runner-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-runner-44ef99e2
+  base_commit: 2dd0761f178796eda4aa5f9e7c3c29c32f077b2f
 ---
 
 # Bolt: bolt-execution-runner-44ef99e2
