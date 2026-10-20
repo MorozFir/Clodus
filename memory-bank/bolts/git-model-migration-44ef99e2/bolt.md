@@ -3,7 +3,7 @@ id: git-model-migration-44ef99e2
 unit: git-model
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: blocked
 stories:
   - git-block-migration
   - legacy-path-removal
@@ -40,6 +40,7 @@ owned_paths:
   - integrations/specsmd/src/git/test-helpers.ts
   - integrations/specsmd/src/hook/git-*.test.ts
   - integrations/specsmd/test/**
+  - integrations/specsmd/src/git/ids/ids.ts
 models:
   complexity:
     level: high
@@ -50,6 +51,11 @@ models:
     rationale: score 8 (2+2+2+2), risk data-migration -> medium+1
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/git/migrate/migrate.ts
+    - integrations/specsmd/src/git/commands/migrate.ts
+    - integrations/specsmd/src/git/cli.ts
 git:
   schema: aidlc-git-state/v2
   provider: orca

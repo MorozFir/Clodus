@@ -76,7 +76,6 @@ function snapshot(repo: string, root: string): Snapshot {
 
 const DEMO_TOPIC = "feature/demo";
 const DEMO_DIR = "feature-demo";
-const DEMO_INCEPTION = `${DEMO_TOPIC}--inception--${INTENT_ID}`;
 const REQUIREMENTS_PATH = `memory-bank/intents/${INTENT_ID}/requirements.md`;
 const CONSTRUCTION_LOG = `memory-bank/intents/${INTENT_ID}/units/core/construction-log.md`;
 
@@ -196,12 +195,10 @@ function intentEnv(
     ? ""
     : [
         "git:",
+        "  schema: aidlc-git-state/v2",
         `  topic_branch: ${DEMO_TOPIC}`,
-        "  base_branch: dev",
+        "  target_branch: dev",
         `  topic_worktree: ${JSON.stringify(topicDir)}`,
-        `  inception_branch: ${DEMO_INCEPTION}`,
-        `  inception_worktree: ${JSON.stringify(join(root, `${DEMO_DIR}--inception--${INTENT_ID}`))}`,
-        "  operations_branch: null",
         "  provider: git",
         "",
       ].join("\n");
@@ -451,12 +448,14 @@ describe("bolt start --isolated", () => {
     expect(snapshot(env.repo, env.root)).toEqual(before);
   });
 
-  it("start-stage-and-bolt-branches EC-2 a legacy intent without a git block exits 3 naming the cause and creates nothing", async () => {
+  it("start-stage-and-bolt-branches EC-2 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to run aidlc-git migrate and creates nothing", async () => {
     const env = intentEnv({ legacy: true });
     const before = snapshot(env.repo, env.root);
     const result = await startIsolated(env, "core-naming-1a2b3c4d");
     expect(result.code, result.err).toBe(3);
-    expect(result.err).toMatch(/legacy/i);
+    expect(result.err).toContain(
+      `intent ${INTENT_ID} has no git block of schema aidlc-git-state/v2; run aidlc-git migrate`,
+    );
     expect(snapshot(env.repo, env.root)).toEqual(before);
   });
 

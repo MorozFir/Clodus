@@ -12,11 +12,8 @@ import {
   assertProperty,
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
   MERGE_REQUEST_PATH,
-  OPERATIONS_BRANCH,
-  REQUIREMENTS_PATH,
   TOPIC,
   UNIT,
   UNIT_BRIEF_PATH,
@@ -30,7 +27,6 @@ import {
   parseSingleJson,
   porcelain,
   pushToRemote,
-  requirementsMd,
   runGitCli,
   unitBriefMd,
   writeAndCommit,
@@ -203,7 +199,7 @@ describe("intent finish of a complete intent", () => {
     expect(run.code, run.err).toBe(0);
   });
 
-  it("finish-intent-gate EC-3 a legacy bolt without a git block needs only status complete and is listed in warnings", async () => {
+  it("finish-intent-gate EC-3 legacy-path-removal#AC-3 a complete bolt without a git block exits 3 with a failure of check bolt naming it and aidlc-git migrate", async () => {
     const { env } = completeEnv();
     writeAndCommit(env.topicDir, {
       "memory-bank/bolts/core-legacy-1a2b3c4d/bolt.md": deliveryBoltMd(
@@ -212,28 +208,11 @@ describe("intent finish of a complete intent", () => {
       ),
     });
     const run = await runFinish(env, ["--json"]);
-    expect(run.code, run.err).toBe(0);
-    const warnings = resultOf(run)["warnings"] as string[];
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("core-legacy-1a2b3c4d");
-  });
-
-  it("finish-intent-gate EC-4 a recorded stage with its integrated commit passes", async () => {
-    const { env, integrated } = completeEnv();
-    writeAndCommit(env.topicDir, {
-      [REQUIREMENTS_PATH]: requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: join(env.root, "gone"),
-        inception_integrated_commit: integrated,
-        operations_branch: null,
-        provider: "git",
-      }),
-    });
-    const run = await runFinish(env, ["--json"]);
-    expect(run.code, run.err).toBe(0);
+    expect(run.code, run.err).toBe(3);
+    const problems = problemsOf(run);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("core-legacy-1a2b3c4d");
+    expect(problems[0]).toContain("aidlc-git migrate");
   });
 
   it("finish-intent-gate EC-5 a work branch of the intent that HEAD contains and branches of other intents are ignored", async () => {
@@ -374,41 +353,6 @@ describe("intent finish completeness", () => {
     for (const name of [BOLT_ID, "core-more-1a2b3c4d", UNIT, WORK_BRANCH]) {
       expect(problems).toContain(name);
     }
-  });
-
-  it("remove-stage-branches a recorded inception branch without an integrated commit no longer blocks intent finish", async () => {
-    const { env } = completeEnv();
-    writeAndCommit(env.topicDir, {
-      [REQUIREMENTS_PATH]: requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: join(env.root, "gone"),
-        operations_branch: null,
-        provider: "git",
-      }),
-    });
-    const run = await runFinish(env, ["--json"]);
-    expect(run.code, run.err).toBe(0);
-  });
-
-  it("remove-stage-branches an operations integrated commit that is not an ancestor of HEAD no longer blocks intent finish", async () => {
-    const { env } = completeEnv();
-    writeAndCommit(env.topicDir, {
-      [REQUIREMENTS_PATH]: requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: null,
-        operations_branch: OPERATIONS_BRANCH,
-        operations_worktree: join(env.root, "gone"),
-        operations_integrated_commit: foreignCommit(env),
-        provider: "git",
-      }),
-    });
-    const run = await runFinish(env, ["--json"]);
-    expect(run.code, run.err).toBe(0);
   });
 
   it("finish-intent-gate EC-2 property: every failing condition is reported, a failure never hides another and no file is written", async () => {
@@ -651,7 +595,7 @@ describe("intent finish repository and branch checks", () => {
     expect(porcelain(env.topicDir)).toBe("");
   });
 
-  it("finish-intent-gate EC-7 a legacy intent without a git block exits 3 naming the cause", async () => {
+  it("finish-intent-gate EC-7 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to run aidlc-git migrate", async () => {
     const { env } = completeEnv({
       files: {
         "memory-bank/intents/old-intent/requirements.md":
@@ -660,7 +604,9 @@ describe("intent finish repository and branch checks", () => {
     });
     const run = await runFinish(env, ["--json"], { intent: "old-intent" });
     expect(run.code, run.err).toBe(3);
-    expect(run.err).toMatch(/legacy/i);
+    expect(run.err).toContain(
+      "intent old-intent has no git block of schema aidlc-git-state/v2; run aidlc-git migrate",
+    );
     expect(
       existsSync(
         join(env.topicDir, "memory-bank/intents/old-intent/merge-request.md"),

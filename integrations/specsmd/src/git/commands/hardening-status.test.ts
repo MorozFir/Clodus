@@ -28,7 +28,6 @@ afterEach(cleanupTempDirs);
 interface StatusResult {
   readonly intents: {
     readonly intent: string;
-    readonly legacy: boolean;
     readonly topic: { branch: string } | null;
   }[];
   readonly warnings: string[];
@@ -39,7 +38,7 @@ function resultOf(run: CliRun): StatusResult {
 }
 
 describe("an intent recorded only on the tip of its topic branch", () => {
-  it("deferred-findings-git-cli#EC-23 the topic is listed from the git block of the tip and the intent is not legacy", async () => {
+  it("deferred-findings-git-cli#EC-23 the topic is listed from the git block of the tip and the intent has no legacy field", async () => {
     const env = makeWorkEnv();
     for (const dir of [env.workDir, env.inceptionDir, env.topicDir]) {
       gitSync(env.repo, "worktree", "remove", "--force", dir);
@@ -70,7 +69,7 @@ describe("an intent recorded only on the tip of its topic branch", () => {
     ]);
     expect(run.code, run.err).toBe(0);
     const intent = resultOf(run).intents[0];
-    expect(intent?.legacy).toBe(false);
+    expect(intent).not.toHaveProperty("legacy");
     expect(intent?.topic?.branch).toBe(TOPIC);
   });
 });

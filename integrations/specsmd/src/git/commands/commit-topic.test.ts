@@ -199,7 +199,7 @@ describe("inception and operations commits on the topic branch", () => {
     expect(snapshot(env.topicDir)).toEqual(before);
   });
 
-  it("remove-stage-branches#EC-3 an intent block that still holds inception_branch commits the inception stage on the topic branch and ignores the old keys", async () => {
+  it("remove-stage-branches#EC-3 legacy-path-removal#AC-2 an intent block that still holds inception_branch is refused with exit 3 and the instruction to run aidlc-git migrate, and nothing is committed", async () => {
     const env = makeTopicEnv({
       intentBlock: {
         topic_branch: TOPIC_X,
@@ -214,15 +214,13 @@ describe("inception and operations commits on the topic branch", () => {
     writeFiles(env.topicDir, {
       [`${INTENT_DIR}/stories/s1.md`]: "# Story 1\n",
     });
+    const before = snapshot(env.topicDir);
     const run = await stageCommit(env, "inception");
-    expect(run.code, run.err).toBe(0);
-    expectOneCommitOnTopic(env, env.tip);
-    expect(committedPaths(env.topicDir)).toEqual([
-      `${INTENT_DIR}/stories/s1.md`,
-    ]);
-    expect(
-      (parseSingleJson(run.out)["result"] as { branch: string }).branch,
-    ).toBe(TOPIC_X);
+    expect(run.code, run.err).toBe(3);
+    expect(run.err).toContain(
+      `intent ${INTENT_ID} has no git block of schema aidlc-git-state/v2; run aidlc-git migrate`,
+    );
+    expect(snapshot(env.topicDir)).toEqual(before);
   });
 
   it("remove-stage-branches#EC-4 commit --stage construction without --bolt exits 2 while an intent stage without --bolt is committed on the topic branch", async () => {

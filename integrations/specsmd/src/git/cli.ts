@@ -14,6 +14,7 @@ import { createFinishCommand } from "./commands/finish.js";
 import { createHooksCommand } from "./commands/hooks.js";
 import { createHotfixCommand } from "./commands/hotfix.js";
 import { createIntegrateCommand } from "./commands/integrate.js";
+import { createMigrateCommand } from "./commands/migrate.js";
 import { createPrCommand } from "./commands/pr.js";
 import { createPublishCommand } from "./commands/publish.js";
 import { createReleaseCommand } from "./commands/release.js";
@@ -213,6 +214,7 @@ export function createGitCli(deps: GitCliDeps = {}): CliSpec {
       createHotfixCommand(deps),
       createConfigCommand(),
       createHooksCommand(),
+      createMigrateCommand(),
     ],
   };
 }
