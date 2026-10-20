@@ -37,12 +37,12 @@ Results go to stdout and logs to stderr. The JSON object has the fields `schema`
 | Code | Name | Meaning |
 |------|------|---------|
 | `0` | `OK` | Success |
-| `1` | `ERROR` | Unexpected error, a failed step of `publish --confirm`, a failed write of release or hotfix files, a failed `integrate` record or removal; the message names the step and what remains |
+| `1` | `ERROR` | Unexpected error, a failed step of `publish --confirm`, a failed write of release or hotfix files, a failed `integrate` removal; the message names the step and what remains |
 | `2` | `USAGE` | Invalid or missing arguments, an invalid slug or id, an unknown option value |
 | `3` | `REFUSED` | The request is valid but the repository state or a rule forbids it; nothing is changed beyond what the message states |
 | `4` | `TAKEN` | `id check`: the id exists |
-| `5` | `INCOMPLETE` | A prerequisite failed, for example `git fetch --prune` (`id check`: the remaining sources were still checked) |
-| `6` | `CONFLICT` | `integrate`: the merge conflicts; the merge was aborted |
+| `5` | `INCOMPLETE` | A prerequisite failed, for example `git fetch --prune` (`id check`: the remaining sources were still checked; `sync`: nothing merged) |
+| `6` | `CONFLICT` | `integrate`, `sync`: the merge conflicts; the merge was aborted |
 | `7` | `CONFIG` | `memory-bank/git.yaml` is invalid; the message lists the JSON path of every error |
 
 After any refused or failed command the repository is clean and on the commit it had before the command, with the reason
@@ -53,11 +53,11 @@ in the output.
 | Command | Purpose |
 |---------|---------|
 | `id new`, `id check` | Generate and check ids |
-| `topic start` | Topic branch, topic worktree, inception branch and worktree |
-| `stage start` | Branch and worktree of the inception or operations stage |
-| `bolt start` | Branch and worktree of a planned bolt |
+| `intent start` | Topic branch of the intent: adopt the current branch or create it from a protected branch |
+| `bolt start` | Session bolt on the topic branch, or `bolt/<bolt-id>` and its worktree with `--isolated` |
 | `commit` | Commit the artifacts of a stage |
-| `integrate` | Merge a work branch into the topic branch |
+| `integrate` | Merge a bolt branch into the topic branch with one `--no-ff` merge commit |
+| `sync` | Merge the target branch into the topic branch while no verify loop of the intent is active |
 | `status` | Branches, worktrees and merge state of intents |
 | `intent finish` | Completion checks of an intent and the MR/PR file of the topic branch |
 | `pr prepare` | The MR/PR file of the topic branch without completion checks |
@@ -68,7 +68,8 @@ in the output.
 | `hooks install`, `hooks uninstall`, `hooks status` | Repository git hooks (see [hooks.md](hooks.md)) |
 
 Commands that read the configuration refuse with exit code `7` when `memory-bank/git.yaml` is invalid. Every command refuses
-with exit code `3` outside a git repository. Options of commands marked "required" are validated first (exit code `2`).
+with exit code `3` outside a git repository. Options of commands marked "required" are validated first (exit code `2`). A command that reads a `git:` block of another
+schema than `aidlc-git-state/v2` refuses with exit code `3` (see [Git workflow](workflow.md), section 8).
 
 ### 3.1 id new
 
@@ -100,54 +101,54 @@ aidlc-git id check --kind intent|unit|bolt|story --id <id> [--intent <intent-id>
 | `--unit` | kind `story` | Owning unit |
 | `--no-fetch` | no | Skip `git fetch --prune` before the check |
 
-Sources: `memory-bank/` of the current tree, `<remote>/<base>` (`git ls-tree`), the trees of local and remote branches, branch
+Sources: `memory-bank/` of the current tree, `<remote>/<target_branch>` (`git ls-tree`), the trees of local and remote branches, branch
 names and the branch names of worktrees. Unit and story ids are checked within their intent and unit. Output: `free`,
 `taken` or `incomplete`, followed by one line per location. Exit codes: `0` free, `4` taken, `5` incomplete. Result: `kind`,
 `id`, `status`, `locations`, `warnings`.
 
-### 3.3 topic start
+### 3.3 intent start
 
 ```text
-aidlc-git topic start --type feature|fix|hotfix --name <name> --intent <intent-id>
+aidlc-git intent start --intent <intent-id> [--type feature|fix|hotfix --name <kebab-name>] [--target <branch>]
 ```
 
 | Option | Required | Effect |
 |--------|----------|--------|
-| `--type` | yes | Topic type; `release` branches are created by `release start` |
-| `--name` | yes | Kebab-case name of the topic; the branch is `<type>/<name>` |
-| `--intent` | yes | Intent id; used in the name of the inception branch |
+| `--intent` | yes | Intent id |
+| `--type`, `--name` | on a protected branch | Create the topic branch `<type>/<name>` with `git switch -c` in the current worktree; refused on a topic branch (exit `2`); a `hotfix` topic only from `main` |
+| `--target` | no | Target branch of the intent; default: `main` for a `hotfix` topic, otherwise `target_branch` of `memory-bank/git.yaml` |
 
-Fetches, creates the topic branch from `<remote>/<base_branch>` (`<remote>/main` for `hotfix`), its worktree, the inception
-branch and its worktree; writes the `git:` block of `requirements.md` and the `branch-created` events of
-`inception-log.md`. Refuses (exit `3`) when a branch or a worktree path exists, when the base ref is missing, or when the
-inception branch cannot be created (the topic branch and its worktree are then removed). Exit `5` when the fetch fails.
-Result: `intent`, `provider`, `topic` and `inception` with `provider`, `branch`, `worktree`, `base_commit`.
+On a topic branch (`feature/<name>`, `fix/<name>`, `hotfix/<name>`) the current branch is adopted as the topic branch. The
+command writes `schema: aidlc-git-state/v2`, `topic_branch`, `target_branch` and `topic_worktree` (the current worktree) into the `git:` block of
+`requirements.md` and commits nothing. A second run on the recorded topic branch exits `0` with `already_started: true` and
+changes nothing. Exit codes: `0` success; `2` `--type` or `--name` missing on a protected branch, given on a topic branch,
+an invalid type, name or branch name; `3` a detached `HEAD`, a current branch that cannot be a topic branch (bolt, work,
+release or free-form name), an intent already started on another topic branch, an existing branch `<type>/<name>`, a target
+equal to the topic branch or a bolt branch, a missing target branch (neither `refs/heads/<target>` nor
+`refs/remotes/<remote>/<target>`); `7` invalid configuration. Result: `intent`, `already_started`, `created`,
+`topic_branch`, `target_branch`, `topic_worktree`.
 
-### 3.4 stage start
-
-```text
-aidlc-git stage start --intent <intent-id> --stage inception|operations
-```
-
-Creates the work branch `<topic>--<stage>--<intent-id>` and its worktree from the topic tip, records
-`<stage>_branch`, `<stage>_worktree` and `<stage>_provider` in `requirements.md` and an event in `<stage>-log.md`. Refuses
-(exit `3`) when the stage branch is already recorded or exists, or when the topic branch is missing. A `--stage` value other
-than `inception` and `operations` exits `2`. Result: `intent`, `stage`, `provider`, `branch`, `worktree`, `base_commit`.
-
-### 3.5 bolt start
+### 3.4 bolt start
 
 ```text
-aidlc-git bolt start <bolt-id>
+aidlc-git bolt start <bolt-id> [--isolated]
 ```
 
-Creates the construction branch `<topic>--construction--<bolt-segment>--<intent-id>` and its worktree from the topic tip.
-The plan is the `bolt.md` at the tip of the topic branch. Records `provider`, `branch`, `worktree`, `base_commit` and
-`integrated_commit: null` in the `git:` block of `bolt.md` and an event in `construction-log.md`. Refuses (exit `3`) when
-`bolt.md` is missing at the topic tip, the bolt belongs to another intent, the bolt is already integrated or started, or a
-bolt of `requires_bolts` is not integrated into the topic branch (the missing bolts are named). Result: `bolt`, `intent`,
-`provider`, `branch`, `worktree`, `base_commit`.
+| Option | Required | Effect |
+|--------|----------|--------|
+| `<bolt-id>` | yes | Planned bolt; `bolt.md` must exist at the tip of the topic branch |
+| `--isolated` | no | Create `bolt/<bolt-id>` and its worktree from the topic tip; implied by `bolt_branches: always` |
 
-### 3.6 commit
+Without `--isolated` and with `bolt_branches: when-isolated` the bolt is a session bolt: no branch is created and the `git:`
+block of `bolt.md` records the topic branch, the topic worktree, `provider: null` and the topic tip as `base_commit`. With
+`--isolated` the block records the provider, `bolt/<bolt-id>`, its worktree and the topic tip, and a `branch-created` event
+is added to `construction-log.md`. Exit codes: `0` success; `2` an invalid bolt id; `3` `bolt.md` missing at the topic
+tip, a bolt of another intent, a bolt already integrated or already started, a bolt of `requires_bolts` not integrated into
+the topic branch (named), a session bolt requested outside the topic worktree or while another session bolt of the intent
+is not complete, an existing path or branch, a failed worktree provider; `7` invalid configuration. Result: `bolt`,
+`intent`, `mode` (`session` or `isolated`), `provider`, `branch`, `worktree`, `base_commit`.
+
+### 3.5 commit
 
 ```text
 aidlc-git commit --intent <intent-id> --stage <stage> --summary <text> [--bolt <bolt-id>]
@@ -160,38 +161,68 @@ aidlc-git commit --intent <intent-id> --stage <stage> --summary <text> [--bolt <
 | `--bolt` | no | Bolt id for construction commits |
 | `--summary` | yes | Summary paragraph of the message; must not be empty |
 
-Commits the stage paths on the checked-out branch, which must be the recorded branch of the intent stage or of the bolt. Stage
-paths: the intent directory for inception and operations (for inception also the `bolt.md` files whose `intent` is the given intent and
-`memory-bank/story-index.md`); for a bolt the bolt directory, the `owned_paths`, the unit
-directory and, for `complete`, `requirements.md`. The message comes from the templates and the staged diff; it is validated
-against the `commit:` rules before the commit. The index is restored when anything fails before the commit exists. Refuses
-(exit `3`) on protected branches, on a detached `HEAD`, on a branch that is not the recorded branch, when the stage paths hold
-nothing to commit, and when the message is refused by the rules. Changes outside the stage paths are not committed and are
-reported as a warning. Result: `intent`, `bolt`, `stage`, `branch`, `commit`, `paths` (`kind`, `path`), `warnings`.
+Commits the stage paths on the checked-out branch, which must be the recorded topic branch for `inception` and `operations`
+and `git.branch` of the bolt for construction commits (the topic branch for a session bolt). Stage paths: the intent
+directory for inception and operations (for inception also the `bolt.md` files whose `intent` is the given intent and
+`memory-bank/story-index.md`); for a bolt the bolt directory, the `owned_paths`, the unit directory and, for `complete`,
+`requirements.md`. The `complete` message ends with the trailers `Bolt` and `Intent`. The message comes from the templates
+and the staged diff; it is validated against the `commit:` rules before the commit. The index is restored when anything
+fails before the commit exists. Exit codes: `0` success; `2` an invalid `--stage` without `--bolt`, an invalid id or stage
+slug; `3` a protected branch, a detached `HEAD`, a branch that is not the recorded branch, nothing to commit in the stage
+paths, a message refused by the rules, an unknown bolt or a bolt of another intent; `7` invalid configuration. Changes
+outside the stage paths are not committed and are reported as a warning. Result: `intent`, `bolt`, `stage`, `branch`,
+`commit`, `paths` (`kind`, `path`), `warnings`.
 
-### 3.7 integrate
+### 3.6 integrate
 
 ```text
-aidlc-git integrate --intent <intent-id> (--stage inception|operations | --bolt <bolt-id>)
+aidlc-git integrate --intent <intent-id> --bolt <bolt-id> [--continue]
                     [--summary <text>] [--breaking <text>]... [--verification <text>]...
 ```
 
 | Option | Effect |
 |--------|--------|
 | `--intent` | Intent id (required) |
-| `--stage`, `--bolt` | Exactly one is required (exit `2` otherwise) |
+| `--bolt` | Bolt to integrate (required, exit `2` otherwise) |
+| `--continue` | Commit the merge of the bolt branch resolved by hand in the topic worktree (section 6.6 of [Git workflow](workflow.md)) |
 | `--summary` | Summary paragraph of the merge message or the MR/PR |
 | `--breaking`, `--verification` | Repeatable; entries of the MR/PR body when `bolt_integration: pr` |
 
-Run from the topic worktree. `bolt_integration: local-merge`: checks that both worktrees are clean, merges with
-`git merge --no-ff`, records `integrated_commit` and the event in a record commit, removes the worktree through its provider
-and deletes the branch, each removal only after `git merge-base --is-ancestor`. A command that was interrupted after the
-record commit finishes the removal when it is run again. A run after a completed integration (the branch is gone and the integration is recorded) exits `0` with
-"already integrated" and changes nothing. `bolt_integration: pr`: prints the MR/PR title and body, merges
-nothing. Refuses (exit `3`) when the current tree is the worktree of the branch, a worktree is dirty, there is nothing to
-integrate, the text is refused by the rules, or the file that holds the record is not reachable. Exit `6` with
-`result.conflicts` on a merge conflict (the merge is aborted). Result for a local merge: `intent`, `target`, `topic`,
-`branch`, `mode`, `merge_commit`, `integrated_commit`, `record_commit`, `removed`, `paths`.
+Run from the topic worktree. For a complete session bolt it exits `0` with `mode: session` and merges nothing; for a session
+bolt that is not complete it refuses. For an isolated bolt with `bolt_integration: local-merge` it checks that no verify loop
+of the bolt or of a session bolt of the intent is active and that both worktrees are clean, merges `bolt/<bolt-id>` with one
+`git merge --no-ff` whose message ends with the trailers `Bolt: <bolt-id>` and `Intent: <intent-id>`, and removes the
+worktree through its provider and deletes the branch, each removal only after `git merge-base --is-ancestor`. No record
+commit is made. A command that was interrupted after the merge finishes the removal when it is run again. A run after a
+completed integration exits `0` with "already integrated" and changes nothing. `bolt_integration: pr`: prints the MR/PR
+title and body, merges nothing. `--continue` commits the merge started by hand with `git merge --no-ff --no-commit
+bolt/<bolt-id>` and staged after resolution. Exit codes: `0` success; `2` `--bolt` missing, the removed `--stage` option
+given, `--continue` for a session bolt; `3` the current tree is the worktree of the branch, a dirty worktree, a verify loop
+active, nothing to integrate, text refused by the rules, `--continue` without a merge in progress or with unmerged paths or
+with a merge of other commits, `--continue` with `bolt_integration: pr`; `6` a merge conflict (the merge is aborted,
+`result.conflicts` lists the files and the message gives the steps of section 6.6); `1` a failed removal after the merge
+(the merge stays and the message names what remains); `7` invalid configuration. Result for a local merge: `intent`,
+`target`, `topic`, `branch`, `mode`, `merge_commit`, `removed`, `paths`.
+
+### 3.7 sync
+
+```text
+aidlc-git sync --intent <intent-id> [--no-fetch]
+```
+
+| Option | Required | Effect |
+|--------|----------|--------|
+| `--intent` | yes | Intent id |
+| `--no-fetch` | no | Use the existing `<remote>/<target>` or the local target branch without `git fetch` |
+
+Run from the topic worktree on the topic branch with a clean worktree. Merges the target branch of the intent into the topic
+branch with one `--no-ff` merge commit `merge(<intent-id>): merge <target> into <topic>`; when the target is already
+contained it reports that the topic is up to date and changes nothing. Refused while any bolt of the intent is in a verify
+loop (a phase other than `complete` or `aborted`); the message names the bolts and phases. Exit codes: `0` merged or up to
+date; `2` a missing `--intent`; `3` not on the topic branch, a dirty worktree, an active verify loop, a missing target
+branch, a refused merge message; `5` the fetch failed (nothing merged); `6` a merge conflict (the merge is aborted,
+`result.conflicts` lists the files); `7` invalid configuration. Result: `intent`, `topic`, `target`, `source`,
+`merge_commit` (`null` when up to date), `paths`.
 
 ### 3.8 status
 
@@ -199,26 +230,29 @@ integrate, the text is refused by the rules, or the file that holds the record i
 aidlc-git status [--intent <intent-id>]
 ```
 
-Reports, for the intent or for every intent of the current tree, the topic, inception and operations branches and the bolts
-with provider, branch, worktree and state: `integrated`, `unmerged`, `missing`, `legacy` or `unknown`. Records come from
-the current tree, from every worktree and from the tips of the work branches, in that order of precedence. Intents without
-a `git:` block are marked `(legacy)`. Text output: `intent <id>`, then one line per stage branch and per bolt. Result:
-`intents`, `warnings`. Exit `0` unless the intent is not found or the configuration is invalid.
+Reports, for the intent or for every intent of the current tree, the topic branch and the bolts with provider, branch,
+worktree and state: `integrated`, `unmerged`, `missing`, `legacy` or `unknown`. Whether a bolt is integrated is read from the
+history of the topic branch (the trailer `Bolt: <bolt-id>`); a session bolt reports the topic branch as its branch. Records
+come from the current tree, from every worktree and from the tips of the branches the records name, in that order of
+precedence. Intents without a `git:` block are marked `(legacy)`. Text output: `intent <id>`, then one line for the topic
+branch and one per bolt. Result: `intents`, `warnings`. Exit codes: `0` unless the intent is not found (`3`) or the
+configuration is invalid (`7`).
 
 ### 3.9 intent finish
 
 ```text
-aidlc-git intent finish <intent-id> [--summary <text>] [--breaking <text>]... [--verification <text>]... [--no-fetch]
+aidlc-git intent finish [<intent-id>] [--summary <text>] [--breaking <text>]... [--verification <text>]... [--no-fetch]
 ```
 
 Run on the topic branch (in the topic worktree). Fetches (unless `--no-fetch`), runs the completion checks and, if all pass,
 writes `memory-bank/intents/<intent-id>/merge-request.md`. Checks: every bolt and unit complete; every bolt with a `git:`
-block integrated into `HEAD`; recorded stages integrated; no unmerged work branch of the intent; mirrored `docs/en` and
-`docs/ru` paths and README files for the changed paths; no added line in the diff against `<remote>/<base>` that matches
-`commit.forbidden_patterns` outside `.claude/`, `.specsmd/`, `memory-bank/`, `CLAUDE.md`, `CLAUDE.local.md`. A failed check
-never hides another: every failure is reported with its evidence and the command exits `3` with `result.failures` (fields
-`check`, `message`, `path`, `line`, `pattern`, `branch`, `bolt`, `unit`). A bolt without a `git:` block only produces a
-warning. Result: `intent`, `topic`, `base`, `file`, `title`, `warnings`.
+block integrated into `HEAD` (a commit with the trailer `Bolt: <bolt-id>`); no unmerged bolt branch of the intent; mirrored
+`docs/en` and `docs/ru` paths and README files for the changed paths; no added line in the diff against
+`<remote>/<target>` that matches `commit.forbidden_patterns` outside `.claude/`, `.specsmd/`, `memory-bank/`, `CLAUDE.md`,
+`CLAUDE.local.md`. A failed check never hides another: every failure is reported with its evidence and the command exits
+`3` with `result.failures` (fields `check`, `message`, `path`, `line`, `pattern`, `branch`, `bolt`, `unit`). A bolt without a
+`git:` block only produces a warning. Exit codes: `0` success; `3` failed checks or a missing target branch; `5` the fetch
+failed; `7` invalid configuration. Result: `intent`, `topic`, `base`, `file`, `title`, `warnings`.
 
 ### 3.10 pr prepare
 
@@ -249,8 +283,8 @@ aidlc-git release start --version <semver>
 aidlc-git release finish [--version <semver>] [--summary <text>] [--breaking <text>]... [--verification <text>]... [--no-fetch]
 ```
 
-`start`: `release/<version>` from `<remote>/<base_branch>` with its worktree; refuses an existing branch or tag; exit `5` on a
-failed fetch. `finish`: creates the annotated local tag `v<version>` and writes `to-main.md` and `to-<base>.md` under
+`start`: `release/<version>` from `<remote>/<target_branch>` with its worktree; refuses an existing branch or tag; exit `5` on a
+failed fetch. `finish`: creates the annotated local tag `v<version>` and writes `to-main.md` and `to-<target>.md` under
 `memory-bank/releases/<version>/`. The version defaults to the current `release/<version>` branch. Refuses a missing branch
 or worktree, a dirty worktree, an existing tag, an invalid SemVer (`MAJOR.MINOR.PATCH`, no leading zeros) and a missing
 target branch; a failed write deletes the tag again (exit `1`). Result of `start`: `kind`, `branch`, `worktree`, `provider`,
@@ -289,5 +323,5 @@ See [Guard rules and repository hooks](hooks.md), section 5.
 
 ## 4. Related documents
 
-- [Git workflow](workflow.md), [Configuration](configuration.md), [Guard rules and repository hooks](hooks.md).
+- [Git workflow](workflow.md) (including the conversion of old git blocks), [Configuration](configuration.md), [Guard rules and repository hooks](hooks.md).
 - [Configuration reference of the verified loop](../verification/configuration.md): `aidlc-gate` commands and exit codes.

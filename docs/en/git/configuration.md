@@ -30,18 +30,19 @@ next command, guard check or hook run, without code changes.
 | Key | Type | Default | Effect |
 |-----|------|---------|--------|
 | `schema` | string | none | If present, must be `aidlc-git/v1` |
-| `base_branch` | string | `dev` | Integration branch: the base of topic branches and of release branches, the target of the topic MR/PR |
+| `target_branch` | string | `dev` | Target branch: the branch an intent is delivered to (the target of the topic MR/PR and of `sync`) and the base of release branches. Recorded per intent by `intent start`, where `--target` overrides it and `main` is used for a `hotfix` topic. `intent start` refuses a target equal to the topic branch. `base_branch` is read as an alias; if both keys are set they must be equal |
 | `protected_branches` | list of strings | `[main, dev]` | Branches that accept changes only through an MR/PR; the guard and the hooks refuse commits, merges (except `--ff-only` from the remote), rebases, resets and pushes on them |
 | `remote` | string | `origin` | Remote used by `fetch`, `publish` and the base references `<remote>/<branch>` |
 | `worktree_provider` | `orca` or `git` | `orca` | Worktree provider; `orca` falls back to `git` when the runtime is unreachable (see [Git workflow](workflow.md), section 4) |
 | `worktree_root` | string or `null` | `null` | Directory of the worktrees of the git provider; `null` is the parent directory of the current work tree; a relative value is resolved against the repository root and must stay inside the parent directory of the repository |
-| `bolt_integration` | `local-merge` or `pr` | `local-merge` | How a finished bolt reaches the topic branch: a local `--no-ff` merge or an MR/PR text printed by `integrate` |
+| `bolt_branches` | `when-isolated` or `always` | `when-isolated` | `when-isolated`: a bolt gets the branch `bolt/<bolt-id>` and a worktree only with `bolt start --isolated`, otherwise it is a session bolt on the topic branch; `always`: every bolt is isolated |
+| `bolt_integration` | `local-merge` or `pr` | `local-merge` | How a finished isolated bolt reaches the topic branch: a local `--no-ff` merge or an MR/PR text printed by `integrate` |
 | `merge_strategy` | `no-ff` | `no-ff` | Merge strategy; only `no-ff` is supported |
 | `pr_tool` | string | `gh` | Command that opens an MR/PR in `publish --confirm`: a bare command name or an absolute path; the shape of the call is `pr create --base --head --title --body`, and `glab` receives `mr create --target-branch --source-branch --title --description` |
-| `name_max_length` | positive integer | `120` | Maximum length of work branch names; longer names are refused with the ids to shorten, never truncated |
+| `name_max_length` | positive integer | `120` | Maximum length of branch names; longer names are refused with the id to shorten, never truncated |
 | `commit` | mapping | see 3.2 | Commit and MR/PR text rules |
 
-Branch names (`base_branch`, `protected_branches`, `remote`) must match `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
+Branch names (`target_branch`, `base_branch`, `protected_branches`, `remote`) must match `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
 
 ### 3.2 commit
 
@@ -69,11 +70,12 @@ The file written by `config init` without options has this shape (shortened):
 
 ```yaml
 schema: aidlc-git/v1
-base_branch: dev
+target_branch: dev
 protected_branches: [main, dev]
 remote: origin
 worktree_provider: orca
 worktree_root: null
+bolt_branches: when-isolated
 bolt_integration: local-merge
 merge_strategy: no-ff
 pr_tool: gh

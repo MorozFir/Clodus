@@ -17,7 +17,7 @@
 |--------------|----------|
 | Защищенные ветки, удаленный репозиторий | `protected_branches`, `remote` из `memory-bank/git.yaml` |
 | Правила сообщений коммитов | секция `commit:` из `memory-bank/git.yaml` |
-| Шаблон имени ветки | один классификатор, общий с `aidlc-git` (`feature/<name>`, `fix/<name>`, `hotfix/<name>`, `release/<major>.<minor>.<patch>`, рабочие ветки `<topic>--<stage>[--<bolt>]--<intent>`) |
+| Шаблон имени ветки | один классификатор, общий с `aidlc-git` (`feature/<name>`, `fix/<name>`, `hotfix/<name>`, `release/<major>.<minor>.<patch>`, ветки bolt `bolt/<bolt-id>`) |
 
 Изменение этих настроек одновременно меняет Bash-защиту, хуки и проверки `aidlc-git` без изменений кода. Если
 `memory-bank/git.yaml` некорректен, защита и хуки отклоняют проверяемую команду и выводят путь каждой ошибки.
@@ -33,7 +33,7 @@
 | Правило | Что отклоняется |
 |---------|-----------------|
 | `protected-branch` | В защищенной ветке (текущая ветка читается из репозитория): `commit`, `merge`, `rebase`, `reset`, `cherry-pick`, `revert`, `am`, `pull`. Разрешено в защищенной ветке: `git merge --ff-only <remote>/<branch>` и `git pull --ff-only` из удаленного репозитория для самой ветки. Также отклоняются: `git branch`, удаляющий, переносящий, перезаписывающий копированием или принудительно создающий защищенную ветку; `git rebase` с операндом-защищенной веткой; `git push` в защищенную ветку (явный, неявный из текущей ветки, с подстановочным символом, `--all`, `--mirror`) |
-| `branch-name` | Создание ветки (`git branch`, `git checkout -b/-B`, `git switch -c/-C`, `git worktree add -b`), имя которой не является именем тематической, релизной, hotfix или рабочей ветки либо совпадает с защищенным именем; сообщение перечисляет ожидаемые формы |
+| `branch-name` | Создание ветки (`git branch`, `git checkout -b/-B`, `git switch -c/-C`, `git worktree add -b`), имя которой не является именем тематической, релизной, hotfix или ветки bolt либо совпадает с защищенным именем; сообщение перечисляет ожидаемые формы |
 | `force-push` | `git push` с `--force`, `--force-with-lease`, `--force-if-includes` или refspec с `+` |
 | `commit-message` | `git commit`, чье встроенное сообщение (`-m`, `--message`, `-F`, `--file`, `--trailer`, стандартный ввод) не проходит правила `commit:`: не `<type>(<scope>): <summary>`, тип вне `commit.types`, отсутствующий scope или тело, совпадение с `commit.forbidden_patterns` (в том числе с подписями авторства), сообщение, не известное статически (подстановки shell, подстановка команд), или файл сообщения, который может записать более ранняя команда той же строки |
 | `hooks-config` | Изменение `core.hooksPath` или `aidlc.hooksInstalled` (`git config`, `-c`, `--config-env`, переменные окружения конфигурации git) и пропуск хуков через `--no-verify` или `commit -n` в `commit`, `merge`, `cherry-pick`, `revert`, `am` и `push`; хуками управляют только `aidlc-git hooks install` и `uninstall` |
@@ -55,7 +55,7 @@ POSIX `sh`, запускающий `integrations/specsmd/dist/bin/aidlc-hook.js 
 | Хук | Проверка | Правило отказа |
 |-----|----------|----------------|
 | `commit-msg` | Файл сообщения проходит правила `commit:` с режимом очистки, который применяет git (строки комментариев, линия ножниц) | `commit-message` |
-| `pre-commit` | Выбранная ветка не защищена, а ее имя — имя тематической, релизной, hotfix или рабочей ветки; отсоединенный `HEAD` (rebase, bisect) принимается | `protected-branch`, `branch-name` |
+| `pre-commit` | Выбранная ветка не защищена, а ее имя — имя тематической, релизной, hotfix или ветки bolt; отсоединенный `HEAD` (rebase, bisect) принимается | `protected-branch`, `branch-name` |
 | `pre-push` | Для каждой обновляемой ссылки на ветку: удаление защищенной ветки, push в защищенную ветку или в ветку с неверным именем и любое обновление, не являющееся fast-forward (удаленный коммит должен быть локально и быть предком отправляемого коммита) | `protected-branch`, `branch-name`, `force-push` |
 
 Отказы печатаются как `git hook [<rule>]: <reason>` в stderr. Хук завершается с кодом `0`, когда принимает, `1`, когда
@@ -99,8 +99,8 @@ aidlc-git hooks uninstall
 
 | Симптом | Причина | Действие |
 |---------|---------|----------|
-| `git guard [protected-branch]: git commit changes the protected branch "dev"` или `git hook [protected-branch]: a commit on the protected branch ...` | Выбрана ветка `main`, `dev` или другая защищенная ветка | Создайте тематическую ветку командой `aidlc-git topic start`, работайте в рабочем worktree, в `dev` попадайте через MR/PR |
-| `git guard [branch-name]: ... expected feature/<name>, fix/<name>, ...` | Ветка со свободным именем | Используйте `aidlc-git topic start`, `stage start`, `bolt start`, `release start` или `hotfix start`; они строят имена из идентификаторов |
+| `git guard [protected-branch]: git commit changes the protected branch "dev"` или `git hook [protected-branch]: a commit on the protected branch ...` | Выбрана ветка `main`, `dev` или другая защищенная ветка | Создайте тематическую ветку командой `aidlc-git intent start --type ... --name ...`, работайте в ней или в worktree bolt, в `dev` попадайте через MR/PR |
+| `git guard [branch-name]: ... expected feature/<name>, fix/<name>, ...` | Ветка со свободным именем | Используйте `aidlc-git intent start`, `bolt start --isolated`, `release start` или `hotfix start`; они создают допустимые ветки. Ветки, созданные `intent start` и `bolt start`, имеют вид `<type>/<name>` и `bolt/<bolt-id>` |
 | `git guard [commit-message]: ... subject must have the form <type>(<scope>): <summary>` / `type "x" is not in commit.types` / `scope is required` | Сообщение не соответствует правилам | Перепишите сообщение как `<type>(<scope>): <summary>` с допустимым типом или используйте `aidlc-git commit` |
 | `... message matches forbidden pattern <regex>` | Текст содержит подпись авторства или другое совпадение с `commit.forbidden_patterns` | Уберите совпадающий текст; не добавляйте подпись |
 | `git guard [commit-message]: ... is not statically known` | Сообщение получено из подстановки shell или файла, который записывает та же строка | Запишите файл сообщения более ранним отдельным вызовом и передайте его буквальный путь через `-F` либо используйте `-m` с обычным текстом |
@@ -114,22 +114,22 @@ aidlc-git hooks uninstall
 
 ## 7. Конфликты после integrate
 
-`aidlc-git integrate` никогда не разрешает конфликт. Когда слияние рабочей ветки в тематическую конфликтует, команда
-выполняет `git merge --abort`, поэтому worktree тематической ветки чист и находится на коммите до слияния, выводит
-конфликтующие файлы и завершается с кодом `6`; рабочая ветка и ее worktree сохраняются, ничего не записано.
+`aidlc-git integrate` никогда не разрешает конфликт. Когда слияние ветки изолированного bolt в тематическую конфликтует,
+команда выполняет `git merge --abort`, поэтому worktree тематической ветки чист и находится на коммите до слияния, выводит
+конфликтующие файлы и шаги ниже и завершается с кодом `6`; ветка bolt и ее worktree сохраняются. Конфликты разрешаются в
+тематической ветке после завершения bolt; ветка bolt никогда не получает слияния тематической ветки.
 
-1. В рабочем worktree влейте тематическую ветку в рабочую с сообщением, проходящим правила коммитов:
-   `git merge -m "merge(<intent-id>): merge <topic> into <work branch>" <topic>`.
-2. Разрешите файлы, названные в выводе, проиндексируйте их и закоммитьте разрешение (сообщение проверяет хук `commit-msg`).
-3. Если при разрешении изменился код bolt, заново запустите проверку bolt.
-4. Снова запустите `aidlc-git integrate` из worktree тематической ветки.
+1. В worktree тематической ветки выполните `git merge --no-ff --no-commit bolt/<bolt-id>`.
+2. Разрешите файлы, названные в выводе, и добавьте их в индекс командой `git add`.
+3. Выполните `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --continue`; команда коммитит слияние с сообщением и
+   трейлерами чистой интеграции и удаляет ветку и worktree (см. [Процесс работы с git](workflow.md), раздел 6.6).
 
-Прочие отказы `integrate` (код `3`) не являются конфликтами: незакоммиченное изменение в worktree тематической или рабочей
-ветки (закоммитьте или отбросьте его), отсутствующий файл записи или ветка без изменений относительно тематической. Если
-команда остановилась после слияния и коммита записи, остается только удалить ветку и worktree; снова запустите ту же команду.
+Прочие отказы `integrate` (код `3`) не являются конфликтами: незакоммиченное изменение в worktree тематической ветки или
+bolt (закоммитьте или отбросьте его), активный цикл проверки intent или ветка без изменений относительно тематической. Если
+команда остановилась после слияния, остается только удалить ветку и worktree; снова запустите ту же команду.
 
 ## 8. Связанные документы
 
-- [Процесс работы с git](workflow.md): жизненный цикл, имена веток, провайдеры.
+- [Процесс работы с git](workflow.md): жизненный цикл, имена веток, провайдеры, синхронизация.
 - [Справочник команд](cli.md): `hooks`, `integrate`, `publish`.
 - [Конфигурация проверки](../verification/configuration.md): подключение `aidlc-hook` и правила хуков цикла проверки.

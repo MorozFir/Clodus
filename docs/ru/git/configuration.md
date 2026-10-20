@@ -31,18 +31,19 @@
 | Ключ | Тип | По умолчанию | Действие |
 |------|-----|--------------|----------|
 | `schema` | строка | нет | Если задан, должен быть `aidlc-git/v1` |
-| `base_branch` | строка | `dev` | Ветка интеграции: база тематических веток и веток релиза, цель MR/PR тематической ветки |
+| `target_branch` | строка | `dev` | Целевая ветка: ветка, в которую доставляется intent (цель MR/PR тематической ветки и `sync`), и база веток релиза. Записывается для каждого intent командой `intent start`, где ее переопределяет `--target`, а для темы `hotfix` используется `main`. `intent start` отказывает, если цель равна тематической ветке. `base_branch` читается как псевдоним; если заданы оба ключа, они должны совпадать |
 | `protected_branches` | список строк | `[main, dev]` | Ветки, принимающие изменения только через MR/PR; защита и хуки отклоняют в них коммиты, слияния (кроме `--ff-only` из удаленного репозитория), rebase, reset и push |
 | `remote` | строка | `origin` | Удаленный репозиторий для `fetch`, `publish` и базовых ссылок `<remote>/<branch>` |
 | `worktree_provider` | `orca` или `git` | `orca` | Провайдер worktree; `orca` переходит на `git`, если среда недоступна (см. [Процесс работы с git](workflow.md), раздел 4) |
 | `worktree_root` | строка или `null` | `null` | Каталог worktree провайдера git; `null` — родительский каталог текущего рабочего дерева; относительное значение разрешается от корня репозитория и должно оставаться внутри родительского каталога репозитория |
-| `bolt_integration` | `local-merge` или `pr` | `local-merge` | Как завершенный bolt попадает в тематическую ветку: локальное слияние `--no-ff` или текст MR/PR, который печатает `integrate` |
+| `bolt_branches` | `when-isolated` или `always` | `when-isolated` | `when-isolated`: bolt получает ветку `bolt/<bolt-id>` и worktree только с `bolt start --isolated`, иначе это session bolt в тематической ветке; `always`: каждый bolt изолирован |
+| `bolt_integration` | `local-merge` или `pr` | `local-merge` | Как завершенный изолированный bolt попадает в тематическую ветку: локальное слияние `--no-ff` или текст MR/PR, который печатает `integrate` |
 | `merge_strategy` | `no-ff` | `no-ff` | Стратегия слияния; поддерживается только `no-ff` |
 | `pr_tool` | строка | `gh` | Команда, открывающая MR/PR в `publish --confirm`: простое имя команды или абсолютный путь; форма вызова `pr create --base --head --title --body`, а `glab` получает `mr create --target-branch --source-branch --title --description` |
-| `name_max_length` | положительное целое | `120` | Максимальная длина имен рабочих веток; более длинные имена отклоняются с указанием идентификаторов для сокращения, но не обрезаются |
+| `name_max_length` | положительное целое | `120` | Максимальная длина имен веток; более длинные имена отклоняются с указанием идентификатора для сокращения, но не обрезаются |
 | `commit` | отображение | см. 3.2 | Правила текста коммитов и MR/PR |
 
-Имена веток (`base_branch`, `protected_branches`, `remote`) должны соответствовать `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
+Имена веток (`target_branch`, `base_branch`, `protected_branches`, `remote`) должны соответствовать `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
 
 ### 3.2 commit
 
@@ -70,11 +71,12 @@ Bash-защита (встроенные сообщения `-m` и `-F` кома
 
 ```yaml
 schema: aidlc-git/v1
-base_branch: dev
+target_branch: dev
 protected_branches: [main, dev]
 remote: origin
 worktree_provider: orca
 worktree_root: null
+bolt_branches: when-isolated
 bolt_integration: local-merge
 merge_strategy: no-ff
 pr_tool: gh

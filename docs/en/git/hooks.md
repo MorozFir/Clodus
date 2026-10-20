@@ -17,7 +17,7 @@ is described in [Git workflow](workflow.md), the commands in [Command reference]
 |------------|--------|
 | Protected branches, remote | `protected_branches`, `remote` of `memory-bank/git.yaml` |
 | Commit message rules | `commit:` section of `memory-bank/git.yaml` |
-| Branch name pattern | one classifier shared with `aidlc-git` (`feature/<name>`, `fix/<name>`, `hotfix/<name>`, `release/<major>.<minor>.<patch>`, work branches `<topic>--<stage>[--<bolt>]--<intent>`) |
+| Branch name pattern | one classifier shared with `aidlc-git` (`feature/<name>`, `fix/<name>`, `hotfix/<name>`, `release/<major>.<minor>.<patch>`, bolt branches `bolt/<bolt-id>`) |
 
 Changing these settings changes the Bash guard, the hooks and the `aidlc-git` validators together, without code changes. When
 `memory-bank/git.yaml` is invalid, the guard and the hooks refuse the command they would check and print the path of each
@@ -35,7 +35,7 @@ hooks are the backstop for them.
 | Rule | Denied |
 |------|--------|
 | `protected-branch` | On a protected branch (the current branch is read from the repository): `commit`, `merge`, `rebase`, `reset`, `cherry-pick`, `revert`, `am`, `pull`. Allowed on a protected branch: `git merge --ff-only <remote>/<branch>` and `git pull --ff-only` from the remote for the branch itself. Also denied: `git branch` deleting, moving, copying over or force-creating a protected branch; `git rebase` of a protected branch operand; `git push` to a protected branch (explicit, implicit from the current branch, wildcard, `--all`, `--mirror`) |
-| `branch-name` | Creating a branch (`git branch`, `git checkout -b/-B`, `git switch -c/-C`, `git worktree add -b`) whose name is not a topic, release, hotfix or work branch name, or is a protected name; the message lists the expected forms |
+| `branch-name` | Creating a branch (`git branch`, `git checkout -b/-B`, `git switch -c/-C`, `git worktree add -b`) whose name is not a topic, release, hotfix or bolt branch name, or is a protected name; the message lists the expected forms |
 | `force-push` | `git push` with `--force`, `--force-with-lease`, `--force-if-includes` or a `+` refspec |
 | `commit-message` | `git commit` whose inline message (`-m`, `--message`, `-F`, `--file`, `--trailer`, standard input) does not pass the `commit:` rules: not `<type>(<scope>): <summary>`, a type outside `commit.types`, a missing scope or body, a match of `commit.forbidden_patterns` (attribution signatures among them), a message that is not statically known (shell expansion, command substitution) or a message file that an earlier command of the same line may write |
 | `hooks-config` | Changing `core.hooksPath` or `aidlc.hooksInstalled` (`git config`, `-c`, `--config-env`, environment variables of git configuration) and skipping hooks with `--no-verify` or `commit -n` on `commit`, `merge`, `cherry-pick`, `revert`, `am` and `push`; the hooks are managed only by `aidlc-git hooks install` and `uninstall` |
@@ -57,7 +57,7 @@ the hook works in every linked worktree. When the package is not built, the hook
 | Hook | Check | Refusal rule |
 |------|-------|--------------|
 | `commit-msg` | The message file passes the `commit:` rules, with the cleanup mode that git applies (comment lines, scissors line) | `commit-message` |
-| `pre-commit` | The checked-out branch is not protected and its name is a topic, release, hotfix or work branch name; a detached `HEAD` (rebase, bisect) is accepted | `protected-branch`, `branch-name` |
+| `pre-commit` | The checked-out branch is not protected and its name is a topic, release, hotfix or bolt branch name; a detached `HEAD` (rebase, bisect) is accepted | `protected-branch`, `branch-name` |
 | `pre-push` | For each updated branch ref: deleting a protected branch, pushing to a protected branch or to a branch with an invalid name, and every update that is not a fast-forward (the remote commit must be present locally and an ancestor of the pushed commit) | `protected-branch`, `branch-name`, `force-push` |
 
 Refusals are printed as `git hook [<rule>]: <reason>` on stderr. A hook exits `0` when it accepts, `1` when it refuses or
@@ -100,8 +100,8 @@ uninstall first.
 
 | Symptom | Cause | Action |
 |---------|-------|--------|
-| `git guard [protected-branch]: git commit changes the protected branch "dev"` or `git hook [protected-branch]: a commit on the protected branch ...` | The checked-out branch is `main`, `dev` or another protected branch | Create the topic branch with `aidlc-git topic start`, work in a work worktree, reach `dev` through an MR/PR |
-| `git guard [branch-name]: ... expected feature/<name>, fix/<name>, ...` | A branch with a free-form name | Use `aidlc-git topic start`, `stage start`, `bolt start`, `release start` or `hotfix start`; they build names from ids |
+| `git guard [protected-branch]: git commit changes the protected branch "dev"` or `git hook [protected-branch]: a commit on the protected branch ...` | The checked-out branch is `main`, `dev` or another protected branch | Create the topic branch with `aidlc-git intent start --type ... --name ...`, work on it or in a bolt worktree, reach `dev` through an MR/PR |
+| `git guard [branch-name]: ... expected feature/<name>, fix/<name>, ...` | A branch with a free-form name | Use `aidlc-git intent start`, `bolt start --isolated`, `release start` or `hotfix start`; they create valid branches. Branches created by `intent start` and `bolt start` follow `<type>/<name>` and `bolt/<bolt-id>` |
 | `git guard [commit-message]: ... subject must have the form <type>(<scope>): <summary>` / `type "x" is not in commit.types` / `scope is required` | The message does not follow the rules | Rewrite the message as `<type>(<scope>): <summary>` with an allowed type, or use `aidlc-git commit` |
 | `... message matches forbidden pattern <regex>` | The text contains an attribution signature or another `commit.forbidden_patterns` match | Remove the matching text; do not add the signature |
 | `git guard [commit-message]: ... is not statically known` | The message comes from a shell expansion or a file that the same line writes | Write the message file in an earlier, separate call and pass its literal path with `-F`, or use `-m` with plain text |
@@ -115,22 +115,22 @@ uninstall first.
 
 ## 7. Conflicts after integrate
 
-`aidlc-git integrate` never resolves a conflict. When the merge of the work branch into the topic branch conflicts, the command
-runs `git merge --abort`, so the topic worktree is clean and on the pre-merge commit, prints the conflicting files and exits
-with code `6`; the work branch and its worktree are kept and nothing was recorded.
+`aidlc-git integrate` never resolves a conflict. When the merge of an isolated bolt branch into the topic branch conflicts, the
+command runs `git merge --abort`, so the topic worktree is clean and on the pre-merge commit, prints the conflicting files and
+the steps below and exits with code `6`; the bolt branch and its worktree are kept. Conflicts are resolved on the topic
+branch after the bolt is complete; a bolt branch never receives a merge of the topic branch.
 
-1. In the work worktree, bring the topic branch into the work branch with a message that passes the commit rules:
-   `git merge -m "merge(<intent-id>): merge <topic> into <work branch>" <topic>`.
-2. Resolve the files named in the output, stage them and commit the resolution (the `commit-msg` hook checks the message).
-3. When the bolt code changed during the resolution, run the verification of the bolt again.
-4. Run `aidlc-git integrate` again from the topic worktree.
+1. In the topic worktree run `git merge --no-ff --no-commit bolt/<bolt-id>`.
+2. Resolve the files named in the output and stage them with `git add`.
+3. Run `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --continue`; it commits the merge with the message and the
+   trailers of a clean integration and removes the branch and the worktree (see [Git workflow](workflow.md), section 6.6).
 
-Other refusals of `integrate` (exit code `3`) are not conflicts: an uncommitted change in the topic or work worktree (commit or
-discard it), a missing record file, or a branch without changes against the topic branch. If the command stops after the
-merge and the record commit, only the removal of the branch and worktree remains; run the same command again.
+Other refusals of `integrate` (exit code `3`) are not conflicts: an uncommitted change in the topic or bolt worktree (commit
+or discard it), an active verify loop of the intent, or a branch without changes against the topic branch. If the command
+stops after the merge, only the removal of the branch and worktree remains; run the same command again.
 
 ## 8. Related documents
 
-- [Git workflow](workflow.md): lifecycle, branch names, providers.
+- [Git workflow](workflow.md): lifecycle, branch names, providers, sync.
 - [Command reference](cli.md): `hooks`, `integrate`, `publish`.
 - [Verification configuration](../verification/configuration.md): wiring of `aidlc-hook` and the hook rules of the verified loop.

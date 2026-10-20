@@ -59,7 +59,7 @@ npm run check
 
 3. Запустить проверяемый bolt. Bolt, спланированный для unit, который производит исходный код, содержит
    `type: tdd-verified-construction-bolt` в `bolt.md` (или наследует его из `default_bolt_type` в `unit-brief.md`);
-   запустите его в рабочей ветке и следуйте этапам и контрольным точкам:
+   запустите его и следуйте этапам и контрольным точкам:
 
 ```text
 /specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking
@@ -105,7 +105,7 @@ clodus setup --check
 Процесс работы с git:
 
 - [Процесс работы с git](docs/ru/git/workflow.md): жизненный цикл intent, идентификаторы и имена веток, провайдеры worktree,
-  интеграция, релиз, hotfix, публикация.
+  интеграция, синхронизация, преобразование старых блоков git, релиз, hotfix, публикация.
 - [Справочник команд](docs/ru/git/cli.md): команды `aidlc-git`, параметры и коды завершения.
 - [Конфигурация](docs/ru/git/configuration.md): `memory-bank/git.yaml`, правила коммитов, `config init`.
 - [Правила защиты и хуки репозитория](docs/ru/git/hooks.md): Bash-защита, хуки git, установка, диагностика, конфликты.
@@ -136,13 +136,16 @@ Researcher:
 ## Процесс работы с git
 
 Любая операция git в жизненном цикле AI-DLC выполняется командой `aidlc-git` и остается в рамках правил Gitflow проекта:
-`main` и `dev` изменяются только через MR/PR, тематические ветки `<type>/<name>` начинаются от `dev`, каждая стадия и каждый
-bolt работают в своей ветке и своем worktree. Push и создание MR/PR выполняются только командой
-`aidlc-git publish --confirm`.
+`main` и `dev` изменяются только через MR/PR, а тематическая ветка `<type>/<name>` содержит один intent. Тематическая ветка —
+это ветка, выбранная в терминале разработчика (`aidlc-git intent start` принимает ее или создает от защищенной ветки); она
+доставляется в целевую ветку (`target_branch`, по умолчанию `dev`). Inception, operations и session bolts коммитятся в
+тематической ветке; изолированный bolt работает в `bolt/<bolt-id>` в своем worktree и возвращается одним коммитом слияния
+`--no-ff` с трейлерами `Bolt:` и `Intent:`. `aidlc-git sync` сливает целевую ветку в тематическую, пока цикл проверки
+intent не активен. Push и создание MR/PR выполняются только командой `aidlc-git publish --confirm`.
 
 Формат идентификаторов: идентификатор intent — `<intent-slug>-<hash>` с 8 строчными hex-символами (`rag-indexing-87d7fac1`),
-идентификатор bolt — `<unit-slug>-<bolt-slug>-<intent-hash>`, units и stories — обычные slug. Рабочие ветки называются
-`<topic>--<stage>[--<bolt-segment>]--<intent-id>`; хеш встречается один раз, в конце.
+идентификатор bolt — `<unit-slug>-<bolt-slug>-<intent-hash>`, units и stories — обычные slug. Ветка bolt называется
+`bolt/<bolt-id>`.
 
 Worktree создаются через Orca, когда его среда доступна (после создания ветка переименовывается в требуемое имя), и через
 `git worktree add` в остальных случаях. Хуки git репозитория, применяющие те же правила, устанавливаются явно командой
@@ -150,12 +153,14 @@ Worktree создаются через Orca, когда его среда дос
 
 ```sh
 integrations/specsmd/bin/aidlc-git id new --kind intent --slug rag-indexing
-integrations/specsmd/bin/aidlc-git topic start --type feature --name rag-indexer --intent rag-indexing-87d7fac1
+integrations/specsmd/bin/aidlc-git intent start --intent rag-indexing-87d7fac1 --type feature --name rag-indexer
+integrations/specsmd/bin/aidlc-git bolt start indexer-core-chunking-87d7fac1 --isolated
 integrations/specsmd/bin/aidlc-git status --intent rag-indexing-87d7fac1
 ```
 
 Руководства: [Процесс работы с git](docs/ru/git/workflow.md), [Справочник команд](docs/ru/git/cli.md),
-[Конфигурация](docs/ru/git/configuration.md), [Правила защиты и хуки репозитория](docs/ru/git/hooks.md).
+[Конфигурация](docs/ru/git/configuration.md), [Правила защиты и хуки репозитория](docs/ru/git/hooks.md). Преобразование старых блоков git:
+[Процесс работы с git](docs/ru/git/workflow.md), раздел 8.
 
 ## Выбор моделей
 
@@ -183,7 +188,7 @@ integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt 
 
 ## Участие в разработке
 
-- Git workflow: Gitflow с тематическими ветками от `dev` и рабочими ветками по этапам AI-DLC, как описано в
+- Git workflow: Gitflow с тематическими ветками от `dev` и ветками `bolt/<bolt-id>` для изолированных bolts, как описано в
   [Процесс работы с git](docs/ru/git/workflow.md) и [Методология AI-DLC](docs/ru/aidlc/methodology.md).
 - Коммиты следуют Conventional Commits на английском языке.
 - Документация двуязычная: у каждой страницы в `docs/en/` есть страница с тем же именем и содержанием в `docs/ru/`.

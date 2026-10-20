@@ -319,15 +319,28 @@ The following cases are known and accepted; most of them fail closed (refused lo
 | Skip markers | A project pattern with a blank before `(` or around `.` never matches the compact view | Write patterns without blanks |
 | Conditional files | The all-conditional rule needs every scanned test to be conditionally skipped; unresolved titles or aliased test functions do not count | A changed runner-listed file of that kind is refused as `runner` -> `scan`; an amendment covers it |
 
-### 7.4 Re-lock after merging the base branch
+### 7.4 Sync policy and re-lock after merging the base branch
 
-When the base branch is merged into the work branch of a bolt with a lock, the merge adds, changes or removes test files
-the bolt did not write, and the next green gate fails on its tamper step (exit code `4`, phase `awaiting-human`).
-`extension` and `amendment` do not cover such changes; the upstream form of `lock` does.
+A verify loop needs a stable `base_commit` and a stable test lock. Therefore `aidlc-git sync` merges the target branch into
+the topic branch only while no bolt of the intent is in a verify loop; while any loop is in a phase other than `complete` or
+`aborted` it is refused with the reason, naming the bolts and phases (see [Git workflow](../git/workflow.md), section 6.5).
+A bolt branch (`bolt/<bolt-id>`) never receives a merge of the topic or target branch.
+
+Resolving an integration conflict also waits for the bolt to be complete. When `aidlc-git integrate` exits `6`:
+
+1. Check that the bolt is complete (phase `complete` or `aborted`).
+2. In the topic worktree run `git merge --no-ff --no-commit bolt/<bolt-id>`.
+3. Resolve the files and stage them with `git add`.
+4. Run `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --continue`.
+
+The procedure below applies only to a bolt started before the policy, whose branch already received a merge of the base
+branch. When such a merge adds, changes or removes test files the bolt did not write, the next green gate fails on its
+tamper step (exit code `4`, phase `awaiting-human`). `extension` and `amendment` do not cover such changes; the upstream
+form of `lock` does.
 
 Procedure:
 
-1. Merge the base branch (for example `dev`) into the work branch.
+1. Merge the base branch (for example `dev`) into the branch of the bolt.
 2. `aidlc-gate lock --bolt <id> --upstream <ref> --approved-by <name>`, where `<ref>` is the merged ref
    (`dev`, `origin/dev`, a full ref name or a commit id). Allowed in phases `awaiting-human` and `implementing`; the
    phase does not change.
