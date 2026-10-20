@@ -3,7 +3,7 @@ id: human-interface-questions-44ef99e2
 unit: human-interface
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - question-event-log
   - coordinator-inbox
@@ -11,9 +11,9 @@ stories:
   - subagent-needs-decision
   - pending-question-notification
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-20T14:08:23Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - bolt-execution-spike-44ef99e2
@@ -40,6 +40,12 @@ models:
     rationale: score 11 (3+2+3+3) -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-questions-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-questions-44ef99e2
+  base_commit: 0e657d0ef2abbd2588d1533dd3e3da086c3f3c39
 ---
 
 # Bolt: human-interface-questions-44ef99e2
