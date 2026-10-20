@@ -2117,10 +2117,6 @@ async function checkResolvable(
 // EN: Rule branch-name.  RU: Правило branch-name.
 // ---------------------------------------------------------------------------
 
-// EN: Denies creating a branch whose name is protected, invalid or an old work branch name (kind `work`): bolts run on
-// EN: `bolt/<bolt-id>`. Commit and push on an existing old work branch are not checked here and stay accepted.
-// RU: Запрещает создание ветки с защищенным, неверным или старым рабочим именем (вид `work`): болты работают на
-// RU: `bolt/<bolt-id>`. Коммит и push в существующую старую рабочую ветку здесь не проверяются и остаются разрешены.
 async function checkBranchName(
   run: Run,
   inv: Invocation,
@@ -2152,12 +2148,6 @@ async function checkBranchName(
       return denial(
         "branch-name",
         `${(found.problems ?? [`"${name}": invalid branch name`]).join("; ")}: ${shown(inv.command.words)}; ${EXPECTED_NAMES}`,
-      );
-    }
-    if (found.kind === "work") {
-      return denial(
-        "branch-name",
-        `"${name}" is an old work branch name and cannot be created; bolts run on bolt/<bolt-id> (aidlc-git bolt start <bolt-id> --isolated): ${shown(inv.command.words)}`,
       );
     }
   }

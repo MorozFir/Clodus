@@ -64,12 +64,10 @@ const filled = (value: string | null | undefined): string | undefined =>
 /**
  * EN: The intent git block and topic branch. The current tree is read first; when it has no usable record (topic start
  * EN: leaves the record only in the stage worktree), the other registered worktrees are searched, preferring one that
- * EN: records the branch of the integrated stage. A candidate passes the same schema check as the current tree (a block
- * EN: of schema `aidlc-git-state/v2`). The error of the current tree is raised when no worktree has it.
+ * EN: records the branch of the integrated stage. The error of the current tree is raised when no worktree has it.
  * RU: Блок git интента и ветка topic. Сначала читается текущее дерево; если в нем нет пригодной записи (topic start
  * RU: оставляет запись только в worktree стадии), просматриваются остальные зарегистрированные worktree, предпочитая
- * RU: тот, где записана ветка integrated стадии. Кандидат проходит ту же проверку схемы, что и текущее дерево (блок
- * RU: схемы `aidlc-git-state/v2`). Если записи нет нигде, поднимается ошибка текущего дерева.
+ * RU: тот, где записана ветка integrated стадии. Если записи нет нигде, поднимается ошибка текущего дерева.
  */
 export async function readIntegrationIntent(
   environment: StartEnvironment,

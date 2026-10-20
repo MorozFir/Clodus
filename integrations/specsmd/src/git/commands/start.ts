@@ -27,10 +27,8 @@ import { IntegrationHistory, integrationOf } from "../state/integration.js";
 import {
   GIT_STATE_V2,
   assertNotSymlink,
-  isStateV2,
   parseGitBlock,
   readGitBlock,
-  unmigratedIntentMessage,
   writeGitBlock,
   type GitBlock,
 } from "../state/git-state.js";
@@ -195,11 +193,6 @@ async function intentStart(
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
       throw error;
     }
-  }
-  // EN: A block of another schema is never adopted or extended: there is one schema and no silent fallback.
-  // RU: Блок другой схемы никогда не принимается и не дополняется: схема одна, тихого перехода нет.
-  if (recorded !== undefined && !isStateV2(recorded)) {
-    throw new RefusalError(unmigratedIntentMessage(intent));
   }
   const recordedTopic = filled(recorded?.["topic_branch"]);
   if (recordedTopic !== undefined) {
@@ -572,14 +565,12 @@ async function assertSessionPossible(
 
 // EN: Refuses (exit 3) when another bolt of the intent holds a session record (`git.branch` = topic branch, `status`
 // EN: other than `complete`). The scan fails closed: a record is read only for `intent`, `status` and `git.branch`, so a
-// EN: record that is invalid in other keys still counts, and a record that cannot be read at all, or names no intent,
-// EN: is skipped only when its bolt id positively belongs to another intent (it ends with an 8-hex hash other than the
-// EN: hash of the intent; for an intent without a hash every hashed id).
+// EN: record that is invalid in other keys still counts, and a record that cannot be read at all counts when the bolt id
+// EN: carries the hash of the intent.
 // RU: Отказывает (код 3), если другой болт интента имеет запись сессии (`git.branch` = ветка topic, `status` не
 // RU: `complete`). Проверка отказывает при сомнении: из записи читаются только `intent`, `status` и `git.branch`, поэтому
-// RU: запись, неверная в других ключах, все равно учитывается, а запись, которую нельзя прочитать вовсе или которая не
-// RU: называет интент, пропускается, только если id болта заведомо принадлежит другому интенту (оканчивается 8-значным
-// RU: hex-хешем, отличным от хеша интента; для интента без хеша - любой id с хешем).
+// RU: запись, неверная в других ключах, все равно учитывается, а запись, которую нельзя прочитать вовсе, учитывается,
+// RU: если id болта содержит хеш интента.
 async function assertNoActiveSession(
   environment: StartEnvironment,
   bolt: PlannedBolt,
@@ -599,10 +590,8 @@ async function assertNoActiveSession(
   }
   const parsed = parseIntentId(bolt.intent);
   const hash = "legacy" in parsed ? undefined : parsed.hash;
-  const foreign = (other: string): boolean => {
-    const own = HASHED_BOLT.exec(other)?.[1];
-    return own !== undefined && own !== hash;
-  };
+  const hashed = (other: string): boolean =>
+    hash !== undefined && HASHED_BOLT.exec(other)?.[1] === hash;
   for (const other of names.sort()) {
     if (other === bolt.id || !BOLT_DIRECTORY.test(other)) {
       continue;
@@ -614,7 +603,7 @@ async function assertNoActiveSession(
     } catch (error) {
       if (
         (error as NodeJS.ErrnoException).code === "ENOENT" ||
-        foreign(other)
+        !hashed(other)
       ) {
         continue;
       }
@@ -626,7 +615,7 @@ async function assertNoActiveSession(
     const intent = document.get("intent");
     if (
       intent !== bolt.intent &&
-      (typeof intent === "string" || foreign(other))
+      (typeof intent === "string" || !hashed(other))
     ) {
       continue;
     }

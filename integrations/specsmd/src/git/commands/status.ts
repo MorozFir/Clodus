@@ -12,12 +12,7 @@ import { formatError } from "../../shared/errors.js";
 import { assertIdentifier } from "../ids/ids.js";
 import { buildBranchName } from "../rules/branch-names.js";
 import { parseGitEvents } from "../state/git-events.js";
-import {
-  isStateV2,
-  parseGitBlock,
-  unmigratedIntentMessage,
-  type GitBlock,
-} from "../state/git-state.js";
+import { parseGitBlock, type GitBlock } from "../state/git-state.js";
 import {
   IntegrationHistory,
   referenceRef,
@@ -36,7 +31,7 @@ import { mergeBlocks, SourceReader } from "./status-sources.js";
 // RU: id болта), в таком порядке приоритета; id из имени ветки не извлекается. Интегрирован ли болт, читается из
 // RU: истории ветки topic (трейлер `Bolt` или исторический заголовок).
 
-type State = "integrated" | "unmerged" | "missing" | "unknown";
+type State = "integrated" | "unmerged" | "missing" | "legacy" | "unknown";
 
 interface BranchEntry {
   readonly branch: string;
@@ -58,6 +53,7 @@ interface BoltEntry {
 
 interface IntentEntry {
   readonly intent: string;
+  readonly legacy: boolean;
   readonly topic: BranchEntry | null;
   readonly bolts: BoltEntry[];
 }
@@ -322,10 +318,10 @@ async function boltRecords(
   return records;
 }
 
-// EN: The history of the topic branch of an intent (`HEAD` when the branch is absent or not recorded), read once; a
-// EN: failed walk is kept as its reason so that every bolt reports `unknown`.
-// RU: История ветки topic интента (`HEAD`, если ветки нет или она не записана), прочитанная один раз; неудачный обход
-// RU: сохраняется как причина, чтобы каждый болт сообщал `unknown`.
+// EN: The history of the topic branch of an intent (`HEAD` when the branch is absent), read once; a failed walk is kept
+// EN: as its reason so that every bolt reports `unknown`.
+// RU: История ветки topic интента (`HEAD`, если ветки нет), прочитанная один раз; неудачный обход сохраняется как
+// RU: причина, чтобы каждый болт сообщал `unknown`.
 interface TopicHistory {
   readonly ref: string;
   readonly history: IntegrationHistory | undefined;
@@ -334,10 +330,9 @@ interface TopicHistory {
 
 async function topicHistory(
   collected: Collected,
-  topic: string | null,
+  topic: string,
 ): Promise<TopicHistory> {
-  const ref =
-    topic === null ? "HEAD" : await referenceRef(collected.root, topic);
+  const ref = await referenceRef(collected.root, topic);
   try {
     return {
       ref,
@@ -441,75 +436,59 @@ async function boltEntry(
   };
 }
 
-// EN: The `git:` block of an intent. The record that decides is the `requirements.md` of the first source that holds
-// EN: one: the current tree, then the other worktrees, then the tips of the local branches. Without a block of schema
-// EN: `aidlc-git-state/v2` there the intent is refused (exit 3) with the instruction to run `aidlc-git migrate`. The
-// EN: v2 blocks of the trees and of the tip of the recorded topic branch are merged key by key.
-// RU: Блок `git:` интента. Решает запись `requirements.md` первого источника, в котором она есть: текущее дерево,
-// RU: затем остальные worktree, затем вершины локальных веток. Без блока схемы `aidlc-git-state/v2` в ней интент
-// RU: отклоняется (код 3) с указанием запустить `aidlc-git migrate`. Блоки v2 деревьев и вершины записанной ветки
-// RU: topic объединяются по ключам.
-async function intentBlock(
-  collected: Collected,
-  intent: string,
-): Promise<GitBlock> {
-  const { reader } = collected;
-  const file = requirementsOf(intent);
-  const blocks: (GitBlock | undefined)[] = [];
-  let decisive: GitBlock | undefined;
-  let held = false;
-  for (const source of reader.trees) {
-    const document = await reader.document(source, file);
-    if (document === undefined) {
-      continue;
-    }
-    const block = parseGitBlock(document.get("git"));
-    if (!held) {
-      held = true;
-      decisive = block;
-    }
-    blocks.push(block);
-  }
-  if (!held) {
-    // EN: No tree holds the record: an intent that exists only on the tip of a branch is read there.
-    // RU: Ни одно дерево не хранит запись: интент, который есть только в вершине ветки, читается там.
-    for (const branch of collected.branches) {
-      const document = await reader.document({ kind: "tip", branch }, file);
-      if (document !== undefined) {
-        decisive = parseGitBlock(document.get("git"));
-        break;
-      }
-    }
-  }
-  if (!isStateV2(decisive)) {
-    throw new RefusalError(unmigratedIntentMessage(intent));
-  }
-  // EN: The decisive block comes first: it is the first tree block when a tree holds the record.
-  // RU: Решающий блок идет первым: это первый блок дерева, если запись хранит дерево.
-  const merged = held ? blocks.filter(isStateV2) : [decisive];
-  const topic = value(mergeBlocks(merged) ?? decisive, "topic_branch");
-  if (topic !== null && collected.branches.includes(topic)) {
-    const tip = await reader.block({ kind: "tip", branch: topic }, file);
-    if (isStateV2(tip)) {
-      merged.push(tip);
-    }
-  }
-  return mergeBlocks(merged) ?? decisive;
-}
-
-// EN: The entry of an intent: its topic branch and its bolts. A block with `topic_branch: null` (an intent finished
-// EN: before topic branches were recorded) has no topic entry, and its bolts are looked up in the history of `HEAD`.
-// RU: Запись интента: его ветка topic и его болты. У блока с `topic_branch: null` (интент, завершенный до записи веток
-// RU: topic) нет записи topic, а его болты ищутся в истории `HEAD`.
 async function intentEntry(
   collected: Collected,
   intent: string,
 ): Promise<IntentEntry> {
-  const block = await intentBlock(collected, intent);
+  const { reader } = collected;
+  const file = requirementsOf(intent);
+  const treeBlocks: (GitBlock | undefined)[] = [];
+  for (const source of reader.trees) {
+    treeBlocks.push(await reader.block(source, file));
+  }
+  let first = mergeBlocks(treeBlocks);
+  if (first === undefined) {
+    // EN: No tree holds the record: the topic branch is looked up on the tips of the local branches, so an intent
+    // EN: that exists only on the tip of its topic branch is not reported as legacy.
+    // RU: Ни одно дерево не хранит запись: ветка topic ищется среди вершин локальных веток, поэтому интент, который
+    // RU: есть только в вершине своей ветки topic, не считается устаревшим.
+    const anyTip: (GitBlock | undefined)[] = [];
+    for (const branch of collected.branches) {
+      anyTip.push(await reader.block({ kind: "tip", branch }, file));
+    }
+    first = mergeBlocks(anyTip);
+  }
+  const recordedTopic =
+    first === undefined ? null : value(first, "topic_branch");
+  const tipBlocks: (GitBlock | undefined)[] = [];
+  if (recordedTopic !== null && collected.branches.includes(recordedTopic)) {
+    tipBlocks.push(
+      await reader.block({ kind: "tip", branch: recordedTopic }, file),
+    );
+  }
+  const block = mergeBlocks([...treeBlocks, ...tipBlocks]);
+  const records = await boltRecords(collected, intent, recordedTopic);
+  if (block === undefined) {
+    return {
+      intent,
+      legacy: true,
+      topic: null,
+      bolts: records.map((record) => ({
+        bolt: record.id,
+        provider: null,
+        branch: null,
+        worktree: null,
+        base_commit: null,
+        merge_commit: null,
+        state: "legacy",
+      })),
+    };
+  }
   const topic = value(block, "topic_branch");
-  const records = await boltRecords(collected, intent, topic);
   const history =
-    records.length === 0 ? undefined : await topicHistory(collected, topic);
+    topic === null || records.length === 0
+      ? undefined
+      : await topicHistory(collected, topic);
   const bolts: BoltEntry[] = [];
   for (const record of records) {
     const entry = await boltEntry(collected, intent, topic, history, record);
@@ -519,6 +498,7 @@ async function intentEntry(
   }
   return {
     intent,
+    legacy: false,
     topic: await topicEntry(collected, intent, block),
     bolts,
   };
@@ -529,7 +509,7 @@ const cell = (item: string | null): string => item ?? "-";
 function textOf(entries: readonly IntentEntry[]): string {
   const lines: string[] = [];
   for (const intent of entries) {
-    lines.push(`intent ${intent.intent}`);
+    lines.push(`intent ${intent.intent}${intent.legacy ? " (legacy)" : ""}`);
     const topic = intent.topic;
     if (topic !== null) {
       lines.push(

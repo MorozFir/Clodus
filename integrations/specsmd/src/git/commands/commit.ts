@@ -81,10 +81,10 @@ async function resolveTarget(
   target: Target,
 ): Promise<Resolved> {
   if (target.bolt === undefined) {
-    // EN: Stage branches no longer exist: inception and operations are committed on the topic branch; a block that
-    // EN: is not of schema `aidlc-git-state/v2` is refused by `readIntentGit` with the instruction to migrate.
-    // RU: Веток стадий больше нет: inception и operations коммитятся в ветку topic; блок не схемы
-    // RU: `aidlc-git-state/v2` отклоняется `readIntentGit` с указанием выполнить миграцию.
+    // EN: Stage branches no longer exist: inception and operations are committed on the topic branch; old
+    // EN: `<stage>_branch` keys of a block that is not migrated are ignored.
+    // RU: Веток стадий больше нет: inception и operations коммитятся в ветку topic; старые ключи `<stage>_branch`
+    // RU: немигрированного блока игнорируются.
     const { topic } = await readIntentGit(environment, intent);
     return {
       recorded: topic,
