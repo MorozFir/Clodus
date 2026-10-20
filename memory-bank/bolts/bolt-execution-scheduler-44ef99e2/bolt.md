@@ -3,16 +3,16 @@ id: bolt-execution-scheduler-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - bolt-dag-plan
   - owned-paths-overlap
   - execution-limits
   - loop-state-resume
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-20T14:05:06Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
@@ -38,6 +38,19 @@ models:
     rationale: score 7 (2+1+2+2) -> medium
     override_reason: null
   pin: null
+verification:
+  loop:
+    max_rounds: 4
+    max_extra_rounds: 1
+  stub_files:
+    - integrations/specsmd/src/run/scheduler/**
+    - integrations/specsmd/src/schema/run-state.schema.json
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-scheduler-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-scheduler-44ef99e2
+  base_commit: 0e657d0ef2abbd2588d1533dd3e3da086c3f3c39
 ---
 
 # Bolt: bolt-execution-scheduler-44ef99e2
