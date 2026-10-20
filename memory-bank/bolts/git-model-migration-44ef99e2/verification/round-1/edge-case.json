@@ -1,0 +1,253 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-migration-44ef99e2",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "a07659498be51008bc1e79cd0cc7fd7730b31d4f",
+  "reviewed_tree": "da62bed51b289188fcaff229be9e4e5701ef9c9e",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/commit.ts", "verdict": "reviewed", "note": "comment only; resolveTarget still goes through readIntentGit" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "reviewed", "note": "doc comment only; worktree fallback of readIntegrationIntent traced against the new readIntentGit refusal" },
+    { "file": "integrations/specsmd/src/git/commands/start-context.ts", "verdict": "reviewed", "note": "readIntentGit: missing file, parse error, non-v2 block, v2 block with topic_branch null traced" },
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "reviewed", "note": "intentStart non-v2 refusal; assertNoActiveSession foreign rule over ENOENT, ENOTDIR, parse error and missing intent; legacy-path-removal#EC-1 path unchanged" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "reviewed", "note": "intentBlock source precedence, refusal path versus warning output, topic_branch null with HEAD history, boltEntry with branch null; legacy-path-removal#EC-4 allows exit 3 without partial output" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "reviewed", "note": "complete bolt without block now a failure of check bolt; git null and non-mapping git values reach the same branch" },
+    { "file": "integrations/specsmd/src/git/ids/check.ts", "verdict": "reviewed", "note": "old-form name matching removed on purpose (plan, f-11e061bfe38e); not reported as a deleted contract" },
+    { "file": "integrations/specsmd/src/git/ids/ids.ts", "verdict": "reviewed", "note": "comment only" },
+    { "file": "integrations/specsmd/src/git/state/git-state.ts", "verdict": "reviewed", "note": "isStateV2 and message builders; parseGitBlock unchanged" },
+    { "file": "integrations/specsmd/src/git/state/verify-loop.ts", "verdict": "reviewed", "note": "intentBolts foreign rule; ENOENT/ENOTDIR with and without verification/state.json; optionalText refuses other read errors" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "checkBranchName work-kind denial and the createdNames forms it relies on" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "reviewed", "note": "fixture builders checked against the v2 key sets and the historical merge subject used by IntegrationHistory" },
+    { "file": "integrations/specsmd/src/git/commands/commit-topic.test.ts", "verdict": "skipped", "note": "test file; fixture and message updates only, not audited line by line" },
+    { "file": "integrations/specsmd/src/git/commands/commit.test.ts", "verdict": "skipped", "note": "test file; expected refusal strings updated" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "skipped", "note": "test file; legacy warning tests rewritten" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-status.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/legacy-id-accepted.test.ts", "verdict": "skipped", "note": "test file; test names read for scope of AC-6 and EC-1" },
+    { "file": "integrations/specsmd/src/git/commands/legacy-intent-refusal.test.ts", "verdict": "skipped", "note": "test file; test names read: single-worktree fixtures per command and block variant" },
+    { "file": "integrations/specsmd/src/git/commands/provider-record-findings.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/publish.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/start-findings.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/start-legacy-unreadable.test.ts", "verdict": "skipped", "note": "test file for f-f2956cc39b06" },
+    { "file": "integrations/specsmd/src/git/commands/start.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/status-converted-blocks.test.ts", "verdict": "skipped", "note": "test file; test names read for EC-2 and f-5e3d88dd1043" },
+    { "file": "integrations/specsmd/src/git/commands/status-findings-sources.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/status-findings.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/status-merge-findings.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/commands/status-no-legacy.test.ts", "verdict": "skipped", "note": "test file; test names read for AC-4 and EC-4" },
+    { "file": "integrations/specsmd/src/git/commands/status.test.ts", "verdict": "skipped", "note": "test file; legacy entry tests rewritten" },
+    { "file": "integrations/specsmd/src/git/finish/checks-legacy-bolt.test.ts", "verdict": "skipped", "note": "test file for AC-3" },
+    { "file": "integrations/specsmd/src/git/ids/check-findings.test.ts", "verdict": "skipped", "note": "test file; old-form matching expectations rewritten" },
+    { "file": "integrations/specsmd/src/git/ids/check-old-work-branch.test.ts", "verdict": "skipped", "note": "test file for f-11e061bfe38e" },
+    { "file": "integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/ids/check.test.ts", "verdict": "skipped", "note": "test file; fixture update" },
+    { "file": "integrations/specsmd/src/git/state/verify-loop-legacy.test.ts", "verdict": "skipped", "note": "test file for f-1b791c22b805 and f-a14bd50653ee" },
+    { "file": "integrations/specsmd/src/hook/git-hook-old-work-branch.test.ts", "verdict": "skipped", "note": "test file for AC-5 (commit and push accepted)" },
+    { "file": "integrations/specsmd/src/hook/git-rules-old-work-branch.test.ts", "verdict": "skipped", "note": "test file for AC-5 (creation denied)" },
+    { "file": "integrations/specsmd/src/hook/git-rules.test.ts", "verdict": "skipped", "note": "test file; expectation update" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs", "verdict": "reviewed", "note": "one-off script (plan interpretation 3); audited in full, but absent from reviewed_tree da62bed, so its observations are recorded in unknowns instead of findings" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/bolt.md", "verdict": "skipped", "note": "bolt record, no code paths" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/model-runs.jsonl", "verdict": "skipped", "note": "run log, no code paths" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/models/assignment.json", "verdict": "skipped", "note": "model assignment, no code paths" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/models/briefs/construction.tdd.plan.md", "verdict": "skipped", "note": "brief, no code paths" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md", "verdict": "reviewed", "note": "read for scope, interpretations and constraints D1-D3" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan, no code paths" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read for the deciding-source interpretation of status" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification.aborted-20261020T131819Z/state.json", "verdict": "skipped", "note": "archived gate state of the dropped loop" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification.aborted-20261020T134910Z/gates/red-0-1.json", "verdict": "skipped", "note": "archived gate report" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification.aborted-20261020T134910Z/state.json", "verdict": "skipped", "note": "archived gate state" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification.aborted-20261020T134910Z/test-lock.json", "verdict": "skipped", "note": "archived test lock" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate report" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification/gates/green-0-2.json", "verdict": "skipped", "note": "gate report" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification/gates/green-0-3.json", "verdict": "skipped", "note": "gate report; reviewed_tree taken from it" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate report" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification/state.json", "verdict": "skipped", "note": "gate state" },
+    { "file": "memory-bank/bolts/git-model-migration-44ef99e2/verification/test-lock.json", "verdict": "skipped", "note": "test lock" },
+    { "file": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/construction-log.md", "verdict": "skipped", "note": "log, no code paths" },
+    { "file": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/git-block-migration.md", "verdict": "reviewed", "note": "criteria and edge cases of the script; EC-1 allows leaving a v2 block with unknown keys unchanged" },
+    { "file": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/legacy-path-removal.md", "verdict": "reviewed", "note": "EC-4 allows status without --intent to exit 3 with no partial result; EC-1 planned bolt without block accepted" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "status replaces an unreadable requirements.md with the convert instruction and drops the cause",
+      "claim": "When no source yields a parseable requirements.md, intentBlock refuses with the instruction to convert the git block, and the warning that names the real cause is collected but never printed because warnings are logged only on the success path; hidden error types: FrontmatterError (YAML error, duplicate key, unterminated frontmatter), EncodingError, EACCES read error, git show failure on a branch tip.",
+      "trigger": "The current tree holds memory-bank/intents/x-1234abcd/requirements.md with a correct v2 block but a duplicate top-level key (or a missing closing ---), no other worktree or branch tip holds the file, and `aidlc-git status --intent x-1234abcd` (or `status` without --intent) runs.",
+      "impact": "The developer is told to convert a block that is already v2, and the parse error is not shown anywhere; status exits 3 as it should, so no wrong data is reported. The base reported such an intent as legacy and printed the parse warning. Higher if the convert instruction leads to manual edits of a correct block; lower because the conversion script refuses the same file with its parse error.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/status.ts",
+        "line_start": 484,
+        "line_end": 486,
+        "symbol": "intentBlock",
+        "snippet": "throw new RefusalError(unconvertedIntentMessage(intent));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/status-sources.ts:263-281", "role": "source", "note": "SourceReader.parse turns a parse failure into warn() and undefined" },
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:461-472", "role": "source", "note": "a source whose document is undefined is skipped, so held stays false and decisive stays undefined" },
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:484-486", "role": "missing-guard", "note": "guard: track whether any source returned a document and, when none did, throw new RefusalError(`intent ${intent}: no readable requirements.md (${[...warnings].join('; ')})`) before the schema check" },
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:611-613", "role": "sink", "note": "warnings are logged only after every intentEntry succeeded" },
+        { "ref": "integrations/specsmd/src/git/commands/common.ts:41-46", "role": "sink", "note": "refusing() prints only the refusal message" },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "legacy-path-removal#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('status names the parse error of requirements.md instead of asking to convert a v2 block', async () => {\n  const { repo } = makeHistoryRepo();\n  writeFiles(repo, { [intentFileOf('x-1234abcd')]: historyIntentMd('x-1234abcd', { git: convertedIntentBlock('main') }).replace('phase: inception', 'phase: inception\\nphase: again') });\n  commitAll(repo, 'docs: broken frontmatter');\n  const result = await runGitCli(repo, ['status', '--intent', 'x-1234abcd', '--json']);\n  expect(result.exitCode).toBe(3);\n  expect(result.stderr).toMatch(/cannot parse|duplicate|requirements\\.md/);\n  expect(result.stderr).not.toContain('convert its git block');\n});"
+      },
+      "recommendation": "Distinguish 'no readable record' from 'record without a v2 block' in intentBlock and carry the collected read and parse warnings into the refusal message.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "status lets a stale pre-conversion worktree or branch decide over the converted topic",
+      "claim": "When the current tree does not hold requirements.md, the deciding record is the first linked worktree in `git worktree list` order or the first local branch by refname, so a pre-conversion bolt worktree or `bolt/<id>` branch with a v1 block makes status refuse although the topic worktree holds a converted v2 block, while integrate (readIntegrationIntent) skips v1 worktrees and uses the v2 one.",
+      "trigger": "After the coordinator converts the topic worktree (constraint D1), `aidlc-git status --intent parallelisation-44ef99e2` runs from the main checkout on dev (no intent directory there) while a bolt worktree created before the conversion, for example /home/morozfir/orca/workspaces/Clodus/bolt-git-model-migration-44ef99e2, is still registered and is listed before .../feature-parallelisation; its requirements.md holds the v1 block (`base_branch: dev`, `inception_branch: null`).",
+      "impact": "During the transition window the plan expects (old-tooling bolts integrated after the conversion), status from any tree without the intent refuses with an instruction to convert a block that is already converted in the topic worktree, and the result depends on worktree and refname order; integrate in the same setup proceeds. It fails closed, so no wrong state is reported. The rule 'first source that holds the file decides' is a carried-over interpretation; lower if that ordering is accepted as intended, higher if the coordinator runs status from the main checkout.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/status.ts",
+        "line_start": 461,
+        "line_end": 483,
+        "symbol": "intentBlock",
+        "snippet": "decisive = block;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/status-sources.ts:108-125", "role": "source", "note": "trees are the current tree, then the worktrees in git worktree list order" },
+        { "ref": "integrations/specsmd/src/git/commands/status-sources.ts:131-157", "role": "source", "note": "local branches from for-each-ref in refname order: bolt/... before feature/..." },
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:467-470", "role": "missing-guard", "note": "guard: when reader.trees[0] does not hold the file, take the first v2 block among the other sources (or prefer the recorded topic worktree or tip) instead of the first block of any schema" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:92-102", "role": "source", "note": "integrate skips a worktree whose readIntentGit refuses and takes the first v2 one" },
+        { "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:189-193", "role": "spec", "note": "D1: the conversion runs on the topic worktree and again after each later integration of an old-tooling bolt" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "legacy-path-removal#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('status --intent from a tree without the intent uses the converted worktree, not an older v1 worktree', async () => {\n  // main checkout on dev without the intent; worktree A (path sorts first) holds a v1 block, worktree B holds the v2 block\n  const result = await runGitCli(mainCheckout, ['status', '--intent', 'x-1234abcd', '--json']);\n  expect(result.exitCode).toBe(0);\n  expect(result.json.result.intents[0].topic.branch).toBe('feature/x');\n});"
+      },
+      "recommendation": "Make the deciding source independent of worktree path and refname order when the current tree lacks the record, and keep status consistent with the worktree fallback of integrate.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Session check refuses on a non-directory entry in memory-bank/bolts",
+      "claim": "assertNoActiveSession treats only ENOENT as an absent record, so an identifier-named regular file in memory-bank/bolts yields ENOTDIR and, with the new foreign rule, refuses bolt start for every hashed intent, while intentBolts in verify-loop.ts treats ENOTDIR as absent.",
+      "trigger": "A regular file memory-bank/bolts/scratch (no extension, matches BOLT_DIRECTORY) exists in the topic worktree and `aidlc-git bolt start <bolt-id>` runs as a session bolt of x-1234abcd; readFrontmatter('memory-bank/bolts/scratch/bolt.md') fails with ENOTDIR, foreign('scratch') is false, and the command exits 3 naming scratch as a possibly active session bolt.",
+      "impact": "Session bolt start is blocked by a file that cannot be a bolt; the base skipped it because the id did not carry the intent hash. Rare: no such file exists in the repository today.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/start.ts",
+        "line_start": 615,
+        "line_end": 620,
+        "symbol": "assertNoActiveSession",
+        "snippet": "(error as NodeJS.ErrnoException).code === \"ENOENT\" ||"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:606-609", "role": "source", "note": "readdir names are filtered by BOLT_DIRECTORY only, regular files included" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:615-620", "role": "missing-guard", "note": "guard: const code = (error as NodeJS.ErrnoException).code; if (code === \"ENOENT\" || code === \"ENOTDIR\" || foreign(other)) { continue; }" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:150-160", "role": "source", "note": "the sibling scan treats ENOTDIR like ENOENT" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('bolt start ignores a regular file in memory-bank/bolts', async () => {\n  writeFiles(topicDir, { 'memory-bank/bolts/scratch': 'notes\\n' });\n  const result = await runGitCli(topicDir, ['bolt', 'start', BOLT]);\n  expect(result.exitCode).toBe(0);\n});"
+      },
+      "recommendation": "Treat ENOTDIR like ENOENT in the session scan, as intentBolts does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Old work branch can still be created through implicit creation forms",
+      "claim": "The new work-kind denial only sees names returned by createdNames, which covers -b/-B/-c/-C/--orphan, branch create/move/copy and worktree add, but not the implicit creation of a local branch from a remote-tracking one (`git switch <name>` or `git checkout <name>` with the default guess, `git checkout --track origin/<name>`, `git switch --track origin/<name>`).",
+      "trigger": "origin holds feature/x--construction--a-b--i-12345678 and the Bash guard receives `git switch feature/x--construction--a-b--i-12345678` or `git checkout -t origin/feature/x--construction--a-b--i-12345678`; createdNames returns [] and checkBranchName allows the command, which creates the local old-form branch.",
+      "impact": "A new local old-form work branch can be created despite legacy-path-removal#AC-5; requires old work branches on the remote, which is not known. The same gap applies to protected and invalid names, so it predates the change.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1513,
+        "line_end": 1523,
+        "symbol": "createdNames",
+        "snippet": "return optionValues(rest, [\"b\", \"B\"], [\"--orphan\"], CHECKOUT_OPTIONS);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:1511-1552", "role": "missing-guard", "note": "guard: for checkout/switch with -t/--track, return the branch part of the tracked ref after the remote name; for a plain switch/checkout operand without a local ref, return the operand" },
+        { "ref": "integrations/specsmd/src/hook/git-rules.ts:2132-2135", "role": "source", "note": "checkBranchName returns null when createdNames is empty" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/legacy-path-removal.md:35-37", "role": "spec", "note": "AC-5: a hook input that creates a branch with an old work name is denied" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "predates_change",
+      "spec_ref": "legacy-path-removal#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('denies creating an old work branch through --track', async () => {\n  const decision = await decide('git checkout -t origin/feature/x--construction--a-b--i-12345678');\n  expect(decision?.rule).toBe('branch-name');\n  expect(decision?.reason).toContain('bolt/<bolt-id>');\n});"
+      },
+      "recommendation": "Extend the created-name detection to the tracking and guess forms of checkout and switch, or state in the rule that only explicit creation is covered.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "integrate silently uses another worktree's v2 block over an unconverted current tree",
+      "claim": "readIntegrationIntent falls back to other worktrees on any RefusalError of readIntentGit, including the new unconverted-block refusal, so an integrate run in a tree whose requirements.md holds a v1 block proceeds with a v2 block from another worktree instead of exiting 3 with the convert instruction.",
+      "trigger": "`aidlc-git integrate` runs in a pre-conversion bolt worktree (v1 block of the intent in its tree) while the converted topic worktree is registered.",
+      "impact": "No wrong merge is known to follow, since the topic record is the authoritative one; the behavior differs from status, which refuses in the same setup, and from the story wording that integrate exits 3 for an unconverted block. Observation for the human reviewer.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+        "line_start": 79,
+        "line_end": 103,
+        "symbol": "readIntegrationIntent",
+        "snippet": "if (!(inner instanceof RefusalError)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:79-84", "role": "source", "note": "every RefusalError of the current tree triggers the worktree search" },
+        { "ref": "integrations/specsmd/src/git/commands/start-context.ts:155-157", "role": "source", "note": "the unconverted refusal is a RefusalError" }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "legacy-path-removal#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide whether an unconverted block in the current tree should stop the fallback; if so, rethrow that refusal before searching other worktrees.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Script memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs:363-367: a block that is NOT of schema v2 and has an unknown key is left unchanged with only a warning, and the run exits 0 ('N files changed'); every aidlc-git command then refuses that intent, so git-block-migration#AC-7 (status exits 0) fails after a run that reported success. Story EC-1 allows this only for blocks already of schema v2. Guard: if (unknown.length > 0) { (old.schema === GIT_STATE_V2 ? collector.warnings : collector.refusals).push(...); return; }. Severity low: no such key exists in the repository today (every git block key found is in the v2 or the old key sets).",
+      "why_unresolved": "The script is absent from reviewed_tree da62bed (git show da62bed:memory-bank/bolts/git-model-migration-44ef99e2/ lists only bolt.md), so it cannot be cited as a finding location that the gate validates; plan interpretation 3 also makes script findings non-load-bearing."
+    },
+    {
+      "question": "Script convert-git-blocks.mjs:467-469: applyMigration writes the planned files one by one; an I/O error on a later file (ENOSPC, EACCES) leaves the earlier files converted, and the error message does not list them. A rerun converges because the script is idempotent, so this is info only.",
+      "why_unresolved": "Same reason as above: the file is not in the reviewed tree."
+    },
+    {
+      "question": "Are old-form work branches present on origin (pushed in the old model)? That decides whether the implicit creation forms in createdNames are a realistic trigger for legacy-path-removal#AC-5.",
+      "why_unresolved": "Remote refs were not inspected; the read-only allowlist of this role does not include git ls-remote or git branch -r."
+    },
+    {
+      "question": "Does `git worktree list` in the installed git version list linked worktrees sorted by path? The precedence finding on status.ts intentBlock assumes that a bolt-* worktree is listed before feature-parallelisation.",
+      "why_unresolved": "git worktree is not on the read-only allowlist of this role."
+    }
+  ]
+}

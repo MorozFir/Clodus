@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-migration-44ef99e2",
+  "round": 1,
+  "finding": "f-387cef3bfbf2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:606-610", "note": "entries are filtered only by BOLT_DIRECTORY (line 63, matches 'scratch'), so a regular file yields the path scratch/bolt.md" },
+    { "ref": "integrations/specsmd/src/shared/frontmatter.ts:214-221", "note": "readFrontmatter calls readFile directly, so the ENOTDIR error code propagates unchanged" },
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:602-605", "note": "foreign() is false for an id without an 8-hex suffix (HASHED_BOLT, line 62)" },
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:615-624", "note": "only ENOENT or foreign(other) skip; ENOTDIR on a non-foreign name throws RefusalError" },
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:759-763", "note": "every non-isolated bolt start reaches assertSessionPossible -> assertNoActiveSession (line 570)" },
+    { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:150-156", "note": "the sibling scan treats ENOTDIR like ENOENT" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a non-hashed, non-directory entry in memory-bank/bolts makes the session scan refuse for a hashed intent. readFrontmatter propagates the readFile error, the catch at start.ts:615-620 skips only ENOENT or foreign ids, and foreign('scratch') is false, so the ENOTDIR from reading scratch/bolt.md throws the RefusalError at line 621; at base_commit the same branch used !hashed(other), which skipped such a name, so the refusal is introduced by this bolt. The defect is real as stated, rare in practice, and low severity fits."
+}

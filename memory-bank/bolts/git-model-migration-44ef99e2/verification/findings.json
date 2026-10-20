@@ -1,0 +1,928 @@
+{
+  "bolt": "git-model-migration-44ef99e2",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "2da8c7b5a96ad35862d49c3b0d1725f806912ce5c4ee9728e54a138afbfb7f36",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "69bc0bf971a9",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:48Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-2da8c7b5a96a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The script checks a complete bolt's 'recorded old work branch' only through `git.branch` and `git.work_branch` of its old block. In this repository 74 bolts record their old work branch only in the top-level `work_branch` key, and 77 complete bolts have no block, so the AC-5 refusal can never fire for them.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "only old block keys are checked",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs:314-340",
+            "role": "missing-guard"
+          },
+          {
+            "note": "top-level work_branch of a complete bolt without a block",
+            "ref": "memory-bank/bolts/git-cli-commits-87d7fac1/bolt.md:14",
+            "role": "source"
+          },
+          {
+            "note": "AC-5 text",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:57",
+            "role": "spec"
+          },
+          {
+            "note": "interpretation (a)",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:154-155",
+            "role": "spec"
+          }
+        ],
+        "impact": "Reading 1: a recorded old work branch means only block keys, so the script is compliant. Reading 2: it includes the top-level `work_branch`, which is where this repository records it, so unmerged work slips through. Interpretation (a) says only that the top-level key is not rewritten. No such local branch exists today, so this stays low. It would be higher if a later run meets an unmerged legacy branch.",
+        "location": {
+          "file": "memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs",
+          "line_end": 339,
+          "line_start": 328,
+          "snippet": "const branches = new Set([filled(old?.[\"branch\"]), filled(old?.[\"work_branch\"])].filter((branch) => branch !== undefined));",
+          "symbol": "checkBolt"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Let the bolt owner decide whether the top-level `work_branch` counts as a recorded old work branch. If it does, add it to the branches the script checks before the coordinator runs the script.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "git switch -c feature/x--construction--a-b--i-12345678 && git commit --allow-empty -m wip && git switch - && # bolt.md: status complete, top-level work_branch: feature/x--construction--a-b--i-12345678, no git block\nnode memory-bank/bolts/git-model-migration-44ef99e2/scripts/convert-git-blocks.mjs --dry-run; echo $? # 0 under reading 1; reading 2 expects 3 naming the branch"
+        },
+        "rule": "git-block-migration#AC-5",
+        "severity": "low",
+        "spec_ref": "git-block-migration#AC-5",
+        "title": "Unmerged-branch check ignores the top-level work_branch of legacy bolts",
+        "trigger": "A complete bolt has no `git:` block and `work_branch: feature/git-workflow--construction--git-cli-commits--git-workflow-87d7fac1` at top level. That branch exists locally with commits that are not in HEAD. The script converts the bolt to the null block and exits 0."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "The one-off conversion script (bolt directory, no locked tests) is extended in the report stage to also check the top-level work_branch of a complete bolt; no such local or remote branch exists today.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2da8c7b5a96a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "387cef3bfbf27d855f0a9d1f4700a9d28da73fcc5acf1334fe6dc822f00af364",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "76305a0135d6",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-387cef3bfbf2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "assertNoActiveSession treats only ENOENT as an absent record, so an identifier-named regular file in memory-bank/bolts yields ENOTDIR and, with the new foreign rule, refuses bolt start for every hashed intent, while intentBolts in verify-loop.ts treats ENOTDIR as absent.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "readdir names are filtered by BOLT_DIRECTORY only, regular files included",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:606-609",
+            "role": "source"
+          },
+          {
+            "note": "guard: const code = (error as NodeJS.ErrnoException).code; if (code === \"ENOENT\" || code === \"ENOTDIR\" || foreign(other)) { continue; }",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:615-620",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the sibling scan treats ENOTDIR like ENOENT",
+            "ref": "integrations/specsmd/src/git/state/verify-loop.ts:150-160",
+            "role": "source"
+          }
+        ],
+        "impact": "Session bolt start is blocked by a file that cannot be a bolt; the base skipped it because the id did not carry the intent hash. Rare: no such file exists in the repository today.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 620,
+          "line_start": 615,
+          "snippet": "(error as NodeJS.ErrnoException).code === \"ENOENT\" ||",
+          "symbol": "assertNoActiveSession"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat ENOTDIR like ENOENT in the session scan, as intentBolts does.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('bolt start ignores a regular file in memory-bank/bolts', async () => {\n  writeFiles(topicDir, { 'memory-bank/bolts/scratch': 'notes\\n' });\n  const result = await runGitCli(topicDir, ['bolt', 'start', BOLT]);\n  expect(result.exitCode).toBe(0);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Session check refuses on a non-directory entry in memory-bank/bolts",
+        "trigger": "A regular file memory-bank/bolts/scratch (no extension, matches BOLT_DIRECTORY) exists in the topic worktree and `aidlc-git bolt start <bolt-id>` runs as a session bolt of x-1234abcd; readFrontmatter('memory-bank/bolts/scratch/bolt.md') fails with ENOTDIR, foreign('scratch') is false, and the command exits 3 naming scratch as a possibly active session bolt."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Treat ENOTDIR as an absent record in assertNoActiveSession, as intentBolts does.",
+        "kind": "deferred",
+        "rationale": "Edge-case-only low finding (disposition policy); requires a regular file under memory-bank/bolts, none exists.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-387cef3bfbf2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "553f15217bc6114aeee6484870e0a1825c1bf723a00b32d1e7685d16e4df2866",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "229a768c635c",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:48Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-553f15217bc6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-1 and AC-2 say `commit` exits 3 for an intent with no v2 block. Only the intent-stage form (`--stage inception|operations`) reads the intent block. `commit --bolt <id>` reads only the bolt record, so for an unconverted intent it still commits.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only the stage form without --bolt calls readIntentGit",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:83-88",
+            "role": "source"
+          },
+          {
+            "note": "bolt form never reads requirements.md",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:113-130",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test plan excludes the bolt-stage form from AC-1/AC-2",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-02-test-plan.md:262-263",
+            "role": "test"
+          },
+          {
+            "note": "claim that every command refuses the v1 block",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-03-implementation-notes.md:94-95",
+            "role": "spec"
+          },
+          {
+            "note": "AC-1 lists commit without restricting its form",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:41",
+            "role": "spec"
+          }
+        ],
+        "impact": "Reading 1: every form of `commit` must refuse an unconverted intent, so the bolt-stage form is a gap. Reading 2: only commands that read the intent block must refuse, so the code is compliant. The code follows reading 2 (test plan, 'Notes for the implementer'). vc-03 Developer Notes say 'every aidlc-git command refuses the v1 block', which the code contradicts, and constraint D2 in the plan relies on that statement. This is low unless the bolt owner picks reading 1.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit.ts",
+          "line_end": 130,
+          "line_start": 113,
+          "snippet": "const record = await readBoltRecord(environment.root, bolt);",
+          "symbol": "resolveTarget"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Ask the bolt owner which reading applies. For reading 1, make the bolt-stage commit check the intent block too. For reading 2, narrow AC-1/AC-2 to commands that read the intent block, and correct the vc-03 note and the reason given for D2.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// on a makeTopicEnv fixture whose requirements.md holds a v1 block and whose bolt.md records git.branch\nconst run = await runGitCli(env.topicDir, [\"commit\", \"--intent\", INTENT_ID, \"--stage\", \"implement\", \"--bolt\", BOLT, \"--summary\", \"s\"], {}, env.deps);\nexpect(run.code).toBe(3); // reading 1; currently 0\nexpect(run.err).toContain(MESSAGE);"
+        },
+        "rule": "legacy-path-removal#AC-1",
+        "severity": "low",
+        "spec_ref": "legacy-path-removal#AC-1",
+        "title": "A bolt-stage commit of an unconverted intent is not refused",
+        "trigger": "Intent X has a v1 block (`base_branch: dev`, no schema) and bolt B has a recorded `git.branch`. `aidlc-git commit --intent X --stage implement --bolt B --summary s` runs on B's branch."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Reading 2: only commands that read the intent block refuse an unconverted intent; the bolt-stage commit reads only the bolt record and keeps old-tooling bolts committable. vc-03 note and D2 wording corrected in the report.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-553f15217bc6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5a0a9008082e7baac914c881947bb269c7ff014cc0433727f5eafc6dd6e37272",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "225c6cd63687",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5a0a9008082e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "`intent start` now refuses a recorded block that is not of schema v2 (plan interpretation 1, public interfaces). No test runs `intent start` on a v1 or unmarked block, so the refusal and its message are not observed.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the refusal branch",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:199-203",
+            "role": "missing-guard"
+          },
+          {
+            "note": "start.ts changed lines covered 7 of 9",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/verification/gates/green-0-3.json:26-28",
+            "role": "test"
+          },
+          {
+            "note": "interpretation 1: intent start refuses a non-v2 block",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:150-152",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression would bring back the silent adoption of v1 blocks that the story removes. The criteria do not list `intent start` (only the plan does), so this stays low.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/start.ts",
+          "line_end": 203,
+          "line_start": 201,
+          "snippet": "if (recorded !== undefined && !isStateV2(recorded)) {",
+          "symbol": "intentStart"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a test where `intent start` meets a v1 block and an unmarked block, and asserts exit 3, the exact instruction and an unchanged requirements.md.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// start-intent.test.ts fixture on a topic branch, requirements.md with git: {topic_branch: <current>, base_branch: dev}\nconst run = await runGitCli(cwd, [\"intent\", \"start\", \"--intent\", INTENT], env);\nexpect(run.code).toBe(3);\nexpect(run.err).toContain(`intent ${INTENT} has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2`);"
+        },
+        "rule": "legacy-path-removal#AC-2",
+        "severity": "low",
+        "spec_ref": "legacy-path-removal#AC-2",
+        "title": "No test covers intent start refusing a non-v2 block",
+        "trigger": "Remove lines 201-203 of start.ts. `intent start --intent X` on a topic branch whose requirements.md holds `topic_branch` of the current branch with no schema would then report `already_started` again, and every locked test would still pass."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Add a test of intent start refusing a v1 or unmarked block (methodology-docs-skills-44ef99e2 or a later git-model bolt).",
+        "kind": "deferred",
+        "rationale": "Plan-only behaviour, not a story criterion; the refusal is implemented and reviewed.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5a0a9008082e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "65d4bb85df9a49fd1d3d8ebbc9a8ce58396cede2d9c69520262191d2099122b0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bd8ce9232832",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-65d4bb85df9a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "When no source yields a parseable requirements.md, intentBlock refuses with the instruction to convert the git block, and the warning that names the real cause is collected but never printed because warnings are logged only on the success path; hidden error types: FrontmatterError (YAML error, duplicate key, unterminated frontmatter), EncodingError, EACCES read error, git show failure on a branch tip.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "SourceReader.parse turns a parse failure into warn() and undefined",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:263-281",
+            "role": "source"
+          },
+          {
+            "note": "a source whose document is undefined is skipped, so held stays false and decisive stays undefined",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:461-472",
+            "role": "source"
+          },
+          {
+            "note": "guard: track whether any source returned a document and, when none did, throw new RefusalError(`intent ${intent}: no readable requirements.md (${[...warnings].join('; ')})`) before the schema check",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:484-486",
+            "role": "missing-guard"
+          },
+          {
+            "note": "warnings are logged only after every intentEntry succeeded",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:611-613",
+            "role": "sink"
+          },
+          {
+            "note": "refusing() prints only the refusal message",
+            "ref": "integrations/specsmd/src/git/commands/common.ts:41-46",
+            "role": "sink"
+          },
+          {
+            "note": "Wrap with context",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          }
+        ],
+        "impact": "The developer is told to convert a block that is already v2, and the parse error is not shown anywhere; status exits 3 as it should, so no wrong data is reported. The base reported such an intent as legacy and printed the parse warning. Higher if the convert instruction leads to manual edits of a correct block; lower because the conversion script refuses the same file with its parse error.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 486,
+          "line_start": 484,
+          "snippet": "throw new RefusalError(unconvertedIntentMessage(intent));",
+          "symbol": "intentBlock"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish 'no readable record' from 'record without a v2 block' in intentBlock and carry the collected read and parse warnings into the refusal message.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('status names the parse error of requirements.md instead of asking to convert a v2 block', async () => {\n  const { repo } = makeHistoryRepo();\n  writeFiles(repo, { [intentFileOf('x-1234abcd')]: historyIntentMd('x-1234abcd', { git: convertedIntentBlock('main') }).replace('phase: inception', 'phase: inception\\nphase: again') });\n  commitAll(repo, 'docs: broken frontmatter');\n  const result = await runGitCli(repo, ['status', '--intent', 'x-1234abcd', '--json']);\n  expect(result.exitCode).toBe(3);\n  expect(result.stderr).toMatch(/cannot parse|duplicate|requirements\\.md/);\n  expect(result.stderr).not.toContain('convert its git block');\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "legacy-path-removal#AC-1",
+        "title": "status replaces an unreadable requirements.md with the convert instruction and drops the cause",
+        "trigger": "The current tree holds memory-bank/intents/x-1234abcd/requirements.md with a correct v2 block but a duplicate top-level key (or a missing closing ---), no other worktree or branch tip holds the file, and `aidlc-git status --intent x-1234abcd` (or `status` without --intent) runs."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "status: separate an unreadable record from a non-v2 block and include the parse error in the refusal.",
+        "kind": "deferred",
+        "rationale": "Edge-case-only low finding (disposition policy); status fails closed and the conversion script reports the parse error of the same file.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-65d4bb85df9a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "9899c9e15a01e76195afce9176e12c7c065c31d1b92c6c1c1da09d48e27ab90e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ef2f2fcc5e2a",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:53Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9899c9e15a01",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "readIntegrationIntent falls back to other worktrees on any RefusalError of readIntentGit, including the new unconverted-block refusal, so an integrate run in a tree whose requirements.md holds a v1 block proceeds with a v2 block from another worktree instead of exiting 3 with the convert instruction.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "every RefusalError of the current tree triggers the worktree search",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:79-84",
+            "role": "source"
+          },
+          {
+            "note": "the unconverted refusal is a RefusalError",
+            "ref": "integrations/specsmd/src/git/commands/start-context.ts:155-157",
+            "role": "source"
+          }
+        ],
+        "impact": "No wrong merge is known to follow, since the topic record is the authoritative one; the behavior differs from status, which refuses in the same setup, and from the story wording that integrate exits 3 for an unconverted block. Observation for the human reviewer.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 103,
+          "line_start": 79,
+          "snippet": "if (!(inner instanceof RefusalError)) {",
+          "symbol": "readIntegrationIntent"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether an unconverted block in the current tree should stop the fallback; if so, rethrow that refusal before searching other worktrees.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "legacy-path-removal#AC-1",
+        "title": "integrate silently uses another worktree's v2 block over an unconverted current tree",
+        "trigger": "`aidlc-git integrate` runs in a pre-conversion bolt worktree (v1 block of the intent in its tree) while the converted topic worktree is registered."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "The topic record is authoritative and integrate runs in the topic worktree; the worktree fallback is kept as designed.",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "b58c0af0edd0977621d32646f90672789de9f5f88e343d81ea87fe31af7be8b3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1bd3e30acde0",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-b58c0af0edd0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "When the current tree does not hold requirements.md, the deciding record is the first linked worktree in `git worktree list` order or the first local branch by refname, so a pre-conversion bolt worktree or `bolt/<id>` branch with a v1 block makes status refuse although the topic worktree holds a converted v2 block, while integrate (readIntegrationIntent) skips v1 worktrees and uses the v2 one.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "trees are the current tree, then the worktrees in git worktree list order",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:108-125",
+            "role": "source"
+          },
+          {
+            "note": "local branches from for-each-ref in refname order: bolt/... before feature/...",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:131-157",
+            "role": "source"
+          },
+          {
+            "note": "guard: when reader.trees[0] does not hold the file, take the first v2 block among the other sources (or prefer the recorded topic worktree or tip) instead of the first block of any schema",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:467-470",
+            "role": "missing-guard"
+          },
+          {
+            "note": "integrate skips a worktree whose readIntentGit refuses and takes the first v2 one",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:92-102",
+            "role": "source"
+          },
+          {
+            "note": "D1: the conversion runs on the topic worktree and again after each later integration of an old-tooling bolt",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:189-193",
+            "role": "spec"
+          }
+        ],
+        "impact": "During the transition window the plan expects (old-tooling bolts integrated after the conversion), status from any tree without the intent refuses with an instruction to convert a block that is already converted in the topic worktree, and the result depends on worktree and refname order; integrate in the same setup proceeds. It fails closed, so no wrong state is reported. The rule 'first source that holds the file decides' is a carried-over interpretation; lower if that ordering is accepted as intended, higher if the coordinator runs status from the main checkout.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status.ts",
+          "line_end": 483,
+          "line_start": 461,
+          "snippet": "decisive = block;",
+          "symbol": "intentBlock"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the deciding source independent of worktree path and refname order when the current tree lacks the record, and keep status consistent with the worktree fallback of integrate.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('status --intent from a tree without the intent uses the converted worktree, not an older v1 worktree', async () => {\n  // main checkout on dev without the intent; worktree A (path sorts first) holds a v1 block, worktree B holds the v2 block\n  const result = await runGitCli(mainCheckout, ['status', '--intent', 'x-1234abcd', '--json']);\n  expect(result.exitCode).toBe(0);\n  expect(result.json.result.intents[0].topic.branch).toBe('feature/x');\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "legacy-path-removal#AC-1",
+        "title": "status lets a stale pre-conversion worktree or branch decide over the converted topic",
+        "trigger": "After the coordinator converts the topic worktree (constraint D1), `aidlc-git status --intent parallelisation-44ef99e2` runs from the main checkout on dev (no intent directory there) while a bolt worktree created before the conversion, for example /home/morozfir/orca/workspaces/Clodus/bolt-git-model-migration-44ef99e2, is still registered and is listed before .../feature-parallelisation; its requirements.md holds the v1 block (`base_branch: dev`, `inception_branch: null`)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "status: prefer the topic worktree record when the current tree lacks requirements.md.",
+        "kind": "deferred",
+        "rationale": "Edge-case-only low finding (disposition policy); fails closed, relevant only in the transition window; status is run from the topic worktree.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b58c0af0edd0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "db1983ae03ab90ad25513bc227dbe85e365b257393866ffce19840c4bac78f29",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ba26f0526305",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:53Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-db1983ae03ab",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The new work-kind denial only sees names returned by createdNames, which covers -b/-B/-c/-C/--orphan, branch create/move/copy and worktree add, but not the implicit creation of a local branch from a remote-tracking one (`git switch <name>` or `git checkout <name>` with the default guess, `git checkout --track origin/<name>`, `git switch --track origin/<name>`).",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "guard: for checkout/switch with -t/--track, return the branch part of the tracked ref after the remote name; for a plain switch/checkout operand without a local ref, return the operand",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:1511-1552",
+            "role": "missing-guard"
+          },
+          {
+            "note": "checkBranchName returns null when createdNames is empty",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2132-2135",
+            "role": "source"
+          },
+          {
+            "note": "AC-5: a hook input that creates a branch with an old work name is denied",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/legacy-path-removal.md:35-37",
+            "role": "spec"
+          }
+        ],
+        "impact": "A new local old-form work branch can be created despite legacy-path-removal#AC-5; requires old work branches on the remote, which is not known. The same gap applies to protected and invalid names, so it predates the change.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 1523,
+          "line_start": 1513,
+          "snippet": "return optionValues(rest, [\"b\", \"B\"], [\"--orphan\"], CHECKOUT_OPTIONS);",
+          "symbol": "createdNames"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Extend the created-name detection to the tracking and guess forms of checkout and switch, or state in the rule that only explicit creation is covered.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('denies creating an old work branch through --track', async () => {\n  const decision = await decide('git checkout -t origin/feature/x--construction--a-b--i-12345678');\n  expect(decision?.rule).toBe('branch-name');\n  expect(decision?.reason).toContain('bolt/<bolt-id>');\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "legacy-path-removal#AC-5",
+        "title": "Old work branch can still be created through implicit creation forms",
+        "trigger": "origin holds feature/x--construction--a-b--i-12345678 and the Bash guard receives `git switch feature/x--construction--a-b--i-12345678` or `git checkout -t origin/feature/x--construction--a-b--i-12345678`; createdNames returns [] and checkBranchName allows the command, which creates the local old-form branch."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Documented limit: implicit creation from a remote-tracking branch needs an old-form branch on the remote (none exists); the same gap predates for protected and invalid names.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "fc686a2e597f4ff032a320e1e16641ff6d53f01fd24d7b4fead2104dbc1b87bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b7221d702ed9",
+      "history": [
+        {
+          "at": "2026-10-20T23:13:11Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:16:35Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-20T23:17:49Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-fc686a2e597f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "AC-6 is universal ('When any command uses them ... accepted as before'), but the traceability `properties` list has only AC-1/AC-2. AC-6 is covered by examples for `status`, `status --intent`, session `bolt start` and `intent finish`.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "properties list AC-1/AC-2 only",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-02-test-plan.md:130-132",
+            "role": "test"
+          },
+          {
+            "note": "AC-6 'any command'",
+            "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:46",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression in the commands that are not covered would break finished and open legacy intents (`verification-agents`, `model-selection`). This is medium per the rubric for invariant criteria. It drops to low if AC-6 is read as an unchanged-behaviour note rather than an invariant.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/legacy-id-accepted.test.ts",
+          "line_end": 151,
+          "line_start": 71,
+          "snippet": "describe(\"legacy ids with converted records\", () => {",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property over unhashed intent ids and the commands of AC-1. It should assert that none of them refuses because of the id format when the block is v2.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "// For any unhashed intent id from [verification-agents, model-selection, researcher-agent] with a v2 block and any command of\n// [status --intent, bolt start, sync --no-fetch, pr prepare --no-fetch, intent finish --no-fetch], the command SHALL NOT\n// exit with a usage or refusal error that names the id format.\nawait assertProperty(fc.asyncProperty(fc.constantFrom(...IDS), fc.constantFrom(...COMMANDS), async (id, cmd) => {\n  const env = legacyV2Env(id);\n  const run = await runGitCli(env.repo, cmd(id), {}, env.deps);\n  expect(run.err).not.toMatch(/intent id|hash/);\n}), { numRuns: 10 });"
+        },
+        "rule": "legacy-path-removal#AC-6",
+        "severity": "medium",
+        "spec_ref": "legacy-path-removal#AC-6",
+        "title": "No property test for 'any command' accepting legacy ids",
+        "trigger": "Make `sync`, `integrate` or `pr prepare` reject unhashed intent ids with a v2 block. No locked test would fail."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "The bolt does not change id parsing (ids.ts comment only); AC-6 states unchanged behaviour and is covered by examples for status, status --intent, session bolt start and intent finish.",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fc686a2e597f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
