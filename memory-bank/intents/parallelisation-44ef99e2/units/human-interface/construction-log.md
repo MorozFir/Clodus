@@ -2,7 +2,7 @@
 unit: human-interface
 intent: parallelisation-44ef99e2
 created: 2026-10-19T18:33:07Z
-last_updated: 2026-10-20T19:18:17Z
+last_updated: 2026-10-20T23:45:15Z
 ---
 
 # Construction Log: human-interface
@@ -33,6 +33,7 @@ last_updated: 2026-10-20T19:18:17Z
 | 2026-10-20T14:08:23Z | human-interface-questions-44ef99e2 | started | Stage 1: plan |
 | 2026-10-20T14:22:30Z | human-interface-questions-44ef99e2 | stage-complete | plan → test (CP-A approved by coordinator, owned_paths extended, Orca probe G2/G3 recorded) |
 | 2026-10-20T19:18:17Z | human-interface-questions-44ef99e2 | stage-complete | test → implement (red 95/95 accepted, lock epoch 1, CP-B approved by coordinator; D7 test added via conflict c-3f28fb482d2a test-wrong, lock epoch 2) |
+| 2026-10-20T23:45:15Z | human-interface-questions-44ef99e2 | stage-complete | implement → verify (green attempt 2 pass; attempt 1: launcher modes from umask, conflict c-566f1b5c34be test-wrong on settings matchers, lock epoch 3) |
 
 ## Git events
 
