@@ -6,8 +6,6 @@ type: simple-construction-bolt
 status: planned
 stories:
   - coordinator-loop-skill
-  - inception-operations-git-skills
-  - project-rules-update
   - fix-round-severity-policy
   - tool-level-enforcement
 created: 2026-10-19T18:30:00Z
@@ -16,6 +14,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - methodology-docs-rules-44ef99e2
   - bolt-execution-scheduler-44ef99e2
   - human-interface-questions-44ef99e2
   - human-interface-autonomy-44ef99e2
@@ -32,8 +31,6 @@ complexity:
 owned_paths:
   - .specsmd/aidlc/**
   - .claude/agents/**
-  - CLAUDE.md
-  - memory-bank/git.yaml
   - memory-bank/intents/*/requirements.md
   - memory-bank/bolts/*/bolt.md
   - memory-bank/standards/coding-standards.md
@@ -57,8 +54,6 @@ Skills, agents and bolt types drive the coordinator loop, question routing and a
 ## Stories Included
 
 - [ ] **coordinator-loop-skill**
-- [ ] **inception-operations-git-skills**
-- [ ] **project-rules-update**
 - [ ] **fix-round-severity-policy**
 - [ ] **tool-level-enforcement**
 

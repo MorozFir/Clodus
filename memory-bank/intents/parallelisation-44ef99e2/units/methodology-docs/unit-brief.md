@@ -82,5 +82,7 @@ model, so that the practice no longer lives in personal memory files.
 
 | Bolt | Type | Stories |
 |------|------|---------|
-| methodology-docs-skills-44ef99e2 | simple-construction-bolt | coordinator-loop-skill, inception-operations-git-skills, project-rules-update, fix-round-severity-policy, tool-level-enforcement |
-| methodology-docs-guide-44ef99e2 | simple-construction-bolt | parallel-execution-guide, git-model-guide, memory-practice-pointers |
+| methodology-docs-rules-44ef99e2 | simple-construction-bolt | inception-operations-git-skills, project-rules-update |
+| methodology-docs-git-guide-44ef99e2 | simple-construction-bolt | git-model-guide |
+| methodology-docs-skills-44ef99e2 | simple-construction-bolt | coordinator-loop-skill, fix-round-severity-policy, tool-level-enforcement |
+| methodology-docs-guide-44ef99e2 | simple-construction-bolt | parallel-execution-guide, memory-practice-pointers |

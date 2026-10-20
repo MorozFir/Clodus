@@ -6,7 +6,6 @@ type: simple-construction-bolt
 status: planned
 stories:
   - parallel-execution-guide
-  - git-model-guide
   - memory-practice-pointers
 created: 2026-10-19T18:30:00Z
 started: null
@@ -14,6 +13,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - methodology-docs-git-guide-44ef99e2
   - methodology-docs-skills-44ef99e2
 enables_bolts:
   - process-metrics-report-44ef99e2
@@ -27,7 +27,6 @@ complexity:
 owned_paths:
   - docs/en/**
   - docs/ru/**
-  - README.md
   - README.ru.md
 models:
   complexity:
@@ -49,7 +48,6 @@ Bilingual guides for parallel execution, human interface, autonomy levels, git m
 ## Stories Included
 
 - [ ] **parallel-execution-guide**
-- [ ] **git-model-guide**
 - [ ] **memory-practice-pointers**
 
 ## Expected Outputs

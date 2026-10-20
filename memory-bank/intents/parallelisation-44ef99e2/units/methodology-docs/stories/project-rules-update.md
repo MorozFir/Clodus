@@ -5,7 +5,7 @@ intent: parallelisation-44ef99e2
 status: draft
 priority: must
 created: 2026-10-19T18:15:00Z
-assigned_bolt: methodology-docs-skills-44ef99e2
+assigned_bolt: methodology-docs-rules-44ef99e2
 implemented: false
 ---
 
