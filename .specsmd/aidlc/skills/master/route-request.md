@@ -38,13 +38,13 @@ Based on project state:
 
 ### 1a. Locate the Work
 
-Before the handoff, find where the work lives. Read the `git:` block of `requirements.md` (topic branch, stage branches, worktrees) and of `bolt.md` (bolt branch, worktree) of the matched intent or bolt, or run:
+Before the handoff, find where the work lives. Read the `git:` block of `requirements.md` (topic branch, target branch, topic worktree) and of `bolt.md` (bolt branch, worktree) of the matched intent or bolt, or run:
 
 ```text
 aidlc-git status --json
 ```
 
-Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, stage branches, bolt branches, worktrees and merge state in the recommendation, and tell the user to continue in the worktree of the matched stage or bolt. An artifact without a `git:` block is legacy: route it without branch information.
+Add `--intent <intent-id>` to limit the report to one intent. Include the topic branch, the target branch, the bolt branches (`bolt/<bolt-id>`), worktrees and integration state in the recommendation, and tell the user to continue in the coordinator terminal of the topic branch; a bolt with its own `bolt/<bolt-id>` branch runs in the worktree of that branch. An artifact without a valid `git:` block is not started: route a new intent to `aidlc-git intent start --intent <intent-id>`; a block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2` and is converted once, outside the skill.
 
 ### 2. Handle Special Cases
 
@@ -93,7 +93,7 @@ Based on your current state ({phase}) and request ({what user wants}):
 
 ### Where the Work Lives
 
-{topic branch, stage or bolt branch, worktree and merge state, or "legacy (no git block)"}
+{topic branch, target branch, bolt branch, worktree and integration state, or "not started (no valid git block)"}
 
 ### Actions
 

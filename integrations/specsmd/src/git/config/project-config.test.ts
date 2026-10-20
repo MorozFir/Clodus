@@ -11,8 +11,9 @@ const FILE = join(REPOSITORY_ROOT, "memory-bank", "git.yaml");
 
 const KEYS = [
   "schema",
-  "base_branch",
+  "target_branch",
   "protected_branches",
+  "bolt_branches",
   "remote",
   "worktree_provider",
   "worktree_root",

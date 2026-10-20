@@ -54,24 +54,23 @@ function expectAccepted(calls: string[], command: string[], label: string) {
 }
 
 describe("operations and master skills call aidlc-git", () => {
-  test("build starts the operations stage and takes the version tag from release", () => {
+  test("build runs on the topic branch and takes the version tag from release", () => {
     const text = readFlow("skills/operations/build.md");
-    const stageStart = text.search(
-      /aidlc-git stage start --intent \S+ --stage operations\b/,
+    // EN: The operations stage has no branch or worktree; its artifacts are committed on the topic branch.
+    // RU: У стадии operations нет ветки и worktree; ее артефакты коммитятся в ветку topic.
+    expect(text).not.toMatch(
+      /aidlc-git stage start|operations (branch|worktree)/,
     );
-    const execute = text.indexOf("### 4. Execute Build");
-    expect(execute, "build step 4").toBeGreaterThanOrEqual(0);
-    expect(stageStart, "stage start before the build").toBeGreaterThanOrEqual(
-      0,
+    expect(text).toMatch(
+      /aidlc-git commit --intent \S+ --stage operations --summary/,
     );
-    expect(stageStart).toBeLessThan(execute);
 
     expect(text).toMatch(/aidlc-git release start --version \S+/);
     expect(text).toMatch(/aidlc-git release finish --version \S+/);
     expect(text).not.toContain("v{version}-{commit}");
     expect(text).not.toMatch(/Tag: v\{version\}/);
 
-    expectAccepted(callsOf(text, "stage start"), ["stage", "start"], "build");
+    expectAccepted(callsOf(text, "commit"), ["commit"], "build");
     expectAccepted(
       callsOf(text, "release start"),
       ["release", "start"],
@@ -99,17 +98,20 @@ describe("operations and master skills call aidlc-git", () => {
       expect(text, file).toMatch(/requirements\.md/);
       expect(text, file).toMatch(/bolt\.md/);
       expect(text, file).toMatch(/topic branch/i);
-      expect(text, file).toMatch(/stage branches?/i);
+      expect(text, file).toMatch(/target branch/i);
+      expect(text, file).not.toMatch(/stage branches?/i);
       expect(text, file).toMatch(/bolt branches?/i);
       expect(text, file).toMatch(/worktrees?/i);
-      expect(text, file).toMatch(/merge state/i);
+      expect(text, file).toMatch(/integration state/i);
       const statusCalls = callsOf(text, "status");
       if (statusCalls.length > 0) {
         expectAccepted(statusCalls, ["status"], file);
       }
     }
-    // EN: Artifacts without a `git:` block are reported as legacy.
-    // RU: Артефакты без блока `git:` сообщаются как legacy.
-    expect(readFlow("skills/master/analyze-context.md")).toMatch(/legacy/i);
+    // EN: Artifacts without a valid `git:` block are reported as not started.
+    // RU: Артефакты без корректного блока `git:` сообщаются как не начатые.
+    expect(readFlow("skills/master/analyze-context.md")).toMatch(
+      /not started/i,
+    );
   });
 });

@@ -43,6 +43,7 @@ stages_completed: []
 # Bolt Dependencies (for execution ordering)
 requires_bolts: []          # Bolts that must complete before this bolt can start
 enables_bolts: []           # Bolts that become unblocked when this bolt completes
+owned_paths: []             # Path globs this bolt may change; bolts of one wave must not overlap
 requires_units: []          # Units that must exist (usually empty)
 blocks: false               # Computed: true if any requires_bolts are incomplete
 
@@ -83,6 +84,7 @@ Before creating a bolt, verify ALL required fields are present:
 | `created` | **YES** | Creation timestamp |
 | `requires_bolts` | **YES** | Array of bolt IDs this depends on (can be empty `[]`) |
 | `enables_bolts` | **YES** | Array of bolt IDs waiting on this (can be empty `[]`) |
+| `owned_paths` | **YES** | Array of path globs the bolt may change (can be empty `[]` for a bolt without file changes) |
 | `complexity` | **YES** | Complexity assessment block |
 | `models` | No | Complexity level and optional pin; written by `aidlc-models complexity` at bolt planning. A missing block resolves as level `medium` (source `defaulted`) |
 

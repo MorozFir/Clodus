@@ -8,9 +8,11 @@
 # RU: к заголовку и телу; первые два - встроенные шаблоны подписей авторства, остальные - шаблоны проекта.
 schema: aidlc-git/v1
 
-# EN: Integration branch and branches that accept changes only through MR/PR.
-# RU: Ветка интеграции и ветки, принимающие изменения только через MR/PR.
-base_branch: dev
+# EN: Target branch (the branch an intent is delivered to by MR/PR; an intent may override it), branches that accept
+# EN: changes only through MR/PR. `base_branch` is read as an alias of `target_branch`.
+# RU: Целевая ветка (ветка, в которую интент доставляется через MR/PR; интент может ее переопределить) и ветки,
+# RU: принимающие изменения только через MR/PR. `base_branch` читается как псевдоним `target_branch`.
+target_branch: dev
 protected_branches: [main, dev]
 remote: origin
 
@@ -18,6 +20,12 @@ remote: origin
 # RU: Провайдер worktree (`orca` | `git`) и каталог worktree (`null`: родитель текущего рабочего дерева).
 worktree_provider: orca
 worktree_root: null
+
+# EN: Bolt branches: `when-isolated` gives `bolt/<bolt-id>` and its own worktree only to a bolt started with `--isolated`
+# EN: (a session bolt runs on the topic branch); `always` gives every bolt a branch.
+# RU: Ветки болтов: `when-isolated` дает `bolt/<bolt-id>` и отдельное worktree только болту, запущенному с `--isolated`
+# RU: (сессионный болт работает в ветке topic); `always` дает ветку каждому болту.
+bolt_branches: when-isolated
 
 # EN: How a finished bolt reaches the topic branch (`local-merge` | `pr`), merge strategy and the MR/PR tool.
 # RU: Как завершенный болт попадает в тематическую ветку (`local-merge` | `pr`), стратегия слияния и инструмент MR/PR.

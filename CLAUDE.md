@@ -31,21 +31,23 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
 
 - Long-lived branches: `main` (releases), `dev` (integration). Direct work, commits and pushes to
   `main` and `dev` are forbidden. Changes reach them only through MR/PR.
-- Topic branch from `dev` (from `main` for `hotfix`), named by purpose:
-  `<type>/<name>`, where `<type>` ∈ `feature | fix | hotfix | release`, `<name>` is kebab-case.
-  Example: `feature/rag-indexer`, `fix/memory-ttl`.
-- Work branches are created from the topic branch, each in its own git worktree, named by
-  AI-DLC stage, bolt segment, intent id — in that order, only the parts relevant to the work:
-  `<type>/<name>--<stage>[--<bolt-segment>]--<intent-id>`
-  - `<stage>` ∈ `inception | construction | operations`
-  - `<bolt-segment>` is the bolt id without the intent hash (`<unit-slug>-<bolt-slug>`); the hash appears
-    once, at the end, as part of the intent id
-  - Examples:
-    - `feature/rag-indexer--inception--rag-indexing-87d7fac1`
-    - `feature/rag-indexer--construction--indexer-core-chunking--rag-indexing-87d7fac1`
-    - `feature/rag-indexer--operations--rag-indexing-87d7fac1`
-  - Separator `--` is mandatory: git cannot hold both `feature/x` and `feature/x/...` refs.
-- Work branch → topic branch → `dev` via MR/PR. `release/*` → `main` + `dev`. `hotfix/*` → `main` + `dev`.
+- Topic branch: the branch checked out in the coordinator terminal, adopted by `aidlc-git intent start`.
+  When the terminal is on a protected branch (`main`, `dev`), the tool creates `<type>/<name>` from it, where
+  `<type>` ∈ `feature | fix | hotfix`, `<name>` is kebab-case. Example: `feature/rag-indexer`, `fix/memory-ttl`.
+  Topic branch names carry no stage and no hash. `release/<version>` is created by `aidlc-git release start`.
+- Target branch: the branch the topic branch is delivered to. It is `target_branch` of `memory-bank/git.yaml`
+  (default `dev`) or the override given at `aidlc-git intent start --target <branch>` (for example `main` for a
+  `hotfix`); it never equals the topic branch and may be any other branch, including another feature branch.
+- Bolt branch: a bolt runs on `bolt/<bolt-id>` in its own git worktree only when it is isolated
+  (`bolt_branches: when-isolated`, default; `aidlc-git bolt start --isolated`). With `bolt_branches: always` every
+  bolt, also a session bolt, gets `bolt/<bolt-id>`. A sequential session bolt runs on the topic branch and creates no
+  branch. Example: `bolt/indexer-core-chunking-87d7fac1`.
+- Flow: `bolt/<bolt-id>` → topic branch → target branch. A bolt branch reaches the topic branch through
+  `aidlc-git integrate`: one `--no-ff` merge commit with the trailer `Bolt: <bolt-id>`, no record commit. The topic
+  branch reaches the target branch through MR/PR. `release/*` → `main` + `dev`. `hotfix/*` → `main` + `dev`.
+- Sync: `aidlc-git sync` merges the target branch into the topic branch only while no bolt of the intent is in a verify
+  loop. Bolt branches never receive merges.
+- Push and MR/PR creation are human-only.
 
 ## 4. Intent, unit and bolt identifiers
 
@@ -56,7 +58,7 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
   - Unit: `<unit-slug>` — e.g. `indexer-core` (slug only, no hash)
   - Bolt: `<unit-slug>-<bolt-slug>-<intent-hash>` — e.g. `indexer-core-chunking-87d7fac1`
   - Story: `<story-slug>.md` — e.g. `chunk-markdown-files.md` (slug only, no hash)
-- In a branch name the hash appears once, at the end, as part of the intent id.
+- The hash appears in a branch name only as part of the bolt id in `bolt/<bolt-id>`; topic branch names carry no hash.
 - Legacy ids without a hash (for example those of `verification-agents`) stay valid.
 - Check an id before creating it, with the call of its kind:
   - `aidlc-git id check --kind intent --id <intent-id>`
