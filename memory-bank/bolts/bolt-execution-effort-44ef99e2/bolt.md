@@ -3,13 +3,13 @@ id: bolt-execution-effort-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - effort-by-complexity
   - bolt-worker-model-default
-created: 2026-10-20T18:00:00Z
+created: 2026-10-20T18:00:00.000Z
 started: "2026-10-20T18:05:00Z"
-completed: null
+completed: "2026-10-20T23:37:54Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
