@@ -134,7 +134,9 @@ describe("delegate", () => {
     expect(argv.at(-1)).toBe(join(root, "my briefs", "brief one.md"));
   });
 
-  it("omits --effort when the effort maps to null", async () => {
+  it("uses the nearest supported effort when the effort is not in the map", async () => {
+    // EN: client-c maps only low and medium; the stage asks for high, so the nearest supported value m is used.
+    // RU: client-c отображает только low и medium; стадия запрашивает high, поэтому берется ближайшее значение m.
     const root = makeDelegateRepo();
     const stub = makeStubOrca("reachable");
     const run = await delegate(
@@ -145,7 +147,7 @@ describe("delegate", () => {
     );
     expect(run.code).toBe(0);
     const parsed = parseJson(run.stdout);
-    expect(parsed["client_effort"]).toBeNull();
+    expect(parsed["client_effort"]).toBe("m");
     expect(parsed["argv"]).toEqual([
       "orca",
       "orchestration",
@@ -156,6 +158,8 @@ describe("delegate", () => {
       "worker-c",
       "--model",
       "vendor-d1",
+      "--effort",
+      "m",
       "--spec",
       briefOf(root, VERIFY_SECURITY),
     ]);

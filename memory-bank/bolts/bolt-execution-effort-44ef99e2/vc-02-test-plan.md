@@ -55,6 +55,17 @@ One criterion is manual: `bolt-worker-model-default#AC-3`.
   unchanged, so the coverage tests that use it are not affected.
 - `integrations/specsmd/src/models/resolve/test-helpers.ts` - helpers added only (`CLAUDE_MODELS`, `CLAUDE_EFFORT`,
   `claudeProfile`, `claudeProject`, `builtinCatalogue`, `builtinContext`); existing helpers unchanged.
+- `integrations/specsmd/src/models/delegate/command.test.ts::delegate > omits --effort when the effort maps to null`
+  renamed to `delegate > uses the nearest supported effort when the effort is not in the map` (conflict
+  `c-3ca66a94bdc6`, resolved as test-wrong, ref `effort-by-complexity#AC-5`). Input unchanged: `--client client-c`
+  (effort map `{ low: l, medium: m }`) and stage `verify.security-verifier` (effort `high`). Expected
+  `client_effort` changed from `null` to `m`, and the expected argv now holds `--effort m` between `--model vendor-d1`
+  and `--spec`, the same position as in `delegate > dry run prints the orca array`. The case of a null client effort
+  (no `--effort` in the argv) stays covered by
+  `integrations/specsmd/src/models/delegate/orca.test.ts::orcaLaunchArgs > omits --effort when the effort maps to null` and the
+  null `client_effort` of a client without project effort rules by
+  `integrations/specsmd/src/models/resolve/resolve.test.ts::stage resolution > verify role without discovery resolves to its definition`,
+  so no new test was added; `delegate/test-helpers.ts` is unchanged.
 
 The `tier_effort` fixtures in `testdata` and the placeholder catalogues of the existing tests stay valid: they have
 no `effort_by_complexity`, so `tier_effort` remains their fallback.
