@@ -30,18 +30,41 @@ complexity:
   max_dependencies: 3
   testing_scope: 3
 owned_paths:
-  - integrations/specsmd/src/run/*.ts
-  - integrations/specsmd/src/run/backends/**
-  - integrations/specsmd/src/run/scheduler/*.stub.ts
-  - integrations/specsmd/src/run/questions/*.stub.ts
+  - integrations/specsmd/src/run/**
   - integrations/specsmd/src/bin/aidlc-run.ts
   - integrations/specsmd/bin/aidlc-run
   - integrations/specsmd/package.json
   - integrations/specsmd/src/models/delegate/**
   - integrations/specsmd/src/git/worktree/orca-client.ts
+  - integrations/specsmd/src/git/worktree/orca-client.test.ts
   - integrations/specsmd/src/schema/execution.schema.json
   - memory-bank/execution.yaml
   - integrations/specsmd/testdata/bolt-execution-runner-44ef99e2/**
+  - integrations/specsmd/src/hook/pre-tool-use.ts
+  - integrations/specsmd/src/hook/bash-rules.ts
+  - integrations/specsmd/src/hook/hook-cli.ts
+  - integrations/specsmd/src/hook/types.ts
+  - integrations/specsmd/src/hook/path-rules.ts
+  - integrations/specsmd/src/hook/worker-*.ts
+  - integrations/specsmd/src/gate/loop/gate-cli.ts
+  - integrations/specsmd/src/gate/loop/context.ts
+  - integrations/specsmd/src/gate/loop/worker-*.ts
+  - integrations/specsmd/src/autonomy/**
+  - integrations/specsmd/src/models/runs/orca.ts
+  - integrations/specsmd/src/models/runs/test-helpers.ts
+  - integrations/specsmd/src/models/cli/main.ts
+  - integrations/specsmd/test/models-e2e/delegation.test.ts
+  - integrations/specsmd/test/model-selection-wiring.test.ts
+  - integrations/specsmd/test/run-wiring.test.ts
+  - .specsmd/aidlc/model-catalog.yaml
+  - .specsmd/aidlc/skills/construction/bolt-start.md
+  - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md
+  - third_party/specsmd/**
+  - .claude/agents/aidlc-bolt-worker.md
+  - .gitignore
+owned_paths_extension:
+  approved_by: Egor Morozov (coordinator, CP-A 2026-10-20)
+  reason: stories and deferred findings require hook, gate, policy, models, skill-text and agent-definition changes (vc-01-plan.md, Owned paths extension)
 models:
   complexity:
     level: high
@@ -56,6 +79,28 @@ verification:
   loop:
     max_rounds: 4
     max_extra_rounds: 1
+  stub_files:
+    - integrations/specsmd/src/run/types.ts
+    - integrations/specsmd/src/run/orca-binary.ts
+    - integrations/specsmd/src/run/execution-config.ts
+    - integrations/specsmd/src/run/select.ts
+    - integrations/specsmd/src/run/brief.ts
+    - integrations/specsmd/src/run/profile.ts
+    - integrations/specsmd/src/run/launch.ts
+    - integrations/specsmd/src/run/subagent.ts
+    - integrations/specsmd/src/run/run-state.ts
+    - integrations/specsmd/src/run/start.ts
+    - integrations/specsmd/src/run/finish.ts
+    - integrations/specsmd/src/run/cli.ts
+    - integrations/specsmd/src/run/scheduler/commands.stub.ts
+    - integrations/specsmd/src/run/questions/commands.stub.ts
+    - integrations/specsmd/src/bin/aidlc-run.ts
+    - integrations/specsmd/bin/aidlc-run
+    - integrations/specsmd/package.json
+    - integrations/specsmd/src/hook/worker-profile.ts
+    - integrations/specsmd/src/gate/loop/worker-role.ts
+    - integrations/specsmd/src/autonomy/trusted-root.ts
+    - integrations/specsmd/src/schema/execution.schema.json
 git:
   schema: aidlc-git-state/v2
   provider: orca
