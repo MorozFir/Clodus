@@ -26,6 +26,9 @@ stages_completed:
   - name: verify
     completed: 2026-10-20T13:12:54Z
     artifact: review-findings.md
+  - name: report
+    completed: 2026-10-20T13:13:40Z
+    artifact: vc-04-verification-report.md
 requires_bolts: []
 enables_bolts:
   - human-interface-questions-44ef99e2
