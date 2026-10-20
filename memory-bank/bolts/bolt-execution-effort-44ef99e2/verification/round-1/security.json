@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-effort-44ef99e2",
+  "round": 1,
+  "role": "security",
+  "base_commit": "6570a12d01662aac6715b1611a25be26fc874679",
+  "reviewed_tree": "3c1cc3774215b83f7b4363eac3cf745fc504bbfd",
+  "coverage": [
+    { "file": ".specsmd/aidlc/model-catalog.yaml", "verdict": "no-sink", "note": "catalogue data: effort_by_complexity values on the effort enum and a construction.worker stage entry; validated by validateCatalogue (scanForbiddenKeys, rejectUnknown, checkEnum); grants no capability" },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.ts", "verdict": "no-sink", "note": "validateEffortByComplexity rejects unknown keys and non-enum values after scanForbiddenKeys; stageDefault indexes the map only with a Complexity value" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "no-sink", "note": "ORPHAN_EXEMPT_KEYS is a constant exemption of the catalogue orphan report; no input reaches it and no guard of a tool capability depends on it" },
+    { "file": "integrations/specsmd/src/models/catalog/definition.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/catalog/effort-by-complexity.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/catalog/types.ts", "verdict": "no-sink", "note": "type declaration only" },
+    { "file": "integrations/specsmd/src/models/cli/doctor.ts", "verdict": "no-sink", "note": "layerRow prints the effort and its source from validated enums; no new output of secrets or paths" },
+    { "file": "integrations/specsmd/src/models/config/effort-by-complexity.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/config/profiles.ts", "verdict": "no-sink", "note": "nearestSupportedEffort reads the client effort map with Object.hasOwn and typeof checks over the fixed EFFORTS list, so prototype keys cannot select a level; returns a value from EFFORTS only" },
+    { "file": "integrations/specsmd/src/models/config/project.ts", "verdict": "no-sink", "note": "untrusted-repo-config considered: project effort_by_complexity is validated after scanForbiddenKeys, rejectUnknown limits keys to COMPLEXITIES and checkEnum limits values to EFFORTS; the project file could already set per-stage effort before this change, so no new capability" },
+    { "file": "integrations/specsmd/src/models/config/types.ts", "verdict": "no-sink", "note": "type declaration only" },
+    { "file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/resolve/effort-by-complexity-cli.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/resolve/effort-by-complexity.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/models/resolve/merge.ts", "verdict": "no-sink", "note": "stageEffort returns an Effort from validated layers and a source from the fixed EffortSource set; followed returns to resolve.ts and doctor.ts" },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "no-sink", "note": "followed client_effort to delegate/executor.ts spawn: it is still produced by mapEffort from the validated client profile; effort note embeds the client name already present in the assignment; no new subprocess argument source" },
+    { "file": "integrations/specsmd/src/models/resolve/test-helpers.ts", "verdict": "no-sink", "note": "test helper only" },
+    { "file": "integrations/specsmd/src/schema/models-project.schema.json", "verdict": "no-sink", "note": "schema mirrors the loader: additionalProperties false, values by $ref to the effort enum" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}
