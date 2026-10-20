@@ -58,6 +58,12 @@ verification:
     - integrations/specsmd/src/models/discover/discover.ts
     - integrations/specsmd/src/models/cli/discover.ts
     - integrations/specsmd/src/models/cli/main.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-resolution-discovery

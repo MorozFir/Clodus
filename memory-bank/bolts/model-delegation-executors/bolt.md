@@ -62,6 +62,12 @@ verification:
     - integrations/specsmd/src/hook/types.ts
     - integrations/specsmd/src/hook/output.ts
     - integrations/specsmd/src/hook/hook-cli.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-delegation-executors

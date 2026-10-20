@@ -31,6 +31,12 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 work_branch: fix/gate-upstream-relock--construction--upstream-relock-docs--gate-upstream-relock
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: upstream-relock-docs

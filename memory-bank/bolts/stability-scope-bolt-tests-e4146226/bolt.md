@@ -38,11 +38,11 @@ complexity:
   testing_scope: 2
 work_branch: fix/gate-stability-scope--construction--stability-scope-bolt-tests--gate-stability-scope-e4146226
 git:
+  schema: aidlc-git-state/v2
   provider: orca
   branch: fix/gate-stability-scope--construction--stability-scope-bolt-tests--gate-stability-scope-e4146226
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-stability-scope-construction-stability-scope-bolt-tests-gate-stability-scope-e4146226
   base_commit: 282cd5aa0034b02ac498b459ab7d471b48801089
-  integrated_commit: 77253bad5d23d53b8a31639714a07c5754c6d6be
 verification:
   profile: ts
   stub_files: []

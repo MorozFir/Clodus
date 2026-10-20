@@ -61,6 +61,12 @@ verification:
     - internal/research/tools/report_commands.go
     - internal/research/tools/tools.go
     - internal/research/tools/commands.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-report-contract

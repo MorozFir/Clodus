@@ -63,6 +63,12 @@ verification:
     - integrations/specsmd/githooks/commit-msg
     - integrations/specsmd/githooks/pre-commit
     - integrations/specsmd/githooks/pre-push
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-guards-repo-hooks-87d7fac1

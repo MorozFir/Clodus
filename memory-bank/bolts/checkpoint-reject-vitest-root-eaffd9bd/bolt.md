@@ -34,6 +34,12 @@ executor: opus
 work_branch: fix/gate-checkpoint-reject--construction--checkpoint-reject-vitest-root--gate-checkpoint-reject-eaffd9bd
 owned_paths:
   - vitest.config.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: checkpoint-reject-vitest-root-eaffd9bd

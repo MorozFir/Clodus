@@ -58,6 +58,12 @@ verification:
     - internal/research/config/config.go
     - internal/research/tools/fetchguard.go
     - internal/research/tools/service.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-guard

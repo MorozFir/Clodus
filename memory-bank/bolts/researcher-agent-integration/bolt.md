@@ -39,6 +39,12 @@ owned_paths:
   - .specsmd/aidlc/agents/construction-agent.md
   - .specsmd/manifest.yaml
   - memory-bank/intents/researcher-agent/research/e2e/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: researcher-agent-integration

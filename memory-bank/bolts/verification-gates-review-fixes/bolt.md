@@ -87,6 +87,12 @@ owned_paths:
   - integrations/specsmd/src/vendor/upgrade.ts
   - integrations/specsmd/test/e2e/verification-config.test.ts
   - memory-bank/verification.yaml
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-gates-review-fixes

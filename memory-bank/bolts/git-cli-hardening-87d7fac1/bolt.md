@@ -57,6 +57,12 @@ owned_paths:
   - integrations/specsmd/src/git/commands/common.ts
   - integrations/specsmd/src/git/rules/*.test.ts
   - integrations/specsmd/src/git/test-helpers.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-cli-hardening-87d7fac1

@@ -60,6 +60,12 @@ owned_paths:
   - integrations/specsmd/src/git/ids/check.test.ts
   - integrations/specsmd/src/git/ids/check-findings.test.ts
   - integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-cli-worktrees-87d7fac1

@@ -74,6 +74,12 @@ verification:
     - internal/secrets/secrets.go
     - internal/audit/audit.go
     - internal/state/state.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: clodus-skeleton-foundation

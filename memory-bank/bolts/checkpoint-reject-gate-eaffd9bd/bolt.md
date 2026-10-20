@@ -51,6 +51,12 @@ owned_paths:
   - integrations/specsmd/src/schema/loop-state.schema.json
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/testdata/checkpoint-reject-gate-eaffd9bd/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: checkpoint-reject-gate-eaffd9bd

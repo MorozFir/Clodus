@@ -54,6 +54,12 @@ verification:
     - integrations/specsmd/src/models/catalog/definition.ts
     - integrations/specsmd/src/models/catalog/coverage.ts
 work_branch: feature/model-selection--construction--model-config-catalog--model-selection
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-config-catalog

@@ -43,11 +43,11 @@ models:
     override_reason: null
   pin: null
 git:
+  schema: aidlc-git-state/v2
   provider: orca
   branch: feature/parallelisation--construction--bolt-execution-spike--parallelisation-44ef99e2
   worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-bolt-execution-spike-parallelisation-44ef99e2
   base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
-  integrated_commit: ee922a72622c99a82541432408a234094f0358fc
 ---
 
 # Bolt: bolt-execution-spike-44ef99e2

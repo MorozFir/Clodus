@@ -40,6 +40,12 @@ verification:
   stub_files:
     - integrations/specsmd/src/hook/git-hook.ts
 work_branch: feature/model-selection--construction--model-config-local-precommit--model-selection
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-config-local-precommit

@@ -90,11 +90,11 @@ verification:
     - integrations/specsmd/src/hook/pre-tool-use.ts
     - integrations/specsmd/src/hook/bash-rules.ts
 git:
+  schema: aidlc-git-state/v2
   provider: orca
   branch: feature/parallelisation--construction--human-interface-autonomy--parallelisation-44ef99e2
   worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-human-interface-autonomy-parallelisation-44ef99e2
   base_commit: 45337f11eda9ad6883c08e1daa1cbf100577d792
-  integrated_commit: null
 ---
 
 # Bolt: human-interface-autonomy-44ef99e2

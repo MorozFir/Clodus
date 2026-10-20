@@ -39,6 +39,12 @@ owned_paths:
   - docs/en/verification/configuration.md
   - docs/ru/verification/configuration.md
   - memory-bank/intents/verification-agents/design.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: checkpoint-reject-docs-eaffd9bd

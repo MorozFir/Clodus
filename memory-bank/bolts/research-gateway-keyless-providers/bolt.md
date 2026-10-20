@@ -48,6 +48,12 @@ verification:
     - internal/research/providers/free/githubsearch.go
     - internal/research/config/defaults.yaml
     - internal/research/config/embed.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-keyless-providers

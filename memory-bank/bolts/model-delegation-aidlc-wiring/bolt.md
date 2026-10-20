@@ -49,6 +49,12 @@ models:
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-delegation-aidlc-wiring--model-selection
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-delegation-aidlc-wiring

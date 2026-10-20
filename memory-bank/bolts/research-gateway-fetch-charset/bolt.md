@@ -34,6 +34,12 @@ verification:
   profile: go
   stub_files:
     - internal/research/fetch/log.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-fetch-charset

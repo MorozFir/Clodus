@@ -36,6 +36,12 @@ work_branch: feature/add-verefication-agents--construction--verification-docs-me
 owned_paths:
   - docs/en/aidlc/**
   - docs/ru/aidlc/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-docs-methodology

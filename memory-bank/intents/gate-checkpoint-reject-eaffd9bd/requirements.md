@@ -5,11 +5,10 @@ status: complete
 created: 2026-10-09T12:38:28.000Z
 updated: 2026-10-09T12:49:38.000Z
 git:
+  schema: aidlc-git-state/v2
   topic_branch: fix/gate-checkpoint-reject
-  base_branch: dev
+  target_branch: dev
   topic_worktree: workspaces/Clodus/fix-gate-checkpoint-reject
-  inception_branch: fix/gate-checkpoint-reject--inception--gate-checkpoint-reject-eaffd9bd
-  operations_branch: null
 ---
 
 # Requirements: gate-checkpoint-reject-eaffd9bd

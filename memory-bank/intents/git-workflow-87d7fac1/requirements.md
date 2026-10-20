@@ -5,11 +5,9 @@ status: complete
 created: 2026-10-09T11:13:47Z
 updated: 2026-10-09T12:12:04Z
 git:
+  schema: aidlc-git-state/v2
   topic_branch: feature/git-workflow
-  base_branch: dev
-  inception_branch: feature/git-workflow--inception--git-workflow-87d7fac1
-  inception_integrated_commit: 86db0b4c77e11c8a3e3212b826962780fb016a06
-  operations_branch: null
+  target_branch: dev
 ---
 
 # Requirements: git-workflow-87d7fac1

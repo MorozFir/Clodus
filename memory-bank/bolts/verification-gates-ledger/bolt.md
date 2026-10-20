@@ -41,6 +41,12 @@ owned_paths:
   - integrations/specsmd/src/gate/ledger/**
   - integrations/specsmd/src/schema/{findings,ledger,verdict}.schema.json
   - integrations/specsmd/testdata/verification-gates-ledger/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-gates-ledger

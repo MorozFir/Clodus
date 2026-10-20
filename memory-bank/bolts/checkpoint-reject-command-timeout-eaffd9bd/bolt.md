@@ -41,6 +41,12 @@ owned_paths:
   - memory-bank/verification.yaml
   - docs/en/verification/configuration.md
   - docs/ru/verification/configuration.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: checkpoint-reject-command-timeout-eaffd9bd

@@ -78,7 +78,6 @@ git:
   branch: bolt/git-model-integration-44ef99e2
   worktree: /home/morozfir/orca/workspaces/Clodus/bolt-git-model-integration-44ef99e2
   base_commit: 86e190751b6c0f648c440e350f9501b820452fcb
-  integrated_commit: 0976292bf11ee784cec98ae6dd46e623dd7cb297
 ---
 
 # Bolt: git-model-integration-44ef99e2

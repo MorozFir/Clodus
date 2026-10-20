@@ -46,6 +46,12 @@ owned_paths:
   - memory-bank/story-index.md
   - memory-bank/maintenance-log.md
   - memory-bank/bolts/*/bolt.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-docs-design-sync

@@ -39,6 +39,12 @@ verification:
   stub_files:
     - internal/research/tools/session.go
     - internal/research/ratelimit/observer.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-observer-wiring

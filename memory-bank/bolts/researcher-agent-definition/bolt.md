@@ -43,6 +43,12 @@ verification:
     - internal/agentdef/agentdef.go
     - internal/agentdef/command.go
     - internal/agentdef/module.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: researcher-agent-definition

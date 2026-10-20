@@ -41,6 +41,12 @@ owned_paths:
   - integrations/specsmd/src/vendor/**
   - integrations/specsmd/src/bin/aidlc-sync.ts
   - integrations/specsmd/testdata/specsmd-vendoring-sync-cli/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: specsmd-vendoring-sync-cli

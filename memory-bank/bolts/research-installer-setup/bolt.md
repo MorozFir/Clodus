@@ -74,6 +74,12 @@ verification:
     - internal/research/module.go
     - internal/research/fetch/backends/searxng.go
     - internal/app/app.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-installer-setup

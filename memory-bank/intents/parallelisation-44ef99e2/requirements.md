@@ -6,11 +6,10 @@ autonomy: autonomous
 created: 2026-10-19T17:50:45Z
 updated: 2026-10-19T19:00:00Z
 git:
+  schema: aidlc-git-state/v2
   topic_branch: feature/parallelisation
-  base_branch: dev
+  target_branch: dev
   topic_worktree: /home/morozfir/orca/workspaces/Clodus/feature-parallelisation
-  inception_branch: null
-  operations_branch: null
 ---
 
 # Requirements: parallelisation-44ef99e2
