@@ -93,10 +93,12 @@ describe("history walk and log.showSignature", () => {
     expect(gitSync(repo, "log", "-1", "--format=%H")).toMatch(
       /^Good "git" signature for test@example\.invalid/m,
     );
-    await expect(integrationOf(repo, BOLT, INTENT, "main")).resolves.toEqual({
-      commit: real,
-      merge: false,
-    });
+    // EN: A refusal is kept as the received value, so the walk failing is an assertion failure on the result.
+    // RU: Отказ сохраняется как полученное значение, поэтому сбой обхода - это провал проверки результата.
+    const found = await integrationOf(repo, BOLT, INTENT, "main").catch(
+      (error: unknown) => error,
+    );
+    expect(found).toEqual({ commit: real, merge: false });
   });
 
   it("integration-state-from-git#EC-5 f-41f33fe8220b with log.showSignature true and a signed commit on the topic status reports the merged bolt as integrated with its merge commit and no warning", async () => {
