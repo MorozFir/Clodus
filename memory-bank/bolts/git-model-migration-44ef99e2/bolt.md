@@ -3,21 +3,18 @@ id: git-model-migration-44ef99e2
 unit: git-model
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: blocked
+status: in-progress
 stories:
   - git-block-migration
   - legacy-path-removal
 created: 2026-10-19T18:30:00Z
 started: 2026-10-20T12:26:29Z
 completed: null
-current_stage: implement
+current_stage: test
 stages_completed:
   - name: plan
-    completed: 2026-10-20T12:31:20Z
+    completed: 2026-10-20T13:55:26Z
     artifact: vc-01-plan.md
-  - name: test
-    completed: 2026-10-20T13:21:39Z
-    artifact: vc-02-test-plan.md
 requires_bolts:
   - git-model-integration-44ef99e2
 enables_bolts:
@@ -54,11 +51,6 @@ models:
     rationale: score 8 (2+2+2+2), risk data-migration -> medium+1
     override_reason: null
   pin: null
-verification:
-  stub_files:
-    - integrations/specsmd/src/git/migrate/migrate.ts
-    - integrations/specsmd/src/git/commands/migrate.ts
-    - integrations/specsmd/src/git/cli.ts
 git:
   schema: aidlc-git-state/v2
   provider: orca

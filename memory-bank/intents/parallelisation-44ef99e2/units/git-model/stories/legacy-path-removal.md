@@ -23,11 +23,12 @@ a silent fallback
 
 - [ ] **Given** an intent `requirements.md` without a `git:` block, **When** `aidlc-git status --intent <intent-id>`,
   `bolt start`, `integrate`, `commit`, `sync`, `pr prepare` or `intent finish` runs for it, **Then** each exits 3 with
-  "intent <intent-id> has no git block of schema aidlc-git-state/v2; run aidlc-git migrate"
+  "intent <intent-id> has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2"
 - [ ] **Given** an intent block without `schema: aidlc-git-state/v2` (for example with `inception_branch` or
   `base_branch`), **When** the same commands run, **Then** each exits 3 with the same instruction
 - [ ] **Given** a `bolt.md` with `status: complete` and no `git:` block, **When** `intent finish <intent-id> --no-fetch`
-  runs, **Then** it exits 3 with a failure of check `bolt` naming the bolt and `aidlc-git migrate`, not a warning
+  runs, **Then** it exits 3 with a failure of check `bolt` naming the bolt and "convert it to schema
+  aidlc-git-state/v2", not a warning
 - [ ] **Given** the TypeScript sources, **When** `npm run typecheck` runs, **Then** it passes and the `status` result
   types have no `legacy` state value and no `legacy` field of `IntentEntry`, and
   `grep -rn "legacy bolt" integrations/specsmd/src/git` finds no match outside test files
