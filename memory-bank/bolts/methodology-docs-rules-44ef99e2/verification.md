@@ -39,9 +39,7 @@ outside the skills.
 ## Tests updated (owned_paths extended, CP-C approved)
 
 `test/vendored-git-wiring-{inception,ops-master,fix-round-1b,carry-over}.test.ts`, `test/vendored-ids-docs.test.ts`,
-`src/git/config/project-config.test.ts` now assert the topic-branch text and the `git.yaml` key set; all pass. Three
-tests of `vendored-git-wiring-carry-over.test.ts` (artifact-validator / bolt-complete scripts) fail because `fs-extra` is
-not resolvable at the repository root; they do not touch the edited files.
+`src/git/config/project-config.test.ts` now assert the topic-branch text and the `git.yaml` key set; all pass. All six files pass (root `npm ci` run).
 
 ## Residual
 
