@@ -24,6 +24,9 @@ stages_completed:
   - name: verify
     completed: 2026-10-20T23:18:09Z
     artifact: review-findings.md
+  - name: report
+    completed: 2026-10-20T23:23:05Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - git-model-integration-44ef99e2
 enables_bolts:
