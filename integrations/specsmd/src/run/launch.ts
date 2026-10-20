@@ -1,6 +1,7 @@
 // EN: The only Orca launch builder: the two-step launch `terminal create` + `orchestration worker-start --terminal`.
 // RU: Единственный построитель запуска Orca: двухшаговый запуск `terminal create` + `orchestration worker-start --terminal`.
-import { NotImplementedError } from "./types.js";
+import { MODEL_ID_PATTERN } from "../models/config/check.js";
+import { RunConfigError } from "./types.js";
 
 // EN: Placeholder of the terminal handle printed by `prepare`.
 // RU: Заполнитель дескриптора терминала, который печатает `prepare`.
@@ -23,17 +24,98 @@ export interface OrcaLaunch {
 }
 
 /**
- * EN: Fails with exit 5 when the value is not a safe process argument (stub).
- * RU: Завершается с кодом 5, если значение не годится как безопасный аргумент процесса (заглушка).
+ * EN: Fails with exit 5 when the value is not a safe process argument: it must match the model id pattern (letters,
+ * EN: digits, `._:/@-`) and must not start with a dash, so it is one word of the worker command without quoting.
+ * RU: Завершается с кодом 5, если значение не годится как безопасный аргумент процесса: оно должно соответствовать
+ * RU: шаблону идентификатора модели (буквы, цифры, `._:/@-`) и не начинаться с дефиса, чтобы быть одним словом команды
+ * RU: рабочего без кавычек.
  */
-export function checkLaunchValue(_name: string, _value: string): void {
-  throw new NotImplementedError("checkLaunchValue");
+export function checkLaunchValue(name: string, value: string): void {
+  if (!MODEL_ID_PATTERN.test(value) || value.startsWith("-")) {
+    throw new RunConfigError(
+      `invalid ${name} ${JSON.stringify(value)} for the Orca launch; expected ${MODEL_ID_PATTERN.source} without a leading dash`,
+    );
+  }
+}
+
+// EN: A word quoted for a POSIX shell: single quotes, an inner quote written as `'\''`.
+// RU: Слово в кавычках для оболочки POSIX: одинарные кавычки, внутренняя кавычка записывается как `'\''`.
+const shellQuote = (value: string): string =>
+  `'${value.replaceAll("'", "'\\''")}'`;
+
+/**
+ * EN: Environment assignments of an Orca bolt worker, in order, as words of the worker command: the single table of
+ * EN: the worker marker variables (`AIDLC_ROLE`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT`); values that are paths are
+ * EN: single-quoted.
+ * RU: Присваивания окружения рабочего болта Orca по порядку как слова команды рабочего: единственная таблица
+ * RU: переменных маркера рабочего (`AIDLC_ROLE`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT`); значения-пути в одинарных
+ * RU: кавычках.
+ */
+export function workerEnvironment(
+  bolt: string,
+  root: string,
+): readonly string[] {
+  return [
+    "AIDLC_ROLE=worker",
+    `AIDLC_BOLT=${bolt}`,
+    `AIDLC_COORDINATOR_ROOT=${shellQuote(root)}`,
+  ];
 }
 
 /**
- * EN: The two launch arrays of an Orca bolt worker (stub).
- * RU: Два массива запуска рабочего болта Orca (заглушка).
+ * EN: The two launch arrays of an Orca bolt worker. `prepare` creates the worker terminal in the bolt worktree with
+ * EN: the worker command `env AIDLC_ROLE=worker AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model>
+ * EN: [--effort <effort>] --permission-mode dontAsk --settings <profile>` (paths single-quoted); `argv` hands the
+ * EN: terminal printed by `prepare` (placeholder `{terminal}`) the brief with `orchestration worker-start`. Every value
+ * EN: is one array element; the worktree is always `path:<absolute path>`.
+ * RU: Два массива запуска рабочего болта Orca. `prepare` создает терминал рабочего в worktree болта с командой рабочего
+ * RU: `env AIDLC_ROLE=worker AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model> [--effort <effort>]
+ * RU: --permission-mode dontAsk --settings <profile>` (пути в одинарных кавычках); `argv` передает терминалу,
+ * RU: напечатанному `prepare` (заполнитель `{terminal}`), задание через `orchestration worker-start`. Каждое значение -
+ * RU: один элемент массива; worktree всегда `path:<абсолютный путь>`.
  */
-export function buildOrcaLaunch(_input: OrcaLaunchInput): OrcaLaunch {
-  throw new NotImplementedError("buildOrcaLaunch");
+export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
+  checkLaunchValue("bolt", input.bolt);
+  checkLaunchValue("model", input.model);
+  if (input.effort !== null) {
+    checkLaunchValue("effort", input.effort);
+  }
+  const worktree = `path:${input.worktree}`;
+  const command = [
+    "env",
+    ...workerEnvironment(input.bolt, input.root),
+    "claude",
+    "--model",
+    input.model,
+    ...(input.effort === null ? [] : ["--effort", input.effort]),
+    "--permission-mode",
+    "dontAsk",
+    "--settings",
+    shellQuote(input.profile),
+  ].join(" ");
+  return {
+    prepare: [
+      input.binary,
+      "terminal",
+      "create",
+      "--worktree",
+      worktree,
+      "--title",
+      input.bolt,
+      "--command",
+      command,
+      "--json",
+    ],
+    argv: [
+      input.binary,
+      "orchestration",
+      "worker-start",
+      "--terminal",
+      TERMINAL_PLACEHOLDER,
+      "--worktree",
+      worktree,
+      "--spec",
+      input.brief,
+    ],
+  };
 }

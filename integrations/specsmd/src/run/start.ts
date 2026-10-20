@@ -1,12 +1,62 @@
 // EN: `aidlc-run start <bolt-id>`: validation, model, backend selection, worktree, brief, profile and launch.
 // RU: `aidlc-run start <bolt-id>`: проверка, модель, выбор бэкенда, worktree, задание, профиль и запуск.
+import { existsSync } from "node:fs";
+import { mkdir, rm, rmdir, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { loadGitConfig } from "../git/config/config.js";
+import { assertIdentifier } from "../git/ids/ids.js";
+import { buildBoltBranchName } from "../git/rules/branch-names.js";
+import { IntegrationHistory } from "../git/state/integration.js";
+import { gitWorktreePath } from "../git/worktree/git-provider.js";
+import { resolveForCommand } from "../models/cli/resolve.js";
 import type { CommandOutcome } from "../shared/cli.js";
+import { AidlcError } from "../shared/errors.js";
+import { exec as defaultExec } from "../shared/exec.js";
+import { readFrontmatter } from "../shared/frontmatter.js";
+import { boltTypeStages, renderBrief } from "./brief.js";
 import {
-  NotImplementedError,
+  loadExecutionConfig,
+  readIntentBackend,
+  readPersonalExecutor,
+} from "./execution-config.js";
+import {
+  buildOrcaLaunch,
+  checkLaunchValue,
+  type OrcaLaunch,
+} from "./launch.js";
+import { probeOrca, resolveOrcaBinary } from "./orca-binary.js";
+import { buildPermissionProfile, checkOwnedPaths } from "./profile.js";
+import {
+  activeRun,
+  readRunState,
+  updateRunState,
+  type RunEntry,
+} from "./run-state.js";
+import { selectBackend, type Selection } from "./select.js";
+import { buildSpawnSpec, type SpawnSpec } from "./subagent.js";
+import {
+  RunConfigError,
+  RunRefusedError,
   type Backend,
   type Env,
+  type OrcaProbeResult,
   type RunDeps,
 } from "./types.js";
+
+// EN: Stage key of a whole-bolt worker in the catalogue (CP3 decision 13).
+// RU: Ключ стадии рабочего целого болта в каталоге (решение CP3 13).
+export const WORKER_STAGE = "construction.worker";
+
+// EN: Timeout of `aidlc-git bolt start` in milliseconds.
+// RU: Тайм-аут `aidlc-git bolt start` в миллисекундах.
+const GIT_STEP_TIMEOUT_MS = 600_000;
+
+// EN: Entry point of `aidlc-git` next to the entry point of `aidlc-run` in the built package.
+// RU: Точка входа `aidlc-git` рядом с точкой входа `aidlc-run` в собранном пакете.
+const GIT_ENTRY = fileURLToPath(
+  new URL("../bin/aidlc-git.js", import.meta.url),
+);
 
 export interface StartOptions {
   readonly root: string;
@@ -17,13 +67,528 @@ export interface StartOptions {
   readonly dryRun: boolean;
 }
 
+// EN: Paths of the run files of a bolt in the coordinator root.
+// RU: Пути файлов запуска болта в корне координатора.
+export function runFiles(
+  root: string,
+  bolt: string,
+): { dir: string; brief: string; profile: string } {
+  const dir = join(root, "memory-bank", "bolts", bolt, "run");
+  return {
+    dir,
+    brief: join(dir, "brief.md"),
+    profile: join(dir, "permissions.json"),
+  };
+}
+
+interface PlannedBolt {
+  readonly id: string;
+  readonly intent: string;
+  readonly unit: string;
+  readonly type: string;
+  readonly status: string;
+  readonly stories: readonly string[];
+  readonly requires: readonly string[];
+  readonly ownedPaths: readonly string[];
+  readonly avgComplexity: number | null;
+}
+
+const stringList = (value: unknown, what: string): string[] => {
+  if (value === undefined || value === null) {
+    return [];
+  }
+  if (
+    !Array.isArray(value) ||
+    !value.every((item): item is string => typeof item === "string")
+  ) {
+    throw new RunRefusedError(`${what} must be a list of strings`);
+  }
+  return value;
+};
+
+const nonEmptyString = (value: unknown, what: string): string => {
+  if (typeof value !== "string" || value === "") {
+    throw new RunRefusedError(`${what} must be a non-empty string`);
+  }
+  return value;
+};
+
+async function readPlannedBolt(root: string, id: string): Promise<PlannedBolt> {
+  const relative = `memory-bank/bolts/${id}/bolt.md`;
+  const file = join(root, relative);
+  if (!existsSync(file)) {
+    throw new RunRefusedError(`unknown bolt ${id}: ${relative} does not exist`);
+  }
+  const document = await readFrontmatter(file);
+  const complexity = document.get("complexity");
+  const average =
+    typeof complexity === "object" && complexity !== null
+      ? (complexity as Record<string, unknown>)["avg_complexity"]
+      : undefined;
+  const status = document.get("status");
+  return {
+    id,
+    intent: nonEmptyString(document.get("intent"), `${relative}: intent`),
+    unit: nonEmptyString(document.get("unit"), `${relative}: unit`),
+    type: nonEmptyString(document.get("type"), `${relative}: type`),
+    status: typeof status === "string" ? status : "missing",
+    stories: stringList(document.get("stories"), `${relative}: stories`),
+    requires: stringList(
+      document.get("requires_bolts"),
+      `${relative}: requires_bolts`,
+    ),
+    ownedPaths: stringList(
+      document.get("owned_paths"),
+      `${relative}: owned_paths`,
+    ),
+    avgComplexity: typeof average === "number" ? average : null,
+  };
+}
+
+// EN: The required bolts without an integration commit (trailer `Bolt: <id>` or the integration subject) reachable
+// EN: from the head of the coordinator root.
+// RU: Требуемые болты без коммита интеграции (трейлер `Bolt: <id>` или заголовок интеграции), достижимого из вершины
+// RU: корня координатора.
+async function notIntegrated(
+  root: string,
+  bolt: PlannedBolt,
+): Promise<string[]> {
+  if (bolt.requires.length === 0) {
+    return [];
+  }
+  const history = await IntegrationHistory.read(root, "HEAD");
+  const missing: string[] = [];
+  for (const id of bolt.requires) {
+    assertIdentifier(id, "required bolt id");
+    const file = join(root, "memory-bank", "bolts", id, "bolt.md");
+    const recorded = existsSync(file)
+      ? (await readFrontmatter(file)).get("intent")
+      : undefined;
+    const intent = typeof recorded === "string" ? recorded : bolt.intent;
+    if (history.find(id, intent) === null) {
+      missing.push(id);
+    }
+  }
+  return missing;
+}
+
+// EN: Checks done before anything is created: the bolt is not running, is planned, has safe `owned_paths`, its required
+// EN: bolts are integrated and its type has a definition.
+// RU: Проверки до создания чего-либо: болт не выполняется, запланирован, имеет безопасные `owned_paths`, требуемые болты
+// RU: интегрированы, а у типа есть определение.
+async function validate(root: string, bolt: PlannedBolt): Promise<void> {
+  if (activeRun(await readRunState(root, bolt.intent), bolt.id) !== undefined) {
+    throw new RunRefusedError(`bolt ${bolt.id} is already running`);
+  }
+  if (bolt.status !== "planned") {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} has status ${bolt.status}; only a planned bolt can be started`,
+    );
+  }
+  checkOwnedPaths(bolt.id, bolt.ownedPaths);
+  const missing = await notIntegrated(root, bolt);
+  if (missing.length > 0) {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} requires bolts that are not integrated: ${missing.join(", ")}`,
+    );
+  }
+  await boltTypeStages(root, bolt.type);
+}
+
+async function currentBranch(root: string, deps: RunDeps): Promise<string> {
+  const run = deps.exec ?? defaultExec;
+  const result = await run(["git", "rev-parse", "--abbrev-ref", "HEAD"], {
+    cwd: root,
+  });
+  const branch = result.stdout.trim();
+  if (result.status !== 0 || branch === "") {
+    throw new RunRefusedError(
+      `cannot read the branch of ${root}: git rev-parse exited ${String(result.status)}`,
+    );
+  }
+  return branch;
+}
+
+// EN: Worktree and branch a start would create: the git provider path of `bolt/<id>`, or the root for `session`.
+// RU: Worktree и ветка, которые создаст запуск: путь провайдера git для `bolt/<id>` или корень для `session`.
+async function plannedPlace(
+  root: string,
+  bolt: string,
+  backend: Backend,
+  deps: RunDeps,
+): Promise<{ worktree: string; branch: string }> {
+  if (backend === "session") {
+    return { worktree: root, branch: await currentBranch(root, deps) };
+  }
+  const config = await loadGitConfig(root);
+  const branch = buildBoltBranchName(bolt, config);
+  const base =
+    config.worktree_root === null
+      ? dirname(root)
+      : resolve(root, config.worktree_root);
+  return { worktree: gitWorktreePath(base, branch), branch };
+}
+
+interface Plan {
+  readonly bolt: PlannedBolt;
+  readonly selection: Selection;
+  readonly client: string;
+  readonly model: string;
+  readonly effort: string | null;
+  readonly notes: readonly string[];
+  readonly binary: string;
+}
+
+function launchOf(
+  plan: Plan,
+  root: string,
+  worktree: string,
+): { launch: OrcaLaunch | null; spawn: SpawnSpec | null } {
+  const files = runFiles(root, plan.bolt.id);
+  if (plan.selection.backend === "orca") {
+    return {
+      launch: buildOrcaLaunch({
+        binary: plan.binary,
+        bolt: plan.bolt.id,
+        root,
+        worktree,
+        brief: files.brief,
+        profile: files.profile,
+        model: plan.model,
+        effort: plan.effort,
+      }),
+      spawn: null,
+    };
+  }
+  if (plan.selection.backend === "subagent") {
+    return {
+      launch: null,
+      spawn: buildSpawnSpec({
+        bolt: plan.bolt.id,
+        worktree,
+        brief: files.brief,
+        model: plan.model,
+        effort: plan.effort,
+      }),
+    };
+  }
+  return { launch: null, spawn: null };
+}
+
+function resultOf(
+  plan: Plan,
+  root: string,
+  place: { worktree: string; branch: string },
+  dryRun: boolean,
+): Record<string, unknown> {
+  const files = runFiles(root, plan.bolt.id);
+  const { launch, spawn } = launchOf(plan, root, place.worktree);
+  return {
+    bolt: plan.bolt.id,
+    intent: plan.bolt.intent,
+    unit: plan.bolt.unit,
+    type: plan.bolt.type,
+    backend: plan.selection.backend,
+    rule: plan.selection.rule,
+    client: plan.client,
+    model: plan.model,
+    effort: plan.effort,
+    worktree: place.worktree,
+    branch: place.branch,
+    brief: files.brief,
+    permission_profile: files.profile,
+    launch,
+    spawn,
+    notes: plan.notes,
+    dry_run: dryRun,
+  };
+}
+
+function textOf(result: Record<string, unknown>): string {
+  const lines = [
+    `bolt ${String(result["bolt"])}: backend ${String(result["backend"])} (rule ${String(result["rule"])}), model ${String(result["model"])}${typeof result["effort"] === "string" ? ` effort ${result["effort"]}` : ""}`,
+    `worktree ${String(result["worktree"])} on ${String(result["branch"])}`,
+    `brief ${String(result["brief"])}`,
+    `permission profile ${String(result["permission_profile"])}`,
+  ];
+  const launch = result["launch"] as OrcaLaunch | null;
+  if (launch !== null) {
+    lines.push(
+      `prepare: ${JSON.stringify(launch.prepare)}`,
+      `launch: ${JSON.stringify(launch.argv)}`,
+    );
+  }
+  const spawn = result["spawn"] as SpawnSpec | null;
+  if (spawn !== null) {
+    lines.push(`spawn: ${JSON.stringify(spawn)}`);
+  }
+  if (result["dry_run"] === true) {
+    lines.push("dry run: nothing was created");
+  }
+  return lines.join("\n");
+}
+
+async function makePlan(
+  options: StartOptions,
+  deps: RunDeps,
+  bolt: PlannedBolt,
+): Promise<Plan> {
+  const { root, env } = options;
+  const assignment = await resolveForCommand({
+    cwd: root,
+    stage: WORKER_STAGE,
+    bolt: bolt.id,
+    client: undefined,
+  });
+  const intentSetting = await readIntentBackend(root, bolt.intent);
+  const personal = await readPersonalExecutor(root);
+  const config = await loadExecutionConfig(root);
+  const platform = deps.platform ?? process.platform;
+  const binary = resolveOrcaBinary(env, platform);
+  const probe = (): Promise<OrcaProbeResult> =>
+    probeOrca({
+      env,
+      platform,
+      cwd: root,
+      ...(deps.exec === undefined ? {} : { exec: deps.exec }),
+    });
+  const selection = await selectBackend(
+    {
+      flag: options.backend,
+      intentSetting,
+      personal,
+      projectSetting: config.backend,
+      client: assignment.client,
+      bolt: {
+        id: bolt.id,
+        type: bolt.type,
+        avgComplexity: bolt.avgComplexity,
+        storiesCount: bolt.stories.length,
+      },
+      orcaRequired: config.orca_required[bolt.id] ?? [],
+      coordinatorMode: options.coordinatorMode,
+      acceptCoordinatorPrompts: config.accept_coordinator_prompts,
+    },
+    probe,
+  );
+  checkLaunchValue("model", assignment.model);
+  if (assignment.client_effort !== null) {
+    checkLaunchValue("effort", assignment.client_effort);
+  }
+  return {
+    bolt,
+    selection,
+    client: assignment.client,
+    model: assignment.model,
+    effort: assignment.client_effort,
+    notes: [...assignment.notes, ...selection.notes],
+    binary,
+  };
+}
+
+interface GitPlace {
+  readonly worktree: string;
+  readonly branch: string;
+}
+
+// EN: Runs `aidlc-git bolt start` (`--isolated` unless the backend is `session`); a non-zero exit is an error with the
+// EN: same exit code.
+// RU: Выполняет `aidlc-git bolt start` (`--isolated`, если бэкенд не `session`); ненулевой код - ошибка с тем же кодом.
+async function gitStart(
+  options: StartOptions,
+  deps: RunDeps,
+  backend: Backend,
+): Promise<GitPlace> {
+  const run = deps.exec ?? defaultExec;
+  const argv = [
+    process.execPath,
+    GIT_ENTRY,
+    "bolt",
+    "start",
+    options.bolt,
+    ...(backend === "session" ? [] : ["--isolated"]),
+    "--json",
+  ];
+  const result = await run(argv, {
+    cwd: options.root,
+    env: options.env,
+    timeoutMs: GIT_STEP_TIMEOUT_MS,
+  });
+  const status = result.status ?? 1;
+  if (status !== 0) {
+    const line =
+      result.stderr
+        .split("\n")
+        .map((text) => text.trim())
+        .find((text) => text !== "") ?? "";
+    throw new AidlcError(
+      "run-git-step",
+      `aidlc-git bolt start ${options.bolt} exited ${String(status)}${line === "" ? "" : `: ${line}`}; the run was rolled back`,
+      { exitCode: status },
+    );
+  }
+  const json = result.stdout
+    .trim()
+    .split("\n")
+    .filter((text) => text.startsWith("{"))
+    .at(-1);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json ?? "");
+  } catch (error) {
+    throw new RunConfigError(
+      `aidlc-git bolt start ${options.bolt} printed no JSON result`,
+      { cause: error },
+    );
+  }
+  const inner = (
+    parsed as { result?: { worktree?: unknown; branch?: unknown } }
+  ).result;
+  if (typeof inner?.worktree !== "string" || typeof inner.branch !== "string") {
+    throw new RunConfigError(
+      `aidlc-git bolt start ${options.bolt} printed no worktree and branch`,
+    );
+  }
+  return { worktree: inner.worktree, branch: inner.branch };
+}
+
+// EN: Removes the brief, the profile and the run directory when it is empty afterwards.
+// RU: Удаляет задание, профиль и каталог запуска, если он после этого пуст.
+async function removeRunFiles(root: string, bolt: string): Promise<void> {
+  const files = runFiles(root, bolt);
+  await rm(files.brief, { force: true });
+  await rm(files.profile, { force: true });
+  await rmdir(files.dir).catch(() => undefined);
+}
+
+function withoutStarting(
+  runs: readonly RunEntry[],
+  bolt: string,
+  started: string,
+): RunEntry[] {
+  return runs.filter(
+    (run) =>
+      !(run.bolt === bolt && run.ended === null && run.started === started),
+  );
+}
+
 /**
- * EN: Runs the start of a bolt and returns the `result` (stub).
- * RU: Выполняет запуск болта и возвращает `result` (заглушка).
+ * EN: Runs the start of a bolt and returns the `result`: validation (exit 3 for an unknown, running or not planned
+ * EN: bolt, unsafe `owned_paths`, required bolts that are not integrated), the model of `construction.worker`, the
+ * EN: backend of the decision table with one Orca probe; without `--dry-run` a run entry `starting`, `aidlc-git bolt
+ * EN: start`, the brief and the profile, then the entry `running`. A failure after the entry was written rolls back
+ * EN: the brief, the profile and the entry.
+ * RU: Выполняет запуск болта и возвращает `result`: проверка (код 3 для неизвестного, выполняющегося или не
+ * RU: запланированного болта, небезопасных `owned_paths`, неинтегрированных требуемых болтов), модель
+ * RU: `construction.worker`, бэкенд по таблице решений с одной проверкой Orca; без `--dry-run` запись запуска
+ * RU: `starting`, `aidlc-git bolt start`, задание и профиль, затем запись `running`. Сбой после записи откатывает
+ * RU: задание, профиль и запись.
  */
-export function runStart(
-  _options: StartOptions,
-  _deps: RunDeps,
+export async function runStart(
+  options: StartOptions,
+  deps: RunDeps,
 ): Promise<CommandOutcome> {
-  return Promise.reject(new NotImplementedError("runStart"));
+  const { root } = options;
+  assertIdentifier(options.bolt, "bolt id");
+  const bolt = await readPlannedBolt(root, options.bolt);
+  await validate(root, bolt);
+  const plan = await makePlan(options, deps, bolt);
+  const backend = plan.selection.backend;
+  if (options.dryRun) {
+    const place = await plannedPlace(root, bolt.id, backend, deps);
+    const result = resultOf(plan, root, place, true);
+    return { result: { result }, text: textOf(result) };
+  }
+  const now =
+    deps.now ??
+    ((): string => new Date().toISOString().replace(/\.\d{3}Z$/, "Z"));
+  const started = now();
+  await updateRunState(root, bolt.intent, (state) => {
+    if (activeRun(state, bolt.id) !== undefined) {
+      throw new RunRefusedError(`bolt ${bolt.id} is already running`);
+    }
+    const entry: RunEntry = {
+      bolt: bolt.id,
+      backend,
+      rule: plan.selection.rule,
+      status: "starting",
+      worktree: null,
+      branch: null,
+      model: plan.model,
+      effort: plan.effort,
+      client: plan.client,
+      started,
+      ended: null,
+      outcome: null,
+    };
+    return {
+      state: { ...state, runs: [...state.runs, entry] },
+      value: undefined,
+    };
+  });
+  try {
+    const place = await gitStart(options, deps, backend);
+    const files = runFiles(root, bolt.id);
+    const brief = await renderBrief({
+      root,
+      bolt: bolt.id,
+      intent: bolt.intent,
+      unit: bolt.unit,
+      type: bolt.type,
+      stories: bolt.stories,
+      worktree: place.worktree,
+      backend,
+    });
+    const platform = deps.platform ?? process.platform;
+    const profile = await buildPermissionProfile({
+      root,
+      bolt: bolt.id,
+      intent: bolt.intent,
+      unit: bolt.unit,
+      type: bolt.type,
+      worktree: place.worktree,
+      ownedPaths: bolt.ownedPaths,
+      ...(backend === "orca"
+        ? {
+            orcaBinaries: [
+              ...new Set([
+                plan.binary,
+                resolveOrcaBinary(
+                  { ...options.env, ORCA_TERMINAL_HANDLE: "worker-terminal" },
+                  platform,
+                ),
+              ]),
+            ],
+          }
+        : {}),
+    });
+    await mkdir(files.dir, { recursive: true });
+    await writeFile(files.brief, brief);
+    await writeFile(files.profile, `${JSON.stringify(profile, null, 2)}\n`);
+    const result = resultOf(plan, root, place, false);
+    await updateRunState(root, bolt.intent, (state) => ({
+      state: {
+        ...state,
+        runs: state.runs.map((run) =>
+          run.bolt === bolt.id && run.ended === null && run.started === started
+            ? {
+                ...run,
+                status: "running" as const,
+                worktree: place.worktree,
+                branch: place.branch,
+              }
+            : run,
+        ),
+      },
+      value: undefined,
+    }));
+    return { result: { result }, text: textOf(result) };
+  } catch (error) {
+    await removeRunFiles(root, bolt.id);
+    await updateRunState(root, bolt.intent, (state) => ({
+      state: { ...state, runs: withoutStarting(state.runs, bolt.id, started) },
+      value: undefined,
+    }));
+    throw error;
+  }
 }

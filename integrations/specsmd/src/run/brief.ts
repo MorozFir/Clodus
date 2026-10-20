@@ -1,6 +1,14 @@
 // EN: Brief of a bolt run: `memory-bank/bolts/<bolt-id>/run/brief.md` of the coordinator root.
 // RU: Задание запуска болта: `memory-bank/bolts/<bolt-id>/run/brief.md` в корне координатора.
-import { NotImplementedError, type Backend } from "./types.js";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { subagentCommandPrefix } from "../hook/worker-profile.js";
+import { RunConfigError, type Backend } from "./types.js";
+
+// EN: Repository-relative directory of the bolt type definitions.
+// RU: Каталог определений типов болтов относительно корня репозитория.
+export const BOLT_TYPES_DIR =
+  ".specsmd/aidlc/templates/construction/bolt-types";
 
 export interface BriefInput {
   readonly root: string;
@@ -14,9 +22,128 @@ export interface BriefInput {
 }
 
 /**
- * EN: Text of the brief (stub).
- * RU: Текст задания (заглушка).
+ * EN: Path of the definition of a bolt type below `root`.
+ * RU: Путь определения типа болта внутри `root`.
  */
-export function renderBrief(_input: BriefInput): Promise<string> {
-  return Promise.reject(new NotImplementedError("renderBrief"));
+export function boltTypeFile(root: string, type: string): string {
+  return join(root, BOLT_TYPES_DIR, `${type}.md`);
+}
+
+/**
+ * EN: The `Stage N: <name>` headings of a bolt type definition, in order; a missing definition is a `RunConfigError`.
+ * RU: Заголовки `Stage N: <name>` определения типа болта по порядку; отсутствующее определение - `RunConfigError`.
+ */
+export async function boltTypeStages(
+  root: string,
+  type: string,
+): Promise<string[]> {
+  const file = boltTypeFile(root, type);
+  let text: string;
+  try {
+    text = await readFile(file, "utf8");
+  } catch (error) {
+    throw new RunConfigError(
+      `bolt type ${type}: read definition ${file}: ${(error as Error).message}`,
+      { cause: error },
+    );
+  }
+  return [...text.matchAll(/^### (Stage \d+: .+)$/gm)].map((match) =>
+    (match[1] ?? "").trim(),
+  );
+}
+
+function markerSection(input: BriefInput): string[] {
+  if (input.backend === "orca") {
+    return [
+      "You are an Orca bolt worker. The launch command of your terminal sets `AIDLC_ROLE=worker`,",
+      `\`AIDLC_BOLT=${input.bolt}\` and \`AIDLC_COORDINATOR_ROOT=${input.root}\` in your environment; the hooks and`,
+      "`aidlc-gate` recognise you by them. Never unset, override or export these variables.",
+    ];
+  }
+  if (input.backend === "subagent") {
+    return [
+      "You are a subagent bolt worker (agent type `aidlc-bolt-worker`); the hooks recognise you by the `agent_id`",
+      "of their input. Subagents share the environment and the working directory of the coordinator, so every Bash",
+      "command must start with this literal prefix (the hook denies any other command):",
+      "",
+      `    ${subagentCommandPrefix(input.worktree)}`,
+      "",
+      "Never unset or override `AIDLC_ROLE`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT`.",
+    ];
+  }
+  return [
+    "This bolt runs in the coordinator session (backend `session`): no worker marker applies; the checkpoints are",
+    "asked in this session.",
+  ];
+}
+
+function questionLines(backend: Backend): string[] {
+  if (backend === "subagent") {
+    return [
+      "- Every question goes to the coordinator, never to a local prompt: end your turn with a `needs-decision`",
+      "  result that states the question, the options and your recommendation; the coordinator continues you with",
+      "  the answer.",
+    ];
+  }
+  if (backend === "orca") {
+    return [
+      "- Every question goes to the coordinator, never to a local prompt: ask it with `aidlc-run ask` (or the",
+      "  orchestration `ask` of your dispatch) and wait for the reply.",
+    ];
+  }
+  return [
+    "- Questions of the bolt are asked by the coordinator session itself; checkpoints stay human decisions.",
+  ];
+}
+
+/**
+ * EN: Text of the brief: bolt, intent, unit, type, stories, worktree and backend; the worker marker of the backend;
+ * EN: the rules (questions and out-of-profile actions go to the coordinator as an escalation, never a local prompt;
+ * EN: human decisions stay with the coordinator); the stages of the bolt type in order.
+ * RU: Текст задания: болт, намерение, модуль, тип, истории, worktree и бэкенд; маркер рабочего для бэкенда; правила
+ * RU: (вопросы и действия вне профиля уходят координатору как эскалация, никогда в локальный запрос; решения человека
+ * RU: остаются за координатором); стадии типа болта по порядку.
+ */
+export async function renderBrief(input: BriefInput): Promise<string> {
+  const stages = await boltTypeStages(input.root, input.type);
+  const definition = `${BOLT_TYPES_DIR}/${input.type}.md`;
+  const profile = `memory-bank/bolts/${input.bolt}/run/permissions.json`;
+  const lines = [
+    `# Bolt run brief: ${input.bolt}`,
+    "",
+    "Read this file completely and follow it until the bolt is complete.",
+    "",
+    "## Bolt",
+    "",
+    `- Bolt: ${input.bolt}`,
+    `- Intent: ${input.intent}`,
+    `- Unit: ${input.unit}`,
+    `- Bolt type: ${input.type} (definition: \`${definition}\`)`,
+    `- Stories: ${input.stories.length === 0 ? "none" : input.stories.join(", ")}`,
+    `- Worktree: ${input.worktree}`,
+    `- Backend: ${input.backend}`,
+    `- Permission profile: \`${profile}\` of the coordinator root ${input.root}`,
+    "",
+    "## Worker marker",
+    "",
+    ...markerSection(input),
+    "",
+    "## Rules",
+    "",
+    `- Work only inside the worktree ${input.worktree}; commit each stage with \`aidlc-git\`.`,
+    ...questionLines(input.backend),
+    "- An action outside the permission profile is denied without a prompt. Do not work around a denial: escalate it",
+    "  to the coordinator with the action, the reason and what you need, and continue with the remaining work.",
+    "- Checkpoints, approvals and other human decisions are taken by the coordinator; never record them yourself.",
+    "- Report the outcome of the bolt to the coordinator when the last stage is done; the coordinator integrates the",
+    "  bolt and ends the run with `aidlc-run finish`.",
+    "",
+    "## Stages",
+    "",
+    `Run the stages of \`${definition}\` in this order; each stage follows its section of the definition:`,
+    "",
+    ...stages.map((stage, index) => `${String(index + 1)}. ${stage}`),
+    "",
+  ];
+  return lines.join("\n");
 }

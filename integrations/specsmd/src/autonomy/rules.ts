@@ -186,6 +186,27 @@ export function decideBudgetRaise(
   return applyBudgetException(decide(level, kind), budget);
 }
 
+/**
+ * EN: True when the coordinator may declare a decision on `command` procedural at `level`: the command allows the
+ * EN: declaration and, for a budget raise (`budget`, `resume --extra-round`), the level is `autonomous`; below it a
+ * EN: budget raise stays a human decision (runner-plan PC-7, CP3 decision 3).
+ * RU: True, если координатор может объявить решение по `command` процедурным на уровне `level`: команда допускает
+ * RU: объявление и, для увеличения бюджета (`budget`, `resume --extra-round`), уровень равен `autonomous`; ниже него
+ * RU: увеличение бюджета остается решением человека (runner-plan PC-7, решение CP3 3).
+ */
+export function mayDeclareProcedural(
+  command: {
+    readonly isProceduralAllowed: boolean;
+    readonly isBudgetRaise: boolean;
+  },
+  level: AutonomyLevel | null,
+): boolean {
+  return (
+    command.isProceduralAllowed &&
+    (!command.isBudgetRaise || level === "autonomous")
+  );
+}
+
 // ---------------------------------------------------------------------------
 // EN: Human-decision commands of the gate.  RU: Команды ворот, требующие решения человека.
 // ---------------------------------------------------------------------------

@@ -402,3 +402,15 @@ deferring findings to this bolt (rounds 1-4).
   exports `runFinishCommand(argv, ctx)` (seam signature) and `finishRun(...)`; `cli.ts` routes `finish` to it and
   `plan|next|state|cleanup` to `runSchedulerCommand`. The scheduler bolt adds its finish steps by calling `finishRun`
   and changes the route in `cli.ts` when it integrates.
+- 2026-10-20, coordinator alignment with human-interface-questions (msg_b17ad8d1944a, its CP-A D1-D5): Orca worker env
+  adds `AIDLC_BACKEND=orca`; the subagent prefix becomes `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd
+  <worktree> && ` (PC-4, PC-10, marker guard PC-3 includes `AIDLC_BACKEND`); `execution.yaml` accepts
+  `subagent_resume` (boolean, default true; PC-13); `aidlc-run inbox` is refused under the worker role like `answer`
+  (PC-2). Applied through a procedural test-wrong extension after the first implementation pass. The questions bolt adds
+  three lines at the top of `preToolUse` (merge at integration). Test runs use the shared two-slot wrapper
+  `testlock.sh` (coordinator msg_cba1ea896f28).
+- 2026-10-20, developer decision FR-17 (coordinator msg_fd642d30a020): the catalogue entry is
+  `construction.worker: { tier: standard, effort: medium }` for every complexity (no `by_complexity`), i.e.
+  sonnet/medium for claude-code (`bolt-runner-contract#AC-8`). The locked tests pin the earlier `by_complexity` form
+  (`test/run-wiring.test.ts`, `src/run/start.test.ts` AC-8); they change in the same procedural extension as the
+  alignment above. `bolt-execution-effort-44ef99e2` edits other lines of the catalogue (merge at integration).

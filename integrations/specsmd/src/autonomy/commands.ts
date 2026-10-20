@@ -2,13 +2,18 @@
 // EN: exit code other than 0 stdout is empty and stderr names the problem (file and key for exit 5).
 // RU: Обработчики `aidlc-run autonomy` и `aidlc-run decide-allowed`; исполнитель выводит результат и завершается. При
 // RU: коде завершения, отличном от 0, stdout пуст, а stderr называет проблему (файл и ключ для кода 5).
+import { existsSync } from "node:fs";
+import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import { boltPaths } from "../gate/loop/paths.js";
+import { readLoopState } from "../gate/loop/state.js";
+import { isWorkerRole, workerRoleText } from "../gate/loop/worker-role.js";
+import { readRunState, runStatePath } from "../run/run-state.js";
 import { AidlcError, formatError, UsageError } from "../shared/errors.js";
 import { EXIT_ERROR, EXIT_OK } from "../shared/exit-codes.js";
 import { readBudgetSnapshot } from "./budget.js";
 import { classifyCommandLine } from "./command-kind.js";
-import { RefusedError } from "./errors.js";
+import { EXIT_REFUSED, RefusedError } from "./errors.js";
 import { assertIntentId, resolveLevel, resolveProjectLevel } from "./level.js";
 import {
   applyBudgetException,
@@ -17,16 +22,19 @@ import {
   DECISION_KINDS,
   isAutonomyLevel,
   isDecisionKind,
+  mayDeclareProcedural,
   rulesFor,
   type AutonomyLevel,
   type DecisionCommand,
   type DecisionKind,
+  type RuleDecision,
 } from "./rules.js";
 import {
   setIntentLevel,
   setProjectLevel,
   type LevelChange,
 } from "./set-level.js";
+import { listWorktrees, resolveTrustedLevel } from "./trusted-root.js";
 
 export interface AutonomyIo {
   // EN: Repository work tree root (coordinator worktree).
@@ -35,6 +43,9 @@ export interface AutonomyIo {
   // EN: Seconds-precision ISO time; the current time when absent.
   // RU: Время ISO с точностью до секунд; текущее время, если не задано.
   readonly now?: () => string;
+  // EN: Environment of the process (`AIDLC_ROLE`); the process environment when absent.
+  // RU: Окружение процесса (`AIDLC_ROLE`); окружение процесса, если не задано.
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 export interface CommandResult {
@@ -202,6 +213,35 @@ async function runSet(
     : "unchanged\n";
 }
 
+// EN: `aidlc-run` commands that record a human decision; a process under the worker role is refused them (exit 3).
+// RU: Команды `aidlc-run`, фиксирующие решение человека; процессу под ролью рабочего в них отказано (код 3).
+export const WORKER_REFUSED_RUN_COMMANDS: readonly string[] = [
+  "autonomy set",
+  "answer",
+];
+
+/**
+ * EN: Refusal (exit 3, empty stdout) of an `aidlc-run` command of `WORKER_REFUSED_RUN_COMMANDS` under the worker role
+ * EN: (`AIDLC_ROLE` non-empty and not exactly `coordinator`), else `null`. `command` is the command path
+ * EN: (`autonomy set`, `answer`); it is checked before any argument is read.
+ * RU: Отказ (код 3, пустой stdout) для команды `aidlc-run` из `WORKER_REFUSED_RUN_COMMANDS` под ролью рабочего
+ * RU: (`AIDLC_ROLE` непуст и не равен в точности `coordinator`), иначе `null`. `command` - путь команды
+ * RU: (`autonomy set`, `answer`); проверяется до чтения аргументов.
+ */
+export function refuseWorkerCommand(
+  command: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): CommandResult | null {
+  if (!WORKER_REFUSED_RUN_COMMANDS.includes(command) || !isWorkerRole(env)) {
+    return null;
+  }
+  return {
+    exitCode: EXIT_REFUSED,
+    stdout: "",
+    stderr: `error: aidlc-run ${command} records a human decision and is refused under the worker role (${workerRoleText(env)}); escalate through the coordinator session (aidlc-run ask)\n`,
+  };
+}
+
 /**
  * EN: `aidlc-run autonomy get|set ...`; `argv` is what follows `autonomy`.
  * RU: `aidlc-run autonomy get|set ...`; `argv` - аргументы после `autonomy`.
@@ -210,6 +250,13 @@ export function runAutonomyCommand(
   argv: readonly string[],
   io: AutonomyIo,
 ): Promise<CommandResult> {
+  const refused =
+    argv[0] === "set"
+      ? refuseWorkerCommand("autonomy set", io.env ?? process.env)
+      : null;
+  if (refused !== null) {
+    return Promise.resolve(refused);
+  }
   return boundary(async () => {
     const [sub, ...args] = argv;
     if (sub === "get") {
@@ -226,8 +273,17 @@ export function runAutonomyCommand(
   });
 }
 
-// EN: The decision command of `--command`, checked against the declared `--kind`.
-// RU: Команда решения из `--command`, сверенная с объявленным `--kind`.
+// EN: Rule of a coordinator decision whose bolt state cannot be read or validated (runner-plan PC-8).
+// RU: Правило решения координатора, состояние болта которого нельзя прочитать или проверить (runner-plan PC-8).
+export const BOLT_STATE_UNREADABLE_RULE = "always-human.bolt-state-unreadable";
+// EN: Rule of a decision whose level cannot be read from a trusted source (runner-plan PC-5).
+// RU: Правило решения, уровень которого нельзя прочитать из доверенного источника (runner-plan PC-5).
+export const LEVEL_UNTRUSTED_RULE = "always-human.level-untrusted";
+
+// EN: The decision command of `--command`, checked against the declared `--kind`; a procedural declaration is checked
+// EN: against the level later (`mayDeclareProcedural`).
+// RU: Команда решения из `--command`, сверенная с объявленным `--kind`; объявление процедурного вида проверяется по
+// RU: уровню позже (`mayDeclareProcedural`).
 function commandOption(
   text: string,
   declared: DecisionKind | undefined,
@@ -243,7 +299,7 @@ function commandOption(
       `--command holds ${String(result.commands.length)} human-decision commands (${result.commands.join(", ")}); ask one decision per call`,
     );
   }
-  if (result.status === "invalid") {
+  if (result.status === "invalid" || result.status === "unreadable") {
     throw new UsageError(`--command: ${result.reason}`);
   }
   const command = result.value;
@@ -263,9 +319,83 @@ function commandOption(
   );
 }
 
+// EN: Where the loop state of a bolt was looked up and what was found there.
+// RU: Где искалось состояние цикла болта и что там найдено.
+type BoltState =
+  | { readonly status: "missing" }
+  | { readonly status: "read"; readonly root: string }
+  | { readonly status: "unreadable"; readonly reason: string };
+
+const unique = (items: readonly (string | null | undefined)[]): string[] => [
+  ...new Set(items.filter((item): item is string => typeof item === "string")),
+];
+
+const shown = (root: string, path: string): string => {
+  const rel = relative(root, path);
+  return rel === "" || rel.startsWith("..") ? path : rel;
+};
+
 /**
- * EN: `aidlc-run decide-allowed ...`; `argv` is what follows `decide-allowed`.
- * RU: `aidlc-run decide-allowed ...`; `argv` - аргументы после `decide-allowed`.
+ * EN: Looks up `verification/state.json` of `bolt`: in the bolt worktree recorded in `run-state.json` of the intent,
+ * EN: then in the worktree of branch `bolt/<bolt>` (`git worktree list`), then under `root`; the first existing file
+ * EN: is validated. No file anywhere is `missing` (the rule table applies); an unreadable run state or state file is
+ * EN: `unreadable` with a reason naming the file (runner-plan PC-8).
+ * RU: Ищет `verification/state.json` болта `bolt`: в рабочем дереве болта, записанном в `run-state.json` намерения,
+ * RU: затем в рабочем дереве ветки `bolt/<bolt>` (`git worktree list`), затем в `root`; первый найденный файл
+ * RU: проверяется. Отсутствие файла везде - `missing` (действует таблица правил); нечитаемое состояние запусков или
+ * RU: файл состояния - `unreadable` с причиной, называющей файл (runner-plan PC-8).
+ */
+async function locateBoltState(
+  root: string,
+  runRoot: string,
+  intent: string,
+  bolt: string,
+): Promise<BoltState> {
+  let recorded: string | null;
+  try {
+    const state = await readRunState(runRoot, intent);
+    const runs = state.runs.filter((run) => run.bolt === bolt);
+    recorded =
+      (runs.find((run) => run.ended === null) ?? runs.at(-1))?.worktree ?? null;
+  } catch (error) {
+    if (!(error instanceof AidlcError)) {
+      throw error;
+    }
+    return {
+      status: "unreadable",
+      reason: `${shown(root, runStatePath(runRoot, intent))} cannot be read (${error.message}), so the state.json of bolt ${bolt} cannot be located`,
+    };
+  }
+  const listed = (await listWorktrees(root)).find(
+    (entry) => entry.branch === `refs/heads/bolt/${bolt}`,
+  )?.path;
+  for (const candidate of unique([recorded, listed, root])) {
+    const path = boltPaths(candidate, bolt).statePath;
+    if (!existsSync(path)) {
+      continue;
+    }
+    try {
+      await readLoopState(path);
+      return { status: "read", root: candidate };
+    } catch (error) {
+      return {
+        status: "unreadable",
+        reason: `the loop state ${shown(root, path)} (state.json) of bolt ${bolt} cannot be read or validated: ${formatError(error)}`,
+      };
+    }
+  }
+  return { status: "missing" };
+}
+
+/**
+ * EN: `aidlc-run decide-allowed ...`; `argv` is what follows `decide-allowed`. The level is the trusted level of the
+ * EN: work tree (topic level in a bolt worktree, runner-plan PC-5); a budget raise cannot be declared procedural below
+ * EN: `autonomous` (exit 3, PC-7); with a bolt, a coordinator decision whose loop state cannot be read becomes human
+ * EN: (PC-8). A fail-closed decision carries `reason`.
+ * RU: `aidlc-run decide-allowed ...`; `argv` - аргументы после `decide-allowed`. Уровень - доверенный уровень рабочего
+ * RU: дерева (уровень темы в рабочем дереве болта, runner-plan PC-5); увеличение бюджета нельзя объявить процедурным
+ * RU: ниже `autonomous` (код 3, PC-7); при заданном болте решение координатора, состояние цикла которого нельзя
+ * RU: прочитать, становится решением человека (PC-8). Решение с отказом в безопасную сторону содержит `reason`.
  */
 export function runDecideAllowedCommand(
   argv: readonly string[],
@@ -317,19 +447,55 @@ export function runDecideAllowedCommand(
     if (bolt !== null) {
       boltPaths(io.root, bolt);
     }
-    const { level } = await resolveLevel(io.root, intent);
-    let decision = decide(level, kind);
-    if (derived?.command.isBudgetRaise === true && bolt !== null) {
-      const budget = await readBudgetSnapshot(io.root, bolt);
-      if (budget !== null) {
-        decision = applyBudgetException(decision, budget);
+    const trusted = await resolveTrustedLevel(io.root, intent);
+    const level = trusted.status === "trusted" ? trusted.level : null;
+    if (
+      derived !== null &&
+      kind === "procedural" &&
+      derived.command.kind !== "procedural" &&
+      !mayDeclareProcedural(derived.command, level)
+    ) {
+      throw new RefusedError(
+        `a budget raise (${derived.command.command}) cannot be declared procedural at level ${level ?? "unknown"}; below autonomous it is a human decision`,
+      );
+    }
+    let decision: RuleDecision | null =
+      level === null ? null : decide(level, kind);
+    let reason = trusted.status === "fail-closed" ? trusted.reason : null;
+    if (decision !== null && bolt !== null) {
+      const located = await locateBoltState(
+        io.root,
+        trusted.status === "trusted"
+          ? (trusted.coordinatorRoot ?? io.root)
+          : io.root,
+        intent,
+        bolt,
+      );
+      if (located.status === "unreadable") {
+        if (decision.decision === "coordinator") {
+          decision = {
+            ...decision,
+            decision: "human",
+            rule: BOLT_STATE_UNREADABLE_RULE,
+          };
+          reason = located.reason;
+        }
+      } else if (
+        located.status === "read" &&
+        derived?.command.isBudgetRaise === true
+      ) {
+        const budget = await readBudgetSnapshot(located.root, bolt);
+        if (budget !== null) {
+          decision = applyBudgetException(decision, budget);
+        }
       }
     }
     const output = {
-      kind: decision.kind,
-      level: decision.level,
-      decision: decision.decision,
-      rule: decision.rule,
+      kind,
+      level: decision?.level ?? "unknown",
+      decision: decision?.decision ?? "human",
+      rule: decision?.rule ?? LEVEL_UNTRUSTED_RULE,
+      ...(reason === null ? {} : { reason }),
       ...(derived === null
         ? {}
         : {
@@ -341,6 +507,6 @@ export function runDecideAllowedCommand(
     };
     return flagOf(values, "json")
       ? json(output)
-      : `${decision.decision} ${decision.rule}\n`;
+      : `${output.decision} ${output.rule}${reason === null ? "" : ` (${reason})`}\n`;
   });
 }

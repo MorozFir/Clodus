@@ -1,10 +1,12 @@
-// EN: Decision kind of a command line (decision-kind-rules AC-3, EC-1, EC-2). The line is split with the parser of the
-// EN: hook and `aidlc-gate` arguments are extracted with `gateArguments` / `humanOnlyCommand` of the hook, so the hook and
-// EN: the rules classify the same argv the same way.
-// RU: Вид решения командной строки (decision-kind-rules AC-3, EC-1, EC-2). Строка разбирается разборщиком хука, аргументы
-// RU: `aidlc-gate` извлекаются функциями `gateArguments` / `humanOnlyCommand` хука, поэтому хук и правила одинаково
-// RU: классифицируют одни и те же аргументы.
-import { gateArguments, humanOnlyCommand } from "../hook/bash-rules.js";
+// EN: Decision kind of a command line (decision-kind-rules AC-3, EC-1, EC-2; runner-plan PC-6). The `aidlc-gate`
+// EN: invocations are found with the invocation finder of the hook's worker guard (`findGateInvocations`: launchers,
+// EN: shell strings, path and `node` forms) and named with `humanOnlyCommand`, so the hook and the rules classify the
+// EN: same line the same way; a line the guard can only fail closed on is `unreadable`, never `none`.
+// RU: Вид решения командной строки (decision-kind-rules AC-3, EC-1, EC-2; runner-plan PC-6). Вызовы `aidlc-gate`
+// RU: находятся функцией поиска вызовов защиты рабочих хука (`findGateInvocations`: запускающие программы, строки
+// RU: оболочек, формы с путем и через `node`) и называются функцией `humanOnlyCommand`, поэтому хук и правила одинаково
+// RU: классифицируют одну и ту же строку; строка, по которой защита может только запретить, - `unreadable`, а не `none`.
+import { findGateInvocations, humanOnlyCommand } from "../hook/bash-rules.js";
 import { parseCommandLine } from "../hook/shell.js";
 import {
   classifyGateCommand,
@@ -20,7 +22,8 @@ export type CommandLineClass =
   | { readonly status: "decision"; readonly value: DecisionCommand }
   | { readonly status: "none" }
   | { readonly status: "multiple"; readonly commands: readonly string[] }
-  | { readonly status: "invalid"; readonly reason: string };
+  | { readonly status: "invalid"; readonly reason: string }
+  | { readonly status: "unreadable"; readonly reason: string };
 
 const baseName = (word: string): string =>
   word.slice(word.lastIndexOf("/") + 1);
@@ -84,38 +87,59 @@ const pushDecision = (command: string): DecisionCommand => ({
 
 /**
  * EN: Classifies a command line: exactly one human-decision command (`aidlc-gate` in any launcher form, `git push`,
- * EN: `gh pr create`) gives `decision`; none gives `none`; more than one gives `multiple` (one decision per call); an
- * EN: unparsable line or a `conflict resolve` without a static resolution gives `invalid`.
+ * EN: `gh pr create`) gives `decision`; none gives `none`; more than one gives `multiple` (one decision per call); a
+ * EN: `conflict resolve` without a static resolution gives `invalid`; a line whose gate command cannot be read (see
+ * EN: `findGateInvocations`, plus arguments supplied or expanded at run time without a literal decision command) gives
+ * EN: `unreadable`.
  * RU: Классифицирует командную строку: ровно одна команда решения человека (`aidlc-gate` в любой форме запуска,
  * RU: `git push`, `gh pr create`) дает `decision`; ни одной - `none`; больше одной - `multiple` (одно решение на вызов);
- * RU: неразбираемая строка или `conflict resolve` без статической резолюции дают `invalid`.
+ * RU: `conflict resolve` без статической резолюции дает `invalid`; строка, команду ворот которой нельзя прочитать (см.
+ * RU: `findGateInvocations`, а также аргументы, добавляемые или раскрываемые при запуске без литеральной команды
+ * RU: решения), дает `unreadable`.
  */
 export function classifyCommandLine(text: string): CommandLineClass {
   const parsed = parseCommandLine(text);
   if (parsed.unparsable) {
     return { status: "invalid", reason: "the command cannot be parsed" };
   }
+  const scan = findGateInvocations(text);
+  if (scan.status === "unreadable") {
+    return {
+      status: "unreadable",
+      reason: `the decision of the command cannot be determined: ${scan.reason}`,
+    };
+  }
   const found: DecisionCommand[] = [];
-  for (const simple of parsed.commands) {
-    const gateArgs = gateArguments(simple.words);
-    if (gateArgs !== null) {
-      const name = humanOnlyCommand(gateArgs);
-      if (name === null) {
-        continue;
-      }
-      if (!isGateDecisionCommand(name)) {
+  for (const invocation of scan.invocations) {
+    const name = humanOnlyCommand(invocation.args);
+    if (name === null) {
+      if (invocation.filled) {
         return {
-          status: "invalid",
-          reason: `aidlc-gate ${name} has no decision kind`,
+          status: "unreadable",
+          reason: `the decision of the command cannot be determined: ${invocation.program} gets arguments supplied at run time (xargs, find -exec)`,
         };
       }
-      const result = classifyGateCommand(name, gateArgs);
-      if (!result.ok) {
-        return { status: "invalid", reason: result.reason };
+      if (invocation.expanded !== null) {
+        return {
+          status: "unreadable",
+          reason: `the decision of the command cannot be determined: the word ${invocation.expanded} of ${invocation.program} is known only at run time`,
+        };
       }
-      found.push(result.value);
       continue;
     }
+    if (!isGateDecisionCommand(name)) {
+      return {
+        status: "invalid",
+        reason: `aidlc-gate ${name} has no decision kind`,
+      };
+    }
+    const result = classifyGateCommand(name, invocation.args);
+    if (!result.ok) {
+      return { status: "invalid", reason: result.reason };
+    }
+    found.push(result.value);
+  }
+  for (const simple of parsed.commands) {
     const push = pushCommand(simple.words);
     if (push !== null) {
       found.push(push);

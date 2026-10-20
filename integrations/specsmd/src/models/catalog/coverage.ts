@@ -77,6 +77,9 @@ export const STAGE_MAPPING: Readonly<Record<string, string>> =
       `${AGENTS}/${ROLE_PREFIX}${role}.md`,
       roleStageKey(`${ROLE_PREFIX}${role}`),
     ]),
+    // EN: The whole-bolt worker started by `aidlc-run start` (CP3 decision 13).
+    // RU: Рабочий целого болта, запускаемый `aidlc-run start` (решение CP3 13).
+    [`${AGENTS}/${ROLE_PREFIX}bolt-worker.md`, "construction.worker"],
   ]);
 
 // EN: Skill files that carry no stage (menus, listings, setup).

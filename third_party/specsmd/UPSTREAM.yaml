@@ -348,8 +348,8 @@ patches:
     upstreamable: false
   - id: model-selection
     file: third_party/specsmd/patches/model-selection.patch
-    summary: "Model selection wiring: bolt-plan step 8 computes the complexity level with aidlc-models complexity (risk flags) and shows it in the summary; review Checkpoint 3 lists levels and offers an override with reason; bolt-replan runs the same step for appended and split bolts; bolt-start freezes the model assignment before stage 1, runs each non-interactive stage on the executor returned by aidlc-models delegate (session, native subagent with model and effort, or Orca worker), records each run with aidlc-models record, keeps checkpoints in the main session, stops on a non-zero exit, and renders the model summary before bolt-complete.cjs; project-init step 8 runs model discovery; master-agent lists the overlay skill model-setup, shows the recommended model of master.route and offers personal discovery once; inception-agent and operations-agent show the recommended model of their interactive stage; bolt-template carries the models block and the legacy executor reading rule."
-    rationale: "Intent model-selection (design section 9, FR-3, FR-8, FR-14): stages run on the model resolved for their tier and the bolt complexity level, and available models are discovered at initialization instead of being hard-coded"
+    summary: "Model selection wiring: bolt-plan step 8 computes the complexity level with aidlc-models complexity (risk flags) and shows it in the summary; review Checkpoint 3 lists levels and offers an override with reason; bolt-replan runs the same step for appended and split bolts; bolt-start freezes the model assignment before stage 1, starts the whole bolt once with aidlc-run start (backend session, background bolt subagent with the spawn spec, or Orca worker through the two-step launch) so every stage runs in the session that executes the bolt, ends the run with aidlc-run finish, keeps checkpoints in the main session, stops on a non-zero exit, and renders the model summary before bolt-complete.cjs; project-init step 8 runs model discovery; master-agent lists the overlay skill model-setup, shows the recommended model of master.route and offers personal discovery once; inception-agent and operations-agent show the recommended model of their interactive stage; bolt-template carries the models block and the legacy executor reading rule."
+    rationale: "Intent model-selection (design section 9, FR-3, FR-8, FR-14): stages run on the model resolved for their tier and the bolt complexity level, and available models are discovered at initialization instead of being hard-coded; intent parallelisation (story stage-delegation-reconcile): one execution model in which the bolt is the unit given to a worker"
     targets:
       - .specsmd/aidlc/agents/inception-agent.md
       - .specsmd/aidlc/agents/master-agent.md
@@ -375,7 +375,7 @@ patches:
       .specsmd/aidlc/agents/master-agent.md: 920f5c3861deea89a3f33c7789107c42d7cae1f35398923990c839b5135408ab
       .specsmd/aidlc/agents/operations-agent.md: 0f9542b8014685cc6bb5f34c9b17c062b1003ea51a0f8c9828c6ae129e830707
       .specsmd/aidlc/skills/construction/bolt-replan.md: f1e98f2e958ed033c7864c0233f0215c79689d724e322730a4e7aef762455a42
-      .specsmd/aidlc/skills/construction/bolt-start.md: dc8ad070e841057afbcf1ad7aef6be06378e100b3da2d61727b54f72e3362c48
+      .specsmd/aidlc/skills/construction/bolt-start.md: 3c7b0c2a13ebecaae5965188558f635b2c2cb92451ddfb6c9789835df05e2416
       .specsmd/aidlc/skills/inception/bolt-plan.md: 1dd510ec80279ccba5c65dbdb389bd7e73eace7502af39c37c363536c9af057c
       .specsmd/aidlc/skills/inception/review.md: 429f4275a71ed5946cf3c427805e2ab348c2d60fc6965edc5ca6f8a1d4323d0c
       .specsmd/aidlc/skills/master/project-init.md: e46a2e3c20fbc72faa4a54082b0e8619e54b2a4343c17a002cce36b1308dfe22

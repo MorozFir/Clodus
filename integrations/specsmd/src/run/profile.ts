@@ -1,6 +1,11 @@
 // EN: Permission profile of a bolt worker: `memory-bank/bolts/<bolt-id>/run/permissions.json` in the Claude Code settings form.
 // RU: Профиль разрешений рабочего болта: `memory-bank/bolts/<bolt-id>/run/permissions.json` в форме настроек Claude Code.
-import { NotImplementedError } from "./types.js";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { stagePaths, toPathspec } from "../git/commands/commit-paths.js";
+import { loadEffectiveConfig } from "../gate/tests/config.js";
+import { HUMAN_ONLY_GATE_COMMANDS } from "../hook/types.js";
+import { RunRefusedError } from "./types.js";
 
 export interface PermissionProfile {
   readonly permissions: {
@@ -18,14 +23,230 @@ export interface ProfileInput {
   readonly type: string;
   readonly worktree: string;
   readonly ownedPaths: readonly string[];
+  // EN: Orca program names the worker may call `orchestration` with (the resolver results of the coordinator and of
+  // EN: the worker terminal); none when absent.
+  // RU: Имена программы Orca, с которыми рабочий может вызывать `orchestration` (результаты разрешения для координатора
+  // RU: и для терминала рабочего); если не заданы, таких правил нет.
+  readonly orcaBinaries?: readonly string[];
+}
+
+// EN: Repository-relative directory of the toolkit launchers.
+// RU: Каталог запускающих скриптов инструментария относительно корня репозитория.
+const LAUNCHER_DIR = "integrations/specsmd/bin";
+
+// EN: Toolkit programs a worker runs with any arguments.
+// RU: Программы инструментария, которые рабочий запускает с любыми аргументами.
+const TOOLKIT_PROGRAMS = ["aidlc-git", "aidlc-gate", "aidlc-models"] as const;
+
+// EN: `aidlc-run` commands a worker runs: questions to the coordinator and the end of its own run.
+// RU: Команды `aidlc-run`, которые выполняет рабочий: вопросы координатору и завершение собственного запуска.
+const WORKER_RUN_COMMANDS = ["ask", "finish"] as const;
+
+// EN: `aidlc-run` commands that record a human decision or start bolts; denied for a worker.
+// RU: Команды `aidlc-run`, которые записывают решение человека или запускают болты; запрещены рабочему.
+const DENIED_RUN_COMMANDS = ["start", "answer", "autonomy set"] as const;
+
+// EN: Local git commands of a worker.
+// RU: Локальные команды git рабочего.
+const GIT_COMMANDS = [
+  "git add",
+  "git commit",
+  "git status",
+  "git diff",
+  "git log",
+  "git show",
+  "git rev-parse",
+] as const;
+
+// EN: Read-only shell commands of a worker.
+// RU: Команды оболочки рабочего только для чтения.
+const READ_COMMANDS = ["ls", "pwd", "cat", "head", "tail", "wc"] as const;
+
+// EN: Tools without a path argument a worker uses.
+// RU: Инструменты без аргумента пути, которые использует рабочий.
+const PLAIN_TOOLS = ["Read", "Glob", "Grep", "Agent", "TodoWrite"] as const;
+
+// EN: Tools whose path rules allow or deny writes.
+// RU: Инструменты, чьи правила путей разрешают или запрещают запись.
+const WRITE_TOOLS = ["Edit", "Write"] as const;
+
+// EN: Gate-owned files of the bolt `verification/` directory; the round reports of the roles stay writable.
+// RU: Принадлежащие воротам файлы каталога `verification/` болта; отчеты ролей по раундам остаются доступными для записи.
+const GATE_FILES = [
+  "state.json",
+  "findings.json",
+  "test-lock.json",
+  "conflicts.json",
+  "gates/**",
+] as const;
+
+const GLOB_CHARS = /[*?[{]/;
+
+const bashRule = (prefix: string): string => `Bash(${prefix}:*)`;
+
+// EN: Claude Code path rule of an absolute path: a leading `//` anchors it at the file system root.
+// RU: Правило пути Claude Code для абсолютного пути: ведущий `//` привязывает его к корню файловой системы.
+const absolute = (path: string): string => `/${path}`;
+
+const unique = (items: readonly string[]): string[] => [...new Set(items)];
+
+/**
+ * EN: Checks every `owned_paths` entry by the pathspec rule of `aidlc-git` (no absolute path, no `..` segment); a
+ * EN: refused entry is a `RunRefusedError` (exit 3) naming `owned_paths` and the entry.
+ * RU: Проверяет каждую запись `owned_paths` по правилу pathspec `aidlc-git` (без абсолютного пути и сегмента `..`);
+ * RU: отклоненная запись - `RunRefusedError` (код 3) с упоминанием `owned_paths` и записи.
+ */
+export function checkOwnedPaths(
+  bolt: string,
+  ownedPaths: readonly string[],
+): void {
+  for (const entry of ownedPaths) {
+    try {
+      toPathspec(entry);
+    } catch (error) {
+      throw new RunRefusedError(
+        `bolt ${bolt}: owned_paths entry ${JSON.stringify(entry)} is refused: ${(error as Error).message}`,
+        { cause: error },
+      );
+    }
+  }
+}
+
+// EN: Path patterns of one repository-relative entry inside the worktree: a glob as is, a plain path also as a directory.
+// RU: Шаблоны путей одной записи внутри worktree: glob как есть, обычный путь также как каталог.
+function entryPatterns(worktree: string, entry: string): string[] {
+  const trimmed = entry.replace(/\/+$/, "");
+  const base = `${worktree}/${trimmed}`;
+  return GLOB_CHARS.test(trimmed) ? [base] : [base, `${base}/**`];
+}
+
+const writeRules = (patterns: readonly string[]): string[] =>
+  patterns.flatMap((pattern) =>
+    WRITE_TOOLS.map((tool) => `${tool}(${absolute(pattern)})`),
+  );
+
+// EN: Command prefix of a verification argv: the words before the first placeholder.
+// RU: Префикс команды из argv проверки: слова до первой подстановки.
+function commandPrefix(argv: readonly string[]): string {
+  const at = argv.findIndex((word) => word.includes("{"));
+  return (at === -1 ? argv : argv.slice(0, at)).join(" ");
+}
+
+// EN: Build, typecheck, lint, test and list commands of the verification profile of the bolt; none without the config.
+// RU: Команды сборки, проверки типов, линтера, тестов и списка из профиля проверки болта; без конфигурации их нет.
+async function verificationCommands(
+  root: string,
+  bolt: string,
+): Promise<string[]> {
+  if (!existsSync(join(root, "memory-bank", "verification.yaml"))) {
+    return [];
+  }
+  const config = await loadEffectiveConfig({ cwd: root, bolt });
+  return unique(
+    Object.values(config.profile_config.commands)
+      .filter((argv): argv is readonly string[] => Array.isArray(argv))
+      .map(commandPrefix)
+      .filter((prefix) => prefix !== ""),
+  );
+}
+
+// EN: The program forms of a toolkit launcher: bare name, repository-relative and absolute launcher paths.
+// RU: Формы программы запускающего скрипта: голое имя, путь относительно репозитория и абсолютные пути.
+function launcherForms(input: ProfileInput, program: string): string[] {
+  return unique([
+    program,
+    `${LAUNCHER_DIR}/${program}`,
+    `./${LAUNCHER_DIR}/${program}`,
+    `${input.worktree}/${LAUNCHER_DIR}/${program}`,
+    `${input.root}/${LAUNCHER_DIR}/${program}`,
+  ]);
+}
+
+function allowRules(
+  input: ProfileInput,
+  verification: readonly string[],
+): string[] {
+  const paths = stagePaths({
+    kind: "bolt",
+    intent: input.intent,
+    unit: input.unit,
+    bolt: input.bolt,
+    stage: "construction",
+    ownedPaths: input.ownedPaths,
+  });
+  return unique([
+    ...PLAIN_TOOLS,
+    ...writeRules(
+      paths.flatMap((entry) => entryPatterns(input.worktree, entry)),
+    ),
+    ...verification.map(bashRule),
+    ...TOOLKIT_PROGRAMS.flatMap((program) =>
+      launcherForms(input, program).map(bashRule),
+    ),
+    ...WORKER_RUN_COMMANDS.flatMap((command) =>
+      launcherForms(input, "aidlc-run").map((form) =>
+        bashRule(`${form} ${command}`),
+      ),
+    ),
+    ...GIT_COMMANDS.map(bashRule),
+    ...READ_COMMANDS.map(bashRule),
+    ...(input.orcaBinaries ?? []).map((binary) =>
+      bashRule(`${binary} orchestration`),
+    ),
+    "Bash(export AIDLC_ROLE=worker)",
+    `Bash(cd ${input.worktree})`,
+  ]);
+}
+
+function denyRules(input: ProfileInput): string[] {
+  const guarded = [input.worktree, input.root].flatMap((base) => [
+    ...GATE_FILES.map(
+      (file) => `${base}/memory-bank/bolts/${input.bolt}/verification/${file}`,
+    ),
+    `${base}/.claude/**`,
+    `${base}/memory-bank/intents/${input.intent}/run-state.json`,
+  ]);
+  const gateForms = [
+    ...launcherForms(input, "aidlc-gate"),
+    "node integrations/specsmd/dist/bin/aidlc-gate.js",
+  ];
+  return unique([
+    bashRule("git push"),
+    bashRule("gh"),
+    ...HUMAN_ONLY_GATE_COMMANDS.flatMap((command) =>
+      gateForms.map((form) => bashRule(`${form} ${command}`)),
+    ),
+    ...DENIED_RUN_COMMANDS.flatMap((command) =>
+      launcherForms(input, "aidlc-run").map((form) =>
+        bashRule(`${form} ${command}`),
+      ),
+    ),
+    ...writeRules(unique(guarded)),
+  ]);
 }
 
 /**
- * EN: Profile of a bolt (stub).
- * RU: Профиль болта (заглушка).
+ * EN: Profile of a bolt: writes inside the worktree for the stage paths of the bolt (bolt directory, `owned_paths`, unit
+ * EN: directory), the commands of the verification profile, the toolkit launchers, `aidlc-run ask|finish`, local git and
+ * EN: the Orca `orchestration` commands; `git push`, `gh`, the human-only gate commands (bare and launcher forms) and
+ * EN: writes of gate-owned files, `.claude/**` and `run-state.json` are denied. Any other call is denied without a
+ * EN: prompt by `defaultMode: dontAsk`. An `owned_paths` entry with `..` or an absolute path is a `RunRefusedError`.
+ * RU: Профиль болта: запись внутри worktree для путей стадии болта (каталог болта, `owned_paths`, каталог модуля),
+ * RU: команды профиля проверки, запускающие скрипты инструментария, `aidlc-run ask|finish`, локальный git и команды Orca
+ * RU: `orchestration`; `git push`, `gh`, команды ворот только для человека (голые и через путь скрипта) и запись файлов
+ * RU: ворот, `.claude/**` и `run-state.json` запрещены. Любой другой вызов запрещается без запроса через
+ * RU: `defaultMode: dontAsk`. Запись `owned_paths` с `..` или абсолютным путем - `RunRefusedError`.
  */
-export function buildPermissionProfile(
-  _input: ProfileInput,
+export async function buildPermissionProfile(
+  input: ProfileInput,
 ): Promise<PermissionProfile> {
-  return Promise.reject(new NotImplementedError("buildPermissionProfile"));
+  checkOwnedPaths(input.bolt, input.ownedPaths);
+  const verification = await verificationCommands(input.root, input.bolt);
+  return {
+    permissions: {
+      defaultMode: "dontAsk",
+      allow: allowRules(input, verification),
+      deny: denyRules(input),
+    },
+  };
 }

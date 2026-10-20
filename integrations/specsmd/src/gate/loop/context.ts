@@ -7,7 +7,7 @@ import {
   decisionLine,
   type DecisionFields,
 } from "../../autonomy/decisions.js";
-import { HumanDecisionError } from "../../autonomy/errors.js";
+import { HumanDecisionError, RefusedError } from "../../autonomy/errors.js";
 import { appendEvent, eventsPath } from "../../autonomy/events.js";
 import {
   assertIntentId,
@@ -20,12 +20,17 @@ import {
 import {
   classifyGateCommand,
   DECIDERS,
+  mayDeclareProcedural,
   type AutonomyLevel,
   type BudgetSnapshot,
   type Decider,
   type DecisionKind,
   type GateDecisionCommand,
 } from "../../autonomy/rules.js";
+import {
+  boltOfWorktree,
+  resolveTrustedLevel,
+} from "../../autonomy/trusted-root.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { AidlcError, GitError, UsageError } from "../../shared/errors.js";
 import { EXIT_ERROR, GATE_EXIT } from "../../shared/exit-codes.js";
@@ -447,19 +452,52 @@ export async function authorizeGateDecision(
       log: null,
     };
   }
-  const root = await coordinatorRoot(ctx.root, intent);
-  let level: AutonomyLevel;
+  let level: AutonomyLevel | null;
   let log: AuthorizedDecision["log"] = null;
-  if (await intentExists(root, intent)) {
-    level = (await resolveLevel(root, intent)).level;
-    log = { root, intent };
-  } else if (request.decidedBy === "coordinator") {
-    throw new HumanDecisionError(
-      `a ${request.kind} decision by the coordinator needs the autonomy level of intent ${intent}, and memory-bank/intents/${intent} does not exist in ${root}`,
-      null,
-    );
+  if ((await boltOfWorktree(ctx.root)) !== null) {
+    // EN: In a bolt worktree the level comes from the topic, never from files the worker can edit (runner-plan PC-5).
+    // RU: В рабочем дереве болта уровень берется из темы, а не из файлов, которые может менять рабочий (runner-plan PC-5).
+    const trusted = await resolveTrustedLevel(ctx.root, intent);
+    if (trusted.status === "fail-closed") {
+      if (request.decidedBy === "coordinator") {
+        throw new HumanDecisionError(
+          `a ${request.kind} decision by the coordinator needs a trusted autonomy level of intent ${intent}: ${trusted.reason}`,
+          null,
+        );
+      }
+      level = null;
+    } else {
+      level = trusted.level;
+      log =
+        trusted.coordinatorRoot === null
+          ? null
+          : { root: trusted.coordinatorRoot, intent };
+    }
   } else {
-    level = (await resolveProjectLevel(root)).level;
+    const root = await coordinatorRoot(ctx.root, intent);
+    if (await intentExists(root, intent)) {
+      level = (await resolveLevel(root, intent)).level;
+      log = { root, intent };
+    } else if (request.decidedBy === "coordinator") {
+      throw new HumanDecisionError(
+        `a ${request.kind} decision by the coordinator needs the autonomy level of intent ${intent}, and memory-bank/intents/${intent} does not exist in ${root}`,
+        null,
+      );
+    } else {
+      level = (await resolveProjectLevel(root)).level;
+    }
+  }
+  if (
+    request.decidedBy === "coordinator" &&
+    request.kind === "procedural" &&
+    !mayDeclareProcedural(
+      { isProceduralAllowed: true, isBudgetRaise: request.isBudgetRaise },
+      level,
+    )
+  ) {
+    throw new RefusedError(
+      `a budget raise (${request.command}) cannot be declared procedural at level ${level ?? "unknown"}; below autonomous it is a human decision`,
+    );
   }
   const snapshot =
     request.decidedBy === "coordinator" &&
