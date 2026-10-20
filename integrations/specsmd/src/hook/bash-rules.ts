@@ -249,47 +249,479 @@ const APPROVAL_OPTION = /^--(?:approved-by|decided-by)(?:=|$)/;
 // EN: `aidlc-run` commands that answer or route a question; only the coordinator session runs them.
 // RU: Команды `aidlc-run`, отвечающие на вопрос или распределяющие его; их выполняет только сессия координатора.
 const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox"]);
-// EN: Commands that run the command given in their arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <script>`),
-// EN: as words or as a command string (`script -qc "<line>"`, `su -c "<line>"`, `ssh host "<line>"`).
-// RU: Команды, запускающие команду из своих аргументов (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`, `node <скрипт>`),
-// RU: словами или строкой команды (`script -qc "<строка>"`, `su -c "<строка>"`, `ssh host "<строка>"`).
-const LAUNCHERS = new Set([
-  "script",
-  "su",
-  "runuser",
-  "sg",
-  "watch",
-  "ssh",
-  "unbuffer",
-  "chroot",
-  "nsenter",
-  "unshare",
-  "strace",
-  "ltrace",
-  "firejail",
-  "systemd-run",
-  "xvfb-run",
-  "faketime",
-  "env",
-  "nice",
-  "nohup",
-  "timeout",
-  "stdbuf",
-  "setsid",
-  "sudo",
-  "doas",
-  "command",
-  "exec",
-  "time",
-  "ionice",
-  "chrt",
-  "taskset",
-  "flock",
-  "npx",
-  "node",
-  "nodejs",
-  "tsx",
+/**
+ * EN: Options of a command that runs the command given in its arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`,
+ * EN: `node <script>`), as words or as a command string (`script -qc "<line>"`, `su -c "<line>"`, `ssh host "<line>"`).
+ * EN: Short options are letters, so a cluster (`-oL`, `-qc`) is read letter by letter: a value letter takes the rest of
+ * EN: the cluster or, at its end, the next word. An option outside the table is unknown and fails closed (see `launch`).
+ * RU: Опции команды, запускающей команду из своих аргументов (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`,
+ * RU: `node <скрипт>`), словами или строкой команды (`script -qc "<строка>"`, `su -c "<строка>"`, `ssh host "<строка>"`).
+ * RU: Короткие опции - буквы, поэтому группа (`-oL`, `-qc`) читается по буквам: буква со значением берет остаток группы
+ * RU: или, в ее конце, следующее слово. Опция вне таблицы неизвестна и ведет к запрету при сомнении (см. `launch`).
+ */
+interface LauncherSpec {
+  // EN: Short option letters that take a value.
+  // RU: Буквы коротких опций со значением.
+  readonly values?: string;
+  // EN: Short option letters that take no value.
+  // RU: Буквы коротких опций без значения.
+  readonly flags?: string;
+  readonly longValues?: readonly string[];
+  readonly longFlags?: readonly string[];
+  // EN: Options whose value is a command line (`-c`, `--command`, `-S`).
+  // RU: Опции, значение которых - командная строка (`-c`, `--command`, `-S`).
+  readonly commands?: readonly string[];
+  // EN: Operands of the launcher itself before the program (the duration of `timeout`, the lock file of `flock`).
+  // RU: Собственные операнды запускающей программы перед программой (длительность `timeout`, файл блокировки `flock`).
+  readonly operands?: number;
+  // EN: False when no word is the program (`su`, `script`): every word is read as an option, an operand or a tool word.
+  // RU: False, если ни одно слово не является программой (`su`, `script`): каждое слово читается как опция, операнд или
+  // RU: слово программы ворот.
+  readonly program?: boolean;
+  // EN: `-<digits>` is an option without a value (`nice -5`).
+  // RU: `-<цифры>` - опция без значения (`nice -5`).
+  readonly numeric?: boolean;
+  // EN: `NAME=value` words before the program are assignments (`env`, `sudo`).
+  // RU: Слова `ИМЯ=значение` перед программой - присваивания (`env`, `sudo`).
+  readonly assignments?: boolean;
+}
+
+const NODE_OPTIONS: LauncherSpec = {
+  values: "eprC",
+  flags: "icvh",
+  longValues: [
+    "--eval",
+    "--print",
+    "--require",
+    "--import",
+    "--loader",
+    "--experimental-loader",
+    "--conditions",
+    "--input-type",
+    "--title",
+    "--inspect-port",
+    "--env-file",
+    "--watch-path",
+    "--test-name-pattern",
+    "--test-reporter",
+    "--test-reporter-destination",
+    "--redirect-warnings",
+    "--disable-warning",
+    "--tsconfig",
+  ],
+  longFlags: [
+    "--test",
+    "--watch",
+    "--inspect",
+    "--inspect-brk",
+    "--enable-source-maps",
+    "--no-warnings",
+    "--no-deprecation",
+    "--trace-warnings",
+    "--trace-uncaught",
+    "--throw-deprecation",
+    "--pending-deprecation",
+    "--expose-gc",
+    "--experimental-vm-modules",
+    "--experimental-strip-types",
+    "--preserve-symlinks",
+    "--abort-on-uncaught-exception",
+    "--frozen-intrinsics",
+    "--interactive",
+    "--check",
+    "--no-cache",
+    "--version",
+    "--help",
+  ],
+};
+
+const SU_OPTIONS: LauncherSpec = {
+  values: "cgGswuC",
+  flags: "lmpfP",
+  longValues: [
+    "--command",
+    "--session-command",
+    "--group",
+    "--supp-group",
+    "--shell",
+    "--whitelist-environment",
+    "--user",
+  ],
+  longFlags: ["--login", "--preserve-environment", "--fast", "--pty"],
+  commands: ["-c", "--command", "-C", "--session-command"],
+  program: false,
+};
+
+const LAUNCHER_OPTIONS: ReadonlyMap<string, LauncherSpec> = new Map<
+  string,
+  LauncherSpec
+>([
+  [
+    "env",
+    {
+      values: "uCS",
+      flags: "i0v",
+      longValues: ["--unset", "--chdir", "--split-string"],
+      longFlags: [
+        "--ignore-environment",
+        "--null",
+        "--debug",
+        "--block-signal",
+        "--default-signal",
+        "--ignore-signal",
+        "--list-signal-handling",
+      ],
+      commands: ["-S", "--split-string"],
+      assignments: true,
+    },
+  ],
+  ["nice", { values: "n", longValues: ["--adjustment"], numeric: true }],
+  ["nohup", {}],
+  [
+    "timeout",
+    {
+      values: "sk",
+      flags: "v",
+      longValues: ["--signal", "--kill-after"],
+      longFlags: ["--foreground", "--preserve-status", "--verbose"],
+      operands: 1,
+    },
+  ],
+  ["stdbuf", { values: "ioe", longValues: ["--input", "--output", "--error"] }],
+  ["setsid", { flags: "cfw", longFlags: ["--ctty", "--fork", "--wait"] }],
+  [
+    "sudo",
+    {
+      values: "ugCDhprtUT",
+      flags: "EHnSbiskKABPlveV",
+      longValues: [
+        "--user",
+        "--group",
+        "--close-from",
+        "--chdir",
+        "--host",
+        "--prompt",
+        "--role",
+        "--type",
+        "--other-user",
+        "--command-timeout",
+      ],
+      longFlags: [
+        "--preserve-env",
+        "--set-home",
+        "--non-interactive",
+        "--stdin",
+        "--background",
+        "--login",
+        "--shell",
+        "--reset-timestamp",
+        "--remove-timestamp",
+        "--askpass",
+        "--bell",
+        "--preserve-groups",
+        "--list",
+        "--validate",
+        "--edit",
+      ],
+      assignments: true,
+    },
+  ],
+  ["doas", { values: "uC", flags: "nsL" }],
+  // EN: The parser drops the reserved words `time`, `command`, `exec` and `nohup`; their options stay (see `RESERVED_OPTIONS`).
+  // RU: Разборщик удаляет зарезервированные слова `time`, `command`, `exec` и `nohup`; их опции остаются (см. `RESERVED_OPTIONS`).
+  ["command", { flags: "pvV" }],
+  ["exec", { values: "a", flags: "cl" }],
+  [
+    "time",
+    {
+      values: "fo",
+      flags: "pavq",
+      longValues: ["--format", "--output"],
+      longFlags: ["--append", "--verbose", "--quiet", "--portability"],
+    },
+  ],
+  ["builtin", {}],
+  [
+    "ionice",
+    {
+      values: "cnpPu",
+      flags: "t",
+      longValues: ["--class", "--classdata", "--pid", "--pgid", "--uid"],
+      longFlags: ["--ignore"],
+    },
+  ],
+  [
+    "chrt",
+    {
+      values: "TPD",
+      flags: "bdfiorRamvp",
+      longValues: ["--sched-runtime", "--sched-period", "--sched-deadline"],
+      longFlags: [
+        "--batch",
+        "--deadline",
+        "--fifo",
+        "--idle",
+        "--other",
+        "--rr",
+        "--reset-on-fork",
+        "--all-tasks",
+        "--max",
+        "--verbose",
+        "--pid",
+      ],
+      operands: 1,
+    },
+  ],
+  [
+    "taskset",
+    {
+      flags: "acp",
+      longFlags: ["--all-tasks", "--cpu-list", "--pid"],
+      operands: 1,
+    },
+  ],
+  [
+    "flock",
+    {
+      values: "wEc",
+      flags: "sxeunoFv",
+      longValues: ["--timeout", "--wait", "--conflict-exit-code", "--command"],
+      longFlags: [
+        "--shared",
+        "--exclusive",
+        "--unlock",
+        "--nonblock",
+        "--nb",
+        "--close",
+        "--no-fork",
+        "--verbose",
+      ],
+      commands: ["-c", "--command"],
+      operands: 1,
+    },
+  ],
+  [
+    "npx",
+    {
+      values: "pcw",
+      flags: "yq",
+      longValues: [
+        "--package",
+        "--call",
+        "--workspace",
+        "--cache",
+        "--userconfig",
+        "--registry",
+        "--loglevel",
+      ],
+      longFlags: [
+        "--yes",
+        "--no",
+        "--quiet",
+        "--silent",
+        "--workspaces",
+        "--include-workspace-root",
+        "--ignore-existing",
+        "--no-install",
+        "--prefer-offline",
+        "--prefer-online",
+        "--offline",
+      ],
+      commands: ["-c", "--call"],
+    },
+  ],
+  ["node", NODE_OPTIONS],
+  ["nodejs", NODE_OPTIONS],
+  ["tsx", NODE_OPTIONS],
+  [
+    "script",
+    {
+      values: "cEomIOBT",
+      flags: "aefqh",
+      longValues: [
+        "--command",
+        "--echo",
+        "--output-limit",
+        "--logging-format",
+        "--log-in",
+        "--log-out",
+        "--log-io",
+        "--log-timing",
+      ],
+      longFlags: ["--append", "--return", "--flush", "--force", "--quiet"],
+      commands: ["-c", "--command"],
+      program: false,
+    },
+  ],
+  ["su", SU_OPTIONS],
+  ["runuser", SU_OPTIONS],
+  ["sg", { values: "c", commands: ["-c"], operands: 1 }],
+  [
+    "watch",
+    {
+      values: "nq",
+      flags: "bceCdgprtwx",
+      longValues: ["--interval", "--equexit"],
+      longFlags: [
+        "--beep",
+        "--color",
+        "--no-color",
+        "--differences",
+        "--errexit",
+        "--chgexit",
+        "--precise",
+        "--no-title",
+        "--no-wrap",
+        "--exec",
+      ],
+    },
+  ],
+  [
+    "ssh",
+    {
+      values: "bcDEeFIiJLlmOopQRSWwB",
+      flags: "46AaCfGgKkMNnqsTtVvXxYy",
+      operands: 1,
+    },
+  ],
+  ["unbuffer", { flags: "p" }],
+  [
+    "chroot",
+    {
+      longValues: ["--userspec", "--groups"],
+      longFlags: ["--skip-chdir"],
+      operands: 1,
+    },
+  ],
+  [
+    "nsenter",
+    {
+      values: "tSG",
+      flags: "amuinpUCTrwFZe",
+      longValues: ["--target", "--setuid", "--setgid"],
+      longFlags: [
+        "--all",
+        "--mount",
+        "--uts",
+        "--ipc",
+        "--net",
+        "--pid",
+        "--user",
+        "--cgroup",
+        "--time",
+        "--root",
+        "--wd",
+        "--no-fork",
+        "--preserve-credentials",
+      ],
+    },
+  ],
+  [
+    "unshare",
+    {
+      values: "SGRw",
+      flags: "muinpUCTfrc",
+      longValues: ["--setuid", "--setgid", "--root", "--wd", "--propagation"],
+      longFlags: [
+        "--mount",
+        "--uts",
+        "--ipc",
+        "--net",
+        "--pid",
+        "--user",
+        "--cgroup",
+        "--time",
+        "--fork",
+        "--map-root-user",
+        "--map-current-user",
+        "--mount-proc",
+        "--kill-child",
+      ],
+    },
+  ],
+  [
+    "strace",
+    {
+      values: "oepsabEIOPSUuX",
+      flags: "fcCdDFhiknqrtTvVwxyzZ",
+    },
+  ],
+  [
+    "ltrace",
+    {
+      values: "oepsalLnuxADFw",
+      flags: "cCfhirStTV",
+    },
+  ],
+  ["firejail", { longFlags: ["--quiet", "--noprofile", "--private"] }],
+  [
+    "systemd-run",
+    {
+      values: "upEMH",
+      flags: "tPqGrdS",
+      longValues: [
+        "--unit",
+        "--property",
+        "--setenv",
+        "--machine",
+        "--host",
+        "--description",
+        "--slice",
+        "--uid",
+        "--gid",
+        "--nice",
+        "--working-directory",
+      ],
+      longFlags: [
+        "--user",
+        "--system",
+        "--scope",
+        "--pty",
+        "--pipe",
+        "--quiet",
+        "--collect",
+        "--wait",
+        "--remain-after-exit",
+        "--same-dir",
+        "--no-block",
+        "--no-ask-password",
+        "--shell",
+      ],
+    },
+  ],
+  [
+    "xvfb-run",
+    {
+      values: "nsefpw",
+      flags: "al",
+      longValues: [
+        "--server-num",
+        "--server-args",
+        "--error-file",
+        "--auth-file",
+        "--xauth-protocol",
+        "--wait",
+      ],
+      longFlags: ["--auto-servernum", "--listen-tcp"],
+    },
+  ],
+  [
+    "faketime",
+    {
+      values: "p",
+      flags: "mf",
+      longValues: ["--date-prog"],
+      longFlags: ["--exclude-monotonic", "--disable-shm"],
+      operands: 1,
+    },
+  ],
 ]);
+
+// EN: Options left at the front of a simple command by a reserved word the parser drops: `time -p`, `command -p`,
+// EN: `exec -a <name>`, `exec -cl`.
+// RU: Опции, оставленные в начале простой команды зарезервированным словом, которое удаляет разборщик: `time -p`,
+// RU: `command -p`, `exec -a <имя>`, `exec -cl`.
+const RESERVED_OPTIONS: LauncherSpec = { values: "a", flags: "pvVcl" };
 // EN: Commands that append arguments at run time to the command they run.
 // RU: Команды, добавляющие при запуске аргументы к запускаемой команде.
 const FILLING_LAUNCHERS = new Set(["xargs", "find"]);
@@ -328,6 +760,16 @@ interface Invocation {
 
 interface Scan {
   readonly invocations: Invocation[];
+  // EN: Program words of the simple command and of the command strings read inside it, as written (after quote removal).
+  // RU: Слова программ простой команды и прочитанных в ней строк команд в записанном виде (после удаления кавычек).
+  readonly programs: string[];
+  // EN: Arguments of every `eval` found, as written (after quote removal).
+  // RU: Аргументы каждого найденного `eval` в записанном виде (после удаления кавычек).
+  readonly evalArgs: string[];
+  // EN: The caller is a worker: every command string given to a launcher or a shell is read, not only one naming the tools.
+  // RU: Вызывающий - рабочий: читается каждая строка команды, переданная запускающей программе или оболочке, а не только
+  // RU: называющая программы ворот.
+  readonly worker: boolean;
   // EN: A command string given to a launcher names a gate or run command but cannot be parsed or read as an invocation.
   // RU: Строка команды, переданная запускающей программе, называет команду ворот или запуска, но не разбирается как вызов.
   hidden: boolean;
@@ -398,70 +840,278 @@ function filledCommandPosition(words: readonly string[]): number {
   return position === -1 ? -1 : position + 1;
 }
 
-// EN: Collects the gate and run invocations of one simple command, looking past launchers, their options and assignments.
-// RU: Собирает вызовы ворот и запуска одной простой команды, пропуская запускающие программы, их опции и присваивания.
+// EN: How a launcher reads one option word: an option without a value, an option whose value is `inline` (`-oL`,
+// EN: `--signal=KILL`) or the next word (`inline` is `null`), or an option outside its table.
+// RU: Как запускающая программа читает одно слово опции: опция без значения, опция со значением `inline` (`-oL`,
+// RU: `--signal=KILL`) или в следующем слове (`inline` равен `null`), либо опция вне ее таблицы.
+type OptionRead =
+  | { readonly kind: "flag" }
+  | { readonly kind: "unknown" }
+  | {
+      readonly kind: "value";
+      readonly name: string;
+      readonly inline: string | null;
+    };
+
+function readOption(spec: LauncherSpec, word: string): OptionRead {
+  if (word.startsWith("--")) {
+    const equals = word.indexOf("=");
+    const name = equals === -1 ? word : word.slice(0, equals);
+    if (spec.longValues?.includes(name) === true) {
+      return {
+        kind: "value",
+        name,
+        inline: equals === -1 ? null : word.slice(equals + 1),
+      };
+    }
+    // EN: A long option with `=` carries its own value. RU: Длинная опция с `=` несет свое значение.
+    return equals !== -1 || spec.longFlags?.includes(name) === true
+      ? { kind: "flag" }
+      : { kind: "unknown" };
+  }
+  if (spec.numeric === true && /^-[0-9]+$/.test(word)) {
+    return { kind: "flag" };
+  }
+  for (let at = 1; at < word.length; at += 1) {
+    const letter = word.charAt(at);
+    if (spec.values?.includes(letter) === true) {
+      const rest = word.slice(at + 1);
+      return {
+        kind: "value",
+        name: `-${letter}`,
+        inline: rest === "" ? null : rest,
+      };
+    }
+    if (spec.flags?.includes(letter) !== true) {
+      return { kind: "unknown" };
+    }
+  }
+  return { kind: "flag" };
+}
+
+// EN: A leading `$CLAUDE_PROJECT_DIR/` is the project directory of the hook call, a known prefix of a program path.
+// RU: Ведущий `$CLAUDE_PROJECT_DIR/` - каталог проекта вызова хука, известный префикс пути программы.
+const PROJECT_DIR_PREFIX = /^\$(?:CLAUDE_PROJECT_DIR|\{CLAUDE_PROJECT_DIR\})\//;
+// EN: Characters that make a program word text known only at run time: an expansion, a substitution, a glob, a brace.
+// RU: Символы, из-за которых текст слова программы известен только при запуске: подстановка, шаблон, фигурные скобки.
+const NOT_LITERAL = /[$`*?[\]{}]/;
+
+// EN: True for a program word that is literal text: no expansion, substitution, glob or brace after the known prefix.
+// RU: True для слова программы, являющегося литеральным текстом: без подстановок, шаблонов и скобок после известного префикса.
+const isLiteralProgram = (word: string): boolean =>
+  TEST_BUILTINS.has(word) ||
+  !NOT_LITERAL.test(word.replace(PROJECT_DIR_PREFIX, ""));
+
+// EN: Reads a command string given to a launcher or a shell as a command line. A string naming the tools is read when
+// EN: `command` is set (the value of a command option, a shell `-c` string, a program word with blanks) or when it holds
+// EN: a blank, and marks the scan hidden when it yields no invocation; for a worker every `command` string is read.
+// RU: Читает строку команды, переданную запускающей программе или оболочке, как командную строку. Строка, называющая
+// RU: программы ворот, читается, если задан `command` (значение опции команды, строка `-c` оболочки, слово программы с
+// RU: пробелами) или если в ней есть пробел, и помечает просмотр скрытым, если вызова в ней нет; для рабочего читается
+// RU: каждая строка `command`.
+function commandString(
+  text: string,
+  depth: number,
+  filled: boolean,
+  scan: Scan,
+  command: boolean,
+): void {
+  const names = GATE_OR_RUN.test(unquoted(text));
+  const read = command ? names || scan.worker : names && /\s/.test(text);
+  if (!read) {
+    return;
+  }
+  const before = scan.invocations.length;
+  const nested = parseCommandLine(text);
+  if (depth < MAX_NESTING && !nested.unparsable) {
+    for (const inner of nested.commands) {
+      collectInvocations(inner.words, depth + 1, filled, scan);
+    }
+  }
+  if (names && scan.invocations.length === before) {
+    scan.hidden = true;
+  }
+}
+
+// EN: Position of the `-c` command string of a shell whose program word is at `position`, or -1 (a script or input).
+// RU: Позиция строки команды `-c` оболочки, слово программы которой в позиции `position`, либо -1 (скрипт или ввод).
+function shellCommandIndex(words: readonly string[], position: number): number {
+  let hasC = false;
+  for (let at = position + 1; at < words.length; at += 1) {
+    const word = words[at] ?? "";
+    if (word === "--") {
+      return hasC ? at + 1 : -1;
+    }
+    if (word === "--rcfile" || word === "--init-file") {
+      at += 1;
+    } else if (!word.startsWith("--")) {
+      if (!/^[-+][A-Za-z]+$/.test(word)) {
+        return hasC ? at : -1;
+      }
+      if (word.startsWith("-") && word.includes("c")) {
+        hasC = true;
+      }
+      if (/[oO]$/.test(word)) {
+        at += 1;
+      }
+    }
+  }
+  return -1;
+}
+
+// EN: Reads the words of a launcher from `start` by its option table: options and their values, assignments, the
+// EN: launcher's own operands, then the program word. After an option outside the table the next word may be its value
+// EN: or the program: a tool word or a word known only at run time is recorded as a program and the scan goes on.
+// RU: Читает слова запускающей программы с `start` по ее таблице опций: опции и их значения, присваивания, собственные
+// RU: операнды, затем слово программы. После опции вне таблицы следующее слово может быть ее значением или программой:
+// RU: слово программы ворот или слово, известное только при запуске, записывается как программа, и просмотр продолжается.
+function launch(
+  words: readonly string[],
+  start: number,
+  spec: LauncherSpec,
+  depth: number,
+  filled: boolean,
+  scan: Scan,
+): void {
+  let operands = spec.operands ?? 0;
+  let options = true;
+  let unknown = false;
+  for (let position = start; position < words.length; position += 1) {
+    const word = words[position] ?? "";
+    if (options && word === "--") {
+      options = false;
+      unknown = false;
+      continue;
+    }
+    if (options && word.startsWith("-")) {
+      const read: OptionRead =
+        word === "-" ? { kind: "flag" } : readOption(spec, word);
+      unknown = read.kind === "unknown";
+      if (read.kind === "value") {
+        const value = read.inline ?? words[position + 1];
+        if (read.inline === null) {
+          position += 1;
+        }
+        if (value !== undefined) {
+          commandString(
+            value,
+            depth,
+            filled,
+            scan,
+            spec.commands?.includes(read.name) === true,
+          );
+        }
+      }
+      continue;
+    }
+    if (unknown) {
+      unknown = false;
+      if (
+        toolAt(words, position, filled) !== null ||
+        isRunTimeProgram(word) ||
+        !isLiteralProgram(word)
+      ) {
+        programAt(words, position, depth, filled, scan);
+      }
+      continue;
+    }
+    if (spec.assignments === true && ASSIGNMENT_WORD.test(word)) {
+      continue;
+    }
+    if (operands > 0) {
+      operands -= 1;
+      commandString(word, depth, filled, scan, false);
+      continue;
+    }
+    if (spec.program === false) {
+      const found = toolAt(words, position, filled);
+      if (found !== null) {
+        scan.invocations.push(found);
+        return;
+      }
+      const runTime = runTimeAt(words, position, filled);
+      if (runTime !== null) {
+        scan.invocations.push(runTime);
+      } else {
+        commandString(word, depth, filled, scan, false);
+      }
+      continue;
+    }
+    programAt(words, position, depth, filled, scan);
+    return;
+  }
+}
+
+// EN: Reads the program word at `position` and what it runs: a gate or run tool, a program known only at run time, the
+// EN: command of `xargs` / `find -exec`, the program of a launcher, the `-c` string of a shell. The arguments of any
+// EN: other program are its own and are not read as program words.
+// RU: Читает слово программы в позиции `position` и то, что она запускает: программу ворот или запуска, программу,
+// RU: известную только при запуске, команду `xargs` / `find -exec`, программу запускающей программы, строку `-c`
+// RU: оболочки. Аргументы любой другой программы принадлежат ей и не читаются как слова программы.
+function programAt(
+  words: readonly string[],
+  position: number,
+  depth: number,
+  filled: boolean,
+  scan: Scan,
+): void {
+  const word = words[position] ?? "";
+  if (position > 0 && /\s/.test(word)) {
+    commandString(word, depth, filled, scan, true);
+    return;
+  }
+  scan.programs.push(word);
+  const found =
+    toolAt(words, position, filled) ?? runTimeAt(words, position, filled);
+  if (found !== null) {
+    scan.invocations.push(found);
+    return;
+  }
+  const name = baseName(word);
+  if (name === "eval") {
+    scan.evalArgs.push(...words.slice(position + 1));
+    return;
+  }
+  if (FILLING_LAUNCHERS.has(name)) {
+    const rest = words.slice(position);
+    const at = filledCommandPosition(rest);
+    if (at !== -1) {
+      programAt(rest, at, depth, true, scan);
+    }
+    return;
+  }
+  const spec = LAUNCHER_OPTIONS.get(name);
+  if (spec !== undefined) {
+    launch(words, position + 1, spec, depth, filled, scan);
+    return;
+  }
+  if (SHELL_NAMES.has(name)) {
+    const at = shellCommandIndex(words, position);
+    if (at !== -1) {
+      commandString(words[at] ?? "", depth, filled, scan, true);
+    }
+  }
+}
+
+// EN: Collects the gate and run invocations and the program words of one simple command. Words that start with an
+// EN: option are the options of a reserved word the parser dropped (`time -p`, `exec -a <name>`).
+// RU: Собирает вызовы ворот и запуска и слова программ одной простой команды. Слова, начинающиеся с опции, - опции
+// RU: зарезервированного слова, удаленного разборщиком (`time -p`, `exec -a <имя>`).
 function collectInvocations(
   words: readonly string[],
   depth: number,
   filled: boolean,
   scan: Scan,
 ): void {
-  const direct = toolAt(words, 0, filled) ?? runTimeAt(words, 0, filled);
-  if (direct !== null) {
-    scan.invocations.push(direct);
+  const first = words[0];
+  if (first === undefined) {
     return;
   }
-  const name = baseName(words[0] ?? "");
-  if (FILLING_LAUNCHERS.has(name)) {
-    const position = filledCommandPosition(words);
-    if (position !== -1) {
-      collectInvocations(words.slice(position), depth, true, scan);
-    }
+  if (first.startsWith("-") && first !== "-") {
+    launch(words, 0, RESERVED_OPTIONS, depth, filled, scan);
     return;
   }
-  if (!LAUNCHERS.has(name)) {
-    return;
-  }
-  for (let position = 1; position < words.length; position += 1) {
-    const word = words[position] ?? "";
-    if (FILLING_LAUNCHERS.has(baseName(word))) {
-      collectInvocations(words.slice(position), depth, filled, scan);
-      return;
-    }
-    const found = toolAt(words, position, filled);
-    if (found !== null) {
-      scan.invocations.push(found);
-      return;
-    }
-    // EN: A command string given to the launcher (`env -S`, `flock -c`, `sudo bash -c`) is read as a command line.
-    // RU: Строка команды, переданная запускающей программе (`env -S`, `flock -c`, `sudo bash -c`), читается как командная строка.
-    if (/\s/.test(word) && GATE_OR_RUN.test(unquoted(word))) {
-      const nested = parseCommandLine(word);
-      const before = scan.invocations.length;
-      if (depth < MAX_NESTING && !nested.unparsable) {
-        for (const command of nested.commands) {
-          collectInvocations(command.words, depth + 1, filled, scan);
-        }
-      }
-      if (scan.invocations.length === before) {
-        scan.hidden = true;
-      }
-      continue;
-    }
-    // EN: A run-time word that is neither an option, an assignment nor the value of the option before it may be the
-    // EN: program the launcher runs; the scan goes on, since a later word may still be a literal invocation.
-    // RU: Слово, известное только при запуске, не являющееся ни опцией, ни присваиванием, ни значением предыдущей
-    // RU: опции, может быть программой, которую она запускает; просмотр продолжается, так как следующее слово
-    // RU: еще может быть литеральным вызовом.
-    const previous = words[position - 1] ?? "";
-    const isValue = previous.startsWith("-") && !previous.includes("=");
-    if (!word.startsWith("-") && !isValue && !ASSIGNMENT_WORD.test(word)) {
-      const runTime = runTimeAt(words, position, filled);
-      if (runTime !== null) {
-        scan.invocations.push(runTime);
-      }
-    }
-  }
+  programAt(words, 0, depth, filled, scan);
 }
 
 // EN: A shell whose script is not on the command line: read from input, a heredoc or a here-string, or a wrapper left unread.
@@ -503,30 +1153,21 @@ function commandWordPositions(args: readonly string[]): number[] {
   return positions;
 }
 
-// EN: A word known only at run time that may change the command: a command word, or an option whose name is built.
-// EN: For a program whose name is known only at run time only substitutions count (`pattern` is `SUBSTITUTION`): a glob
-// EN: in its arguments expands to existing file names only.
-// RU: Слово, известное только при запуске и способное изменить команду: слово команды или опция с собираемым именем.
-// RU: Для программы, имя которой известно только при запуске, учитываются только подстановки (`pattern` равен
-// RU: `SUBSTITUTION`): шаблон в ее аргументах раскрывается только в имена существующих файлов.
-function runTimeWord(
-  args: readonly string[],
-  pattern: RegExp = EXPANDING,
-): string | null {
-  const commands = new Set(commandWordPositions(args));
-  for (const [position, word] of args.entries()) {
-    if (commands.has(position) && pattern.test(word)) {
-      return word;
-    }
-    if (word.startsWith("-") && SUBSTITUTION.test(word.split("=")[0] ?? "")) {
-      return word;
-    }
-  }
-  return null;
+// EN: An argument of `aidlc-gate` or `aidlc-run` known only at run time, in any position including an option value: a
+// EN: `$` expansion or substitution, a backtick, a brace or a bracket, or a `*` / `?` glob in a word without blanks. A
+// EN: blank survives only in a quoted word, and every name a glob holding a blank matches holds that blank too, so such
+// EN: a word cannot become a subcommand or an option (`--question "Which option?"`).
+// RU: Аргумент `aidlc-gate` или `aidlc-run`, известный только при запуске, в любой позиции, включая значение опции:
+// RU: подстановка `$`, обратная кавычка, фигурная или квадратная скобка либо шаблон `*` / `?` в слове без пробелов.
+// RU: Пробел сохраняется только в слове в кавычках, и каждое имя, совпадающее с шаблоном с пробелом, содержит этот
+// RU: пробел, поэтому такое слово не может стать подкомандой или опцией (`--question "Which option?"`).
+function expandedArgument(args: readonly string[]): string | null {
+  return (
+    args.find(
+      (word) => /[$`{[]/.test(word) || (/[*?]/.test(word) && !/\s/.test(word)),
+    ) ?? null
+  );
 }
-
-const argumentPattern = (invocation: Invocation): RegExp =>
-  invocation.tool === "run-time" ? SUBSTITUTION : EXPANDING;
 
 const recordedByCoordinator = (what: string): string =>
   `${what}; a worker or role run does not record it, it is recorded by the coordinator session (a worker asks with aidlc-run ask)`;
@@ -553,7 +1194,7 @@ function workerGateProblem(invocation: Invocation): string | null {
       "aidlc-gate with arguments supplied at run time (xargs, find -exec) may record a human decision",
     );
   }
-  const dynamic = runTimeWord(args, argumentPattern(invocation));
+  const dynamic = expandedArgument(args);
   if (dynamic !== null) {
     return recordedByCoordinator(
       `aidlc-gate with the word ${dynamic}, known only at run time, may record a human decision`,
@@ -587,7 +1228,7 @@ function workerRunProblem(invocation: Invocation): string | null {
       `${sub === undefined ? "aidlc-run autonomy" : `aidlc-run autonomy ${sub}`} sets the autonomy level, a human decision`,
     );
   }
-  const dynamic = runTimeWord(args, argumentPattern(invocation));
+  const dynamic = expandedArgument(args);
   if (dynamic !== null) {
     return recordedByCoordinator(
       `aidlc-run with the word ${dynamic}, known only at run time, may answer a question or set the autonomy level`,
@@ -745,14 +1386,14 @@ async function levelProblem(
   return raiseProblem(args, roots);
 }
 
-// EN: Deny reason for a program whose name is known only at run time, else `null`. It may be `aidlc-gate` or `aidlc-run`:
-// EN: a worker is denied when the line names either tool (the word may expand to it, with any arguments) and otherwise
-// EN: its arguments are checked as those of both tools; for every caller, literal `autonomy` arguments are checked by the
-// EN: raise guard, and a line naming `aidlc-run` and `autonomy` cannot rule out a raise.
+// EN: Deny reason for a program whose name is known only at run time, else `null`. It may be `aidlc-gate` or `aidlc-run`
+// EN: with any arguments, so a worker is always denied; the reason names a human-only command or option found in the
+// EN: literal arguments when there is one. For every caller, literal `autonomy` arguments are checked by the raise guard,
+// EN: and a line naming `aidlc-run` and `autonomy` cannot rule out a raise.
 // RU: Причина запрета для программы, имя которой известно только при запуске, иначе `null`. Это может быть `aidlc-gate`
-// RU: или `aidlc-run`: рабочему запрещено, если строка называет любой из них (слово может раскрыться в него с любыми
-// RU: аргументами), иначе его аргументы проверяются как аргументы обеих программ; для любого вызывающего литеральные
-// RU: аргументы `autonomy` проверяет защита от повышения, а строка, называющая `aidlc-run` и `autonomy`, не исключает повышения.
+// RU: или `aidlc-run` с любыми аргументами, поэтому рабочему запрещено всегда; причина называет команду или опцию только
+// RU: для человека из литеральных аргументов, если она есть. Для любого вызывающего литеральные аргументы `autonomy`
+// RU: проверяет защита от повышения, а строка, называющая `aidlc-run` и `autonomy`, не исключает повышения.
 async function runTimeProblem(
   invocation: Invocation,
   line: { readonly named: boolean; readonly text: string },
@@ -789,8 +1430,60 @@ async function runTimeProblem(
   }
   const problem = workerGateProblem(invocation) ?? workerRunProblem(invocation);
   return problem === null
-    ? null
+    ? recordedByCoordinator(
+        `${what} and may be aidlc-gate or aidlc-run, so a human decision cannot be ruled out`,
+      )
     : `${what} and may be aidlc-gate or aidlc-run: ${problem}`;
+}
+
+// EN: The text as one single-quoted shell word. RU: Текст как одно слово оболочки в одинарных кавычках.
+const singleQuoted = (text: string): string =>
+  `'${text.replace(/'/g, "'\\''")}'`;
+
+// EN: Deny reason for a worker whose simple commands run `eval` (at any depth, behind launchers and reserved words) or a
+// EN: program word that is not literal text, else `null`. The parser unwraps a top-level `eval` and drops the word, so
+// EN: the line is parsed once more as the string of a shell wrapper, where every `eval` keeps its words. A read-only
+// EN: role (`readOnly`) is denied only an `eval` whose words hold an expansion: the commands of a literal `eval` are the
+// EN: unwrapped commands, which the guard and the read-only allowlist read one by one.
+// RU: Причина запрета для рабочего, простые команды которого выполняют `eval` (на любой глубине, за запускающими
+// RU: программами и зарезервированными словами) или слово программы, не являющееся литеральным текстом, иначе `null`.
+// RU: Разборщик раскрывает `eval` верхнего уровня и удаляет это слово, поэтому строка разбирается еще раз как строка
+// RU: обертки оболочки, в которой каждый `eval` сохраняет свои слова. Роли только для чтения (`readOnly`) запрещен только
+// RU: `eval`, слова которого содержат подстановку: команды литерального `eval` - это раскрытые команды, которые защита и
+// RU: список разрешенных команд только для чтения читают по одной.
+function workerProgramProblem(
+  command: string,
+  programs: readonly string[],
+  readOnly: boolean,
+): string | null {
+  const kept = parseCommandLine(`sh -c ${singleQuoted(command)}`);
+  const all = [...programs];
+  const evalArgs: string[] = [];
+  for (const simple of kept.commands) {
+    const scan: Scan = {
+      invocations: [],
+      programs: all,
+      evalArgs,
+      worker: true,
+      hidden: false,
+    };
+    collectInvocations(simple.words, 0, false, scan);
+  }
+  const evaluated = all.some((program) => baseName(program) === "eval");
+  if (
+    evaluated &&
+    (!readOnly || evalArgs.some((word) => NOT_LITERAL.test(word)))
+  ) {
+    return recordedByCoordinator(
+      "eval runs a command line built at run time, so a human decision cannot be ruled out",
+    );
+  }
+  const built = all.find((program) => !isLiteralProgram(program));
+  return built === undefined
+    ? null
+    : recordedByCoordinator(
+        `the program word ${built} is not literal text and is known only at run time, so a human decision cannot be ruled out`,
+      );
 }
 
 async function decisionGuard(
@@ -821,6 +1514,7 @@ async function decisionGuard(
     return named ? unreadable("the command cannot be parsed") : ALLOW;
   }
   let cwd: string | null = ctx.cwd;
+  const programs: string[] = [];
   for (const simple of parsed.commands) {
     const words = simple.words;
     if (words[0] === "cd" || words[0] === "pushd" || words[0] === "popd") {
@@ -835,7 +1529,13 @@ async function decisionGuard(
     if (named && worker && runsScriptFile(simple)) {
       return unreadable("a script file run by a shell cannot be inspected");
     }
-    const scan: Scan = { invocations: [], hidden: false };
+    const scan: Scan = {
+      invocations: [],
+      programs,
+      evalArgs: [],
+      worker,
+      hidden: false,
+    };
     collectInvocations(words, 0, false, scan);
     if (named && scan.hidden) {
       return unreadable(
@@ -872,7 +1572,12 @@ async function decisionGuard(
       }
     }
   }
-  return ALLOW;
+  // EN: For a worker, after the reasons that name a command: any `eval` and any program word built at run time.
+  // RU: Для рабочего, после причин, называющих команду: любой `eval` и любое слово программы, собираемое при запуске.
+  const built = worker
+    ? workerProgramProblem(command, programs, ctx.caller.role !== null)
+    : null;
+  return built === null ? ALLOW : deny(built);
 }
 
 /**

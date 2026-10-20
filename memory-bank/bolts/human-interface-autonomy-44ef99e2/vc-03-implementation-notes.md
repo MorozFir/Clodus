@@ -371,6 +371,102 @@ None.
 
 None.
 
+## Fix round 2
+
+Findings `f-7cb8a7899bef` (high), `f-e3c0b9a055c1`, `f-0711154ccedf` and `f-2c8f42812353` (medium), epoch 5 tests in
+`integrations/specsmd/src/hook/bash-rules-autonomy-findings-r2.test.ts`, implemented under the human decision of fix
+round 2 (precise launcher parsing; fail closed for workers on run-time program words, `eval` and expanded tool
+arguments; coordinator unchanged). Only `integrations/specsmd/src/hook/bash-rules.ts` changed. All 51 test files of
+`src/hook` (1211 tests) and the 3 test files of `src/autonomy` (39 tests) pass; `tsc --noEmit`, `eslint .` with zero
+warnings and prettier report nothing.
+
+### Files Changed
+
+- [x] `integrations/specsmd/src/hook/bash-rules.ts` - the launcher set is replaced by a per-launcher option table; the
+  invocation scan stops at the program word of a launcher; worker checks for program words that are not literal text,
+  for `eval`, and for expanded arguments of `aidlc-gate` / `aidlc-run`; the argument check of round 1 that ignored globs
+  for a run-time program is removed.
+
+### Decisions
+
+- **Launcher option table** (`f-0711154ccedf`, `f-e3c0b9a055c1`): each launcher (`env`, `nice`, `nohup`, `timeout`,
+  `stdbuf`, `setsid`, `sudo`, `doas`, `command`, `exec`, `time`, `builtin`, `ionice`, `chrt`, `taskset`, `flock`, `npx`,
+  `node`, `nodejs`, `tsx`, `script`, `su`, `runuser`, `sg`, `watch`, `ssh`, `unbuffer`, `chroot`, `nsenter`,
+  `unshare`, `strace`, `ltrace`, `firejail`, `systemd-run`, `xvfb-run`, `faketime`) lists its short option letters with
+  and without a value, its long options with and without a value, its options whose value is a command line, and the
+  number of its own operands before the program (`timeout` duration, `flock` lock file, `chroot` root, `ssh` host,
+  `sg` group, `taskset` mask, `chrt` priority, `faketime` timestamp). A short cluster is read letter by letter, so
+  `-oL` carries its value and `-qc` takes the next word; `nice -<digits>` and `--name=value` carry their own value;
+  `env` and `sudo` skip `NAME=value` words; `--` ends the options. The first word after the options and operands is
+  the program word; when it is itself a launcher, `xargs` / `find -exec` or a shell with `-c`, the scan continues into
+  it, otherwise the remaining words are the program's arguments and are never read as program words (vitest globs and
+  `-t checkpoint` stay arguments). `su`, `runuser` and `script` have no program position: each of their words is read
+  as an option, an operand or a tool word, as in round 1.
+- **Unknown launcher option**: the next word may be its value or the program, so a tool word or a word that is not
+  literal text in that position is recorded as a program, and the scan goes on treating it as the value.
+- **Reserved words with options** (`f-2c8f42812353`): the parser drops `time`, `command`, `exec` and `nohup` and keeps
+  their options, so a simple command whose first word is an option is read with a table of those options (`-a` takes a
+  value; `-p`, `-v`, `-V`, `-c`, `-l` do not).
+- **Command strings**: a value of a command option (`env -S`, `flock -c`, `su -c`, `script -c`, `sg -c`, `npx -c`), a
+  program word with blanks after a launcher (`ssh host "<line>"`) and the `-c` string of a shell reached through a
+  launcher (`sudo bash -c`) are parsed as command lines; for a worker always, for the coordinator when the string names
+  the tools. Other option values and operands are parsed only when they hold a blank and name the tools. A string that
+  names the tools and yields no invocation still makes the line unreadable (fail closed), as in round 1.
+- **Worker program words** (`f-7cb8a7899bef`): for a worker (`AIDLC_ROLE` worker value or `agentId`), every program
+  word found (direct, behind launchers, inside command strings) must be literal text: a `$` expansion, a command
+  substitution, a backtick, a glob (`*`, `?`, `[`, `]`) or a brace denies, whether or not the line names the tools. A
+  run-time program word that is a possible tool invocation keeps its round 1 reason (naming the human-only command found
+  in its literal arguments when there is one); any other non-literal program word is denied with "the program word <w>
+  is not literal text and is known only at run time". `[` and `[[` stay literal. Every reason keeps the
+  coordinator-session wording.
+- **`"$CLAUDE_PROJECT_DIR"` prefix**: a leading `$CLAUDE_PROJECT_DIR/` or `${CLAUDE_PROJECT_DIR}/` of a program word is
+  treated as a known prefix, so `"$CLAUDE_PROJECT_DIR"/integrations/specsmd/bin/aidlc-gate <non-human-only subcommand>`
+  stays allowed for a worker (the launcher form named by the story) and the human-only subcommands in that form are
+  denied with the reason that names the command. Any other expansion in a program path denies a worker.
+- **`eval`**: for a worker any `eval` is denied, at the top level, behind launchers and reserved words (`builtin eval`,
+  `command eval`) and inside command strings. The parser unwraps a top-level `eval` and drops the word, so for a worker
+  the line is parsed a second time as the string of a shell wrapper, where every `eval` keeps its words.
+- **Expanded tool arguments**: for a worker, an argument of `aidlc-gate` or `aidlc-run` in any position, including an
+  option value (`--bolt "$B"`), is denied when it holds `$`, a backtick, `{` or `[`, or holds `*` / `?` without a blank.
+  A blank survives only in a quoted word and every name matched by a glob holding a blank holds that blank, so a free
+  text value such as `--question "Which option?"` stays allowed; a one-word value with `?` (`--question Why?`) is denied.
+  The check runs after the human-only command, approval option and run-time argument checks, so their reasons come
+  first.
+- **Coordinator**: unchanged rules; the precise program position means a glob or filter word after a literal program
+  is no longer a run-time program word, so `npx vitest run src/autonomy/*.test.ts -t autonomy && aidlc-run autonomy
+  get ...` is allowed for every caller.
+
+### Deviations
+
+- **Literal `eval` of a read-only role**: the decision denies any `eval` for every worker caller. The locked test
+  `src/hook/bash-rules.test.ts` "read-only roles (AC-4) > allows eval "git diff" for a verifier" and the EC-5 test of
+  `src/hook/guard-hardening-arith.test.ts` (which expects the read-only allowlist reason for
+  `eval '((cd sub) && (touch x))'`) require a literal `eval` of a read-only role (`caller.role` set) to reach the
+  read-only rules. For a read-only role, `eval` is therefore denied only when its words hold an expansion; the commands
+  of a literal `eval` are the unwrapped commands, which the worker guard and the read-only allowlist read one by one.
+  Implementer subagents and Orca workers (role `null`) are denied any `eval`. Recorded for confirmation by the
+  coordinator; no conflict raised because no test of this bolt contradicts it.
+
+### Accepted limits
+
+- A script piped into a shell interpreter (`... | sh`, `sh < file`) on a line that does not name the tools is deferred
+  to `bolt-execution-runner-44ef99e2` (`f-fc28115d103a`).
+- Deliberate obfuscation beyond the tested forms stays a documented limit of the text guard: values carried over from
+  an earlier Bash call into a literal program (`./b.sh` written before), command strings nested deeper than two
+  levels, an unparsable command string that does not name the tools, a launcher outside the table, and option
+  spellings of a listed launcher that the table does not hold beyond the one-word lookahead of an unknown option.
+- Fail-closed false positives for a worker: a `case` pattern such as `*)` is read by the parser as a simple command
+  `*` and is denied; a program path with an expansion other than the `$CLAUDE_PROJECT_DIR` prefix (`$HOME/bin/x`,
+  `$(npm bin)/vitest`) is denied; a one-word glob or bracket value in a gate or run argument is denied.
+
+### Conflicts Raised
+
+None.
+
+### Dependencies Added
+
+None.
+
 ## Run observations
 
 - 2026-10-20, green round 0 after a host reboot: attempts 1 to 3 failed on three different tests outside the bolt code
