@@ -32,6 +32,7 @@ owned_paths:
   - memory-bank/model-selection.yaml
   - integrations/specsmd/src/schema/models-project.schema.json
   - integrations/specsmd/src/models/cli/doctor.ts
+  - integrations/specsmd/src/models/delegate/command.test.ts
 models:
   complexity:
     level: high
