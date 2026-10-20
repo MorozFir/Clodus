@@ -3,7 +3,7 @@
 // EN: `limits-ignored`.
 // RU: Допуск `aidlc-run start <bolt>`: пересечение с запущенным и не интегрированным болтом, `max_parallel_bolts` и
 // RU: порог свободной памяти; `ignoreLimits` снимает лимиты (но не пересечение) и добавляет заметку `limits-ignored`.
-import { NotImplementedError } from "./errors.js";
+import { computeNext } from "./next.js";
 import type { BoltNode, LoadedLimits, RunState } from "./types.js";
 
 /**
@@ -34,9 +34,66 @@ export interface AdmitResult {
 }
 
 /**
- * EN: Decides whether `bolt` may start now; writes nothing (stub).
- * RU: Решает, можно ли запустить `bolt` сейчас; ничего не записывает (заглушка).
+ * EN: Decides whether `bolt` may start now; writes nothing. The decision is `computeNext` over `bolt` and the bolts that
+ * EN: have a run, so only started bolts count against it. A bolt that is unknown, integrated, running or awaiting
+ * EN: integration is refused; the overlap with a started bolt that is not integrated, the dependency, status and path
+ * EN: rules always refuse; `max_parallel_bolts` and the memory threshold refuse unless `ignoreLimits` is set, which adds
+ * EN: the note `limits-ignored`.
+ * RU: Решает, можно ли запустить `bolt` сейчас; ничего не записывает. Решение - `computeNext` по `bolt` и болтам, у
+ * RU: которых есть запуск, поэтому против него учитываются только запущенные болты. Неизвестный, интегрированный,
+ * RU: выполняющийся или ожидающий интеграции болт отклоняется; пересечение с запущенным и не интегрированным болтом,
+ * RU: правила зависимостей, статуса и путей отклоняют всегда; `max_parallel_bolts` и порог памяти отклоняют, если не
+ * RU: задан `ignoreLimits`, который добавляет заметку `limits-ignored`.
  */
-export function admitStart(_input: AdmitInput): AdmitResult {
-  throw new NotImplementedError("admitStart");
+export function admitStart(input: AdmitInput): AdmitResult {
+  const refuse = (reasons: readonly string[]): AdmitResult => ({
+    admitted: false,
+    reasons,
+    notes: [],
+    message: `bolt ${input.bolt} cannot start: ${reasons.join("; ")}`,
+  });
+  if (!input.nodes.some((node) => node.id === input.bolt)) {
+    return refuse(["unknown-bolt"]);
+  }
+  if (input.integrated.has(input.bolt)) {
+    return refuse(["integrated"]);
+  }
+  const latest = [...input.state.runs]
+    .reverse()
+    .find((run) => run.bolt === input.bolt);
+  if (latest !== undefined && latest.status !== "failed") {
+    return refuse([latest.ended === null ? "running" : "awaiting-integration"]);
+  }
+  const started = new Set(input.state.runs.map((run) => run.bolt));
+  const next = computeNext({
+    nodes: input.nodes.filter(
+      (node) => node.id === input.bolt || started.has(node.id),
+    ),
+    integrated: input.integrated,
+    state: input.state,
+    limits: input.limits,
+    memAvailableMb: input.memAvailableMb,
+  });
+  const blocked = next.blocked.find((item) => item.bolt === input.bolt);
+  if (blocked === undefined) {
+    return next.ready.includes(input.bolt)
+      ? admit(input.ignoreLimits)
+      : refuse(["not-startable"]);
+  }
+  const isLimit = (reason: string): boolean =>
+    reason.startsWith("limit:") || reason.startsWith("memory:");
+  const hard = blocked.reasons.filter((reason) => !isLimit(reason));
+  if (hard.length > 0) {
+    return refuse(hard);
+  }
+  return input.ignoreLimits ? admit(true) : refuse(blocked.reasons);
+}
+
+function admit(ignoreLimits: boolean): AdmitResult {
+  return {
+    admitted: true,
+    reasons: [],
+    notes: ignoreLimits ? ["limits-ignored"] : [],
+    message: "",
+  };
 }
