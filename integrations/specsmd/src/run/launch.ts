@@ -45,10 +45,10 @@ const shellQuote = (value: string): string =>
 
 /**
  * EN: Environment assignments of an Orca bolt worker, in order, as words of the worker command: the single table of
- * EN: the worker marker variables (`AIDLC_ROLE`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT`); values that are paths are
+ * EN: the worker marker variables (`AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT`); values that are paths are
  * EN: single-quoted.
  * RU: Присваивания окружения рабочего болта Orca по порядку как слова команды рабочего: единственная таблица
- * RU: переменных маркера рабочего (`AIDLC_ROLE`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT`); значения-пути в одинарных
+ * RU: переменных маркера рабочего (`AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT`); значения-пути в одинарных
  * RU: кавычках.
  */
 export function workerEnvironment(
@@ -57,6 +57,7 @@ export function workerEnvironment(
 ): readonly string[] {
   return [
     "AIDLC_ROLE=worker",
+    "AIDLC_BACKEND=orca",
     `AIDLC_BOLT=${bolt}`,
     `AIDLC_COORDINATOR_ROOT=${shellQuote(root)}`,
   ];
@@ -64,12 +65,12 @@ export function workerEnvironment(
 
 /**
  * EN: The two launch arrays of an Orca bolt worker. `prepare` creates the worker terminal in the bolt worktree with
- * EN: the worker command `env AIDLC_ROLE=worker AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model>
+ * EN: the worker command `env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model>
  * EN: [--effort <effort>] --permission-mode dontAsk --settings <profile>` (paths single-quoted); `argv` hands the
  * EN: terminal printed by `prepare` (placeholder `{terminal}`) the brief with `orchestration worker-start`. Every value
  * EN: is one array element; the worktree is always `path:<absolute path>`.
  * RU: Два массива запуска рабочего болта Orca. `prepare` создает терминал рабочего в worktree болта с командой рабочего
- * RU: `env AIDLC_ROLE=worker AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model> [--effort <effort>]
+ * RU: `env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model> [--effort <effort>]
  * RU: --permission-mode dontAsk --settings <profile>` (пути в одинарных кавычках); `argv` передает терминалу,
  * RU: напечатанному `prepare` (заполнитель `{terminal}`), задание через `orchestration worker-start`. Каждое значение -
  * RU: один элемент массива; worktree всегда `path:<абсолютный путь>`.

@@ -11,6 +11,7 @@ export const WORKER_MARKERS = [
   "AIDLC_ROLE",
   "AIDLC_BOLT",
   "AIDLC_COORDINATOR_ROOT",
+  "AIDLC_BACKEND",
 ] as const;
 
 // EN: Agent type of a subagent bolt worker (`.claude/agents/aidlc-bolt-worker.md`).

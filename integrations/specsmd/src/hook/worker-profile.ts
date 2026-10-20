@@ -85,7 +85,7 @@ const messageOf = (error: unknown): string =>
  * RU: рабочие и входит в рабочее дерево болта. Единое определение для задания и для хука.
  */
 export function subagentCommandPrefix(worktree: string): string {
-  return `export AIDLC_ROLE=worker; cd ${quoted(worktree)} && `;
+  return `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${quoted(worktree)} && `;
 }
 
 // ---------------------------------------------------------------------------

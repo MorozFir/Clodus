@@ -218,15 +218,16 @@ async function runSet(
 export const WORKER_REFUSED_RUN_COMMANDS: readonly string[] = [
   "autonomy set",
   "answer",
+  "inbox",
 ];
 
 /**
  * EN: Refusal (exit 3, empty stdout) of an `aidlc-run` command of `WORKER_REFUSED_RUN_COMMANDS` under the worker role
  * EN: (`AIDLC_ROLE` non-empty and not exactly `coordinator`), else `null`. `command` is the command path
- * EN: (`autonomy set`, `answer`); it is checked before any argument is read.
+ * EN: (`autonomy set`, `answer`, `inbox`); it is checked before any argument is read.
  * RU: Отказ (код 3, пустой stdout) для команды `aidlc-run` из `WORKER_REFUSED_RUN_COMMANDS` под ролью рабочего
  * RU: (`AIDLC_ROLE` непуст и не равен в точности `coordinator`), иначе `null`. `command` - путь команды
- * RU: (`autonomy set`, `answer`); проверяется до чтения аргументов.
+ * RU: (`autonomy set`, `answer`, `inbox`); проверяется до чтения аргументов.
  */
 export function refuseWorkerCommand(
   command: string,

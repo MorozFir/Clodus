@@ -3,9 +3,9 @@ name: aidlc-bolt-worker
 description: Runs one whole bolt as a background worker started by `aidlc-run start` (backend subagent) - every stage of the bolt type in the bolt worktree, following the run brief, with every question and every denied action returned to the coordinator. Spawned by the coordinator with the spawn spec printed by `aidlc-run start`.
 tools: Read, Grep, Glob, Edit, Write, Bash, Agent, TodoWrite
 permissionMode: dontAsk
-# EN: Fallback before model discovery; equals the catalogue assignment of construction.worker at complexity medium.
+# EN: Fallback before model discovery; equals the catalogue assignment of construction.worker (tier standard).
 # EN: The spawn passes the model and effort of `aidlc-run start` (`spawn.model`, `spawn.effort`).
-# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога construction.worker при сложности medium.
+# RU: Запасное значение до обнаружения моделей; совпадает с назначением каталога construction.worker (уровень standard).
 # RU: Запуск передает модель и усилие из `aidlc-run start` (`spawn.model`, `spawn.effort`).
 model: sonnet
 ---
