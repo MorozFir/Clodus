@@ -116,7 +116,7 @@ lint (zero warnings) and the format check are clean.
 - **Default ask timeout**: a worker `ask` without `--timeout-ms` waits 600 000 ms.
 - **Worker state file**: written before the blocking Orca `ask` (status `asking`, no message id, the question body)
   under `memory-bank/bolts/<bolt>/run/questions/<q-id>.json`, and updated when `ask` returns (`timed-out` or
-  `answered` with the message id); see fix round 1. Intent-level questions use
+  `answered` with the message id); it also holds the UUID retry key of the question; see fix rounds 1 and 2. Intent-level questions use
   `memory-bank/intents/<intent>/run/questions/`. The idle signal for the wake is `terminal wait`, as refined by the
   probe (D8).
 - **Free-text Orca questions**: these have no kind, no bolt, no options and no recommendation; the answer needs
@@ -145,6 +145,15 @@ lint (zero warnings) and the format check are clean.
   matchers, commands through $CLAUDE_PROJECT_DIR, timeouts`, criterion `question-event-log#AC-7`. The pre-existing
   test pinned the old matchers of `.claude/settings.json`. Resolved `test-wrong`: only the two expected matcher strings
   changed, to `...|Agent|AskUserQuestion` and `startup|resume|compact|clear` (lock epoch 3).
+- `c-e09219df455b` - test `questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a
+  question whose blocking ask died with an idempotent Orca call keyed by the question id`, finding `f-31f7b36aa38f`.
+  The test expected the q-id as `--retry-request`; Orca 1.4.230 accepts only a UUID. Resolved `test-wrong`: only the
+  retry-key expectations changed, to a UUID that the resumed ask reuses (lock epoch 6).
+- `c-b7ad9282d224` - test `questions-findings-r1.test.ts::wake target of an Orca answer > never wakes the terminal
+  named in the worker body and wakes only the escalation sender`, finding `f-ce741d937740`. Its title expects the
+  escalation sender to be woken, but workers pass `--from` themselves, so the sender is not authenticated. Resolved
+  `test-wrong` with no test change: the assertions only require that no terminal call goes to the body terminal and
+  that any send goes to the sender, which no terminal call satisfies.
 
 ## Green Gate
 
@@ -154,6 +163,8 @@ lint (zero warnings) and the format check are clean.
     `models/cli/launcher.test.ts`) failed on file modes that came from the umask of the work tree. The settings test
     failed on the old matchers, which led to conflict `c-566f1b5c34be`.
   - Attempt 2 (`green-0-2.json`) passed.
+- Round 1: attempt 1 (`green-1-1.json`) passed after fix round 1.
+- Round 2: no green attempt yet at the time of writing; the orchestrator runs `aidlc-gate green` after fix round 2.
 
 ## Fix Round 1
 
@@ -184,6 +195,28 @@ Repro tests of lock epoch 4: `questions-findings-r1.test.ts`, `session-questions
   with control and direction characters escaped, so worker text cannot close its delimiter.
 - `f-67ad06bb245b`: no code change; the recommendation was already injected (not reproduced).
 - `f-5dcc2f2c9e96`: this document lists the recorded conflicts and the green attempts.
+
+Fix round 2 supersedes two points of this round: the retry key is a UUID, not the q-id, and `source.sender` is no
+longer a wake target.
+
+## Fix Round 2
+
+Repro tests of lock epoch 5: `questions-findings-r2.test.ts` (with the strict fake Orca `fake-orca-strict.mjs`), and
+the test amended under conflict `c-e09219df455b` (lock epoch 6). Changes:
+
+- `f-31f7b36aa38f`, `f-73f5725a8a52`, `f-32de60c95e1d` (`bridge-orca.ts`): each worker question gets one random UUID
+  (`crypto.randomUUID`) as its retry key. The key is stored as `retry_request` in the worker question state file,
+  which is written before the blocking `ask`, and is sent as `--retry-request` on every sending `orchestration ask`.
+  `ask --resume <q-id>` without a known message id re-issues the `ask` with the stored body and the stored key. A
+  stored key that is not a UUID is not used: the resume exits 2 and asks for a new question.
+- `f-ce741d937740` (`bridge-orca.ts`, `orca-import.ts`): `terminal wait` and `terminal send` go only to the
+  `asker_handle` of the `reply` result. Without it, the reply is sent, no terminal call is made, and the delivery is
+  recorded `failed` (redeliverable). `source.sender` (the `from_handle` of the row) and `source.terminal` (the claim of
+  the worker body) are still recorded, for display only.
+- `f-d10b6d393bf3` (advisory; `log.ts`, `pending.ts`, `inbox.ts`): the log reader ignores `question`, `shown`,
+  `answered`, `delivery` and `notified` lines whose id does not match `q-<8 hex>`, with a warning naming the line
+  number and the escaped id. The session-start block prints each id as an escaped JSON string. The human-readable
+  `inbox` and `inbox --undelivered` outputs escape control characters of the id.
 
 ## Dependencies Added
 

@@ -2,6 +2,7 @@
 // EN: coordinator delivery (`reply`, idle check with `terminal wait`, wake with `terminal send`).
 // RU: Мост вопросов Orca, сторона рабочего (`ask` с телом `aidlc-question/v1`, тайм-аут и `ask --resume`) и доставка
 // RU: координатора (`reply`, проверка простоя через `terminal wait`, пробуждение через `terminal send`).
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { UsageError } from "../../shared/errors.js";
@@ -58,11 +59,12 @@ export interface DeliveryOutcome {
 }
 
 // EN: Worker question state file, written before the blocking `ask`: the q-id -> Orca message id map for
-// EN: `ask --resume`, and the question body so that a resume without a known message id can re-issue the idempotent
-// EN: `ask` (same body, `--retry-request <q-id>`).
+// EN: `ask --resume`, the question body and the retry key (a UUID per question, the only form Orca accepts), so that a
+// EN: resume without a known message id re-issues the idempotent `ask` with the same body and key.
 // RU: Файл состояния вопроса рабочего, записываемый до блокирующего `ask`: соответствие q-id -> идентификатор сообщения
-// RU: Orca для `ask --resume` и тело вопроса, чтобы возобновление без известного идентификатора сообщения повторило
-// RU: идемпотентный `ask` (то же тело, `--retry-request <q-id>`).
+// RU: Orca для `ask --resume`, тело вопроса и ключ повтора (UUID на вопрос, единственная форма, которую принимает
+// RU: Orca), чтобы возобновление без известного идентификатора сообщения повторило идемпотентный `ask` с тем же телом и
+// RU: ключом.
 interface WorkerState {
   readonly id: string;
   readonly intent: string;
@@ -70,7 +72,10 @@ interface WorkerState {
   readonly message_id: string | null;
   readonly status: "asking" | "timed-out" | "answered";
   readonly question: string | null;
+  readonly retry_request: string | null;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const json = (value: unknown): string => `${JSON.stringify(value)}\n`;
 
@@ -107,6 +112,7 @@ async function findState(
           message_id: stringField(record, "message_id"),
           status: "asking",
           question: stringField(record, "question"),
+          retry_request: retryKeyOf(stringField(record, "retry_request")),
         };
         return { path, state };
       }
@@ -115,18 +121,24 @@ async function findState(
   return null;
 }
 
-// EN: Arguments of a sending `ask`: the body and the retry key `--retry-request <q-id>`, so a repeated call with the
-// EN: same q-id does not create a second question.
-// RU: Аргументы отправляющего `ask`: тело и ключ повтора `--retry-request <q-id>`, чтобы повторный вызов с тем же q-id
+// EN: Stored retry key when it is a UUID, otherwise `null`.
+// RU: Сохраненный ключ повтора, если это UUID, иначе `null`.
+function retryKeyOf(value: string | null): string | null {
+  return value !== null && UUID.test(value) ? value : null;
+}
+
+// EN: Arguments of a sending `ask`: the body and the retry key `--retry-request <uuid>`, so a repeated call with the
+// EN: same key does not create a second question.
+// RU: Аргументы отправляющего `ask`: тело и ключ повтора `--retry-request <uuid>`, чтобы повторный вызов с тем же ключом
 // RU: не создал второй вопрос.
-function sendingAsk(id: string, body: string, timeoutMs: number): string[] {
+function sendingAsk(key: string, body: string, timeoutMs: number): string[] {
   return [
     "orchestration",
     "ask",
     "--question",
     body,
     "--retry-request",
-    id,
+    key,
     "--timeout-ms",
     String(timeoutMs),
     "--json",
@@ -194,6 +206,7 @@ export async function askThroughOrca(
     terminal: envValue(run.env, "ORCA_TERMINAL_HANDLE"),
   });
   const path = statePath(run.root, fields);
+  const key = randomUUID();
   const state: WorkerState = {
     id: fields.id,
     intent: fields.intent,
@@ -201,11 +214,12 @@ export async function askThroughOrca(
     message_id: null,
     status: "asking",
     question: body,
+    retry_request: key,
   };
   await writeState(path, state);
   const response = await callOrca(
     run.env,
-    sendingAsk(fields.id, body, timeoutMs),
+    sendingAsk(key, body, timeoutMs),
     timeoutMs + ORCA_CALL_TIMEOUT_MS,
   );
   return finishAsk(run, path, state, response);
@@ -244,12 +258,12 @@ export async function resumeThroughOrca(
           String(timeoutMs),
           "--json",
         ]
-      : state.question !== null
-        ? sendingAsk(id, state.question, timeoutMs)
+      : state.question !== null && state.retry_request !== null
+        ? sendingAsk(state.retry_request, state.question, timeoutMs)
         : null;
   if (args === null) {
     throw new UsageError(
-      `the state file of ${id} holds neither an Orca message id nor the question; ask again`,
+      `the state file of ${id} holds neither an Orca message id nor the question with its retry key; ask again`,
     );
   }
   const response = await callOrca(
@@ -344,13 +358,14 @@ export async function deliverThroughOrca(
   if (!reply.ok) {
     return outcome("failed", "reply", `reply: ${reply.error ?? "failed"}`);
   }
-  // EN: Only a handle Orca authenticated may receive typed input: the asker of the question row, or the sender of an
-  // EN: escalation row. The `terminal` of a worker body is a claim and is never woken.
-  // RU: Ввод может получить только дескриптор, подтвержденный Orca: спрашивающий из строки вопроса или отправитель строки
-  // RU: эскалации. `terminal` из тела рабочего - лишь заявление, и он никогда не пробуждается.
-  const asker =
-    stringField(asRecord(reply.result?.["question"]), "asker_handle") ??
-    stringField(question.source, "sender");
+  // EN: Only the asker Orca names in the reply result may receive typed input. The `terminal` of a worker body and the
+  // EN: sender of a message row (workers pass `--from` themselves) are claims and are never woken.
+  // RU: Ввод может получить только спрашивающий, которого Orca называет в результате ответа. `terminal` из тела рабочего
+  // RU: и отправитель строки сообщения (рабочие сами передают `--from`) - лишь заявления и никогда не пробуждаются.
+  const asker = stringField(
+    asRecord(reply.result?.["question"]),
+    "asker_handle",
+  );
   if (asker === null) {
     return outcome(
       "failed",

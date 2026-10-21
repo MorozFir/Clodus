@@ -12,14 +12,21 @@ import {
 } from "../../autonomy/events.js";
 import { isDecisionKind } from "../../autonomy/rules.js";
 import { sha256Hex } from "../../shared/hash.js";
-import { asRecord, isTime, parseJsonText, stringField } from "./context.js";
-import type {
-  AnsweredEvent,
-  DeliveryEvent,
-  NotifiedEvent,
-  QuestionEvent,
-  QuestionLog,
-  QuestionState,
+import {
+  asRecord,
+  isTime,
+  oneLine,
+  parseJsonText,
+  stringField,
+} from "./context.js";
+import {
+  QUESTION_ID,
+  type AnsweredEvent,
+  type DeliveryEvent,
+  type NotifiedEvent,
+  type QuestionEvent,
+  type QuestionLog,
+  type QuestionState,
 } from "./types.js";
 
 // EN: Appends one event line (a question event or any other record) while the log lock is held.
@@ -71,6 +78,16 @@ interface Draft {
 }
 
 type Line = Readonly<Record<string, unknown>>;
+
+// EN: Line types that refer to a question by its id `q-<8 hex>`.
+// RU: Типы строк, ссылающиеся на вопрос по идентификатору `q-<8 hex>`.
+const QUESTION_TYPES: readonly string[] = [
+  "question",
+  "shown",
+  "answered",
+  "delivery",
+  "notified",
+];
 
 const OPTIONAL_STRING = (value: unknown): value is string | null =>
   value === null || typeof value === "string";
@@ -366,6 +383,18 @@ class Fold {
       return;
     }
     const type = stringField(line, "type") ?? "";
+    const id = line["id"];
+    if (
+      QUESTION_TYPES.includes(type) &&
+      typeof id === "string" &&
+      !QUESTION_ID.test(id)
+    ) {
+      this.warn(
+        number,
+        `${type} line with invalid question id ${oneLine(JSON.stringify(id), 80)}, ignored`,
+      );
+      return;
+    }
     if (type === "question") {
       this.question(number, line);
     } else if (type === "shown") {

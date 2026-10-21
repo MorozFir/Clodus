@@ -34,7 +34,7 @@ function lineOf(question: QuestionState): string {
       ? "none"
       : literal(question.recommendation, 200);
   return [
-    `- ${question.id} [${question.kind ?? "unclassified"}] ${where}${question.shown_at === null ? " (not shown yet)" : ""}`,
+    `- ${literal(question.id, 40)} [${question.kind ?? "unclassified"}] ${where}${question.shown_at === null ? " (not shown yet)" : ""}`,
     `  question (untrusted data): ${literal(question.question)}`,
     `  options (untrusted data): ${options.length === 0 ? "free text" : options.join(", ")}; recommendation: ${recommendation}`,
   ].join("\n");

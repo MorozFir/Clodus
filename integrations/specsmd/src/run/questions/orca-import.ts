@@ -73,10 +73,10 @@ function questionOf(
       ? questionFieldsOf(parsed, intent)
       : null;
   const from = stringField(message, "from_handle");
-  // EN: `sender` is the terminal Orca recorded as the sender (only escalation rows carry one); `terminal` is the handle
-  // EN: the worker claims in its body, kept for display and never used as a wake target.
-  // RU: `sender` - терминал, который Orca записала как отправителя (он есть только у строк эскалации); `terminal` -
-  // RU: дескриптор, заявленный рабочим в теле, хранится для показа и никогда не служит целью пробуждения.
+  // EN: `sender` is the `from_handle` of the row and `terminal` the handle the worker claims in its body; both are kept
+  // EN: for display only and are never used as a wake target (workers pass `--from` themselves).
+  // RU: `sender` - `from_handle` строки, `terminal` - дескриптор, заявленный рабочим в теле; оба хранятся только для
+  // RU: показа и никогда не служат целью пробуждения (рабочие сами передают `--from`).
   const sender = from?.startsWith("term_") === true ? from : null;
   const created = stringField(message, "created_at");
   const source = {

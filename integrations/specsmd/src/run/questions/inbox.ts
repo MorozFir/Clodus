@@ -257,7 +257,7 @@ function renderQuestion(item: InboxItem): string[] {
   const status = item.bolt_status === "aborted" ? "  bolt aborted" : "";
   const stage = escapeControl(item.stage ?? "-");
   return [
-    `  ${item.id}  ${item.kind ?? "unclassified"}  stage ${stage}  needs ${item.needs} (${item.rule})  asked ${escapeControl(item.asked_at)}${status}`,
+    `  ${escapeControl(item.id)}  ${item.kind ?? "unclassified"}  stage ${stage}  needs ${item.needs} (${item.rule})  asked ${escapeControl(item.asked_at)}${status}`,
     `    ${escapeControl(item.question)}`,
     ...options,
   ];
@@ -440,7 +440,7 @@ export async function listUndelivered(
   return `${items
     .map(
       (item) =>
-        `${item.id}  ${item.backend}  ${item.status}  ${oneLine(item.method ?? "-")}  ${oneLine(item.error ?? "")}\n  ${item.command}`,
+        `${escapeControl(item.id)}  ${item.backend}  ${item.status}  ${oneLine(item.method ?? "-")}  ${oneLine(item.error ?? "")}\n  ${item.command}`,
     )
     .join("\n")}\n`;
 }
