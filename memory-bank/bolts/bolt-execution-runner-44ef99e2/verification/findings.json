@@ -342,11 +342,17 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:22:34Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-1ad29eecb509",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -419,10 +425,19 @@
         "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile",
         "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Residual of the subagent backend (human decision): the profile binds the bolt worker and nested calls inside its worktree; nested calls outside it fall under the existing role rules, the human-only guard by agent_id and the coordinator permission mode. Follow-up in methodology-docs-skills: in subagent bolts the coordinator spawns the roles at stage boundaries.",
+        "round": 2,
+        "rule": "human"
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -662,11 +677,17 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:22:34Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-394796da9092",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -740,10 +761,19 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Same residual as f-1ad29eecb509 (nested subagent calls outside the worktree carry no parent id or own environment); follow-up in methodology-docs-skills: coordinator-spawned roles for subagent bolts.",
+        "round": 2,
+        "rule": "human"
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1254,11 +1284,17 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:22:35Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-4e086a62de5b",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1327,10 +1363,19 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Covered by accepted residual f-49c938797c5a: a worker can already write test code that writes or deletes any path; test runner options add no new capability.",
+        "round": 2,
+        "rule": "human"
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1364,6 +1409,12 @@
         {
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-21T11:22:35Z",
+          "detail": "accepted",
+          "event": "accepted",
           "round": 2
         }
       ],
@@ -1424,10 +1475,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Decision: the worker profile adds read-only search commands (grep, rg, ls, cat, head, tail, wc, sed -n, find without -exec or -delete, git grep); implemented under f-a8792930b644.",
+        "round": 2,
+        "rule": "human"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3380,6 +3440,12 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:22:35Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-fc9098b1bc1a",
@@ -3453,10 +3519,19 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Non-Claude workers run without the toolkit hooks and without the worker marker; documented residual, the brief states it; the gate refusal applies to Claude workers.",
+        "round": 2,
+        "rule": "human"
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
