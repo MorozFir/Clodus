@@ -5,7 +5,13 @@
 // RU: ветки или тематического рабочего дерева, названных на базовом коммите состояния ворот, а не из файлов, которые может
 // RU: менять рабочий; любое несоответствие делает каждое решение решением человека.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli } from "../shared/cli.js";
@@ -371,5 +377,78 @@ describe("runner-plan PC-5: findings of round 1", () => {
     expect(result.status, result.stderr).toBe(0);
     const output = JSON.parse(result.stdout) as Record<string, unknown>;
     expect(output["decision"], result.stdout).toBe("human");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// EN: Finding of verification round 2 (f-ac492dda34b8): a human decision in a bolt worktree must be recordable.
+// RU: Замечание раунда проверки 2 (f-ac492dda34b8): решение человека в рабочем дереве болта должно быть записываемым.
+// ---------------------------------------------------------------------------
+
+// EN: Decision lines of the bolt in every `events.jsonl` below `dir` (outside `.git`).
+// RU: Строки решений болта во всех `events.jsonl` внутри `dir` (вне `.git`).
+function decisionLinesBelow(dir: string): Record<string, unknown>[] {
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter(
+      (path) =>
+        (path === "events.jsonl" || path.endsWith("/events.jsonl")) &&
+        !path.startsWith(".git/"),
+    )
+    .flatMap((path) =>
+      readFileSync(join(dir, path), "utf8")
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => JSON.parse(line) as Record<string, unknown>),
+    )
+    .filter((line) => line["type"] === "decision" && line["bolt"] === BOLT);
+}
+
+describe("runner-plan PC-5: findings of round 2", () => {
+  it("PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy", async () => {
+    const b = bench("supervised");
+    b.project.write({
+      [REQUIREMENTS]: requirements(
+        "supervised",
+        "main",
+        join(b.topic, "removed-topic-worktree"),
+      ),
+    });
+    b.project.commitAll("topic worktree recorded at a removed path");
+    gitSync(b.worktree, "merge", "-q", "--ff-only", "main");
+    await initBolt(b.worktree);
+    b.project.git("checkout", "-q", "-b", "without-intent");
+    b.project.git("rm", "-rq", `memory-bank/intents/${INTENT}`);
+    b.project.git("commit", "-q", "-m", "drop the intent");
+    const before = readFileSync(join(b.worktree, STATE), "utf8");
+
+    const run = await gateIn(
+      b.worktree,
+      "checkpoint",
+      "--bolt",
+      BOLT,
+      "--name",
+      "plan",
+      "--approved-by",
+      "hana",
+    );
+
+    const after = readFileSync(join(b.worktree, STATE), "utf8");
+    if (run.code === 0) {
+      const state = JSON.parse(after) as {
+        checkpoints: Record<string, { approved_by?: string } | null>;
+      };
+      expect(state.checkpoints["plan"]?.approved_by, run.output).toBe("hana");
+      expect(
+        decisionLinesBelow(b.topic).length +
+          decisionLinesBelow(b.worktree).length,
+        run.output,
+      ).toBe(1);
+    } else {
+      expect(after).toBe(before);
+      expect(run.output).not.toContain(
+        "run the command in the coordinator work tree",
+      );
+      expect(run.output).toContain("topic_worktree");
+    }
   });
 });

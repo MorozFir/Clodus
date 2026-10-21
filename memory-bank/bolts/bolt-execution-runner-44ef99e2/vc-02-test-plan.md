@@ -160,6 +160,23 @@ Conflict c-6124f92ca239 resolved test-wrong; binding changes of the coordinator.
 
 D5 (`inbox` refused for workers) and the D2 marker guard on `AIDLC_BACKEND` belong to the hook, gate and policy part.
 
+## Round 2 additions - run module
+
+New file `integrations/specsmd/src/run/findings-r2.test.ts` (3 tests, all fail now on an assertion). Linked in the
+`criteria` map only, not in `extensions` (coordinator instruction: `f-a8792930b644` is advisory and cannot be selected;
+`f-f2f5b5b7d843` is linked to `bolt-runner-contract#AC-7` only).
+
+- `f-a8792930b644` with the accepted decision `f-57c74242810c` (`worker-permission-profile#AC-2`, `#AC-7`):
+  - `integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 an Orca worker may run the read-only search commands and is denied their writing forms` - the profile has allow rules for grep, rg, `sed -n`, find and `git grep`; an Orca worker may run grep, rg,
+    ls, cat, head, tail, wc, `sed -n`, find and `git grep` without an escalation line; `find -delete`, `find -exec`,
+    `find -execdir` and `sed -i` are denied. Fails now: no grep rule in the profile.
+  - `integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 a verifier role bound to a running subagent bolt may search its worktree without an escalation` - an `aidlc-functional-verifier` subagent bound by its `cd` to a running subagent bolt may run rg, grep,
+    `git grep` and `sed -n` in the worktree with no escalation line. Fails now: rg is outside the profile.
+- `f-f2f5b5b7d843` (also `f-17db53f730a2`; `bolt-runner-contract#AC-7`): `integrations/specsmd/src/run/findings-r2.test.ts::round 2: aidlc-run finish by a subagent worker > f-f2f5b5b7d843 a subagent worker in its worktree may finish its own run and still not another one` - with the subagent prefix environment
+  (`AIDLC_ROLE=worker AIDLC_BACKEND=subagent`, no `AIDLC_BOLT`) and the bolt worktree as working directory, finish of
+  another running bolt exits 3 and leaves its run open, finish of the own bolt exits 0, writes one run record and ends
+  the run. Fails now: the own finish exits 3 (`AIDLC_BOLT=` empty).
+
 ## Hook, gate and policy
 
 Criteria: `worker-permission-profile#AC-4..AC-7`, `#EC-1`, `#EC-3..EC-5`, `runner-plan#PC-1..PC-9`. 72 tests (1
@@ -309,6 +326,7 @@ criteria:
     tests:
       - "integrations/specsmd/src/run/finish.test.ts::aidlc-run finish > bolt-runner-contract#AC-7 appends exactly one run record with the backend, the outcome and the rule, ends the run, and refuses a second finish"
       - "integrations/specsmd/src/run/finish.test.ts::aidlc-run finish > bolt-runner-contract#AC-7 a failed orca run is recorded with executor orca and outcome failed"
+      - "integrations/specsmd/src/run/findings-r2.test.ts::round 2: aidlc-run finish by a subagent worker > f-f2f5b5b7d843 a subagent worker in its worktree may finish its own run and still not another one"
   "bolt-runner-contract#AC-8":
     tests:
       - "integrations/specsmd/test/run-wiring.test.ts::aidlc-run wiring > bolt-runner-contract#AC-8 the catalogue has the stage key construction.worker"
@@ -497,6 +515,10 @@ criteria:
       - "integrations/specsmd/src/run/profile.test.ts::permission profile of a started run > worker-permission-profile#AC-2 commands of the verification profile, the toolkit and local git are allowed; push, gh, human-only gate commands and guarded writes are denied"
       - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dad656d40527 git diff, log and show with --output are denied to a worker like a redirect"
       - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-1b8a42f03ad4 a worker cannot run aidlc-run finish for another bolt"
+      - "integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 an Orca worker may run the read-only search commands and is denied their writing forms"
+      - "integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 a verifier role bound to a running subagent bolt may search its worktree without an escalation"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied"
   "worker-permission-profile#AC-3":
     tests:
       - "integrations/specsmd/src/run/launch.test.ts::buildOrcaLaunch > worker-permission-profile#AC-3 the Orca launch carries the profile and AIDLC_ROLE=worker in the worker command"
@@ -529,6 +551,8 @@ criteria:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-7: fake worker per bolt type > AC-7 fake spike-bolt worker runs its stage commands and is denied git push with an escalation line"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-7: fake worker per bolt type > AC-7 fake tdd-verified-construction-bolt worker runs its stage commands and is denied git push with an escalation line"
       - "integrations/specsmd/src/run/findings-r1.test.ts::worker profile findings of round 1 > f-dd984416c562 verification allow rules stop at the first option, so ordinary test and build forms are allowed"
+      - "integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 an Orca worker may run the read-only search commands and is denied their writing forms"
+      - "integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 a verifier role bound to a running subagent bolt may search its worktree without an escalation"
   "worker-permission-profile#EC-1":
     tests:
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile EC-1: bolt without owned_paths > EC-1 allows the bolt and unit directories and escalates a code write"
@@ -609,6 +633,7 @@ criteria:
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-3eac7346e917 a checkpoint in a bolt worktree whose topic worktree path does not exist is logged or refused"
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a bolt worktree with a detached HEAD fails closed"
       - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 1 > PC-5 f-5ede7a6da03c a failing branch lookup of git in a bolt worktree fails closed"
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 2 > PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy"
   "runner-plan#PC-6":
     tests:
       - "integrations/specsmd/src/autonomy/decide-allowed-runner.test.ts::runner-plan PC-6: launcher forms of decide-allowed --command > PC-6 classifies the shell, env, time, command, exec, nohup, path and node launcher forms"
@@ -639,6 +664,15 @@ properties:
   - { ref: "bolt-runner-contract#EC-3", test: "integrations/specsmd/src/run/launch.test.ts::buildOrcaLaunch > bolt-runner-contract#EC-3 property: any model id with a leading dash or a shell metacharacter exits 5" }
   - { ref: "runner-plan#PC-1", test: "integrations/specsmd/src/gate/loop/worker-role.test.ts::runner-plan PC-1: aidlc-gate refuses human-decision commands of a worker > PC-1 property: any non-empty worker role value is refused for every human-decision command with byte-identical state" }
 extensions:
+  "f-10f49f9141c2":
+    epoch: 5
+    tests:
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied"
+      - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied"
+  "f-ac492dda34b8":
+    epoch: 5
+    tests:
+      - "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 2 > PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy"
   "f-1ad29eecb509":
     epoch: 4
     tests:
@@ -766,3 +800,17 @@ removal or override of a bound worker is denied with the AC-4 reason (action, pr
 names the marker variable and writes one escalation line; a human checkpoint in a bolt worktree is either logged in an
 `events.jsonl` (topic root or bolt worktree) or refused with the state unchanged; a detached HEAD or a failing branch
 lookup in a bolt worktree fails closed (`resolveTrustedLevel` status `fail-closed`, decision `human`).
+
+### Extensions round 2 - hook, gate and policy
+
+Epoch 5. Tests are additive (new `describe` blocks at the end of the files).
+
+- `f-10f49f9141c2` (epoch 5, `worker-permission-profile#AC-2`): Redirect target with ~ is checked under the current
+  directory but written to the home directory - `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied`, `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied`. Expected: a redirect whose
+  target starts with `~` or `~user` is denied for a worker (either as a run-time target or after resolving it to the
+  home directory, which lies outside the profile); a redirect inside the bolt directory stays allowed.
+- `f-ac492dda34b8` (epoch 5, `runner-plan#PC-5`): Human decision in a bolt worktree is refused with a remedy that cannot
+  work - `integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 2 > PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy`. Expected (either fix passes): the checkpoint is recorded (`approved_by` set) with exactly
+  one `decision` line of the bolt in some `events.jsonl` of the topic repository or the bolt worktree; or it is refused
+  with the state unchanged, without the remedy "run the command in the coordinator work tree", and naming
+  `topic_worktree` (the recorded topic worktree that has to be restored or corrected).

@@ -21,6 +21,7 @@ import {
   type WorkerFixture,
 } from "./test-helpers.js";
 import type { HookDecision, HookInput } from "./types.js";
+import { subagentCommandPrefix } from "./worker-profile.js";
 
 afterEach(cleanupTempDirs);
 
@@ -538,5 +539,52 @@ describe("worker-permission-profile AC-4, AC-5: marker removal of a bound worker
     const lines = escalations(fx);
     expect(lines).toHaveLength(1);
     expect(String(lines[0]?.["action"])).toContain("AIDLC_BACKEND");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// EN: Finding of verification round 2 (f-10f49f9141c2): a redirect target with a leading ~ is written under $HOME.
+// RU: Замечание раунда проверки 2 (f-10f49f9141c2): цель перенаправления с ведущей ~ записывается в $HOME.
+// ---------------------------------------------------------------------------
+
+describe("worker-permission-profile AC-2: redirect targets under the home directory", () => {
+  it("AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied", async () => {
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const worker = { agentId: "a-worker-1", agentType: "aidlc-bolt-worker" };
+    const enter = `${subagentCommandPrefix(fx.worktree)}cd memory-bank/bolts/${fx.bolt} && `;
+
+    const inside = await decide(
+      bashTool(fx.root, `${enter}cat bolt.md >> notes.md`, worker),
+      {},
+    );
+    const home = await decide(
+      bashTool(fx.root, `${enter}cat bolt.md >> ~/.bashrc`, worker),
+      {},
+    );
+
+    expect(inside.kind, reasonOf(inside)).toBe("allow");
+    expect(home.kind, "cat bolt.md >> ~/.bashrc").toBe("deny");
+  });
+
+  it("AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied", async () => {
+    const fx = await makeWorkerFixture();
+    const cwd = join(fx.worktree, "memory-bank", "bolts", fx.bolt);
+
+    const decisions: { command: string; decision: HookDecision }[] = [];
+    for (const command of [
+      "cat bolt.md >> ~/.bashrc",
+      "cat bolt.md > ~/notes.md",
+      "cat bolt.md > ~root/.profile",
+      "cat bolt.md 2> ~/errors.log",
+    ]) {
+      decisions.push({
+        command,
+        decision: await decide(bashTool(cwd, command), fx.orcaVars),
+      });
+    }
+
+    for (const { command, decision } of decisions) {
+      expect(decision.kind, command).toBe("deny");
+    }
   });
 });
