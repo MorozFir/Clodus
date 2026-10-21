@@ -55,6 +55,8 @@ of `aidlc-run`, its backends, question routing and autonomy rules
   `aidlc-run state --intent <intent-id>` and `aidlc-run inbox --intent <intent-id>` before any `start`, shows pending
   questions again and continues the loop from the recorded state
 - [ ] **Given** `.specsmd/aidlc/scripts/bolt-complete.cjs`, **When** a bolt completes, **Then** the script commits in the bolt worktree but no longer runs `aidlc-git integrate`; integration is done by the coordinator through `aidlc-run finish <bolt>` (CP3 decision 11)
+- [ ] **Given** a bolt run on the `subagent` backend, **When** the construction skill and the tdd-verified bolt type describe its verification roles, **Then** the coordinator spawns the roles (test author, implementer, verifiers, refuters) at stage boundaries in the bolt worktree, the subagent bolt worker does not spawn nested subagents, and bolts that need the full worker profile run on `orca` (human decision 2026-10-21, residual findings f-1ad29eecb509 / f-394796da9092 of bolt-execution-runner-44ef99e2)
+- [ ] **Given** a bolt started by the coordinator (`aidlc-git bolt start --isolated` before the worker launch), **When** the worker begins, **Then** the skill still sets `status: in-progress` and `started` in bolt.md (bolt-complete refused 'status planned' twice)
 
 ## Technical Notes
 
