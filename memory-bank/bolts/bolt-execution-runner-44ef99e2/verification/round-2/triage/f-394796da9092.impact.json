@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-394796da9092",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:470-481",
+      "note": "a non-worker subagent call whose cwd, cd/git -C target and written path lie outside every active subagent worktree returns null, so no profile applies"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-hook-input.md:45-46",
+      "note": "a nested subagent's hook input carries the session cwd (the coordinator root), and in the measured run permission_mode bypassPermissions"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:183-203",
+      "note": "an unbound write runs through baseDecision: allowed with no active verified bolt in the coordinator root, or when the path is outside the work tree root"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:91-116",
+      "note": "even with active views, checkWritePath for a caller with no role only guards the verification dir and locked tests, so <root>/.claude/settings.local.json is allowed"
+    },
+    {
+      "ref": ".claude/agents/aidlc-bolt-worker.md:4",
+      "note": "the worker definition grants the Agent tool, so the worker can spawn a general-purpose nested subagent"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/research/backend-decision-table.md:62-63",
+      "note": "a bypassPermissions coordinator counts as subagent-available and only deny rules and hooks restrict it, so in that mode the hook is the only profile control"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an unbound nested subagent call made from the coordinator root actually escapes the bolt profile once it reaches findWorkerContext. Lines 475-481 return null for it, and baseDecision with the path rules then allows a Write to the coordinator's .claude/settings.local.json (path-rules.ts:101-116 guards only the verification dir and tests for a caller with no role) and lets a Bash network command through to the git rules alone. The decision table lists bypassPermissions coordinators as an allowed subagent configuration where hooks are the only restriction, so the harm is a full profile escape under a supported, realistic setup, and high fits the rubric with the reporter's own medium condition for restrictive coordinators."
+}
