@@ -328,7 +328,47 @@ properties:
   - { ref: "question-event-log#AC-5", test: "integrations/specsmd/src/run/questions/log.test.ts::concurrent asks > property: k concurrent asks add k parsable lines with k distinct ids" }
   - { ref: "orca-question-bridge#EC-4", test: "integrations/specsmd/src/run/questions/orca-bridge.test.ts::coordinator delivery through Orca > property: the wake line is one line that contains the question id for any answer text" }
   - { ref: "pending-question-notification#AC-6", test: "integrations/specsmd/src/run/questions/notify.test.ts::notification arguments > property: the question text arrives as exactly one argument" }
-extensions: {}
+extensions:
+  "f-55173059d724":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::wake target of an Orca answer > never wakes the terminal named in the worker body and wakes only the escalation sender"
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::wake target of an Orca answer > sends no wake and records a failed delivery when no Orca-authenticated handle is known"
+  "f-c366782d13b3":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/hook/session-questions-findings-r1.test.ts::untrusted question text at session start > marks worker question text as untrusted data and encloses it in a delimiter"
+  "f-531d3b08ba9d":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::control characters in answer errors > escapes control characters of worker option labels in the foreign option error"
+  "f-f689a887a0ae":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > records a failed delivery when the asker handle is unknown"
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > redelivers an answer delivered with method reply and wakes the worker with a new delivery line"
+  "f-32de60c95e1d":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > writes the question state file before the Orca ask returns"
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a question whose blocking ask died with an idempotent Orca call keyed by the question id"
+  "f-a6465a737f81":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::acknowledgement failure of an Orca batch > lists the notices of a recorded batch when its ack fails and keeps them on the next call"
+  "f-5789e0f0def0":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::needs-decision blocks in a subagent result > imports an indented and a quoted needs-decision block"
+      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::needs-decision blocks in a subagent result > exits 2 for a result that names aidlc-needs-decision without a valid block"
+  "f-67ad06bb245b":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/hook/session-questions-findings-r1.test.ts::recommendation at session start > injects a recommendation that occurs in neither the options nor the kind"
+  "f-5dcc2f2c9e96":
+    epoch: 4
+    tests:
+      - "integrations/specsmd/src/run/questions/implementation-notes-findings-r1.test.ts::implementation notes of the bolt > name every recorded conflict and claim neither no conflicts nor no green gate run"
 ```
 
 ## Properties
@@ -394,3 +434,15 @@ gap of decision D7 / interpretation I-11 for a plain `inbox` call in an Orca ter
 - `c-566f1b5c34be` (epoch 3): amendment of an existing test (conflict resolved `test-wrong`): the expected `PreToolUse`
   matcher gains `AskUserQuestion` (`question-event-log#AC-7`) and the expected `SessionStart` matcher gains `startup`
   (`coordinator-inbox#AC-7`); only the two expected strings changed - `integrations/specsmd/test/e2e/settings.test.ts::settings file (AC-1, AC-4) > matches design 6.1: events, matchers, commands through $CLAUDE_PROJECT_DIR, timeouts`
+
+Fix loop of round 1 (lock epoch 3 in force, tests added in epoch 4):
+
+- `f-55173059d724` (epoch 4): Wake text is typed into a terminal chosen by the asking worker - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::wake target of an Orca answer > never wakes the terminal named in the worker body and wakes only the escalation sender`, `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::wake target of an Orca answer > sends no wake and records a failed delivery when no Orca-authenticated handle is known`
+- `f-c366782d13b3` (epoch 4): Worker question text injected into SessionStart context unmarked - `integrations/specsmd/src/hook/session-questions-findings-r1.test.ts::untrusted question text at session start > marks worker question text as untrusted data and encloses it in a delimiter`
+- `f-531d3b08ba9d` (epoch 4): Worker-controlled options reach the coordinator terminal unescaped - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::control characters in answer errors > escapes control characters of worker option labels in the foreign option error`
+- `f-f689a887a0ae` (epoch 4): Idle check of 3 s records delivered although an idle worker is never woken - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > records a failed delivery when the asker handle is unknown`, `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > redelivers an answer delivered with method reply and wakes the worker with a new delivery line`
+- `f-32de60c95e1d` (epoch 4): Worker q-id to message-id map written only after the blocking Orca ask returns - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > writes the question state file before the Orca ask returns`, `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a question whose blocking ask died with an idempotent Orca call keyed by the question id`
+- `f-a6465a737f81` (epoch 4): Ack failure after recording a batch drops its notices from the inbox output - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::acknowledgement failure of an Orca batch > lists the notices of a recorded batch when its ack fails and keeps them on the next call`
+- `f-5789e0f0def0` (epoch 4): Indented or quoted needs-decision block is reported as 'no decision requested' - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::needs-decision blocks in a subagent result > imports an indented and a quoted needs-decision block`, `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::needs-decision blocks in a subagent result > exits 2 for a result that names aidlc-needs-decision without a valid block`
+- `f-67ad06bb245b` (epoch 4): Session-start test cannot detect a missing recommendation (not-reproduced: the test passes against the current code; the finding concerns the strength of the locked test, and this test adds the missing assertion) - `integrations/specsmd/src/hook/session-questions-findings-r1.test.ts::recommendation at session start > injects a recommendation that occurs in neither the options nor the kind`
+- `f-5dcc2f2c9e96` (epoch 4): Implementation notes report no conflicts and no green run, contradicted by the record - `integrations/specsmd/src/run/questions/implementation-notes-findings-r1.test.ts::implementation notes of the bolt > name every recorded conflict and claim neither no conflicts nor no green gate run` (reads `vc-03-implementation-notes.md` and `verification/conflicts.json`; requested by the gate, which needs a repro test for every selected finding)
