@@ -348,10 +348,9 @@ extensions:
       - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > records a failed delivery when the asker handle is unknown"
       - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > redelivers an answer delivered with method reply and wakes the worker with a new delivery line"
   "f-32de60c95e1d":
-    epoch: 4
+    epoch: 5
     tests:
-      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > writes the question state file before the Orca ask returns"
-      - "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a question whose blocking ask died with an idempotent Orca call keyed by the question id"
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died"
   "f-a6465a737f81":
     epoch: 4
     tests:
@@ -369,6 +368,23 @@ extensions:
     epoch: 4
     tests:
       - "integrations/specsmd/src/run/questions/implementation-notes-findings-r1.test.ts::implementation notes of the bolt > name every recorded conflict and claim neither no conflicts nor no green gate run"
+  "f-31f7b36aa38f":
+    epoch: 5
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file"
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died"
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > uses a different UUID retry key for each question"
+
+  "f-73f5725a8a52":
+    epoch: 5
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file"
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died"
+
+  "f-ce741d937740":
+    epoch: 5
+    tests:
+      - "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::wake target limited to the reply asker > sends no terminal call and records a failed delivery when the reply names no asker although the row has a sender terminal"
 ```
 
 ## Properties
@@ -446,3 +462,12 @@ Fix loop of round 1 (lock epoch 3 in force, tests added in epoch 4):
 - `f-5789e0f0def0` (epoch 4): Indented or quoted needs-decision block is reported as 'no decision requested' - `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::needs-decision blocks in a subagent result > imports an indented and a quoted needs-decision block`, `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::needs-decision blocks in a subagent result > exits 2 for a result that names aidlc-needs-decision without a valid block`
 - `f-67ad06bb245b` (epoch 4): Session-start test cannot detect a missing recommendation (not-reproduced: the test passes against the current code; the finding concerns the strength of the locked test, and this test adds the missing assertion) - `integrations/specsmd/src/hook/session-questions-findings-r1.test.ts::recommendation at session start > injects a recommendation that occurs in neither the options nor the kind`
 - `f-5dcc2f2c9e96` (epoch 4): Implementation notes report no conflicts and no green run, contradicted by the record - `integrations/specsmd/src/run/questions/implementation-notes-findings-r1.test.ts::implementation notes of the bolt > name every recorded conflict and claim neither no conflicts nor no green gate run` (reads `vc-03-implementation-notes.md` and `verification/conflicts.json`; requested by the gate, which needs a repro test for every selected finding)
+
+Fix loop of round 2 (lock epoch 4 in force, tests added in epoch 5). The strict fake
+`integrations/specsmd/testdata/human-interface-questions-44ef99e2/fake-orca-strict.mjs` rejects a `--retry-request`
+value that is not a UUID with `invalid_argument`, as Orca 1.4.230 does.
+
+- `f-31f7b36aa38f` (epoch 5): Orca rejects the q-id passed as --retry-request, so every worker ask fails - `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file`, `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died`, `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > uses a different UUID retry key for each question`
+- `f-73f5725a8a52` (epoch 5): Every worker ask now passes --retry-request to orchestration ask without evidence that Orca accepts it there - `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file`, `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died`
+- `f-32de60c95e1d` (epoch 5, fix attempt 2): Worker q-id to message-id map written only after the blocking Orca ask returns - `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died`. The `extensions` map holds one epoch per finding, so its entry now names the epoch 5 test only; the epoch 4 tests listed above stay in the lock. The epoch 4 test `integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a question whose blocking ask died with an idempotent Orca call keyed by the question id` asserts the q-id as the retry key and contradicts the UUID key (conflict to be raised by the coordinator).
+- `f-ce741d937740` (epoch 5): Wake target trusts Orca from_handle, which workers appear to supply with --from - `integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::wake target limited to the reply asker > sends no terminal call and records a failed delivery when the reply names no asker although the row has a sender terminal`
