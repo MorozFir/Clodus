@@ -222,8 +222,15 @@ export interface CleanupItem {
   readonly target: string;
 }
 
-/** EN: Why an item is kept. RU: Почему элемент сохранен. */
-export type KeepReason = "running" | "unmerged" | "dirty";
+/**
+ * EN: Why an item is kept: `running` (open run), `unmerged` (branch not merged), `dirty` (uncommitted changes),
+ * EN: `checked-out` (branch checked out in a work tree), `worker-alive` (Orca worker could not be stopped and may still run).
+ * RU: Почему элемент сохранен: `running` (открытый запуск), `unmerged` (ветка не слита), `dirty` (незакоммиченные
+ * RU: изменения), `checked-out` (ветка выбрана в рабочем дереве), `worker-alive` (воркер Orca не удалось остановить, он
+ * RU: может еще работать).
+ */
+export type KeepReason =
+  "running" | "unmerged" | "dirty" | "checked-out" | "worker-alive";
 
 /**
  * EN: A kept cleanup item with its reason.

@@ -33,9 +33,11 @@ export interface GitPort {
   worktreeRemove(root: string, path: string): Promise<void>;
   /**
    * EN: Deletes `branch` only when it is an ancestor of `into` (the target of the merged check of the caller, not the
-   * EN: HEAD of `root`, which `git branch -d` would use); refusal otherwise. Never `git branch -D`.
+   * EN: HEAD of `root`, which `git branch -d` would use) and is not checked out in any work tree (the main one included,
+   * EN: the guard of `git branch -d`); refusal otherwise. The delete is bound to the checked tip. Never `git branch -D`.
    * RU: Удаляет `branch`, только если он предок `into` (цель проверки слияния вызывающего, а не HEAD `root`, как у
-   * RU: `git branch -d`); иначе отказ. Никогда `git branch -D`.
+   * RU: `git branch -d`) и не выбран ни в одном рабочем дереве (включая основное, защита `git branch -d`); иначе отказ.
+   * RU: Удаление привязано к проверенной вершине. Никогда `git branch -D`.
    */
   branchDelete(root: string, branch: string, into: string): Promise<void>;
   /** EN: True when `branch` is an ancestor of `into`. RU: True, если `branch` - предок `into`. */
@@ -138,14 +140,30 @@ const realGit: GitPort = {
     await gitOk(root, ["worktree", "remove", "--", path]);
   },
   async branchDelete(root, branch, into) {
-    if (!(await realGit.isMerged(root, branch, into))) {
-      throw new RefusalError(`branch ${branch} is not merged into ${into}`);
-    }
-    // EN: The delete is bound to the tip that was checked, so a branch that moved meanwhile is not removed.
-    // RU: Удаление привязано к проверенной вершине, поэтому ветка, сдвинувшаяся за это время, не удаляется.
+    // EN: The tip is read once; the merge check, the delete and the old value of the delete all use it.
+    // RU: Вершина читается один раз; проверка слияния, удаление и старое значение удаления используют ее.
     const tip = (
       await gitOk(root, ["rev-parse", "--verify", `refs/heads/${branch}`])
     ).trim();
+    const check = await git(root, ["merge-base", "--is-ancestor", tip, into]);
+    if (check.status === 1) {
+      throw new RefusalError(`branch ${branch} is not merged into ${into}`);
+    }
+    if (check.status !== 0) {
+      throw new RefusalError(
+        `cannot compare ${branch} with ${into} in ${root}: ${check.stderr.trim()}`,
+      );
+    }
+    // EN: The guard of `git branch -d`: a branch checked out in any work tree (the main one included) is not deleted.
+    // RU: Защита `git branch -d`: ветка, выбранная в любом рабочем дереве (включая основное), не удаляется.
+    const holder = (await realGit.worktreeList(root)).find(
+      (entry) => entry.branch === branch,
+    );
+    if (holder !== undefined) {
+      throw new RefusalError(
+        `branch ${branch} is checked out in ${holder.path}`,
+      );
+    }
     await gitOk(root, ["update-ref", "-d", `refs/heads/${branch}`, tip]);
     await git(root, ["config", "--remove-section", `branch.${branch}`]);
   },

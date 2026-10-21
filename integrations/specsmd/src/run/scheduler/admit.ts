@@ -61,7 +61,11 @@ export function admitStart(input: AdmitInput): AdmitResult {
   const latest = [...input.state.runs]
     .reverse()
     .find((run) => run.bolt === input.bolt);
-  if (latest !== undefined && latest.status !== "failed") {
+  if (
+    latest !== undefined &&
+    latest.status !== "failed" &&
+    latest.status !== "cleaned"
+  ) {
     return refuse([latest.ended === null ? "running" : "awaiting-integration"]);
   }
   // EN: A bolt whose latest run failed or was cleaned is startable again, so it is not a started bolt.

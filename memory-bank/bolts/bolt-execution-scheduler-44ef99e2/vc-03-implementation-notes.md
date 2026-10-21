@@ -78,3 +78,12 @@ Files changed (all under `integrations/specsmd/src/run/scheduler/`): `state.ts`,
 Deviation: the port method `branchDelete` gained a third parameter (`into`) and no longer wraps `git branch -d` as the plan describes; the reason is the finding above.
 
 Local results: `npx vitest run src/run/scheduler --maxWorkers=2` passes 108 of 108 tests; `npm run typecheck` and `npm run lint` report nothing.
+
+## Fix round 3
+
+Files changed (all under `integrations/specsmd/src/run/scheduler/`): `ports.ts`, `cleanup.ts`, `admit.ts`, `types.ts`. No test file, schema or dependency changed.
+
+- **f-bf199204b733, f-c7cf79d54458**: `GitPort.branchDelete` reads the branch tip once, checks it is an ancestor of `into`, then refuses when `git worktree list` shows the branch checked out in any work tree (the main one included), and only then runs `git update-ref -d` with the checked tip as the old value. `-D` is not used. The cleanup catches the refusal, lists the branch in `kept` with the new reason `checked-out` (exit 3, the runs stay `finished`) and rethrows any other failure; a branch that no longer exists is reported absent. The docstrings that described `git branch -d` and the header of `cleanup.ts` were updated, and the notes of fix round 2 stay as history: the guard of `git branch -d` is now kept by the port itself.
+- **f-466b481e618d**: `admitStart` refuses a bolt with a latest run only when that run is neither `failed` nor `cleaned`, so a not-integrated bolt whose latest run is cleaned is admitted, as `next` lists it ready.
+- **f-4bd07b90e4fb**: a failed worker stop is followed by an `orcaWorker` probe; a worker reported `dead` is listed in `absent`, any other answer (or a failing probe) lists it in `kept` with the new reason `worker-alive` instead of `running`. The run is not marked `cleaned`, and the next cleanup stops the worker again. The worktree and branch of that bolt are still processed.
+- `KeepReason` gained `checked-out` and `worker-alive`.
