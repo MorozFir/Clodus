@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-f689a887a0ae",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:250-270",
+      "note": "isIdle returns false when terminal wait ends with errorCode timeout after 3000 ms or satisfied is not true, so a worker that is busy after its ask exited 3 gives the same answer as a worker blocked in ask"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:310-315",
+      "note": "asker null (no asker_handle in the reply result and source.terminal null) or isIdle false returns outcome('delivered', 'reply') with no wake and no later retry"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:147-154",
+      "note": "worker ask exits 3 on timeout and tells the worker to continue later, so the worker can be busy finishing its turn when the answer arrives"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:242-244",
+      "note": "--redeliver refuses once the last delivery is delivered, so the coordinator cannot retry the wake"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/inbox.ts:426-431",
+      "note": "inbox --undelivered lists only missing, failed or stale pending deliveries, so a delivered/reply line is never listed"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/orca-question-bridge.md:42-45",
+      "note": "AC-6: an idle worker whose ask timed out is woken with terminal send and needs no manual terminal send to continue"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an answer delivered while the asker is not idle within 3 s, or has no known handle, can still lead to a wake once the worker becomes idle. bridge-orca.ts:313-314 records delivered/reply for both a null asker and a false isIdle (which bridge-orca.ts:266-269 returns on a 3 s timeout, the same signal as a worker still blocked in ask), and answer.ts:242-244 plus inbox.ts:426-431 then exclude the question from --redeliver and --undelivered. A worker whose ask already exited 3 and that ends its turn after the 3 s window is therefore never woken and no command retries the wake, contrary to orca-question-bridge AC-6, with medium severity fitting the narrow but plausible timing condition."
+}

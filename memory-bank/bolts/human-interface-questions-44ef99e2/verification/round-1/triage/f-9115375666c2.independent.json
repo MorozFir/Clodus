@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-9115375666c2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/context.ts:59-62",
+      "note": "isWorkerRole reads only AIDLC_ROLE; AIDLC_BACKEND and any agent marker are not consulted"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/ask.ts:114-116",
+      "note": "when isWorkerRole is false, runAsk goes to askInSession before workerBridge (and its AIDLC_BACKEND check at lines 38-42) is ever reached"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/ask.ts:74-91",
+      "note": "askInSession resolves the coordinator root and appends a question with source backend session to the intent log"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/subagent-needs-decision.md:23-27",
+      "note": "AC-1 covers a subagent run marked by AIDLC_ROLE=worker or agent_id with backend subagent and requires the handoff file and the needs-decision block"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:32-34",
+      "note": "spec states AIDLC_ROLE is unset in a subagent because it inherits the coordinator environment"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/bolt-runner-contract.md:39-41",
+      "note": "subagent workers are identified by hook input agent_id, not by AIDLC_ROLE"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/vc-01-plan.md:322-324",
+      "note": "D2: the runner adds only AIDLC_BACKEND=subagent to the subagent command prefix"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/subagent.test.ts:154-156",
+      "note": "the only subagent ask test sets AIDLC_ROLE=worker as well, so the agent_id-only (AIDLC_ROLE unset) case is not exercised"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a subagent running aidlc-run ask with AIDLC_BACKEND=subagent but no AIDLC_ROLE reaches the subagent bridge. isWorkerRole (context.ts:59-62) checks only AIDLC_ROLE and runAsk (ask.ts:114-116) sends every non-worker to askInSession, so AIDLC_BACKEND=subagent is never read on that path and the question is appended to the coordinator log with source session. The specs say a subagent has AIDLC_ROLE unset (worker-human-only-guard.md:32-34), is identified by agent_id, which the CLI cannot see (bolt-runner-contract.md:39-41), and gets only AIDLC_BACKEND=subagent from the runner (plan D2), so the agent_id branch of subagent-needs-decision AC-1 is not met."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-531d3b08ba9d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/fields.ts:53-70",
+      "note": "optionsProblem rejects only empty, duplicate and non-member recommendation; control characters in options are accepted for ask and for Orca/subagent imports (questionFieldsOf at 134)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:68-71",
+      "note": "checkOption joins question.options raw into the UsageError message for a foreign option without --text"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/commands.ts:324-331",
+      "note": "the error boundary places error.message unchanged into the returned stderr string"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/context.ts:73-97",
+      "note": "escapeControl exists for exactly this purpose (C0/C1 controls must not reach a terminal) but is not applied on this path"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/inbox.ts:255",
+      "note": "the inbox renderer escapes the same options with escapeControl, so the answer error is inconsistent with the intended control"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker-supplied option containing ESC can reach the stderr text of aidlc-run answer unescaped. draftProblem/optionsProblem (fields.ts:53-70) accept control characters, checkOption (answer.ts:70) joins question.options raw into the UsageError, and runQuestionsCommand (commands.ts:326,331) copies error.message unchanged into stderr, whereas inbox.ts:255 escapes the same options with escapeControl. The defect is real and introduced by this bolt (answer.ts is absent at base_commit); the terminal write itself lives in the runner CLI of another bolt, which the reported low severity already accounts for."
+}
