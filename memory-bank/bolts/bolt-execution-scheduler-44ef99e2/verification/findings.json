@@ -95,7 +95,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "07ec77d0bd32a17f5492ddeb05bac5f800f3a2912ea35e54f0ec7d27241463c2",
       "first_round": 3,
@@ -118,11 +118,16 @@
           "detail": "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a worker whose stop fails while Orca reports it alive keeps its worktree and branch as worker-alive, integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a worker whose stop fails while Orca reports it unknown keeps its worktree and branch as worker-alive, integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a later cleanup that stops the worker removes the held worktree and branch, integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a later cleanup after Orca reports the worker dead removes the held worktree and branch",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-21T12:32:59Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-07ec77d0bd32",
       "last_seen_round": 3,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -197,10 +202,16 @@
         "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a worker whose stop fails while Orca reports it alive keeps its worktree and branch as worker-alive",
         "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a worker whose stop fails while Orca reports it unknown keeps its worktree and branch as worker-alive"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -826,6 +837,107 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "2c30461dac584f99bc93867e2f22f7bafdf5434fd2f709cb8aefb79134057011",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "a8f64ee50f45",
+      "history": [
+        {
+          "at": "2026-10-21T12:32:59Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-21T12:34:26Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-2c30461dac58",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misreported-item",
+        "claim": "When a bolt is held because its worker could not be stopped, cleanup.ts:157-172 lists every recorded worktree and branch of the bolt in `kept` with reason `worker-alive` without checking that they are registered or exist, so a worktree removed by hand, a recorded path that is not registered on `bolt/<id>`, or a branch that is already deleted is reported as kept instead of absent.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "every recorded worktree and branch is pushed to kept with worker-alive",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:157-172",
+            "role": "source"
+          },
+          {
+            "note": "registration and existence checks that report absent run only after the hold block, which ends with continue at :173",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:197-206",
+            "role": "missing-guard"
+          },
+          {
+            "note": "branchExists check that reports a missing branch absent is skipped for a held bolt",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:221-222",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EC-4: worktree removed by hand before cleanup -> item reported as already absent",
+            "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-01-plan.md:161",
+            "role": "spec"
+          },
+          {
+            "note": "round-4 tests use only existing, registered worktrees and branches",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts:219-235",
+            "role": "test"
+          }
+        ],
+        "impact": "The cleanup report claims items exist that do not; the coordinator or the developer may look for a worktree or branch that is gone. No removal happens and the exit code (3) is correct because the worker is kept, so no data is affected and the next cleanup that stops the worker converges (the absent checks at cleanup.ts:199-206 and :221-222 then apply). Only reachable when a worker stop fails while Orca does not report the worker dead.",
+        "location": {
+          "file": "integrations/specsmd/src/run/scheduler/cleanup.ts",
+          "line_end": 172,
+          "line_start": 150,
+          "snippet": "kept.slice(keptBefore).some((entry) => entry.reason === \"worker-alive\")",
+          "symbol": "cleanupIntent"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "In the hold path, apply the same registration, existence and branchExists checks as the normal path and list only items that still exist as kept; report the others as absent.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a worktree removed by hand is absent also when the worker cannot be stopped\", async () => {\n  const { repo, worktrees } = integratedBolts([A]);\n  const worktree = worktrees[A] ?? \"\";\n  execFileSync(\"git\", [\"worktree\", \"remove\", worktree], { cwd: repo });\n  const outcome = await cleanup(repo, failingStopOfA(\"alive\"));\n  expect(outcome.exitCode).toBe(3);\n  const result = resultAny<CleanupResult>(outcome);\n  expect(result.absent).toContainEqual(item(A, \"worktree\", worktree));\n  expect(result.kept).not.toContainEqual(aliveItem(A, \"worktree\", worktree));\n});"
+        },
+        "rule": "loop-state-resume#EC-4",
+        "severity": "low",
+        "spec_ref": "loop-state-resume#EC-4",
+        "title": "Worker-alive hold lists missing worktrees and branches as kept, not absent",
+        "trigger": "Bolt A ended on orca with handle h; its worktree W was removed by hand (`git worktree remove W`) and bolt/A was deleted; `orca orchestration worker-stop` fails and worker-show answers running. `aidlc-run cleanup --intent I --json` prints kept [{A, worker, h}, {A, worktree, W}, {A, branch, bolt/A}] all with worker-alive and nothing in absent. Expected per EC-4: W (and bolt/A) reported as already absent; only the worker kept."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low advisory: a hand-removed worktree or branch of a worker-alive hold is listed as kept instead of absent; the safe side, nothing removed wrongly (CP-C, coordinator disposition).",
+        "round": 4,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2317,6 +2429,117 @@
       "advisory": true,
       "baseline_state": "new",
       "confidence": 0.85,
+      "fingerprint": "a36642273f390217a40a635dc8c953e0e22494b7c10bcee3247de0ef9c16eb35",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "a8f64ee50f45",
+      "history": [
+        {
+          "at": "2026-10-21T12:32:59Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-21T12:34:27Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-a36642273f39",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The new worker-alive hold pushes every recorded worktree and branch of the bolt into kept without the checks the normal path applies (registered on bolt/<id>, not the main tree, path on disk, branch exists), so a worktree removed by hand, a path registered on another branch or the main work tree, and an already deleted branch are all reported as kept `worker-alive` instead of absent.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "every recorded worktree and branch is pushed to kept with reason worker-alive, unconditionally",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:157-172",
+            "role": "source"
+          },
+          {
+            "note": "the normal path reports unregistered, main-tree, other-branch and missing worktrees as absent",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:197-206",
+            "role": "source"
+          },
+          {
+            "note": "the normal path reports a missing branch as absent",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:221-222",
+            "role": "source"
+          },
+          {
+            "note": "a spawn failure or non-zero worker-show gives unknown, which reaches the hold on every call",
+            "ref": "integrations/specsmd/src/run/scheduler/ports.ts:279-296",
+            "role": "source"
+          },
+          {
+            "note": "Worktree removed by hand before cleanup: item reported as already absent; not an error",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:87",
+            "role": "spec"
+          },
+          {
+            "note": "the held-worker tests only use worktrees and branches that still exist",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts:107-127",
+            "role": "test"
+          },
+          {
+            "note": "guard: `for (const path of worktrees) { const entry = registered.find((c) => c.path === path); const live = entry !== undefined && entry !== registered[0] && entry.branch === branch && (await ports.pathExists(path)); (live ? kept : absent).push(live ? { bolt, kind: \"worktree\", target: path, reason: \"worker-alive\" } : { bolt, kind: \"worktree\", target: path }); }` and for branches `if (!(await ports.git.branchExists(root, name))) { absent.push({ bolt, kind: \"branch\", target: name }); } else { kept.push({ ..., reason: \"worker-alive\" }); }`",
+            "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:157",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The cleanup output tells the coordinator and the operator that a worktree and a branch are kept when they are gone, contradicting the story edge case 'Worktree removed by hand before cleanup: item reported as already absent' (loop-state-resume.md:87); the operator cannot see from the output that the by-hand removal took effect. Exit code and run status are unchanged (the worker alone keeps exit 3), so no item is lost or wrongly removed. Raise if the coordinator skill acts on kept worktree paths (for example tries to inspect or reuse them).",
+        "location": {
+          "file": "integrations/specsmd/src/run/scheduler/cleanup.ts",
+          "line_end": 174,
+          "line_start": 150,
+          "snippet": "kept.slice(keptBefore).some((entry) => entry.reason === \"worker-alive\")",
+          "symbol": "cleanupIntent"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same existence and registration checks in the worker-alive hold as in the normal path: keep only worktrees and branches that still exist, report the rest absent.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a worktree and branch removed by hand are absent while the worker is kept\", async () => {\n  const { repo, worktrees } = integratedBolts([A]);\n  const worktree = worktrees[A] ?? \"\";\n  execFileSync(\"git\", [\"worktree\", \"remove\", worktree], { cwd: repo });\n  execFileSync(\"git\", [\"branch\", \"-D\", `bolt/${A}`], { cwd: repo });\n  const outcome = await cleanup(repo, failingStopOfA(\"unknown\"));\n  const result = resultAny<CleanupResult>(outcome);\n  expect(result.kept).toEqual([aliveItem(A, \"worker\", `orca-${A}`)]);\n  expect(result.absent).toEqual(expect.arrayContaining([item(A, \"worktree\", worktree), item(A, \"branch\", `bolt/${A}`)]));\n  expect(outcome.exitCode).toBe(3);\n});"
+        },
+        "rule": "loop-state-resume#AC-6",
+        "severity": "low",
+        "spec_ref": "loop-state-resume#AC-6",
+        "title": "worker-alive hold lists worktrees and branches that no longer exist as kept",
+        "trigger": "Bolt A ended on orca with handle h; `orca` is not on PATH (or the dispatch is purged so `worker-show` exits non-zero), so stopOrcaWorker throws and orcaProbe returns unknown (ports.ts:289-293) on every call. The operator, seeing exit 3, removes A's worktree W by hand (`git worktree remove W`) and deletes bolt/A. `aidlc-run cleanup --intent I --json` then still returns kept [{A, worker, h}, {A, worktree, W}, {A, branch, bolt/A}] all with reason worker-alive and an empty absent list, although `git worktree list` and `git branch --list 'bolt/*'` show neither. Expected per the story edge case: the worktree and branch are reported absent; only the worker is kept."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low advisory: a hand-removed worktree or branch of a worker-alive hold is listed as kept instead of absent; the safe side, nothing removed wrongly (CP-C, coordinator disposition).",
+        "round": 4,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
       "fingerprint": "a839d35608e9492d67449b9db8054b7208110d6c482367271208ef37aeadec8e",
       "first_round": 2,
       "fix_attempts": 0,
@@ -3233,7 +3456,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "dc4b670872889fe6b6bf1e89bdfebb8dad488b48a5bfacb8c0991dda5aa8061a",
       "first_round": 3,
@@ -3256,6 +3479,11 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-21T12:32:59Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-dc4b67087288",
@@ -3333,10 +3561,16 @@
         "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a worker that could not be stopped next to other items > f-dc4b67087288 loop-state-resume#AC-5 the worktree and branch of a worker that could not be stopped while Orca is unreachable are kept in the same cleanup",
         "integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a worker that could not be stopped next to other items > f-dc4b67087288 loop-state-resume#AC-6 a worker that could not be stopped holds only its own bolt and the other bolt is cleaned"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": []
@@ -3784,6 +4018,19 @@
         "security": "ok"
       },
       "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `bolt-execution-scheduler-44ef99e2`
-- **Rounds:** 3
-- **Last decision:** escalate (decision-needed)
+- **Rounds:** 4
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 8 |
-| FIXED | 12 |
+| OPEN | 0 |
+| FIXED | 14 |
 | REFUTED | 2 |
-| ACCEPTED | 13 |
+| ACCEPTED | 21 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 1 |
 | medium | 14 |
-| low | 19 |
+| low | 21 |
 | info | 1 |
 
 ### Rounds
@@ -31,6 +31,7 @@
 | 1 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 0 | none |
 | 3 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 4 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -38,103 +39,11 @@ none
 
 ## Needs decision
 
-### f-dc4b67087288
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:139 (cleanupIntent)`
-- **Title:** Worktree of a worker kept as worker-alive is removed in the same cleanup
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-07ec77d0bd32
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:139 (cleanupIntent)`
-- **Title:** Worker kept as worker-alive does not hold its worktree and branch
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-2069ab766878
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:159 (branchDelete)`
-- **Title:** Checked-out guard misses a branch under rebase or bisect
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-34bbaec6c66f
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:205 (cleanupIntent)`
-- **Title:** A branchDelete failure other than checked-out aborts cleanup of every bolt
-- **Spec:** `loop-state-resume#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-3edfed0c3da1
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:35 (cleanupIntent)`
-- **Title:** Cleanup docstring and notes still describe git branch -d and unlisted branches
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-ae560435b504
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:131 (cleanupIntent)`
-- **Title:** Cause of a failed worker stop is dropped and reported as worker-alive
-- **Spec:** `loop-state-resume#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-cb1c243d40c4
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:146 (branchDelete)`
-- **Title:** Delete is not bound to the tip that was checked for merge
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b12ac2d71b0d
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:167 (branchDelete)`
-- **Title:** AC-5 names git branch -d; the port re-implements its guards with update-ref
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -149,6 +58,18 @@ none
 - **Spec:** `loop-state-resume#AC-2`
 - **Tests:** `integrations/specsmd/src/run/scheduler/state-findings.test.ts::state reads git only in registered worktrees > f-7958eb2fbac3 loop-state-resume#AC-2 a recorded worktree that is not registered in git worktree list gets no git query`
 - **Resolution:** fixed by gate in round 2
+
+### f-07ec77d0bd32
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:139 (cleanupIntent)`
+- **Title:** Worker kept as worker-alive does not hold its worktree and branch
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** `integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a later cleanup after Orca reports the worker dead removes the held worktree and branch`, `integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a later cleanup that stops the worker removes the held worktree and branch`, `integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a worker whose stop fails while Orca reports it alive keeps its worktree and branch as worker-alive`, `integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a bolt whose Orca worker could not be stopped > f-07ec77d0bd32 loop-state-resume#AC-5 a worker whose stop fails while Orca reports it unknown keeps its worktree and branch as worker-alive`
+- **Resolution:** fixed by gate in round 4
 
 ### f-11032a68b8d1
 
@@ -282,6 +203,18 @@ none
 - **Tests:** `integrations/specsmd/src/run/scheduler/cleanup-findings.test.ts::cleanup of a dirty worktree > f-16ce92ee9bae loop-state-resume#AC-6 the merged branch of a dirty worktree is listed as kept`
 - **Resolution:** fixed by gate in round 2
 
+### f-dc4b67087288
+
+- **Status:** FIXED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:139 (cleanupIntent)`
+- **Title:** Worktree of a worker kept as worker-alive is removed in the same cleanup
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** `integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a worker that could not be stopped next to other items > f-dc4b67087288 loop-state-resume#AC-5 the worktree and branch of a worker that could not be stopped while Orca is unreachable are kept in the same cleanup`, `integrations/specsmd/src/run/scheduler/cleanup-round4.test.ts::cleanup of a worker that could not be stopped next to other items > f-dc4b67087288 loop-state-resume#AC-6 a worker that could not be stopped holds only its own bolt and the other bolt is cleaned`
+- **Resolution:** fixed by gate in round 4
+
 ## Refuted
 
 ### f-e0676950aff1
@@ -358,6 +291,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
 
+### f-2069ab766878
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:159 (branchDelete)`
+- **Title:** Checked-out guard misses a branch under rebase or bisect
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Coordinator disposition (autonomous level): documented deviation or advisory low finding, not load-bearing.
+
 ### f-297659f776c7
 
 - **Status:** ACCEPTED
@@ -369,6 +314,42 @@ none
 - **Spec:** none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: index.ts is the library entry of the scheduler approved by the coordinator at CP-A (seam decision 3); the runner imports the library through it.
+
+### f-2c30461dac58
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:150 (cleanupIntent)`
+- **Title:** Worker-alive hold lists missing worktrees and branches as kept, not absent
+- **Spec:** `loop-state-resume#EC-4`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 4: Low advisory: a hand-removed worktree or branch of a worker-alive hold is listed as kept instead of absent; the safe side, nothing removed wrongly (CP-C, coordinator disposition).
+
+### f-34bbaec6c66f
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:205 (cleanupIntent)`
+- **Title:** A branchDelete failure other than checked-out aborts cleanup of every bolt
+- **Spec:** `loop-state-resume#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Coordinator disposition (autonomous level): documented deviation or advisory low finding, not load-bearing.
+
+### f-3edfed0c3da1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:35 (cleanupIntent)`
+- **Title:** Cleanup docstring and notes still describe git branch -d and unlisted branches
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Coordinator disposition (autonomous level): documented deviation or advisory low finding, not load-bearing.
 
 ### f-43f0b915bf33
 
@@ -406,6 +387,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
 
+### f-a36642273f39
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:150 (cleanupIntent)`
+- **Title:** worker-alive hold lists worktrees and branches that no longer exist as kept
+- **Spec:** `loop-state-resume#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 4: Low advisory: a hand-removed worktree or branch of a worker-alive hold is listed as kept instead of absent; the safe side, nothing removed wrongly (CP-C, coordinator disposition).
+
 ### f-a839d35608e9
 
 - **Status:** ACCEPTED
@@ -418,6 +411,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
 
+### f-ae560435b504
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:131 (cleanupIntent)`
+- **Title:** Cause of a failed worker stop is dropped and reported as worker-alive
+- **Spec:** `loop-state-resume#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Coordinator disposition (autonomous level): documented deviation or advisory low finding, not load-bearing.
+
 ### f-bd39743b473e
 
 - **Status:** ACCEPTED
@@ -429,6 +434,18 @@ none
 - **Spec:** `bolt-dag-plan#AC-5`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-cb1c243d40c4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:146 (branchDelete)`
+- **Title:** Delete is not bound to the tip that was checked for merge
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Coordinator disposition (autonomous level): documented deviation or advisory low finding, not load-bearing.
 
 ### f-ced22453b8b4
 
@@ -465,6 +482,18 @@ none
 - **Spec:** `loop-state-resume#EC-2`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-b12ac2d71b0d
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:167 (branchDelete)`
+- **Title:** AC-5 names git branch -d; the port re-implements its guards with update-ref
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 3: Coordinator disposition (autonomous level): documented deviation or advisory low finding, not load-bearing.
 
 ## Pre-existing
 
