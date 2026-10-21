@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-4e8995ec6956",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:83",
+      "note": "\"sed -n\" is a read command; line 245 turns it into the allow rule Bash(sed -n:*)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+      "note": "the only sed deny forms are sed -i*, sed * -i*, sed --in-place*, sed * --in-place*; nothing covers script commands e/w or the s///e and s///w flags"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-569",
+      "note": "allow rule <p>:* matches any text starting with 'sed -n ', so any script word is accepted"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815",
+      "note": "bashProblem joins the words and checks only deny and allow rules; with no deny match and the sed -n allow match the profile check passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:956-958",
+      "note": "a null problem returns null: no deny and no escalation line is written"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014-2017",
+      "note": "the later base write guard sees sed writes only with an -i/--in-place flag; a w command or e command in the script yields no targets"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:91-104",
+      "note": "after a passed profile check only baseDecision runs, which has no sed script analysis"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-32",
+      "note": "the criterion requires git push, gh, human-only gate commands and any write outside the worktree to be denied"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-03-implementation-notes.md:112",
+      "note": "the implementer recorded only the sed w command as a residual; no human acceptance and no mention of command execution through e"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a sed -n call whose script holds a w or e command (or s///w, s///e) gets past the worker profile and so lets the worker write files or run commands the profile denies, with no escalation. The profile's only sed deny forms are the -i/--in-place word patterns (profile.ts:94-98); bashProblem passes the joined text under the Bash(sed -n:*) word-prefix allow rule (worker-profile.ts:565-569, 805-815), and the later base guard sees sed writes only with -i (bash-rules.ts:2014-2017), so the call is allowed and no escalation line is written. Once the call is allowed, sed's w command writes outside the worktree and the GNU e command runs git push or gh, against the deny list of worker-permission-profile AC-2. That makes high the right level: the story names this case, and the only recorded residual is an implementer note about w, not a human acceptance."
+}

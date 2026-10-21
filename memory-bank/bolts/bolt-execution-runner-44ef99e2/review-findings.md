@@ -5,24 +5,24 @@
 ## Summary
 
 - **Bolt:** `bolt-execution-runner-44ef99e2`
-- **Rounds:** 2
-- **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 4
+- **Rounds:** 3
+- **Last decision:** fix (open-load-bearing)
+- **Open load-bearing:** 2
 
 | Status | Count |
 |---|---|
 | OPEN | 18 |
-| FIXED | 12 |
+| FIXED | 14 |
 | REFUTED | 1 |
-| ACCEPTED | 5 |
+| ACCEPTED | 10 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
-| high | 5 |
-| medium | 10 |
-| low | 18 |
-| info | 3 |
+| high | 7 |
+| medium | 12 |
+| low | 20 |
+| info | 4 |
 
 ### Rounds
 
@@ -30,93 +30,72 @@
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 6 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 4 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 2 | none |
 
 ## Open load-bearing
 
-### f-10f49f9141c2
+### f-10acc0d75a31
 
 - **Status:** OPEN
 - **Severity:** high -> high
-- **Confidence:** 0.85
+- **Confidence:** 0.8
 - **Roles:** security
-- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:766 (bashProblem)`
-- **Title:** Redirect target with ~ is checked under the current directory but written to the home directory
-- **Spec:** `worker-permission-profile#AC-2`
+- **Location:** `integrations/specsmd/src/run/profile.ts:105 (WRITING_READ_FORMS)`
+- **Title:** git grep pager deny misses --open abbreviations and bundled -nO
+- **Spec:** `worker-permission-profile#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
-### f-1ad29eecb509
+### f-4e8995ec6956
 
 - **Status:** OPEN
 - **Severity:** high -> high
-- **Confidence:** 0.75
+- **Confidence:** 0.9
 - **Roles:** security
-- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:355 (findWorkerContext)`
-- **Title:** Subagents spawned by a subagent bolt worker run without the profile
-- **Spec:** `worker-permission-profile#AC-4`
-- **Tests:** `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 a general-purpose subagent in the worktree of a running subagent bolt is held to its profile`, `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile`, `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile`
-- **Resolution:** none
-
-### f-394796da9092
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.85
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:481 (findWorkerContext)`
-- **Title:** Nested subagent of a subagent bolt worker acting outside the worktree runs without the profile
-- **Spec:** `worker-permission-profile#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-4e086a62de5b
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/profile.ts:150 (commandPrefixes)`
-- **Title:** Verification allow rules accept vitest options that delete or write any path
-- **Spec:** `worker-permission-profile#AC-2`
+- **Location:** `integrations/specsmd/src/run/profile.ts:83 (READ_COMMANDS)`
+- **Title:** Allowed sed -n runs shell commands and writes any file through its script
+- **Spec:** `worker-permission-profile#AC-1`
 - **Tests:** none
 - **Resolution:** none
 
 ## Needs decision
 
-### f-fc9098b1bc1a
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.7
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/start.ts:269 (launchOf)`
-- **Title:** Single-step Orca launch drops the worker marker, so the gate's human-decision refusal no longer applies
-- **Spec:** `runner-plan#PC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-57c74242810c
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:475 (findWorkerContext)`
-- **Title:** Subagents bound by location get the worker profile, which lacks their read commands
-- **Spec:** `worker-permission-profile#AC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-ac492dda34b8
+### f-aee53529ba76
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
-- **Confidence:** 0.7
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/profile.ts:83 (READ_COMMANDS)`
+- **Title:** sed -n allow rule lets a worker write or execute through sed script commands
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+### f-c06a0b819a9f
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/context.ts:440 (decisionLogRoot)`
-- **Title:** Human decision in a bolt worktree is refused with a remedy that cannot work
+- **Location:** `integrations/specsmd/src/run/profile.ts:94 (WRITING_READ_FORMS)`
+- **Title:** Deny list of the new read-only commands misses sed and git grep forms that write files or run programs
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+### f-11faf237760d
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/context.ts:504 (authorizeGateDecision)`
+- **Title:** Fail-closed trusted level is reported as a missing topic worktree in the decision-log refusal
 - **Spec:** `runner-plan#PC-5`
 - **Tests:** none
 - **Resolution:** none
@@ -229,6 +208,18 @@
 - **Tests:** none
 - **Resolution:** none
 
+### f-e0c4032fb970
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/run-state.ts:249 (findRunOfWorktree)`
+- **Title:** Subagent worker finish reports no own run when a run state or the worktree list cannot be read
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
 ### f-f2f5b5b7d843
 
 - **Status:** OPEN
@@ -237,6 +228,18 @@
 - **Roles:** functional
 - **Location:** `integrations/specsmd/src/run/cli.ts:251 (finishSpec)`
 - **Title:** aidlc-run finish refuses a subagent worker for its own bolt although its profile allows it
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** none
+
+### f-c24c91f82eba
+
+- **Status:** OPEN
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:760 (writeTarget)`
+- **Title:** writeTarget resolves quoted \`~\` and \`~//path\` differently from the shell
 - **Spec:** `worker-permission-profile#AC-2`
 - **Tests:** none
 - **Resolution:** none
@@ -254,6 +257,18 @@
 - **Resolution:** none
 
 ## Fixed
+
+### f-10f49f9141c2
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:766 (bashProblem)`
+- **Title:** Redirect target with ~ is checked under the current directory but written to the home directory
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied`, `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied`
+- **Resolution:** fixed by gate in round 3
 
 ### f-dad656d40527
 
@@ -326,6 +341,18 @@
 - **Spec:** `bolt-runner-contract#AC-3`
 - **Tests:** `integrations/specsmd/src/run/findings-r1.test.ts::start findings of round 1 > f-8fea661a413d a model id that is not a native alias makes subagent unavailable`
 - **Resolution:** fixed by gate in round 2
+
+### f-ac492dda34b8
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/context.ts:440 (decisionLogRoot)`
+- **Title:** Human decision in a bolt worktree is refused with a remedy that cannot work
+- **Spec:** `runner-plan#PC-5`
+- **Tests:** `integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 2 > PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy`
+- **Resolution:** fixed by gate in round 3
 
 ### f-ed8fdc8a2100
 
@@ -415,6 +442,42 @@
 
 ## Accepted/Deferred
 
+### f-1ad29eecb509
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:355 (findWorkerContext)`
+- **Title:** Subagents spawned by a subagent bolt worker run without the profile
+- **Spec:** `worker-permission-profile#AC-4`
+- **Tests:** `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 a general-purpose subagent in the worktree of a running subagent bolt is held to its profile`, `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-implementer whose command enters the worktree of a running subagent bolt is held to its profile`, `integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-4: subagents spawned by a subagent bolt worker > AC-4 f-1ad29eecb509 an aidlc-test-author write into the worktree of a running subagent bolt is held to its profile`
+- **Resolution:** accepted by Egor Morozov in round 2: Residual of the subagent backend (human decision): the profile binds the bolt worker and nested calls inside its worktree; nested calls outside it fall under the existing role rules, the human-only guard by agent\_id and the coordinator permission mode. Follow-up in methodology-docs-skills: in subagent bolts the coordinator spawns the roles at stage boundaries.
+
+### f-394796da9092
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:481 (findWorkerContext)`
+- **Title:** Nested subagent of a subagent bolt worker acting outside the worktree runs without the profile
+- **Spec:** `worker-permission-profile#AC-4`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Same residual as f-1ad29eecb509 (nested subagent calls outside the worktree carry no parent id or own environment); follow-up in methodology-docs-skills: coordinator-spawned roles for subagent bolts.
+
+### f-4e086a62de5b
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/profile.ts:150 (commandPrefixes)`
+- **Title:** Verification allow rules accept vitest options that delete or write any path
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Covered by accepted residual f-49c938797c5a: a worker can already write test code that writes or deletes any path; test runner options add no new capability.
+
 ### f-c9d6cf5d2c4f
 
 - **Status:** ACCEPTED
@@ -427,6 +490,18 @@
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Duplicate of load-bearing f-1ad29eecb509 (same root cause); fixed in round 2 by applying the running subagent bolt's profile to every subagent call that resolves into its worktree.
 
+### f-fc9098b1bc1a
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/start.ts:269 (launchOf)`
+- **Title:** Single-step Orca launch drops the worker marker, so the gate's human-decision refusal no longer applies
+- **Spec:** `runner-plan#PC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Non-Claude workers run without the toolkit hooks and without the worker marker; documented residual, the brief states it; the gate refusal applies to Claude workers.
+
 ### f-ff182667d8a1
 
 - **Status:** ACCEPTED
@@ -438,6 +513,18 @@
 - **Spec:** `backend-selection#AC-4`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Decision: non-Claude clients get the single-step launch worker-start --agent \<orca\_agent\> --model --effort --worktree path:\<worktree\> --spec \<brief\>, without profile and marker (result notes profile\_enforced false); implemented in round 2 under f-ed8fdc8a2100.
+
+### f-57c74242810c
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:475 (findWorkerContext)`
+- **Title:** Subagents bound by location get the worker profile, which lacks their read commands
+- **Spec:** `worker-permission-profile#AC-4`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Decision: the worker profile adds read-only search commands (grep, rg, ls, cat, head, tail, wc, sed -n, find without -exec or -delete, git grep); implemented under f-a8792930b644.
 
 ### f-dd984416c562
 

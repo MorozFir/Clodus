@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-c06a0b819a9f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/profile.ts:74-86", "note": "READ_COMMANDS holds `sed -n` and `git grep`, turned into the prefix allow rules `Bash(sed -n:*)` and `Bash(git grep:*)` at profile.ts:245 via bashRule (profile.ts:129)" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:94-107", "note": "the only sed/git grep deny forms are `sed -i*`, `sed * -i*`, `sed --in-place*`, `sed * --in-place*`, `git grep *-O*`, `git grep *--open-files-in-pager*`; nothing matches `-Ei`, `--in`, a `w`/`e` script or `--op`" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:269", "note": "these forms are the whole sed/git grep contribution to the deny list" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-576", "note": "allow `<p>:*` is a word prefix, so `sed -n -Ei s/a/b/ f` is allowed; a wildcard deny compiles to a case-sensitive regex `^sed [\\s\\S]* -i[\\s\\S]*`, which needs the literal ` -i` and so misses `-Ei`, and `*-O*` misses `--op`" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815", "note": "bashProblem checks only the joined words of each simple command against deny then allow; no other sed or git grep check follows, and redirects are the only write targets inspected (821-833)" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the deny list added in this bolt (it is absent at base_commit, introduced by 987d5db) lets `sed -n` and `git grep` forms that write files or run programs through the hook. The hook joins the words of the command (worker-profile.ts:805), allows any `sed -n ...` and `git grep ...` by word prefix (worker-profile.ts:569), and denies only the literal forms at profile.ts:95-106 with a case-sensitive regex (worker-profile.ts:576), so `sed -n -Ei s/a/b/ <file>`, `sed -n 'w <file>' x`, `sed -n '1e cmd' x` and `git grep --op=cmd -e x` match an allow rule and no deny rule. That leaves file writes outside the bolt paths and command execution open through commands the profile treats as read-only, contrary to worker-permission-profile#AC-2, and medium fits given the accepted residual of code run through test commands."
+}
