@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-9c93b479b927",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:430-449",
+      "note": "resumeRun appends a new entry with resumes: previous and returns state.runs unchanged, so the superseded run keeps ended null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:264-271",
+      "note": "openRunIndex only looks at the latest run of the bolt, so setHandle and markFinished never close the superseded run"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:557-563",
+      "note": "every run with ended null on a non-orca backend is classified lost, with no check for a later run that resumes it"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:594-596",
+      "note": "a lost run gets a resume_hint naming aidlc-run start <id> --resume"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/commands.ts:216-217",
+      "note": "aidlc-run state passes the raw state to classifyRuns and reports its result without filtering superseded runs"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:31-38",
+      "note": "AC-3 tells the coordinator to restart each lost run with a resume hint; AC-4 has resume write a new linked entry"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a run superseded by aidlc-run start --resume stops being reported lost with a resume hint. resumeRun at state.ts:430-449 only appends the new entry, openRunIndex at state.ts:264-271 reaches only the latest run, and classifyRuns at state.ts:557-563 and 594-596 marks any non-orca run with ended null as lost with a hint, with no use of the resumes link anywhere in classification (commands.ts:216-217). The old run therefore stays lost with a restart hint forever, which under AC-3 invites a second resume of a bolt that is already running, so the defect is real and medium fits."
+}
