@@ -519,6 +519,10 @@ criteria:
       - "integrations/specsmd/src/run/findings-r2.test.ts::round 2: read-only search commands of the worker profile > f-a8792930b644 a verifier role bound to a running subagent bolt may search its worktree without an escalation"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied"
       - "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: git grep pager forms > f-10acc0d75a31 git grep with a pager option in any spelling is denied while plain searches stay allowed"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-4e8995ec6956 sed -n scripts that write or run and every in-place spelling are denied while plain read scripts stay allowed"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-aee53529ba76 an Orca worker sed -n script that writes or executes is denied with one escalation line each"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep"
   "worker-permission-profile#AC-3":
     tests:
       - "integrations/specsmd/src/run/launch.test.ts::buildOrcaLaunch > worker-permission-profile#AC-3 the Orca launch carries the profile and AIDLC_ROLE=worker in the worker command"
@@ -738,6 +742,17 @@ extensions:
     epoch: 4
     tests:
       - "integrations/specsmd/src/run/start.test.ts::aidlc-run start contract > bolt-runner-contract#AC-6 a dry run prints the same result with dry_run true and creates nothing"
+  "f-10acc0d75a31":
+    epoch: 6
+    tests:
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: git grep pager forms > f-10acc0d75a31 git grep with a pager option in any spelling is denied while plain searches stay allowed"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep"
+  "f-4e8995ec6956":
+    epoch: 6
+    tests:
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-4e8995ec6956 sed -n scripts that write or run and every in-place spelling are denied while plain read scripts stay allowed"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-aee53529ba76 an Orca worker sed -n script that writes or executes is denied with one escalation line each"
+      - "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep"
 ```
 
 ## Extensions
@@ -772,6 +787,23 @@ path:<wt> --spec <brief>` without `prepare` and with `profile_enforced: false`; 
 start` and no `aidlc-git bolt start` precedes it; no comment of `src/run` names `Claude Code`; the decision record
 names the residual risk (interpreter); the worker definition and both briefs use the D2 prefix and protect
 `AIDLC_BACKEND`.
+
+### Extensions round 3 - run module
+
+Epoch 6. New file `integrations/specsmd/src/run/findings-r3.test.ts` (4 tests, all fail now on an assertion: the hook
+allows the forms). The tests of the twins `f-aee53529ba76` and `f-c06a0b819a9f` (not load-bearing) are listed under
+the load-bearing entries only, so the gate sees no extension id that was not selected. All four tests are also listed
+under `worker-permission-profile#AC-2`. The round 2 tests of the read-only search commands are unchanged and pass.
+
+- `f-10acc0d75a31` (epoch 6, `worker-permission-profile#AC-2`): git grep pager forms - `integrations/specsmd/src/run/findings-r3.test.ts::round 3: git grep pager forms > f-10acc0d75a31 git grep with a pager option in any spelling is denied while plain searches stay allowed`; also `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep`.
+  Expected: `git grep -n parse`, `git grep -e parse`, `git grep -n -e parse -- src` allowed; `--open=`,
+  `--open-files=`, `--open-files-in-pager=`, `--op=`, bundled `-nO<cmd>` and `-O <cmd>` denied, one escalation line
+  each.
+- `f-4e8995ec6956` (epoch 6, `worker-permission-profile#AC-2`): sed -n script commands - `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-4e8995ec6956 sed -n scripts that write or run and every in-place spelling are denied while plain read scripts stay allowed`; twin
+  `f-aee53529ba76`: `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-aee53529ba76 an Orca worker sed -n script that writes or executes is denied with one escalation line each`; twin `f-c06a0b819a9f` (subagent worker with the D2 prefix, gate file of the coordinator
+  root, plus `git grep --op=`): `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep`. Expected: `sed -n '5,10p'`, `sed -n '/re/p'`, `sed -n '$='` allowed; script
+  commands `e`, `w`, `W`, `s///w`, `s///e`, `-f`, `--file=`, `-s`/`--separate` with `w`, and in-place `-i`, `-Ei`,
+  `-iE`, `-i.bak`, `--in-pl`, `--in` denied, one escalation line each.
 
 ### Extensions round 1 - hook, gate and policy
 
