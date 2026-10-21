@@ -87,3 +87,12 @@ Files changed (all under `integrations/specsmd/src/run/scheduler/`): `ports.ts`,
 - **f-466b481e618d**: `admitStart` refuses a bolt with a latest run only when that run is neither `failed` nor `cleaned`, so a not-integrated bolt whose latest run is cleaned is admitted, as `next` lists it ready.
 - **f-4bd07b90e4fb**: a failed worker stop is followed by an `orcaWorker` probe; a worker reported `dead` is listed in `absent`, any other answer (or a failing probe) lists it in `kept` with the new reason `worker-alive` instead of `running`. The run is not marked `cleaned`, and the next cleanup stops the worker again. The worktree and branch of that bolt are still processed.
 - `KeepReason` gained `checked-out` and `worker-alive`.
+
+## Fix round 4
+
+Findings f-07ec77d0bd32 and f-dc4b67087288. File changed: `integrations/specsmd/src/run/scheduler/cleanup.ts` (doc comment and one block in `cleanupIntent`).
+
+- After the worker-stop step of an ended bolt, if any item of that bolt was kept as `worker-alive`, the worktrees and the branches of the bolt are also added to `kept` with reason `worker-alive` and the bolt is skipped: nothing of it is removed, its runs stay `finished`, and the command exits 3 because `kept` is not empty.
+- A worker that Orca reports dead after a failed stop is still counted absent, so it does not hold the bolt; a later cleanup that stops the worker or finds it dead removes the worktree and the branch and marks the runs `cleaned`.
+- Other bolts are processed independently in the same run.
+- No interface or dependency changes.

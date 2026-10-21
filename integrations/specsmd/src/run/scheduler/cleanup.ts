@@ -47,7 +47,7 @@ const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
  * EN: as `dirty` with uncommitted changes, as `unmerged` when the branch is not merged into the topic branch), then its
  * EN: branch is deleted when merged and not checked out in any work tree (kept as `unmerged` or `checked-out`). A
  * EN: worker whose stop fails is counted absent when Orca reports it dead, otherwise kept as `worker-alive` and stopped
- * EN: again by the next cleanup. A worktree that is not registered on `bolt/<id>` or
+ * EN: again by the next cleanup; the worktree and branch of that bolt are kept as `worker-alive` too. A worktree that is not registered on `bolt/<id>` or
  * EN: is the main work tree is never removed and is reported as absent. The runs of a bolt without kept items are marked
  * EN: `cleaned`.
  * RU: Очищает интент или только `bolt`, если он задан. Болт, у последнего запуска которого нет `ended`, сохраняет все
@@ -55,7 +55,7 @@ const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
  * RU: worktree (сохраняется как `dirty` при незакоммиченных изменениях и как `unmerged`, если ветка не слита в ветку
  * RU: topic), затем ветка удаляется, если она слита и не выбрана ни в одном дереве (сохраняется как `unmerged` или
  * RU: `checked-out`). Воркер, остановка которого не удалась, считается отсутствующим, если Orca сообщает, что он
- * RU: остановлен, иначе сохраняется как `worker-alive` и останавливается снова следующей очисткой. Worktree, не зарегистрированный
+ * RU: остановлен, иначе сохраняется как `worker-alive` и останавливается снова следующей очисткой; worktree и ветка этого болта тоже сохраняются как `worker-alive`. Worktree, не зарегистрированный
  * RU: на `bolt/<id>` или являющийся основным деревом, никогда не удаляется и сообщается как отсутствующий. Запуски
  * RU: болта без сохраненных элементов помечаются `cleaned`.
  */
@@ -145,6 +145,32 @@ export async function cleanupIntent(
           });
         }
       }
+    }
+
+    if (
+      kept.slice(keptBefore).some((entry) => entry.reason === "worker-alive")
+    ) {
+      // EN: A worker that may still run keeps using its worktree, so the worktree and the branch of the bolt are kept
+      // EN: too; the next cleanup that stops the worker (or finds it dead) removes them.
+      // RU: Воркер, который может еще работать, продолжает использовать свой worktree, поэтому worktree и ветка болта
+      // RU: тоже сохраняются; следующая очистка, остановившая воркер (или обнаружившая его остановленным), удалит их.
+      worktrees.forEach((path) => {
+        kept.push({
+          bolt,
+          kind: "worktree",
+          target: path,
+          reason: "worker-alive",
+        });
+      });
+      branches.forEach((name) => {
+        kept.push({
+          bolt,
+          kind: "branch",
+          target: name,
+          reason: "worker-alive",
+        });
+      });
+      continue;
     }
 
     const exists = new Map<string, boolean>();
