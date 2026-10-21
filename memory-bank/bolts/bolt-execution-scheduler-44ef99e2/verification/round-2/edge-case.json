@@ -1,0 +1,266 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "0e657d0ef2abbd2588d1533dd3e3da086c3f3c39",
+  "reviewed_tree": "4b2915fa399c6054403e36ae567fb97a7703f0a7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/run/scheduler/admit.ts", "verdict": "reviewed", "note": "round-2 fix of failed bolts in the simulated set checked; a requested bolt whose latest run is cleaned is refused awaiting-integration while next lists it ready" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup.ts", "verdict": "reviewed", "note": "worker-stop catch, held reason for branches, branchDelete call with into; exact-string worktree match still reports a moved or detached worktree absent" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.ts", "verdict": "reviewed", "note": "call order plan/next/state/cleanup and error mapping; no new finding" },
+    { "file": "integrations/specsmd/src/run/scheduler/dag.ts", "verdict": "reviewed", "note": "missing bolt.md skipped, unreadable bolt.md refused before the intent filter, so a broken bolt.md of another intent blocks every intent" },
+    { "file": "integrations/specsmd/src/run/scheduler/errors.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/index.ts", "verdict": "reviewed", "note": "re-exports only" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.ts", "verdict": "reviewed", "note": "unchanged since round 1; parse paths re-read" },
+    { "file": "integrations/specsmd/src/run/scheduler/next.ts", "verdict": "reviewed", "note": "unchanged since round 1; cleaned latest runs are not holders and the bolt becomes a candidate" },
+    { "file": "integrations/specsmd/src/run/scheduler/overlap.ts", "verdict": "reviewed", "note": "unchanged since round 1; unit-directory exclusion still one-sided" },
+    { "file": "integrations/specsmd/src/run/scheduler/ports.ts", "verdict": "reviewed", "note": "branchDelete now isMerged + rev-parse + update-ref -d: drops the checked-out guard of git branch -d and checks the tip before reading it" },
+    { "file": "integrations/specsmd/src/run/scheduler/state.ts", "verdict": "reviewed", "note": "resumeRun closes the superseded open run; classifyRuns registration check swallows worktreeList errors" },
+    { "file": "integrations/specsmd/src/run/scheduler/test-lock.ts", "verdict": "reviewed", "note": "unchanged since round 1; staleAfterMs default still applies" },
+    { "file": "integrations/specsmd/src/run/scheduler/types.ts", "verdict": "reviewed", "note": "KeepReason has no value for a failed worker stop" },
+    { "file": "integrations/specsmd/src/schema/run-state.schema.json", "verdict": "skipped", "note": "schema document, unchanged since round 1; no code path" },
+    { "file": "integrations/specsmd/src/run/scheduler/admit-findings.test.ts", "verdict": "reviewed", "note": "read for the admitStart contract; covers failed, not cleaned, latest runs" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup-findings.test.ts", "verdict": "reviewed", "note": "read for the stopOrcaWorker and branchDelete contracts; the failed-stop tests do not check A's worktree or a second cleanup" },
+    { "file": "integrations/specsmd/src/run/scheduler/dag-plan-findings.test.ts", "verdict": "skipped", "note": "test code; production path reviewed in dag.ts" },
+    { "file": "integrations/specsmd/src/run/scheduler/properties-findings.test.ts", "verdict": "skipped", "note": "test code; only the test names were read to settle f-9bf554f392b6" },
+    { "file": "integrations/specsmd/src/run/scheduler/state-findings.test.ts", "verdict": "skipped", "note": "test code; only the test names were read" },
+    { "file": "integrations/specsmd/src/run/scheduler/admit.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/dag-plan.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/loop-fixture.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/next.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/overlap.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/state.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/src/run/scheduler/test-helpers.ts", "verdict": "skipped", "note": "test helpers; only the export list was read for repro sketches" },
+    { "file": "integrations/specsmd/src/run/scheduler/test-lock.test.ts", "verdict": "skipped", "note": "test code unchanged since round 1" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/execution-full.yaml", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/meminfo", "verdict": "skipped", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/meminfo-without-available", "verdict": "skipped", "note": "test fixture" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-06b9b1471e3d", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:142-148 still compares the path as an exact string and reports a registered entry with branch null (detached) or another path as absent" },
+    { "id": "f-10b144e856fb", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:170-171 lists the merged branch of a held worktree in kept with the held reason" },
+    { "id": "f-11032a68b8d1", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:110-119 catches the stop failure, so other bolts are cleaned and marked; the remaining non-convergence for a dead worker is reported as a new silent-failure finding" },
+    { "id": "f-164ab7c7d55a", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:54-60 still groups every run of the file without checking that the bolt belongs to the intent" },
+    { "id": "f-16ce92ee9bae", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:170-171" },
+    { "id": "f-297659f776c7", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/index.ts:3 (accepted)" },
+    { "id": "f-364e909fd077", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/admit.ts:69-74 drops bolts whose latest run is failed or cleaned from the simulated set" },
+    { "id": "f-43f0b915bf33", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/dag.ts:118 reads current_stage from the root copy; state.ts:550-551 uses it for the hint" },
+    { "id": "f-6e776c0e3d47", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/state.ts:450-461 closes the superseded open run with status failed and ended" },
+    { "id": "f-7958eb2fbac3", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/state.ts:615-618 queries git only for worktrees registered in git worktree list" },
+    { "id": "f-819d59671d8d", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/state.ts:70 allows integrated; no writer sets it (deferred)" },
+    { "id": "f-9757cbdc44e8", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/ports.ts:140-151 deletes against the same into as the merged check; cleanup.ts:173 passes into" },
+    { "id": "f-9bf554f392b6", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/properties-findings.test.ts:120 adds fc.assert properties for the invariant criteria" },
+    { "id": "f-9c93b479b927", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/state.ts:450-461" },
+    { "id": "f-9f8ba7b4e8a9", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/overlap.ts:252-254 still drops unit-directory patterns per side regardless of the other bolt's unit" },
+    { "id": "f-c8bb75cdbbe3", "state": "resolved", "evidence": "integrations/specsmd/src/run/scheduler/dag.ts:79-90 skips only a missing bolt.md and refuses a read or parse error" },
+    { "id": "f-e0676950aff1", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/next.ts:97-105 unchanged (refuted in round 1)" },
+    { "id": "f-ea6af3efda9d", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/test-lock.ts:82 still passes no staleAfterMs" },
+    { "id": "f-f789b691c64d", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:52 still reads the state without the lock" },
+    { "id": "f-fc651ea29a1a", "state": "still-present", "evidence": "integrations/specsmd/src/run/scheduler/limits.ts:114-120 unchanged (refuted in round 1)" }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "loop-state-resume#AC-6",
+      "title": "A bolt whose failed run was cleaned can never be started again",
+      "claim": "admitStart refuses the requested bolt for every latest-run status except failed, so a bolt whose failed run cleanup marked cleaned is refused with awaiting-integration forever although it is not integrated, while computeNext (which skips cleaned runs as holders) keeps listing it in ready.",
+      "trigger": "Bolt A starts in worktree W on bolt/A created at the topic tip; the worker fails before committing; markFinished(A, failed). `aidlc-run cleanup --intent I`: bolt/A has no own commits, so isMerged(bolt/A, topic) is true, W is clean and removed, bolt/A is deleted, the run is marked cleaned. `aidlc-run next` returns A in ready (next.ts:97-105 excludes cleaned holders; A is not integrated). `aidlc-run start A`: admit.ts:64 sees latest.status cleaned and refuses ['awaiting-integration'], exit 3, on every call.",
+      "impact": "The coordinator loop is told A is ready and cannot start it; A and every bolt that requires A stall until run-state.json is edited by hand. The round-2 comment at admit.ts:67 already treats cleaned as startable for other bolts. Lower if the runner never cleans failed runs; raise to high if the coordinator skill runs cleanup after every failure.",
+      "location": {
+        "file": "integrations/specsmd/src/run/scheduler/admit.ts",
+        "line_start": 64,
+        "line_end": 66,
+        "symbol": "admitStart",
+        "snippet": "if (latest !== undefined && latest.status !== \"failed\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/admit.ts:64-66", "role": "sink", "note": "only failed is startable; cleaned maps to awaiting-integration" },
+        { "ref": "integrations/specsmd/src/run/scheduler/admit.ts:67-74", "role": "spec", "note": "the same function states a bolt whose latest run was cleaned is startable again" },
+        { "ref": "integrations/specsmd/src/run/scheduler/next.ts:97-105", "role": "source", "note": "a cleaned latest run is not a holder, so next offers the bolt as ready" },
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:94-108", "role": "source", "note": "only runs without ended are held; failed runs are cleaned like finished ones" },
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:178-180", "role": "source", "note": "runs of a bolt without kept items are marked cleaned" },
+        { "ref": "integrations/specsmd/src/run/scheduler/admit.ts:64", "role": "missing-guard", "note": "guard: `if (latest !== undefined && latest.status !== \"failed\" && latest.status !== \"cleaned\") {` (integrated bolts are already refused at admit.ts:58)" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "loop-state-resume#AC-6",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a bolt whose failed run was cleaned can be started again\", () => {\n  const state = { ...emptyState(), runs: [finishedRun(B, { status: \"cleaned\" })] };\n  const nodes = [node(A), node(B)];\n  const next = computeNext({ nodes, integrated: new Set(), state, limits: loadedLimits(), memAvailableMb: undefined });\n  expect(next.ready).toContain(B);\n  const result = admitStart({ bolt: B, nodes, state, integrated: new Set(), limits: loadedLimits(), memAvailableMb: undefined, ignoreLimits: false });\n  expect(result).toMatchObject({ admitted: true, reasons: [] });\n});"
+      },
+      "recommendation": "Treat a cleaned latest run of a bolt that is not integrated like a failed one for admission, so next and start agree on the same bolt.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": "loop-state-resume#AC-5",
+      "title": "branchDelete drops the checked-out guard of git branch -d",
+      "claim": "The round-2 branchDelete replaces `git branch -d` with `git update-ref -d`, which does not refuse a branch checked out in a worktree, so cleanup deletes bolt/<id> from under a worktree it did not remove (reported absent because its recorded path does not match exactly, or the main work tree).",
+      "trigger": "Bolt A integrated; its worktree W is registered on bolt/A, but run-state.json records the worktree as `W/` (trailing slash, or a relative or symlinked path; cleanup.ts:142 compares strings exactly, unlike state.ts:588 which resolves). `aidlc-run cleanup --intent I`: W is reported absent, held stays undefined, bolt/A is merged, ports.ts:149 deletes refs/heads/bolt/A, the run is marked cleaned, exit 0. W still exists with HEAD on the missing ref bolt/A. Same when the main work tree has bolt/A checked out (entry === registered[0] gives absent). Before this round `git branch -d` refused with 'cannot delete branch checked out at'.",
+      "impact": "A worktree is left on an unborn branch: git status there shows every file as a new addition, and the next commit in it starts a root commit; cleanup claims success and the left-over worktree is not listed as kept. No merged commit is lost. Lower if run-state.json paths always equal the porcelain paths byte for byte.",
+      "location": {
+        "file": "integrations/specsmd/src/run/scheduler/ports.ts",
+        "line_start": 140,
+        "line_end": 151,
+        "symbol": "branchDelete",
+        "snippet": "await gitOk(root, [\"update-ref\", \"-d\", `refs/heads/${branch}`, tip]);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:149", "role": "sink", "note": "update-ref -d removes the ref without the worktree check of git branch -d" },
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:142-148", "role": "source", "note": "exact-string path match and main-tree check report a still-registered worktree absent without holding the branch" },
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:588", "role": "source", "note": "classifyRuns compares resolved paths, so the two lookups disagree for a non-canonical recorded path" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:41", "role": "spec", "note": "deletes each bolt branch with git branch -d" },
+        { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:146", "role": "missing-guard", "note": "guard: `const holder = (await realGit.worktreeList(root)).find((entry) => entry.branch === branch); if (holder !== undefined) { throw new RefusalError(`branch ${branch} is checked out at ${holder.path}`); }` and map that refusal to a kept item in cleanup" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "loop-state-resume#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a merged bolt branch checked out in a remaining worktree is not deleted\", async () => {\n  const repo = makeTopicRepo({ [A]: {} });\n  const wt = addBoltWorktree(repo, A); commitWork(wt, A); integrateBolt(repo, A);\n  writeRunState(repo, [finishedRun(A, { backend: \"subagent\", handle: null, worktree: `${wt}/`, branch: `bolt/${A}` })]);\n  const result = await run(repo, [\"cleanup\", \"--intent\", INTENT, \"--json\"], new FakePorts().ports);\n  expect(boltBranches(repo)).toContain(`bolt/${A}`);\n  expect(resultAny<CleanupResult>(result).removed).not.toContainEqual({ bolt: A, kind: \"branch\", target: `bolt/${A}` });\n});"
+      },
+      "recommendation": "Keep the guarantee of git branch -d that a branch checked out in any worktree is not deleted, and report such a branch in kept instead of removed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Failed worker stop is swallowed as 'running' and blocks the bolt forever",
+      "claim": "cleanupIntent catches every error of stopOrcaWorker without keeping its message and lists the handle as kept with reason running without probing the worker, so a dead or released dispatch whose stop keeps failing holds the bolt out of cleaned on every call, while its worktree and branch are removed in the same call as if the worker were stopped.",
+      "trigger": "Bolt A ended on orca with handle h; the dispatch is already released and `orca orchestration worker-stop --dispatch h` exits non-zero (or orca is not installed: ExecError spawn failure). Each `aidlc-run cleanup --intent I` lists {A, worker, h, reason: running} and exits 3; A's runs are never marked cleaned (cleanup.ts:178) though ports.orcaWorker(h) would answer dead. In the first call A's clean, merged worktree and branch are removed anyway (cleanup.ts:158-175), contradicting the 'running' reason.",
+      "impact": "The coordinator cannot reach a clean cleanup for the intent and gets no cause (hidden error types: non-zero worker-stop for a released or unknown dispatch, ExecError spawn ENOENT, timeout, RefusalError for an invalid handle); a genuinely alive worker whose stop failed transiently loses its worktree. Lower if worker-stop is idempotent for released dispatches.",
+      "location": {
+        "file": "integrations/specsmd/src/run/scheduler/cleanup.ts",
+        "line_start": 110,
+        "line_end": 119,
+        "symbol": "cleanupIntent",
+        "snippet": "kept.push({ bolt, kind: \"worker\", target: handle, reason: \"running\" });"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:114-118", "role": "sink", "note": "bare catch; error dropped; reason fixed to running" },
+        { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:365-387", "role": "source", "note": "stop throws on non-zero exit, invalid handle and (through exec) spawn failure" },
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:178-180", "role": "source", "note": "any kept item keeps the runs from being marked cleaned, so the stop is retried and fails on every call" },
+        { "ref": "integrations/specsmd/src/run/scheduler/types.ts:226", "role": "source", "note": "KeepReason has no value for a failed stop" },
+        { "ref": "memory-bank/standards/coding-standards.md:123", "role": "rule", "note": "\"**Pattern**: return errors (Go); typed `Error` classes with `cause` (TS).\"" },
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:111", "role": "missing-guard", "note": "guard: `if ((await ports.orcaWorker(handle)) === \"dead\") { absent.push({ bolt, kind: \"worker\", target: handle }); continue; }` before the stop, and on a caught stop error keep the worker with a stop-failed reason carrying the message and hold the worktree and branch" },
+        { "ref": "integrations/specsmd/src/run/scheduler/cleanup-findings.test.ts:117-158", "role": "test", "note": "the test checks the other bolt only, not A's worktree or a second cleanup" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "loop-state-resume#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a dead worker whose stop fails does not keep the bolt from being cleaned\", async () => {\n  const repo = makeTopicRepo({ [A]: {} });\n  const wt = addBoltWorktree(repo, A); commitWork(wt, A); integrateBolt(repo, A);\n  writeRunState(repo, [finishedRun(A, { handle: `orca-${A}`, worktree: wt, branch: `bolt/${A}` })]);\n  const fake = new FakePorts({ workers: { [`orca-${A}`]: \"dead\" } });\n  const ports = { ...fake.ports, stopOrcaWorker: () => Promise.reject(new RefusalError(\"dispatch already released\")) };\n  await run(repo, [\"cleanup\", \"--intent\", INTENT, \"--json\"], ports);\n  const second = await run(repo, [\"cleanup\", \"--intent\", INTENT, \"--json\"], ports);\n  expect(second.exitCode).toBe(0);\n  expect(readRunStateFile(repo).runs[0]?.status).toBe(\"cleaned\");\n});"
+      },
+      "recommendation": "Probe the worker before or after a failed stop: a dead worker counts as stopped; a worker that may still be alive is kept with a reason that carries the stop error, and its worktree and branch stay in place.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": "loop-state-resume#AC-6",
+      "title": "branchDelete reads the tip after the merged check it claims to bind",
+      "claim": "branchDelete checks merged-ness on refs/heads/<branch> and only afterwards reads the tip it passes to update-ref, so a commit that lands on the branch between the two calls is deleted unchecked, contrary to the comment at ports.ts:144.",
+      "trigger": "A worker whose stop failed (kept as running, cleanup.ts:117) commits on bolt/A after isMerged (ports.ts:141) returned true and before rev-parse (ports.ts:147); update-ref -d removes the ref at the new, unmerged tip, together with its reflog.",
+      "impact": "The unmerged commit becomes unreachable (only recoverable from objects until gc). Needs a writer on the branch during cleanup, which the failed-stop path makes possible.",
+      "location": {
+        "file": "integrations/specsmd/src/run/scheduler/ports.ts",
+        "line_start": 141,
+        "line_end": 148,
+        "symbol": "branchDelete",
+        "snippet": "if (!(await realGit.isMerged(root, branch, into))) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:141-149", "role": "sink", "note": "check on the ref name, then rev-parse, then delete" },
+        { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:141", "role": "missing-guard", "note": "guard: read `tip` first and run `merge-base --is-ancestor <tip> <into>` on that sha before `update-ref -d refs/heads/<branch> <tip>`" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "loop-state-resume#AC-6",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Check merged-ness on the same sha that update-ref deletes.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "classifyRuns hides a failing git worktree list as empty progress",
+      "claim": "When worktreeList throws, classifyRuns replaces the error with an empty registered set, so every run reports last_commit, last_phase_change and last_progress null without a probe note, which reads as 'no progress'.",
+      "trigger": "`aidlc-run state --intent I --json` while `git worktree list --porcelain` fails in root (a locked or corrupted worktree administrative entry, timeout after 60 s): every run shows last_progress null and probe_notes without a reason.",
+      "impact": "A coordinator that judges stalled bolts by last_progress sees all bolts as stalled; the cause is not reported. Hidden error types: RefusalError from gitOk, ExecError (spawn, timeout).",
+      "location": {
+        "file": "integrations/specsmd/src/run/scheduler/state.ts",
+        "line_start": 578,
+        "line_end": 586,
+        "symbol": "classifyRuns",
+        "snippet": "registered = new Set();"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:584-586", "role": "sink", "note": "bare catch maps the error to an empty set" },
+        { "ref": "memory-bank/standards/coding-standards.md:134", "role": "rule", "note": "\"TS: `try/catch` only at boundaries.\"" },
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:584", "role": "missing-guard", "note": "guard: `} catch (error) { registered = new Set(); listError = String(error); }` and push `worktree list failed: ${listError}` into probeNotes of runs with a worktree" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "loop-state-resume#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Report the failed worktree listing in the probe notes instead of returning null progress silently.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "bolt-dag-plan#AC-5",
+      "title": "Unreadable bolt.md of another intent blocks plan and next of every intent",
+      "claim": "readIntentBolts refuses an unreadable or malformed bolt.md before it checks the intent the file names, so one broken bolt.md of an unrelated intent makes plan, next and state of every intent exit 3.",
+      "trigger": "memory-bank/bolts/other-x-9f8e7d6c/bolt.md (intent other-9f8e7d6c) has merge-conflict markers in its frontmatter after a merge of dev; `aidlc-run next --intent demo-1a2b3c4d --json` exits 3 'bolt other-x-9f8e7d6c: cannot read ...' although no bolt of demo-1a2b3c4d is affected.",
+      "impact": "The coordinator loop of one intent stops because of a file another intent owns. A loud refusal is safer than the round-1 silent skip; the condition is rare. Lower to info if the bolt owner prefers refusing over skipping foreign files.",
+      "location": {
+        "file": "integrations/specsmd/src/run/scheduler/dag.ts",
+        "line_start": 83,
+        "line_end": 90,
+        "symbol": "readIntentBolts",
+        "snippet": "`bolt ${name}: cannot read ${boltFile(name)}: ${error instanceof Error ? error.message : String(error)}`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/dag.ts:83-90", "role": "sink", "note": "refusal for any bolt directory" },
+        { "ref": "integrations/specsmd/src/run/scheduler/dag.ts:91-93", "role": "source", "note": "the intent filter runs only after a successful parse" },
+        { "ref": "integrations/specsmd/src/run/scheduler/dag.ts:85", "role": "missing-guard", "note": "guard: on a parse error, refuse only when the bolt id ends with the intent hash or is required by a bolt of the intent; otherwise record a note `unreadable-bolt:<id>`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "bolt-dag-plan#AC-5",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Limit the refusal to bolts that can belong to the intent or that it requires, and report other unreadable bolt files as a note.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the runner call resumeRun only for runs that `state` reports lost? resumeRun (state.ts:450-461) closes the superseded open run as failed without probing its worker, so a resume of a run reported unknown (Orca unreachable) or running would leave the old worker active next to the new one.",
+      "why_unresolved": "The `aidlc-run start --resume` handler belongs to the runner bolt and is not in this tree."
+    },
+    {
+      "question": "Does the runner record run-state worktree paths exactly as `git worktree list --porcelain` prints them (absolute, no trailing slash, realpath)?",
+      "why_unresolved": "The writer of the worktree field (recordRun caller) is in the runner bolt; the answer decides how often the deleted-contract and f-06b9b1471e3d paths trigger."
+    }
+  ]
+}

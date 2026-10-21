@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 2,
+  "finding": "f-c7cf79d54458",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:142-148",
+      "note": "registered worktree is matched by exact string equality of the recorded path; a mismatch (moved worktree, relative or trailing-slash path) goes to absent without setting held"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:164-175",
+      "note": "a merged, existing branch with held undefined goes to branchDelete; no check of registered[].branch against the branch name"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:140-151",
+      "note": "branchDelete checks only the ancestor relation, then runs git update-ref -d refs/heads/<branch> <tip>; no worktree check in the repository code"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:127-128",
+      "note": "the recorded worktree is validated only as a string or null, so it is stored as given, not canonicalized"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:39-42",
+      "note": "AC-5 names git branch -d for branch deletion"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on two things: cleanup reaching branchDelete for a branch that is still checked out in a registered worktree whose path differs from the recorded one, and git update-ref -d deleting that ref without the checked-out refusal that git branch -d has. The repository code confirms the first part: cleanup.ts:142-148 compares paths by exact string equality and sends a mismatch to absent without setting held, cleanup.ts:170-174 has no check of registered[].branch, and ports.ts:149 calls update-ref -d with no worktree check. Whether update-ref -d refuses a ref checked out in another worktree is behavior of the git binary, which is not in the repository, so it cannot be settled from the code read here. Repro: create a bolt worktree on bolt/A, commit and integrate it into the topic branch, run git worktree move to a new path, record the old path in run-state, run cleanup, and expect bolt/A to still exist and to be listed in kept with exit 3."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 2,
+  "finding": "f-4bd07b90e4fb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:110-119",
+      "note": "bare catch drops the stop error and pushes reason \"running\" with no ports.orcaWorker probe"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:365-387",
+      "note": "stopOrcaWorker throws RefusalError on a '-' handle and on any non-zero exit of orca worker-stop, including a missing binary"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:155-161",
+      "note": "worktree removal is gated only on clean/merged, not on a kept worker, so it is removed in the same call"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:178-180",
+      "note": "any kept item keeps the bolt's runs from being marked cleaned, so the next call retries and fails the same way"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/commands.ts:176",
+      "note": "a non-empty kept list makes cleanup exit 3 on every call"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/types.ts:226",
+      "note": "KeepReason is only running | unmerged | dirty, so there is no reason for a failed stop and no field for the message"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a stop failure gets swallowed and reported as a running worker, which keeps the bolt uncleaned on every call while its worktree and branch are removed anyway. In cleanup.ts:114-118 the catch drops the error and records reason running without probing the worker, and lines 178-180 together with commands.ts:176 mean any kept worker blocks markCleaned and makes cleanup exit 3 on each call; the worktree and branch removal at 155-175 does not look at the kept worker at all. A stop that keeps failing (orca not on PATH, or worker-stop exiting non-zero for a dispatch that was already released) therefore blocks the bolt for good and gives no cause, and medium fits a silent failure on a secondary cleanup path."
+}
