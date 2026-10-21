@@ -447,7 +447,7 @@ async function decisionLogRoot(
     }
   }
   throw new ConditionError(
-    `the decision cannot be logged: no topic worktree or main work tree outside the bolt worktree ${ctx.root} holds memory-bank/intents/${intent}; run the command in the coordinator work tree`,
+    `the decision cannot be logged: neither git.topic_worktree of memory-bank/intents/${intent}/requirements.md at the base commit of the bolt (${trusted ?? "missing or not an existing directory"}) nor the main work tree of the repository holds memory-bank/intents/${intent}; restore a work tree of the topic branch at the path that git.topic_worktree records there, or check the topic branch out in the main work tree, then repeat the decision`,
   );
 }
 

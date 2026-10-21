@@ -71,7 +71,40 @@ const GIT_COMMANDS = [
 
 // EN: Read-only shell commands of a worker.
 // RU: Команды оболочки рабочего только для чтения.
-const READ_COMMANDS = ["ls", "pwd", "cat", "head", "tail", "wc"] as const;
+const READ_COMMANDS = [
+  "ls",
+  "pwd",
+  "cat",
+  "head",
+  "tail",
+  "wc",
+  "grep",
+  "rg",
+  "sed -n",
+  "find",
+  "git grep",
+] as const;
+
+// EN: Forms of the read-only commands that write files or run other programs; denied (deny wins over the allow rules
+// EN: above): `sed -i`/`--in-place`, `find -exec`/`-execdir`/`-ok`/`-okdir`/`-delete`/`-fprint*`/`-fls`, `rg --pre`,
+// EN: `git grep -O`/`--open-files-in-pager`.
+// RU: Формы команд только для чтения, которые пишут файлы или запускают другие программы; запрещены (deny сильнее
+// RU: правил allow выше): `sed -i`/`--in-place`, `find -exec`/`-execdir`/`-ok`/`-okdir`/`-delete`/`-fprint*`/`-fls`,
+// RU: `rg --pre`, `git grep -O`/`--open-files-in-pager`.
+const WRITING_READ_FORMS = [
+  "sed -i*",
+  "sed * -i*",
+  "sed --in-place*",
+  "sed * --in-place*",
+  "find *-exec*",
+  "find *-ok*",
+  "find *-delete*",
+  "find *-fprint*",
+  "find *-fls*",
+  "rg *--pre*",
+  "git grep *-O*",
+  "git grep *--open-files-in-pager*",
+] as const;
 
 // EN: Tools without a path argument a worker uses.
 // RU: Инструменты без аргумента пути, которые использует рабочий.
@@ -233,6 +266,7 @@ function denyRules(input: ProfileInput): string[] {
   return unique([
     bashRule("git push"),
     ...OUTPUT_FILE_GIT_COMMANDS.map((command) => `Bash(${command} *--out*)`),
+    ...WRITING_READ_FORMS.map((form) => `Bash(${form})`),
     bashRule("gh"),
     ...HUMAN_ONLY_GATE_COMMANDS.flatMap((command) =>
       gateForms.map((form) => bashRule(`${form} ${command}`)),

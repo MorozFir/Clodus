@@ -102,3 +102,27 @@ None.
   (`aidlc-git bolt start` only without it); patch re-recorded, drift 0.
 - f-3f34018bbb0c, f-e2083d25ff82, f-b87c3019fe82: comment wording, decision-record residual risk, worker definition
   and briefs with the `AIDLC_BACKEND` prefix.
+
+## Fix Round 2 (after verification round 2, lock epoch 5)
+
+- f-a8792930b644 / f-57c74242810c: the profile allows `grep`, `rg`, `sed -n`, `find` and `git grep` next to `ls`,
+  `pwd`, `cat`, `head`, `tail`, `wc`, and denies their writing or executing forms: `sed -i`/`--in-place`,
+  `find -exec`/`-execdir`/`-ok`/`-okdir`/`-delete`/`-fprint*`/`-fls`, `rg --pre`, `git grep -O`/`--open-files-in-pager`
+  (substring deny rules; a path containing such a word is denied too). Role subagents bound to a subagent bolt use the
+  same profile through the existing binding. Residual: a `w` command inside a `sed -n` script is not recognised.
+- f-f2f5b5b7d843 / f-17db53f730a2: `aidlc-run finish` by a worker without `AIDLC_BOLT` (subagent prefix) finds the
+  active run whose worktree is the repository root of its working directory in the run states of every work tree of
+  the repository (main work tree first); the coordinator root is the work tree holding that run. Another bolt or no
+  such run exits 3. An Orca worker keeps the `AIDLC_BOLT` / `AIDLC_COORDINATOR_ROOT` binding.
+- f-10f49f9141c2: `src/hook/worker-profile.ts` resolves the target word of a redirect and of `git --output` through
+  one function (`writeTarget`) the way the shell expands it: a leading `~` or `~/` is the home directory (`HOME` of the
+  hook environment when absolute, else the home of the user), an absolute word is itself, any other word is relative
+  to the current directory after the static `cd` steps. `~user` (home of another user is not resolved), a word with
+  `$` or a backtick, an unknown home and an unknown current directory are denied to a bound worker with the profile
+  reason and an escalation line.
+- f-ac492dda34b8: a decision in a bolt worktree whose event log root cannot be found (no existing topic worktree from
+  `git.topic_worktree` at the base commit and no main work tree holding the intent) is still refused with exit 3 and
+  the state unchanged; the message now names `git.topic_worktree` of the intent's `requirements.md` at the bolt's
+  base commit and gives remedies that change the lookup: restore a work tree of the topic branch at the recorded path,
+  or check the topic branch out in the main work tree, then repeat the decision. The previous remedy (run the command
+  in the coordinator work tree) is removed.

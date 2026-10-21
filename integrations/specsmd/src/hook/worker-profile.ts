@@ -673,6 +673,7 @@ function gitOutputProblem(
   directory: string | null,
   rules: Rules,
   worktree: string,
+  home: string | null,
 ): string | null {
   if (baseName(words[0] ?? "") !== "git") {
     return null;
@@ -704,19 +705,79 @@ function gitOutputProblem(
       continue;
     }
     const target = equals === -1 ? words[at + 1] : word.slice(equals + 1);
-    if (target === undefined || target === "" || /[$`]/.test(target)) {
+    if (target === undefined || target === "") {
       return `git ${word} writes a file known only at run time`;
     }
-    const root = isAbsolute(target) ? "/" : base;
-    if (root === null) {
-      return `git ${word} writes ${target} after a cd whose target is not known`;
+    const resolved = writeTarget(target, base, home);
+    if (typeof resolved !== "string") {
+      return `git ${word}: ${resolved.problem}`;
     }
-    const problem = writeProblem(resolve(root, target), rules, worktree);
+    const problem = writeProblem(resolved, rules, worktree);
     if (problem !== null) {
       return `git ${word} is a write: ${problem}`;
     }
   }
   return null;
+}
+
+// EN: Home directory of the hook process: an absolute `HOME`, else the home of the user; `null` when neither is known.
+// RU: Домашний каталог процесса хука: абсолютный `HOME`, иначе домашний каталог пользователя; `null`, если неизвестен.
+function homeOf(
+  vars: Readonly<Record<string, string | undefined>>,
+): string | null {
+  const home = vars["HOME"];
+  if (home !== undefined && isAbsolute(home)) {
+    return home;
+  }
+  try {
+    const fallback = homedir();
+    return isAbsolute(fallback) ? fallback : null;
+  } catch {
+    return null;
+  }
+}
+
+const TILDE = /^~([^/]*)(?:\/(.*))?$/s;
+
+/**
+ * EN: Absolute path a shell writes for the target word of a redirect or a file option, as the shell expands it: a
+ * EN: leading `~` or `~/` is the home directory, an absolute word is itself, any other word is relative to the current
+ * EN: directory. A word known only at run time (`$`, a backtick), `~user`, an unknown home or an unknown current
+ * EN: directory is a problem, so a worker is denied.
+ * RU: Абсолютный путь, в который пишет оболочка для слова-цели перенаправления или файловой опции, как его раскрывает
+ * RU: оболочка: ведущие `~` или `~/` - домашний каталог, абсолютное слово - оно само, любое другое слово - относительно
+ * RU: текущего каталога. Слово, известное только при запуске (`$`, обратная кавычка), `~user`, неизвестный домашний или
+ * RU: текущий каталог - проблема, поэтому рабочему запрещено.
+ */
+function writeTarget(
+  target: string,
+  directory: string | null,
+  home: string | null,
+): string | { readonly problem: string } {
+  if (/[$`]/.test(target)) {
+    return { problem: "the file is known only at run time" };
+  }
+  const tilde = TILDE.exec(target);
+  if (tilde !== null) {
+    const user = tilde[1] ?? "";
+    if (user !== "") {
+      return {
+        problem: `the file is under the home directory of user ${user}, which is not resolved`,
+      };
+    }
+    if (home === null) {
+      return {
+        problem: "the file is under the home directory, which is not known",
+      };
+    }
+    return resolve(home, tilde[2] ?? "");
+  }
+  if (isAbsolute(target)) {
+    return resolve(target);
+  }
+  return directory === null
+    ? { problem: "the file follows a cd whose target is not known" }
+    : resolve(directory, target);
 }
 
 // EN: Problem of a Bash command line: every simple command must match an allow rule and no deny rule, and every file a
@@ -728,6 +789,7 @@ function bashProblem(
   cwd: string,
   rules: Rules,
   worktree: string,
+  home: string | null,
 ): string | null {
   const parsed = parseCommandLine(command);
   if (parsed.unparsable) {
@@ -752,7 +814,7 @@ function bashProblem(
         return `${text} matches no allow rule`;
       }
     }
-    const output = gitOutputProblem(words, directory, rules, worktree);
+    const output = gitOutputProblem(words, directory, rules, worktree, home);
     if (output !== null) {
       return output;
     }
@@ -760,18 +822,11 @@ function bashProblem(
       if (/^[0-9]+-?$|^-$/.test(redirect.target)) {
         continue;
       }
-      if (/[$`]/.test(redirect.target)) {
-        return `the redirect target ${redirect.target} is known only at run time`;
+      const resolved = writeTarget(redirect.target, directory, home);
+      if (typeof resolved !== "string") {
+        return `the redirect target ${redirect.target}: ${resolved.problem}`;
       }
-      const base = isAbsolute(redirect.target) ? "/" : directory;
-      if (base === null) {
-        return `the redirect target ${redirect.target} follows a cd whose target is not known`;
-      }
-      const problem = writeProblem(
-        resolve(base, redirect.target),
-        rules,
-        worktree,
-      );
+      const problem = writeProblem(resolved, rules, worktree);
       if (problem !== null) {
         return problem;
       }
@@ -874,6 +929,7 @@ export async function checkWorkerProfile(
           worker.prefix === null ? cwd : worker.worktree,
           rules,
           worker.worktree,
+          homeOf(env.vars),
         );
       if (problem === null) {
         const guard = await checkDecisions(command, {

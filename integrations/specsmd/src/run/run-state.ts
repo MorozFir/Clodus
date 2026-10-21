@@ -2,8 +2,10 @@
 // EN: atomically under a lock.
 // RU: Состояние запусков намерения: `memory-bank/intents/<intent>/run-state.json`, схема `aidlc-run-state/v1`,
 // RU: записывается атомарно под блокировкой.
-import { readFile, unlink } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { readFile, readdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { exec } from "../shared/exec.js";
 import { withLock, writeAtomic } from "../shared/fs-atomic.js";
 import {
   BACKENDS,
@@ -192,4 +194,75 @@ export function updateRunState<T>(
       return value;
     },
   );
+}
+
+export interface WorktreeRun {
+  // EN: Work tree whose `run-state.json` holds the run (the coordinator root).
+  // RU: Рабочее дерево, чей `run-state.json` содержит запуск (корень координатора).
+  readonly root: string;
+  readonly intent: string;
+  readonly run: RunEntry;
+}
+
+const realOrSelf = (path: string): string => {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
+};
+
+// EN: Work trees of the repository of `cwd` from `git worktree list --porcelain`, the main work tree first.
+// RU: Рабочие деревья репозитория `cwd` из `git worktree list --porcelain`, основное рабочее дерево первым.
+async function repositoryWorktrees(cwd: string): Promise<string[]> {
+  const result = await exec(["git", "worktree", "list", "--porcelain"], {
+    cwd,
+  });
+  if (result.status !== 0) {
+    return [];
+  }
+  return result.stdout
+    .split("\n")
+    .filter((line) => line.startsWith("worktree "))
+    .map((line) => line.slice("worktree ".length));
+}
+
+/**
+ * EN: The active run whose worktree is `worktree`, looked up in the run states of every work tree of its repository
+ * EN: (the main work tree first); `undefined` when no active run names it. Unreadable run states are skipped.
+ * RU: Активный запуск, worktree которого равен `worktree`, найденный в состояниях запусков всех рабочих деревьев его
+ * RU: репозитория (основное рабочее дерево первым); `undefined`, если ни один активный запуск его не называет.
+ * RU: Нечитаемые состояния запусков пропускаются.
+ */
+export async function findRunOfWorktree(
+  worktree: string,
+): Promise<WorktreeRun | undefined> {
+  const target = realOrSelf(worktree);
+  for (const root of await repositoryWorktrees(worktree)) {
+    const intents = join(root, "memory-bank", "intents");
+    let names: string[];
+    try {
+      names = await readdir(intents);
+    } catch {
+      continue;
+    }
+    for (const intent of names) {
+      let state: RunState;
+      try {
+        state = await readRunState(root, intent);
+      } catch {
+        continue;
+      }
+      const run = state.runs.find(
+        (entry) =>
+          entry.ended === null &&
+          entry.worktree !== null &&
+          realOrSelf(entry.worktree) === target,
+      );
+      if (run !== undefined) {
+        return { root, intent, run };
+      }
+    }
+  }
+  return undefined;
 }
