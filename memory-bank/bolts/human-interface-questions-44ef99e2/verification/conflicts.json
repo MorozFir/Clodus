@@ -60,6 +60,26 @@
       },
       "status": "resolved",
       "test": "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a question whose blocking ask died with an idempotent Orca call keyed by the question id"
+    },
+    {
+      "created": "2026-10-21T12:12:49Z",
+      "id": "c-b7ad9282d224",
+      "reason": "Round 2 correction (coordinator-approved, f-ce741d937740): a worker supplies --from itself, so the sender of a message row is not authenticated; the wake goes only to the asker_handle of the reply result. The test expects the escalation sender to be woken; amend it to expect no terminal call and a failed delivery when the reply names no asker",
+      "ref": "orca-question-bridge#AC-6",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-21T12:12:49Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.disposition"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::wake target of an Orca answer > never wakes the terminal named in the worker body and wakes only the escalation sender"
     }
   ],
   "schema": "aidlc-conflicts/v1"
