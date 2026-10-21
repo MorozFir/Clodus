@@ -21,6 +21,22 @@
       },
       "reason": "fix-round regressions in cleanup and branch deletion",
       "rule": "human"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-21T11:26:06Z",
+      "decided_by": "human",
+      "level": "autonomous",
+      "max_extra_rounds": {
+        "from": 2,
+        "to": 3
+      },
+      "max_rounds": {
+        "from": 4,
+        "to": 4
+      },
+      "reason": "final fix round for the worker-alive cleanup finding (coordinator disposition, round 3)",
+      "rule": "human"
     }
   ],
   "checkpoints": {
@@ -58,7 +74,7 @@
       }
     ],
     "loop": {
-      "max_extra_rounds": 2,
+      "max_extra_rounds": 3,
       "max_fix_attempts": 2,
       "max_green_attempts": 3,
       "max_parallel_refuters": 4,
@@ -175,7 +191,7 @@
   },
   "created": "2026-10-20T14:06:10Z",
   "escalation": null,
-  "extra_rounds_used": 2,
+  "extra_rounds_used": 3,
   "history": [
     {
       "at": "2026-10-20T14:06:10Z",
@@ -473,6 +489,111 @@
       "event": "green",
       "from": "implementing",
       "to": "verifying"
+    },
+    {
+      "at": "2026-10-21T04:46:07Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-21T04:55:09Z",
+      "detail": "round 3",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-21T04:56:50Z",
+      "detail": "round 3",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-21T04:56:50Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-21T11:25:49Z",
+      "detail": "f-b12ac2d71b0d accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-21T11:25:50Z",
+      "detail": "f-2069ab766878 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-21T11:25:51Z",
+      "detail": "f-34bbaec6c66f accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-21T11:25:51Z",
+      "detail": "f-3edfed0c3da1 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-21T11:25:52Z",
+      "detail": "f-ae560435b504 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-21T11:25:52Z",
+      "detail": "f-cb1c243d40c4 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-21T11:25:53Z",
+      "decided_by": "human",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-21T11:25:53Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-21T11:26:06Z",
+      "detail": "max_rounds 4->4, max_extra_rounds 2->3 by Egor Morozov: final fix round for the worker-alive cleanup finding (coordinator disposition, round 3)",
+      "event": "budget-raised"
+    },
+    {
+      "at": "2026-10-21T11:26:06Z",
+      "decided_by": "human",
+      "detail": "extra round 3 granted by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-21T11:26:23Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-21T11:32:14Z",
+      "detail": "linked f-07ec77d0bd32, f-dc4b67087288; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-21T11:33:53Z",
+      "detail": "epoch 4",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
     }
   ],
   "last_green": {
@@ -485,27 +606,27 @@
     "round": 2
   },
   "last_red": {
-    "attempt": 2,
-    "created": "2026-10-21T04:25:49.761Z",
+    "attempt": 1,
+    "created": "2026-10-21T11:32:14.109Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-2-2.json",
+    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-3-1.json",
     "reviewed_tree": null,
-    "round": 2
+    "round": 3
   },
   "last_red_pass": {
-    "attempt": 2,
-    "created": "2026-10-21T04:25:49.761Z",
+    "attempt": 1,
+    "created": "2026-10-21T11:32:14.109Z",
     "exit_code": 0,
     "ok": true,
-    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-2-2.json",
+    "path": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/verification/gates/red-3-1.json",
     "reviewed_tree": null,
-    "round": 2
+    "round": 3
   },
-  "lock_epoch": 3,
+  "lock_epoch": 4,
   "lock_pending": false,
   "pending_outputs": {},
-  "phase": "verifying",
+  "phase": "implementing",
   "round": 3,
   "round_stats": [
     {
@@ -525,6 +646,15 @@
       ],
       "repro_required": 1,
       "round": 2
+    },
+    {
+      "decision": "escalate",
+      "load_bearing": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "repro_required": 0,
+      "round": 3
     }
   ],
   "schema": "aidlc-loop-state/v1",
@@ -555,7 +685,15 @@
         "f-4bd07b90e4fb"
       ],
       "round": 3
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-21T11:26:06Z",
+      "findings": [
+        "f-07ec77d0bd32"
+      ],
+      "round": 4
     }
   ],
-  "updated": "2026-10-21T04:45:47Z"
+  "updated": "2026-10-21T11:33:53Z"
 }

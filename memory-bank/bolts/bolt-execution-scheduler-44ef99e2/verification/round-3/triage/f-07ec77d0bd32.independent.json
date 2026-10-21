@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 3,
+  "finding": "f-07ec77d0bd32",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:127-148",
+      "note": "a failed stop with an orcaWorker answer other than dead pushes only the worker item as worker-alive; no hold variable is touched"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:168-191",
+      "note": "held is declared after the worker loop and set only for dirty or unmerged worktrees; a clean merged worktree reaches worktreeRemove at line 188"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:193-204",
+      "note": "with held undefined a merged branch is deleted at line 203"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:139-141",
+      "note": "worktreeRemove runs plain git worktree remove with no check for a live worker in the directory"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:60-61",
+      "note": "the cleanup practice to automate releases the worker before git worktree remove and git branch -d"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:88",
+      "note": "items of a bolt with a running worker are kept"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether cleanupIntent still removes the worktree and deletes the branch of a bolt whose worker it has just kept as worker-alive. In cleanup.ts:136-146 that path only records the worker item, `held` is declared later at line 168 and set only by dirty or unmerged worktrees, so a clean merged worktree goes to worktreeRemove at line 188 and the branch to branchDelete at line 203 in the same call. That removes the directory and branch of a worker the tool itself reports as possibly running, which goes against the story's order of releasing the worker before git worktree remove (loop-state-resume.md:60) and against keeping the items of a live worker (line 88), and medium fits a trigger that needs a failed stop and a non-dead probe."
+}

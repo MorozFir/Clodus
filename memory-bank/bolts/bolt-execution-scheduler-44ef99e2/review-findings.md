@@ -5,24 +5,24 @@
 ## Summary
 
 - **Bolt:** `bolt-execution-scheduler-44ef99e2`
-- **Rounds:** 2
-- **Last decision:** escalate (no-progress)
+- **Rounds:** 3
+- **Last decision:** escalate (decision-needed)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 17 |
-| FIXED | 8 |
+| OPEN | 8 |
+| FIXED | 12 |
 | REFUTED | 2 |
-| ACCEPTED | 2 |
+| ACCEPTED | 13 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
 | high | 1 |
-| medium | 13 |
-| low | 15 |
-| info | 0 |
+| medium | 14 |
+| low | 19 |
+| info | 1 |
 
 ### Rounds
 
@@ -30,6 +30,7 @@
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | no-progress | 0 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
 
 ## Open load-bearing
 
@@ -37,103 +38,53 @@ none
 
 ## Needs decision
 
-none
+### f-dc4b67087288
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:139 (cleanupIntent)`
+- **Title:** Worktree of a worker kept as worker-alive is removed in the same cleanup
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** none
 
 ## Open advisory
 
-### f-466b481e618d
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/admit.ts:64 (admitStart)`
-- **Title:** A bolt whose failed run was cleaned can never be started again
-- **Spec:** `loop-state-resume#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-4bd07b90e4fb
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:110 (cleanupIntent)`
-- **Title:** Failed worker stop is swallowed as 'running' and blocks the bolt forever
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9bf554f392b6
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/next.test.ts:102`
-- **Title:** Invariant criteria of next and overlap have no property test
-- **Spec:** `bolt-dag-plan#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-bf199204b733
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:140 (branchDelete)`
-- **Title:** branchDelete drops the checked-out guard of git branch -d
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c7cf79d54458
+### f-07ec77d0bd32
 
 - **Status:** OPEN
 - **Severity:** medium -> medium
 - **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:149 (branchDelete)`
-- **Title:** branchDelete via update-ref deletes a bolt branch still checked out in a worktree
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:139 (cleanupIntent)`
+- **Title:** Worker kept as worker-alive does not hold its worktree and branch
 - **Spec:** `loop-state-resume#AC-5`
 - **Tests:** none
 - **Resolution:** none
 
-### f-06b9b1471e3d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:137 (cleanupIntent)`
-- **Title:** Detached bolt worktree is reported absent and left behind
-- **Spec:** `loop-state-resume#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-10b144e856fb
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:158 (cleanupIntent)`
-- **Title:** Merged branch of a dirty worktree is neither removed nor listed
-- **Spec:** `loop-state-resume#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-164ab7c7d55a
+### f-2069ab766878
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.6
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:110 (cleanupIntent)`
-- **Title:** cleanup stops Orca workers and removes worktrees named only by run-state.json
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:159 (branchDelete)`
+- **Title:** Checked-out guard misses a branch under rebase or bisect
 - **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** none
+
+### f-34bbaec6c66f
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:205 (cleanupIntent)`
+- **Title:** A branchDelete failure other than checked-out aborts cleanup of every bolt
+- **Spec:** `loop-state-resume#AC-6`
 - **Tests:** none
 - **Resolution:** none
 
@@ -149,51 +100,15 @@ none
 - **Tests:** none
 - **Resolution:** none
 
-### f-43f0b915bf33
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/scheduler/dag.ts:112 (readIntentBolts)`
-- **Title:** Resume hint names the stage from the coordinator tree, not the bolt worktree
-- **Spec:** `loop-state-resume#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9f8ba7b4e8a9
+### f-ae560435b504
 
 - **Status:** OPEN
 - **Severity:** low -> low
 - **Confidence:** 0.85
 - **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/overlap.ts:249 (comparable)`
-- **Title:** Unit-directory exclusion hides overlap with a bolt of another unit
-- **Spec:** `owned-paths-overlap#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a839d35608e9
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/state.ts:578 (classifyRuns)`
-- **Title:** classifyRuns hides a failing git worktree list as empty progress
-- **Spec:** `loop-state-resume#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-bd39743b473e
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/dag.ts:83 (readIntentBolts)`
-- **Title:** Unreadable bolt.md of another intent blocks plan and next of every intent
-- **Spec:** `bolt-dag-plan#AC-5`
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:131 (cleanupIntent)`
+- **Title:** Cause of a failed worker stop is dropped and reported as worker-alive
+- **Spec:** `loop-state-resume#AC-6`
 - **Tests:** none
 - **Resolution:** none
 
@@ -209,39 +124,15 @@ none
 - **Tests:** none
 - **Resolution:** none
 
-### f-ced22453b8b4
+### f-b12ac2d71b0d
 
 - **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:141 (branchDelete)`
-- **Title:** branchDelete reads the tip after the merged check it claims to bind
-- **Spec:** `loop-state-resume#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-ea6af3efda9d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/test-lock.ts:75 (withTestRunLock)`
-- **Title:** Test-run lock is taken over after one hour while the holder still runs
-- **Spec:** `execution-limits#AC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f789b691c64d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:52 (cleanupIntent)`
-- **Title:** Cleanup decides on an unlocked state read and can remove a just-resumed worktree
-- **Spec:** `loop-state-resume#EC-2`
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:167 (branchDelete)`
+- **Title:** AC-5 names git branch -d; the port re-implements its guards with update-ref
+- **Spec:** `loop-state-resume#AC-5`
 - **Tests:** none
 - **Resolution:** none
 
@@ -283,6 +174,30 @@ none
 - **Tests:** `integrations/specsmd/src/run/scheduler/admit-findings.test.ts::start next to a failed bolt > f-364e909fd077 execution-limits#AC-4 a bolt whose latest run failed does not take the free slot of a start`, `integrations/specsmd/src/run/scheduler/admit-findings.test.ts::start next to a failed bolt > f-364e909fd077 owned-paths-overlap#AC-4 a bolt whose latest run failed does not block an overlapping start`
 - **Resolution:** fixed by gate in round 2
 
+### f-466b481e618d
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/admit.ts:64 (admitStart)`
+- **Title:** A bolt whose failed run was cleaned can never be started again
+- **Spec:** `loop-state-resume#AC-6`
+- **Tests:** `integrations/specsmd/src/run/scheduler/admit-round3.test.ts::start of a bolt whose failed run was cleaned > f-466b481e618d loop-state-resume#AC-6 a bolt that is not integrated and whose only run is cleaned is admitted like in next`, `integrations/specsmd/src/run/scheduler/admit-round3.test.ts::start of a bolt whose failed run was cleaned > f-466b481e618d loop-state-resume#AC-6 a bolt that is not integrated and whose two runs are cleaned is admitted like in next`, `integrations/specsmd/src/run/scheduler/admit-round3.test.ts::start of a bolt whose failed run was cleaned > f-466b481e618d loop-state-resume#AC-6 a failed bolt cleaned by cleanup is ready in next and admitted by start`
+- **Resolution:** fixed by gate in round 3
+
+### f-4bd07b90e4fb
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:110 (cleanupIntent)`
+- **Title:** Failed worker stop is swallowed as 'running' and blocks the bolt forever
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** `integrations/specsmd/src/run/scheduler/cleanup-round3.test.ts::cleanup when the stop of an Orca worker fails > f-4bd07b90e4fb loop-state-resume#AC-5 a worker that Orca reports dead is not kept when its stop fails and the bolt is cleaned`, `integrations/specsmd/src/run/scheduler/cleanup-round3.test.ts::cleanup when the stop of an Orca worker fails > f-4bd07b90e4fb loop-state-resume#AC-6 a worker whose stop fails while Orca reports it alive is kept with a reason other than running and stopped again by the next cleanup`, `integrations/specsmd/src/run/scheduler/cleanup-round3.test.ts::cleanup when the stop of an Orca worker fails > f-4bd07b90e4fb loop-state-resume#AC-6 a worker whose stop fails while Orca reports it unknown is kept with a reason other than running and stopped again by the next cleanup`
+- **Resolution:** fixed by gate in round 3
+
 ### f-6e776c0e3d47
 
 - **Status:** FIXED
@@ -318,6 +233,30 @@ none
 - **Spec:** `loop-state-resume#AC-3`
 - **Tests:** `integrations/specsmd/src/run/scheduler/state-findings.test.ts::state after a resume > f-9c93b479b927 loop-state-resume#AC-3 a run resumed on an alive Orca worker leaves no lost run and no resume hint`
 - **Resolution:** fixed by gate in round 2
+
+### f-bf199204b733
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:140 (branchDelete)`
+- **Title:** branchDelete drops the checked-out guard of git branch -d
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** `integrations/specsmd/src/run/scheduler/cleanup-round3.test.ts::cleanup of a merged bolt branch that is still checked out > f-bf199204b733 loop-state-resume#AC-5 a merged bolt branch checked out in a worktree recorded with a trailing slash is not deleted from under it`, `integrations/specsmd/src/run/scheduler/cleanup-round3.test.ts::cleanup of a merged bolt branch that is still checked out > f-bf199204b733 loop-state-resume#AC-5 a merged bolt branch checked out in the main work tree is kept and listed`, `integrations/specsmd/src/run/scheduler/ports-round3.test.ts::branchDelete of a branch that is checked out > f-bf199204b733 loop-state-resume#AC-5 a merged bolt branch checked out in a linked worktree is refused and kept`, `integrations/specsmd/src/run/scheduler/ports-round3.test.ts::branchDelete of a branch that is checked out > f-bf199204b733 loop-state-resume#AC-5 a merged bolt branch checked out in the main work tree is refused and kept`
+- **Resolution:** fixed by gate in round 3
+
+### f-c7cf79d54458
+
+- **Status:** FIXED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:149 (branchDelete)`
+- **Title:** branchDelete via update-ref deletes a bolt branch still checked out in a worktree
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** `integrations/specsmd/src/run/scheduler/cleanup-round3.test.ts::cleanup of a merged bolt branch that is still checked out > f-c7cf79d54458 loop-state-resume#AC-5 a merged bolt branch checked out in a moved worktree is not deleted from under it`, `integrations/specsmd/src/run/scheduler/ports-round3.test.ts::branchDelete of a branch that is checked out > f-c7cf79d54458 loop-state-resume#AC-5 a merged bolt branch checked out in a moved worktree is refused and kept`
+- **Resolution:** fixed by gate in round 3
 
 ### f-c8bb75cdbbe3
 
@@ -371,6 +310,54 @@ none
 
 ## Accepted/Deferred
 
+### f-9bf554f392b6
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/next.test.ts:102`
+- **Title:** Invariant criteria of next and overlap have no property test
+- **Spec:** `bolt-dag-plan#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-06b9b1471e3d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:137 (cleanupIntent)`
+- **Title:** Detached bolt worktree is reported absent and left behind
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-10b144e856fb
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:158 (cleanupIntent)`
+- **Title:** Merged branch of a dirty worktree is neither removed nor listed
+- **Spec:** `loop-state-resume#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-164ab7c7d55a
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:110 (cleanupIntent)`
+- **Title:** cleanup stops Orca workers and removes worktrees named only by run-state.json
+- **Spec:** `loop-state-resume#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
 ### f-297659f776c7
 
 - **Status:** ACCEPTED
@@ -383,6 +370,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: index.ts is the library entry of the scheduler approved by the coordinator at CP-A (seam decision 3); the runner imports the library through it.
 
+### f-43f0b915bf33
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/scheduler/dag.ts:112 (readIntentBolts)`
+- **Title:** Resume hint names the stage from the coordinator tree, not the bolt worktree
+- **Spec:** `loop-state-resume#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
 ### f-819d59671d8d
 
 - **Status:** ACCEPTED
@@ -394,6 +393,78 @@ none
 - **Spec:** `loop-state-resume#AC-1`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: Integration is performed by the runner and the coordinator, outside the scheduler. (follow-up: Wire a markIntegrated step at the runner/loop integration so run status integrated is written after the bolt merge.)
+
+### f-9f8ba7b4e8a9
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/overlap.ts:249 (comparable)`
+- **Title:** Unit-directory exclusion hides overlap with a bolt of another unit
+- **Spec:** `owned-paths-overlap#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-a839d35608e9
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/state.ts:578 (classifyRuns)`
+- **Title:** classifyRuns hides a failing git worktree list as empty progress
+- **Spec:** `loop-state-resume#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-bd39743b473e
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/dag.ts:83 (readIntentBolts)`
+- **Title:** Unreadable bolt.md of another intent blocks plan and next of every intent
+- **Spec:** `bolt-dag-plan#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-ced22453b8b4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/ports.ts:141 (branchDelete)`
+- **Title:** branchDelete reads the tip after the merged check it claims to bind
+- **Spec:** `loop-state-resume#AC-6`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-ea6af3efda9d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/test-lock.ts:75 (withTestRunLock)`
+- **Title:** Test-run lock is taken over after one hour while the holder still runs
+- **Spec:** `execution-limits#AC-7`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
+
+### f-f789b691c64d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/cleanup.ts:52 (cleanupIntent)`
+- **Title:** Cleanup decides on an unlocked state read and can remove a just-resumed worktree
+- **Spec:** `loop-state-resume#EC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 2: Advisory per the coordinator disposition policy: low severity, not load-bearing, or covered by an approved fix; recorded for CP-C.
 
 ## Pre-existing
 
