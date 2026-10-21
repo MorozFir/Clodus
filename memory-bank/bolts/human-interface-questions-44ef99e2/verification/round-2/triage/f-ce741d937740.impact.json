@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 2,
+  "finding": "f-ce741d937740",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:80-86",
+      "note": "any term_ from_handle of the row becomes source.sender with no comparison to the dispatch's worker terminal"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:351-353",
+      "note": "asker falls back to source.sender when the reply carries no question.asker_handle"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:361-377",
+      "note": "an idle asker gets terminal send --text <wake line> --enter, i.e. a submitted input line"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:269-275",
+      "note": "the wake line embeds the chosen option verbatim apart from control-character escaping"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/context.ts:91-97",
+      "note": "escapeControl only escapes control and direction characters; ';', '|' and prose instructions pass through"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/fields.ts:63-68",
+      "note": "the recommendation only has to be one of the worker-supplied options, so the attacker picks the option text the coordinator will take"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:101-103",
+      "note": "an autonomous coordinator answer is bound to the worker-chosen recommendation"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:285-305",
+      "note": "the wake is sent only when the target is tui-idle within 3 s; the coordinator running this answer command is busy, which keeps the coordinator target from being woken by its own autonomous answer"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/delegate/orca.ts:35-48",
+      "note": "worker-start passes no permission profile, so the repository does not show whether a worker lacks orca terminal send already"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The impact claim turns on whether, once source.sender names a foreign term_ handle, the coordinator types attacker-chosen text into that terminal and what that terminal is. With no asker_handle in the reply, bridge-orca.ts:351-377 sends a wake line with --enter to that handle, and the line carries the worker-chosen option with only control characters escaped (bridge-orca.ts:269-275, context.ts:91-97, fields.ts:63-68, answer.ts:101-103), so an idle victim worker session or idle shell gets an attacker-written submitted line. The harm is real but narrower than reported: the idle gate at bridge-orca.ts:285-305 means the coordinator, which is busy running this autonomous answer, is not the woken target, the remaining victims are peer workers or idle shells, and the gain also needs autonomous level, a procedural escalation, a reply without asker_handle, and a worker that cannot run terminal send itself (no worker permission profile in orca.ts:35-48), which fits medium rather than high."
+}

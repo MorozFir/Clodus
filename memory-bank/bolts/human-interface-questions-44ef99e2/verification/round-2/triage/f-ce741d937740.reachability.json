@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 2,
+  "finding": "f-ce741d937740",
+  "lens": "reachability",
+  "verdict": "unverified",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:75-86",
+      "note": "any term_-prefixed from_handle of a question or escalation row becomes source.sender, with no comparison to the dispatch or sender_pane_key"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:351-377",
+      "note": "when the reply result has no question.asker_handle, source.sender is the target of terminal send --enter"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/cli/specs/orchestration.js:50-71",
+      "note": "orchestration send (type escalation) accepts --from <handle> declared as the caller identity"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/cli/session-caller-flags.js:20-35",
+      "note": "the CLI refuses a foreign --from only when an injected agent session id is present in the caller's own environment"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/main/chunks/orcad-migration-source-retention-CKFwKwRW.js:2546",
+      "note": "server escalation handler u2e rejects an escalation whose from_handle/sender_pane_key do not own the payload Dispatch, but it is not shown whether the row is still stored and delivered to the coordinator mailbox"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/probes/question-bridge.log:480",
+      "note": "a real escalation row carries from_handle term_<worker> and a separate sender_pane_key"
+    }
+  ],
+  "rationale": "The claim turns on whether a worker can get an escalation row with a foreign term_ from_handle into the coordinator mailbox and whether reply on that row returns no asker_handle, so that orca-import.ts:80 and bridge-orca.ts:351-377 wake the forged terminal. The Orca CLI accepts --from on send and refuses a foreign value only when the caller's own environment carries an injected session id, while the server escalation handler checks from_handle and sender_pane_key against the Dispatch, but the code read does not show whether a rejected escalation row is still delivered or whether reply returns asker_handle for escalations. Reachability therefore depends on Orca server behavior that the probe did not exercise and that only a run settles. Repro: in an Orca worker terminal with the injected session id unset, run orca orchestration send --type escalation --from term_<other worker> --task-id/--dispatch-id of its own Dispatch, then check whether the coordinator's orchestration check returns the row with from_handle term_<other> and whether orchestration reply on it returns question.asker_handle; the finding holds only if the row arrives and asker_handle is absent."
+}
