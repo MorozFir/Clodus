@@ -29,7 +29,11 @@ import {
 // EN: Largest result file read by `--import-result`.
 // RU: Наибольший файл результата, читаемый `--import-result`.
 const MAX_RESULT_BYTES = 4 * 1024 * 1024;
-const BLOCK = /^```aidlc-needs-decision[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/gm;
+// EN: Opening fence of a block, after an optional prefix of indentation and `>` quote markers.
+// RU: Открывающая ограда блока после необязательного префикса из отступов и маркеров цитаты `>`.
+const OPENING = /^([ \t>]*)```aidlc-needs-decision[ \t]*$/;
+const CLOSING = /^```[ \t]*$/;
+const BLOCK_NAME = "aidlc-needs-decision";
 const AGENT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
 // EN: Delivery method of a subagent answer.
@@ -78,14 +82,62 @@ export async function askThroughSubagent(
   return { exitCode: 0, stdout };
 }
 
+// EN: Line without the block prefix: the prefix itself, or the prefix without trailing blanks for an empty line.
+// RU: Строка без префикса блока: сам префикс либо префикс без конечных пробелов для пустой строки.
+function unprefixed(line: string, prefix: string): string | null {
+  if (line.startsWith(prefix)) {
+    return line.slice(prefix.length);
+  }
+  const bare = prefix.trimEnd();
+  return line.trimEnd() === bare ? "" : null;
+}
+
+/**
+ * EN: Contents of the complete `aidlc-needs-decision` fenced blocks of a result; a block may be indented or quoted
+ * EN: with `> ` (the prefix of its opening fence is removed from every line). An unclosed block is not returned.
+ * RU: Содержимое полных огражденных блоков `aidlc-needs-decision` результата; блок может иметь отступ или цитату `> `
+ * RU: (префикс открывающей ограды снимается с каждой строки). Незакрытый блок не возвращается.
+ */
+export function needsDecisionBlocks(text: string): string[] {
+  const lines = text.split(/\r?\n/);
+  const blocks: string[] = [];
+  let index = 0;
+  while (index < lines.length) {
+    const prefix = OPENING.exec(lines[index] ?? "")?.[1];
+    index += 1;
+    if (prefix === undefined) {
+      continue;
+    }
+    const body: string[] = [];
+    while (index < lines.length) {
+      const line = unprefixed(lines[index] ?? "", prefix);
+      if (line === null) {
+        break;
+      }
+      index += 1;
+      if (CLOSING.test(line)) {
+        blocks.push(body.join("\n"));
+        break;
+      }
+      body.push(line);
+    }
+  }
+  return blocks;
+}
+
 // EN: Question and handoff path of the single `aidlc-needs-decision` block of a result; `null` without a block.
 // RU: Вопрос и путь передачи из единственного блока `aidlc-needs-decision` результата; `null` без блока.
 function resultBlock(
   text: string,
   intent: string,
 ): { fields: QuestionFields; handoff: string } | null {
-  const blocks = [...text.matchAll(BLOCK)].map((match) => match[1] ?? "");
+  const blocks = needsDecisionBlocks(text);
   if (blocks.length === 0) {
+    if (text.includes(BLOCK_NAME)) {
+      throw new UsageError(
+        `the result names ${BLOCK_NAME} but holds no complete fenced block of it`,
+      );
+    }
     return null;
   }
   if (blocks.length > 1) {

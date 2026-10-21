@@ -12,7 +12,7 @@ import {
 import { resolveLevel } from "../../autonomy/level.js";
 import { decide, type AutonomyLevel } from "../../autonomy/rules.js";
 import { UsageError } from "../../shared/errors.js";
-import type { RunContext } from "./context.js";
+import { oneLine, type RunContext } from "./context.js";
 import { deliverThroughOrca, type DeliveryOutcome } from "./bridge-orca.js";
 import {
   deliverToSubagent,
@@ -67,7 +67,7 @@ function checkOption(question: QuestionState, request: AnswerRequest): string {
   const hasText = request.text !== null && request.text.trim() !== "";
   if (!question.options.includes(option) && !hasText) {
     throw new UsageError(
-      `option ${JSON.stringify(option)} is not one of ${question.options.join(", ") || "the options (none)"}; give --text to answer outside the options`,
+      `option ${oneLine(JSON.stringify(option))} is not one of ${oneLine(question.options.map((item) => JSON.stringify(item)).join(", ")) || "the options (none)"}; give --text to answer outside the options`,
     );
   }
   return option;
@@ -239,7 +239,12 @@ async function redeliver(
   request: AnswerRequest,
 ): Promise<AnswerResult> {
   const { question, answer } = await answeredQuestion(root, request);
-  if (lastDelivery(question)?.status === "delivered") {
+  // EN: A `reply` delivery may have reached a worker that went idle afterwards and was never woken, so it can be
+  // EN: redelivered (the reply is repeated and the worker woken when idle); other delivered answers are final.
+  // RU: Доставка `reply` могла дойти до рабочего, который затем простаивал и не был разбужен, поэтому ее можно
+  // RU: повторить (ответ повторяется, простаивающий рабочий пробуждается); прочие доставленные ответы окончательны.
+  const last = lastDelivery(question);
+  if (last?.status === "delivered" && last.method !== "reply") {
     throw new RefusedError(`the answer of ${request.id} is already delivered`);
   }
   if (request.method !== null && question.source.backend !== "subagent") {

@@ -57,14 +57,19 @@ export interface DeliveryOutcome {
   readonly extra: Readonly<Record<string, unknown>>;
 }
 
-// EN: Worker question state file: the q-id -> Orca message id map for `ask --resume`.
-// RU: Файл состояния вопроса рабочего: соответствие q-id -> идентификатор сообщения Orca для `ask --resume`.
+// EN: Worker question state file, written before the blocking `ask`: the q-id -> Orca message id map for
+// EN: `ask --resume`, and the question body so that a resume without a known message id can re-issue the idempotent
+// EN: `ask` (same body, `--retry-request <q-id>`).
+// RU: Файл состояния вопроса рабочего, записываемый до блокирующего `ask`: соответствие q-id -> идентификатор сообщения
+// RU: Orca для `ask --resume` и тело вопроса, чтобы возобновление без известного идентификатора сообщения повторило
+// RU: идемпотентный `ask` (то же тело, `--retry-request <q-id>`).
 interface WorkerState {
   readonly id: string;
   readonly intent: string;
   readonly bolt: string | null;
-  readonly message_id: string;
-  readonly status: "timed-out" | "answered";
+  readonly message_id: string | null;
+  readonly status: "asking" | "timed-out" | "answered";
+  readonly question: string | null;
 }
 
 const json = (value: unknown): string => `${JSON.stringify(value)}\n`;
@@ -93,21 +98,39 @@ async function findState(
       const path = join(dir, name, "run", "questions", `${id}.json`);
       const text = await readFile(path, "utf8").catch(() => null);
       const record = asRecord(text === null ? null : parseJsonText(text));
-      const messageId = stringField(record, "message_id");
       const intent = stringField(record, "intent");
-      if (record !== null && messageId !== null && intent !== null) {
+      if (record !== null && intent !== null) {
         const state: WorkerState = {
           id,
           intent,
           bolt: stringField(record, "bolt"),
-          message_id: messageId,
-          status: "timed-out",
+          message_id: stringField(record, "message_id"),
+          status: "asking",
+          question: stringField(record, "question"),
         };
         return { path, state };
       }
     }
   }
   return null;
+}
+
+// EN: Arguments of a sending `ask`: the body and the retry key `--retry-request <q-id>`, so a repeated call with the
+// EN: same q-id does not create a second question.
+// RU: Аргументы отправляющего `ask`: тело и ключ повтора `--retry-request <q-id>`, чтобы повторный вызов с тем же q-id
+// RU: не создал второй вопрос.
+function sendingAsk(id: string, body: string, timeoutMs: number): string[] {
+  return [
+    "orchestration",
+    "ask",
+    "--question",
+    body,
+    "--retry-request",
+    id,
+    "--timeout-ms",
+    String(timeoutMs),
+    "--json",
+  ];
 }
 
 // EN: Answer object a worker prints, from the reply body (an `aidlc-answer/v1` object or free text).
@@ -130,30 +153,28 @@ function answerOf(id: string, value: unknown): Record<string, unknown> {
 async function finishAsk(
   run: RunContext,
   path: string,
-  base: Omit<WorkerState, "message_id" | "status">,
+  state: WorkerState,
   response: Awaited<ReturnType<typeof callOrca>>,
 ): Promise<AskOutcome> {
   const result = orcaResult(response, "orchestration ask");
-  const messageId = stringField(result, "messageId");
+  const messageId = stringField(result, "messageId") ?? state.message_id;
   const answer = result["answer"];
-  if (messageId !== null) {
-    await writeState(path, {
-      ...base,
-      message_id: messageId,
-      status:
-        answer === null || answer === undefined ? "timed-out" : "answered",
-    });
-  }
-  if (answer === null || answer === undefined) {
+  const isPending = answer === null || answer === undefined;
+  await writeState(path, {
+    ...state,
+    message_id: messageId,
+    status: isPending ? "timed-out" : "answered",
+  });
+  if (isPending) {
     run.warn(
-      `no answer yet for ${base.id}; continue later with: aidlc-run ask --resume ${base.id}`,
+      `no answer yet for ${state.id}; continue later with: aidlc-run ask --resume ${state.id}`,
     );
     return {
       exitCode: 3,
-      stdout: json({ id: base.id, status: "pending", message_id: messageId }),
+      stdout: json({ id: state.id, status: "pending", message_id: messageId }),
     };
   }
-  return { exitCode: 0, stdout: json(answerOf(base.id, answer)) };
+  return { exitCode: 0, stdout: json(answerOf(state.id, answer)) };
 }
 
 /**
@@ -167,32 +188,35 @@ export async function askThroughOrca(
   fields: QuestionFields,
   timeoutMs: number,
 ): Promise<AskOutcome> {
-  const body = {
+  const body = JSON.stringify({
     schema: QUESTION_SCHEMA,
     ...fields,
     terminal: envValue(run.env, "ORCA_TERMINAL_HANDLE"),
+  });
+  const path = statePath(run.root, fields);
+  const state: WorkerState = {
+    id: fields.id,
+    intent: fields.intent,
+    bolt: fields.bolt,
+    message_id: null,
+    status: "asking",
+    question: body,
   };
+  await writeState(path, state);
   const response = await callOrca(
     run.env,
-    [
-      "orchestration",
-      "ask",
-      "--question",
-      JSON.stringify(body),
-      "--timeout-ms",
-      String(timeoutMs),
-      "--json",
-    ],
+    sendingAsk(fields.id, body, timeoutMs),
     timeoutMs + ORCA_CALL_TIMEOUT_MS,
   );
-  const base = { id: fields.id, intent: fields.intent, bolt: fields.bolt };
-  return finishAsk(run, statePath(run.root, fields), base, response);
+  return finishAsk(run, path, state, response);
 }
 
 /**
- * EN: `ask --resume <q-id>`: waits again on the Orca message of an earlier timed-out `ask`; no second question is sent.
- * RU: `ask --resume <q-id>`: снова ждет сообщение Orca прежнего `ask` с истекшим тайм-аутом; второй вопрос не
- * RU: отправляется.
+ * EN: `ask --resume <q-id>`: waits again on the Orca message of an earlier `ask`; when its message id is unknown (the
+ * EN: blocking call died), re-issues the same `ask` with `--retry-request <q-id>`, so no second question appears.
+ * RU: `ask --resume <q-id>`: снова ждет сообщение Orca прежнего `ask`; если его идентификатор сообщения неизвестен
+ * RU: (блокирующий вызов прервался), повторяет тот же `ask` с `--retry-request <q-id>`, поэтому второй вопрос не
+ * RU: появляется.
  */
 export async function resumeThroughOrca(
   run: RunContext,
@@ -208,21 +232,32 @@ export async function resumeThroughOrca(
       `no Orca question ${id} was asked from this work tree (memory-bank/*/<id>/run/questions/${id}.json is missing)`,
     );
   }
+  const { state, path } = found;
+  const args =
+    state.message_id !== null
+      ? [
+          "orchestration",
+          "ask",
+          "--resume",
+          state.message_id,
+          "--timeout-ms",
+          String(timeoutMs),
+          "--json",
+        ]
+      : state.question !== null
+        ? sendingAsk(id, state.question, timeoutMs)
+        : null;
+  if (args === null) {
+    throw new UsageError(
+      `the state file of ${id} holds neither an Orca message id nor the question; ask again`,
+    );
+  }
   const response = await callOrca(
     run.env,
-    [
-      "orchestration",
-      "ask",
-      "--resume",
-      found.state.message_id,
-      "--timeout-ms",
-      String(timeoutMs),
-      "--json",
-    ],
+    args,
     timeoutMs + ORCA_CALL_TIMEOUT_MS,
   );
-  const { id: qid, intent, bolt } = found.state;
-  return finishAsk(run, found.path, { id: qid, intent, bolt }, response);
+  return finishAsk(run, path, state, response);
 }
 
 /**
@@ -271,9 +306,11 @@ async function isIdle(env: Env, handle: string): Promise<boolean> {
 
 /**
  * EN: Delivers an answer to an Orca question: `reply` with an `aidlc-answer/v1` body, then `terminal send` of the wake
- * EN: line when the asking terminal is idle (method `reply+wake`), otherwise nothing more (method `reply`).
+ * EN: line when the asking terminal is idle (method `reply+wake`), otherwise nothing more (method `reply`). Without an
+ * EN: Orca-authenticated asking terminal the delivery fails after the reply and can be redelivered.
  * RU: Доставляет ответ на вопрос Orca: `reply` с телом `aidlc-answer/v1`, затем `terminal send` строки пробуждения, если
- * RU: терминал спрашивающего простаивает (метод `reply+wake`), иначе ничего (метод `reply`).
+ * RU: терминал спрашивающего простаивает (метод `reply+wake`), иначе ничего (метод `reply`). Без подтвержденного Orca
+ * RU: терминала спрашивающего доставка после ответа считается неудачной и может быть повторена.
  */
 export async function deliverThroughOrca(
   env: Env,
@@ -307,10 +344,21 @@ export async function deliverThroughOrca(
   if (!reply.ok) {
     return outcome("failed", "reply", `reply: ${reply.error ?? "failed"}`);
   }
+  // EN: Only a handle Orca authenticated may receive typed input: the asker of the question row, or the sender of an
+  // EN: escalation row. The `terminal` of a worker body is a claim and is never woken.
+  // RU: Ввод может получить только дескриптор, подтвержденный Orca: спрашивающий из строки вопроса или отправитель строки
+  // RU: эскалации. `terminal` из тела рабочего - лишь заявление, и он никогда не пробуждается.
   const asker =
     stringField(asRecord(reply.result?.["question"]), "asker_handle") ??
-    stringField(question.source, "terminal");
-  if (asker === null || !(await isIdle(env, asker))) {
+    stringField(question.source, "sender");
+  if (asker === null) {
+    return outcome(
+      "failed",
+      "reply",
+      "reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known",
+    );
+  }
+  if (!(await isIdle(env, asker))) {
     return outcome("delivered", "reply");
   }
   const send = await callOrca(

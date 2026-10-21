@@ -13,7 +13,12 @@ import { runAnswer, type AnswerRequest } from "./answer.js";
 import { runAsk, runResume } from "./ask.js";
 import { DEFAULT_ASK_TIMEOUT_MS, type AskOutcome } from "./bridge-orca.js";
 import { importSubagentResult } from "./bridge-subagent.js";
-import { formatTime, isWorkerRole, type RunContext } from "./context.js";
+import {
+  escapeControl,
+  formatTime,
+  isWorkerRole,
+  type RunContext,
+} from "./context.js";
 import { DEFAULT_WAIT_MS, listInbox, listUndelivered } from "./inbox.js";
 import { resolveCoordinatorRoot } from "./worktrees.js";
 
@@ -311,7 +316,7 @@ export async function runQuestionsCommand(
     env: ctx.env ?? process.env,
     stamp: () => formatTime(clock()),
     warn: (line) => {
-      stderr.push(`warning: ${line}\n`);
+      stderr.push(`warning: ${escapeControl(line)}\n`);
     },
     stderr: (chunk) => {
       stderr.push(chunk);
@@ -323,8 +328,8 @@ export async function runQuestionsCommand(
   } catch (error) {
     const message =
       error instanceof AidlcError
-        ? `error: ${error.message}\n`
-        : `internal error: ${formatError(error)}\n`;
+        ? `error: ${escapeControl(error.message)}\n`
+        : `internal error: ${escapeControl(formatError(error))}\n`;
     return {
       exitCode: error instanceof AidlcError ? error.exitCode : EXIT_ERROR,
       stdout: "",

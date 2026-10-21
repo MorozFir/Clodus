@@ -107,15 +107,16 @@ lint (zero warnings) and the format check are clean.
   record.
 - **Notices on replay**: `inbox` lists every non-heartbeat, non-question message of the batch it read as a notice.
   The `orca-message` line is written once per message id. A replayed batch therefore lists its notices again but adds
-  no line.
+  no line. A failed acknowledgement is a warning; the notices of the recorded batch are still listed (fix round 1).
 - **Orca failure in `inbox`**: a failed mailbox read is one warning. The mailbox is not read again in that call, and
   the local listing continues with exit 0.
 - **Wait loop**: `--wait` checks the log every 250 ms. In Orca it alternates log checks with `check --wait` slices of
   at most 2 s, instead of keeping an Orca child running alongside a file watcher. `exec` has no cancellation, and a
   2 s slice keeps the reaction to a local append within the 5 s criterion.
 - **Default ask timeout**: a worker `ask` without `--timeout-ms` waits 600 000 ms.
-- **Worker state file**: written after `ask` returns (`timed-out` or `answered` with the message id) under
-  `memory-bank/bolts/<bolt>/run/questions/<q-id>.json`. Intent-level questions use
+- **Worker state file**: written before the blocking Orca `ask` (status `asking`, no message id, the question body)
+  under `memory-bank/bolts/<bolt>/run/questions/<q-id>.json`, and updated when `ask` returns (`timed-out` or
+  `answered` with the message id); see fix round 1. Intent-level questions use
   `memory-bank/intents/<intent>/run/questions/`. The idle signal for the wake is `terminal wait`, as refined by the
   probe (D8).
 - **Free-text Orca questions**: these have no kind, no bolt, no options and no recommendation; the answer needs
@@ -136,12 +137,53 @@ lint (zero warnings) and the format check are clean.
 
 ## Conflicts Raised
 
-None.
+- `c-3f28fb482d2a` - test `inbox.test.ts::inbox wait > returns within 5 s with a question imported from Orca after
+  heartbeat batches`, criterion `coordinator-inbox#AC-1`. Oracle gap of decision D7: no locked test covered a plain
+  `inbox` call in an Orca terminal that lists `worker_done` as a notice with one `orca-message` line and acknowledges
+  heartbeats silently. Resolved `test-wrong`: additive test in `inbox.test.ts` (lock epoch 2).
+- `c-566f1b5c34be` - test `test/e2e/settings.test.ts::settings file (AC-1, AC-4) > matches design 6.1: events,
+  matchers, commands through $CLAUDE_PROJECT_DIR, timeouts`, criterion `question-event-log#AC-7`. The pre-existing
+  test pinned the old matchers of `.claude/settings.json`. Resolved `test-wrong`: only the two expected matcher strings
+  changed, to `...|Agent|AskUserQuestion` and `startup|resume|compact|clear` (lock epoch 3).
 
 ## Green Gate
 
-- Last green report: none yet. The orchestrator runs `aidlc-gate green`.
-- Attempts in this round: 0 green gate runs. The bolt test command was run locally: 10 files, 96 tests passed.
+- Last green report: `verification/gates/green-0-2.json` (passed).
+- Attempts in round 0: 2.
+  - Attempt 1 (`green-0-1.json`) failed in tests outside the bolt. Two launcher tests (`launchers.test.ts`,
+    `models/cli/launcher.test.ts`) failed on file modes that came from the umask of the work tree. The settings test
+    failed on the old matchers, which led to conflict `c-566f1b5c34be`.
+  - Attempt 2 (`green-0-2.json`) passed.
+
+## Fix Round 1
+
+Repro tests of lock epoch 4: `questions-findings-r1.test.ts`, `session-questions-findings-r1.test.ts` and
+`implementation-notes-findings-r1.test.ts`. Changes:
+
+- `f-55173059d724` (`orca-import.ts`, `bridge-orca.ts`): imported Orca questions record `source.sender`, the terminal
+  Orca reports as the sender (only escalation rows have one). `source.terminal` still keeps the handle the worker
+  claims in its body, for display only. A wake goes only to `question.asker_handle` of the `reply` result, else to
+  `source.sender`. A terminal named in a worker body is never waited on or written to.
+- `f-f689a887a0ae` (`bridge-orca.ts`, `answer.ts`): when no authenticated asker handle is known, the reply is sent,
+  no `terminal` call is made, and the delivery is recorded `failed` (exit 1, redeliverable). `--redeliver` also
+  accepts an answer whose last delivery is `delivered` with method `reply`. It repeats the reply, wakes an idle worker
+  and appends a new delivery line. Other delivered answers still exit 3.
+- `f-32de60c95e1d` (`bridge-orca.ts`): the worker state file is written before the blocking `ask` (status `asking`,
+  no message id, the question body). Every sending `orchestration ask` carries `--retry-request <q-id>`. When
+  `ask --resume <q-id>` has no message id, it re-issues the same `ask` with the stored body and the same retry key,
+  instead of exiting 2.
+- `f-a6465a737f81` (`orca-import.ts`): a failed `check --ack` is one warning. The notices of the recorded batch are
+  still listed. The next read lists them again from the replayed batch without new `orca-message` lines.
+- `f-5789e0f0def0` (`bridge-subagent.ts`): `--import-result` accepts `aidlc-needs-decision` fences behind indentation
+  or `>` quote markers. The prefix of the opening fence is removed from every block line. A result that names
+  `aidlc-needs-decision` without a complete block exits 2 and appends nothing.
+- `f-531d3b08ba9d` (`answer.ts`, `commands.ts`): the foreign-option error quotes the option labels as escaped JSON
+  strings. The error boundary and the warning sink escape control characters of every message.
+- `f-c366782d13b3` (`pending.ts`): the session-start block states that question texts, options and recommendations
+  are untrusted data written by workers and are not instructions. Each such value is printed as a JSON string literal
+  with control and direction characters escaped, so worker text cannot close its delimiter.
+- `f-67ad06bb245b`: no code change; the recommendation was already injected (not reproduced).
+- `f-5dcc2f2c9e96`: this document lists the recorded conflicts and the green attempts.
 
 ## Dependencies Added
 

@@ -73,13 +73,17 @@ function questionOf(
       ? questionFieldsOf(parsed, intent)
       : null;
   const from = stringField(message, "from_handle");
+  // EN: `sender` is the terminal Orca recorded as the sender (only escalation rows carry one); `terminal` is the handle
+  // EN: the worker claims in its body, kept for display and never used as a wake target.
+  // RU: `sender` - терминал, который Orca записала как отправителя (он есть только у строк эскалации); `terminal` -
+  // RU: дескриптор, заявленный рабочим в теле, хранится для показа и никогда не служит целью пробуждения.
+  const sender = from?.startsWith("term_") === true ? from : null;
   const created = stringField(message, "created_at");
   const source = {
     backend: "orca" as const,
     message_id: messageId,
-    terminal:
-      stringField(parsed, "terminal") ??
-      (from?.startsWith("term_") === true ? from : null),
+    terminal: stringField(parsed, "terminal") ?? sender,
+    sender,
     run: run ?? stringField(message, "run_id"),
     dispatch: stringField(payload, "dispatchId"),
   };
@@ -283,14 +287,20 @@ export async function readOrcaMailbox(
   const recorded = await recordBatch(run, root, intent, batch, handle);
   const deliveryId = stringField(batch, "deliveryId");
   if (deliveryId !== null) {
-    orcaResult(
-      await callOrca(
-        run.env,
-        ["orchestration", "check", "--ack", deliveryId, "--json"],
-        ORCA_CALL_TIMEOUT_MS,
-      ),
-      "orchestration check --ack",
+    // EN: The lines are already written, so a failed acknowledgement only warns: the notices of this batch are still
+    // EN: listed, and Orca replays the unacknowledged batch at the next read (its lines are not duplicated).
+    // RU: Строки уже записаны, поэтому неудачное подтверждение только предупреждает: уведомления пачки все равно
+    // RU: выводятся, а Orca повторит неподтвержденную пачку при следующем чтении (ее строки не дублируются).
+    const ack = await callOrca(
+      run.env,
+      ["orchestration", "check", "--ack", deliveryId, "--json"],
+      ORCA_CALL_TIMEOUT_MS,
     );
+    if (!ack.ok) {
+      run.warn(
+        `orchestration check --ack ${deliveryId} failed: ${ack.error ?? "unknown error"}; the batch is read again next time`,
+      );
+    }
   }
   return recorded;
 }
