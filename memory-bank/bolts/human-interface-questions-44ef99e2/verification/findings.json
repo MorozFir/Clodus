@@ -299,6 +299,12 @@
           "at": "2026-10-21T04:45:40Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:27:20Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-2c4e194f33b8",
@@ -353,10 +359,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "A result that mentions aidlc-needs-decision without a valid block exits 2 by design: fail closed instead of silently dropping a question (round 1 finding f-5789e0f0def0); subagent-needs-decision#AC-3 allows it and the locked repro test requires it",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -719,6 +734,12 @@
           "at": "2026-10-21T04:45:40Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:27:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-5229fae8367a",
@@ -778,10 +799,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "Back-off between replayed batches in inbox --wait when check --ack keeps failing",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Edge-case-only low finding (coordinator disposition policy); only when the acknowledgement fails persistently",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1294,6 +1324,12 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-21T11:27:22Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-67ad06bb245b",
@@ -1343,10 +1379,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Not reproduced: the added session-start test with a unique recommendation string passes and covers the injection",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -1370,6 +1415,12 @@
         {
           "at": "2026-10-21T04:45:40Z",
           "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-21T11:27:21Z",
+          "detail": "accepted",
+          "event": "accepted",
           "round": 2
         }
       ],
@@ -1425,10 +1476,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Same as f-2c4e194f33b8: exit 2 for a marker without a valid block is the intended fail-closed behaviour",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2721,11 +2781,17 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T11:27:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
         }
       ],
       "id": "f-f689a887a0ae",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2793,10 +2859,19 @@
         "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > records a failed delivery when the asker handle is unknown",
         "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::delivery status of an Orca answer > redelivers an answer delivered with method reply and wakes the worker with a new delivery line"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "Coordinator loop re-checks idle askers of reply deliveries (scheduler / methodology-docs-skills-44ef99e2)",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Residual race when the worker's ask times out right after the 3 s idle check; the locked test for a busy worker requires delivered with method reply, the worker protocol resumes the ask and answer --redeliver wakes an idle worker",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
