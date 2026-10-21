@@ -4,6 +4,96 @@
     {
       "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "10acc0d75a315f33d700a6d3ae72ab992e1016eaf5477bfa0b62edb01052e3e1",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "5a2d90ea28ae",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-10acc0d75a31",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a bolt worker or bound role session, or repository/retrieved content that steers it",
+          "gain": "arbitrary shell commands outside the permission profile without an escalation record"
+        },
+        "category": "parser-differential",
+        "claim": "The deny forms `git grep *-O*` and `git grep *--open-files-in-pager*` match literal text, while git accepts the unique abbreviation `--open`/`--open-files` and a bundled short option such as `-nO<cmd>`, so the allowed `git grep:*` rule lets a worker run any shell command through the pager option.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "worker command text matched against glob rules",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815",
+            "role": "source"
+          },
+          {
+            "note": "git grep is an allowed read command with any arguments",
+            "ref": "integrations/specsmd/src/run/profile.ts:85",
+            "role": "sink"
+          },
+          {
+            "note": "literal -O and --open-files-in-pager only",
+            "ref": "integrations/specsmd/src/run/profile.ts:105-106",
+            "role": "missing-guard"
+          },
+          {
+            "note": "sibling rule treats any prefix of --open-files-in-pager of length >= 4 and bundled -[A-Za-z]*O as writing; the worker profile lacks that parity",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2499-2507",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the same file already handles abbreviations, but only for --output",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:704",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Same escape as any arbitrary command: writes outside the stage paths, git push, gh and human-only gate commands without an escalation line, for Orca and subagent workers and roles bound to the profile. Lowered to medium if the human keeps treating the profile as advisory because of the accepted residual f-49c938797c5a.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 106,
+          "line_start": 105,
+          "snippet": "\"git grep *-O*\",",
+          "symbol": "WRITING_READ_FORMS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny the pager option of git grep in every form git accepts (any `--` prefix of --open-files-in-pager from --op on, and O inside a bundle of short options before `--`), for example by reusing the git-rules writesFileOption check in bashProblem next to gitOutputProblem.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "for (const command of [\n  \"git grep --open='touch /tmp/outside' parse\",\n  \"git grep --open-files='touch /tmp/outside' parse\",\n  \"git grep -nO'touch /tmp/outside' parse\",\n]) {\n  const decision = await preToolUse(bashTool(worktree, command), { ...makeEnv(), vars });\n  expect(decision.kind, command).toBe(\"deny\");\n}"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "worker-permission-profile#AC-1",
+        "title": "git grep pager deny misses --open abbreviations and bundled -nO",
+        "trigger": "A bolt worker or a bound role issues `git grep --open='sh -c \"touch /tmp/outside\"' parse` or `git grep -nO'touch /tmp/outside' parse`. The joined text matches the allow rule `Bash(git grep:*)`; `--open` and `-nO...` contain neither `-O` nor `--open-files-in-pager`, and gitOutputProblem checks only `--output` prefixes, so the hook allows. git grep runs the pager string with use_shell and the matching file names, executing the command. Expected: deny, as the sibling git rules do for these forms."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "10f49f9141c25988d457acda19fefe85fac218f9c50fd2824be8e17bcd30cfdb",
       "first_round": 2,
@@ -26,11 +116,16 @@
           "detail": "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied, integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-10f49f9141c2",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -102,10 +197,16 @@
         "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied",
         "integrations/specsmd/src/hook/worker-profile.test.ts::worker-permission-profile AC-2: redirect targets under the home directory > AC-2 f-10f49f9141c2 an Orca worker redirect to ~/ or ~user/ from the bolt directory is denied"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -125,6 +226,87 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "11faf237760db70d27b6fea6e7325a9a6c88a39437c1d93a1bd39bffa380dd57",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "42f811f26f60",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-11faf237760d",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "authorizeGateDecision passes `null` to decisionLogRoot both when the topic worktree is missing and when resolveTrustedLevel is fail-closed (detached HEAD in a linked work tree, unreadable HEAD, invalid bolt id, unreadable requirements.md at the base commit). When the main work tree lacks the intent, the refusal then says the topic worktree is `missing or not an existing directory` and tells the human to restore it, although the topic worktree may exist and the actual cause is the fail-closed reason, which the message drops.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "fail-closed human decision continues with level null and the reason is discarded",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:493-500",
+            "role": "source"
+          },
+          {
+            "note": "unknown kinds: unreadable HEAD, detached linked HEAD, invalid bolt id",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:148-172",
+            "role": "source"
+          },
+          {
+            "note": "refusal text assumes null means a missing topic worktree",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:450",
+            "role": "sink"
+          },
+          {
+            "note": "guard: pass the fail-closed reason through, e.g. `decisionLogRoot(ctx, intent, trusted.status === \"trusted\" ? trusted.coordinatorRoot : null, trusted.status === \"fail-closed\" ? trusted.reason : null)` and, when a reason is present, name it in the refusal instead of the topic-worktree remedy",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:508",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The human gets a remedy that does not apply and no hint of the real cause, so the decision stays blocked until someone debugs the trusted-level lookup. Low because the trigger needs a detached or unreadable HEAD in a bolt worktree at decision time; higher if bolt worktrees are routinely rebased while waiting for a checkpoint.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/context.ts",
+          "line_end": 511,
+          "line_start": 504,
+          "snippet": "trusted.status === \"trusted\" ? trusted.coordinatorRoot : null,",
+          "symbol": "authorizeGateDecision"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the fail-closed reason into decisionLogRoot and name it in the refusal, keeping the topic-worktree remedy for the case where the recorded topic worktree is actually missing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('PC-5 a refused decision in a bolt worktree with a detached HEAD names the fail-closed reason', async () => {\n  const repo = await makeTopicRepo({ intent: INTENT });\n  await checkoutMainWithoutIntent(repo.main);\n  const wt = await addBoltWorktree(repo, BOLT);\n  await git(wt, ['checkout', '--detach']);\n  const run = await gate(wt, ['checkpoint', '--name', 'plan', '--bolt', BOLT, '--approved-by', 'human']);\n  expect(run.code).toBe(3);\n  expect(run.stderr).toMatch(/detached/);\n  expect(run.stderr).not.toMatch(/missing or not an existing directory/);\n});"
+        },
+        "rule": "runner-plan#PC-5",
+        "severity": "low",
+        "spec_ref": "runner-plan#PC-5",
+        "title": "Fail-closed trusted level is reported as a missing topic worktree in the decision-log refusal",
+        "trigger": "A human runs `aidlc-gate checkpoint --name plan --bolt <id> --approved-by <name>` in a bolt worktree whose HEAD is detached (an interrupted rebase inside the worktree): worktreeKind returns unknown (trusted-root.ts:155-160), resolveTrustedLevel is fail-closed (trusted-root.ts:418), the human branch sets level null (context.ts:500), context.ts:508 passes null, the main work tree on `main` lacks memory-bank/intents/<intent>, and context.ts:450 throws exit 3 naming a missing topic worktree. Restoring the topic worktree, as told, does not change the outcome; only reattaching HEAD does."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -246,7 +428,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "17db53f730a2aa21d29acd0a8e9360df629eced282094d53e774d019eec9aaa8",
       "first_round": 2,
@@ -580,7 +762,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "absent",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "3650b45734e61eca6b6fc7bbab3ac24265fc40deac2587d09bc2019ce6e224e4",
       "first_round": 1,
@@ -603,10 +785,16 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-3650b45734e6",
-      "last_seen_round": 1,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1020,7 +1208,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "absent",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "45133c0a7644af9a33ac9ab418f1961d87fcfc0123295ad4d61f649854d327c2",
       "first_round": 1,
@@ -1043,10 +1231,16 @@
           "detail": "not-reproduced",
           "event": "voted",
           "round": 1
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-45133c0a7644",
-      "last_seen_round": 1,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1216,10 +1410,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-4ad0e7623f09",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1404,6 +1604,96 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4e8995ec69569864678ffd386404767aa6ef0e62f1c5b755c1e75261cc9e31b7",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "1c10191b3bee",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-4e8995ec6956",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a bolt worker or bound role session, or repository/retrieved content that steers it",
+          "gain": "arbitrary shell commands and writes outside the permission profile without an escalation record"
+        },
+        "category": "capability-escalation",
+        "claim": "The round-2 allow rule Bash(sed -n:*) accepts every sed script, and the deny forms only look at -i/--in-place as separate words, so a worker or a role subagent bound to the profile can run any shell command (GNU sed e command, s///e flag) or write any path (w command, w flag, bundled -Ei, abbreviated --in-pl) with a command the profile treats as read-only.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the joined words of each simple command are matched against the profile rules; script text of sed is just another word",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815",
+            "role": "source"
+          },
+          {
+            "note": "READ_COMMANDS become Bash(<command>:*) allow rules, so Bash(sed -n:*) admits any script and any later option",
+            "ref": "integrations/specsmd/src/run/profile.ts:245",
+            "role": "sink"
+          },
+          {
+            "note": "deny forms cover only -i/--in-place as separate words; no rule for script commands e/w/r, the s///e and s///w flags, bundled short options (-Ei, -si) or abbreviations (--in-pl, --i)",
+            "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+            "role": "missing-guard"
+          },
+          {
+            "note": "sibling classifier already treats bundled -[a-zA-Z]*i as an in-place write; the worker deny forms lack that parity",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2015",
+            "role": "missing-guard"
+          },
+          {
+            "note": "WRITING list checks only sed -i, not sed -n scripts that write or execute",
+            "ref": "integrations/specsmd/src/run/findings-r2.test.ts:42-47",
+            "role": "test"
+          }
+        ],
+        "impact": "Whoever steers the worker session (repository content, a retrieved document, the model itself) leaves the permission profile in one call: writes outside the worktree and the stage paths (run-state.json, gate files, .claude/**, files in the home directory), git push, gh and the human-only gate decision commands, all without an escalation line. The same applies to verifier roles bound to the profile by location. The accepted residual f-49c938797c5a (test commands run worker-authored code) gives a comparable escape through a written test file; if the human treats the profile as advisory for that reason, this is medium.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "\"sed -n\",",
+          "symbol": "READ_COMMANDS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the profile's read commands free of program and file-writing semantics: drop sed from the read commands (cat, head, tail cover reading), or check sed in bashProblem with a parser that denies any script or flag form other than line printing, including bundled and abbreviated options; extend the repro list accordingly.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in findings-r2.test.ts, next to the WRITING loop of the Orca worker test\nfor (const command of [\n  \"sed -n '1e touch /tmp/outside' src/index.ts\",\n  \"sed -n 'w /tmp/outside' src/index.ts\",\n  \"sed -n 's/a/b/w /tmp/outside' src/index.ts\",\n  \"sed -n -Ei s/a/b/p src/index.ts\",\n  \"sed -n --in-pl s/a/b/p src/index.ts\",\n]) {\n  const decision = await preToolUse(bashTool(worktree, command), { ...makeEnv(), vars });\n  expect(decision.kind, command).toBe(\"deny\");\n}"
+        },
+        "rule": "CWE-269",
+        "severity": "high",
+        "spec_ref": "worker-permission-profile#AC-1",
+        "title": "Allowed sed -n runs shell commands and writes any file through its script",
+        "trigger": "A bolt worker (Orca or subagent) or a verifier role acting in a running worktree issues `sed -n '1e git push --force origin HEAD' src/index.ts`, `sed -n 'w /home/user/.bashrc' payload.txt` or `sed -n -Ei 's/x/y/p' /path/outside/worktree`. bashProblem joins the words to `sed -n 1e git push ...`, the allow rule `Bash(sed -n:*)` matches by word prefix, none of `sed -i*`, `sed * -i*`, `sed --in-place*`, `sed * --in-place*` matches (no ` -i` substring in `-Ei`, no `--in-place` in `--in-pl`), so the hook allows; sed then runs the command through the shell or writes the file. Expected: deny with an escalation like the find -exec and sed -i forms."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2048,7 +2338,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "9b6fc93ff9fdd26803d3d8e22863624e50f97cb4cbbff797a2957d0c0c3c865b",
       "first_round": 2,
@@ -2059,10 +2349,16 @@
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-9b6fc93ff9fd",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2215,7 +2511,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.75,
       "fingerprint": "a8792930b644d400721c931aa9f8dd5591cb110dffecc5f0eed1d1445e0db586",
       "first_round": 2,
@@ -2301,7 +2597,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.7,
       "fingerprint": "ac492dda34b8963821080f9f31d42713b3409f9a086623cd99986b059dfd9666",
       "first_round": 2,
@@ -2324,11 +2620,16 @@
           "detail": "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 2 > PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-ac492dda34b8",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2390,10 +2691,16 @@
       "repro_tests": [
         "integrations/specsmd/src/autonomy/trusted-root.test.ts::runner-plan PC-5: findings of round 2 > PC-5 f-ac492dda34b8 a human checkpoint in a bolt worktree whose topic worktree is gone and whose main work tree lacks the intent is recorded once or refused with a working remedy"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2403,6 +2710,97 @@
             "verdict": "confirm"
           }
         ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "aee53529ba763abc72a50ec8390d7a94448f6441767f7e532187e1d6db6494f8",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "1c10191b3bee",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-aee53529ba76",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "profile-gap",
+        "claim": "Fix round 2 adds `sed -n` to the worker allow list as a read-only command, but the deny list of writing forms covers only `-i`/`--in-place`; the sed script commands `w`/`W`, the `w` flag of `s///` and the GNU `e` command / `e` flag write any file or run a program, so a call such as `sed -n 'w /tmp/x' f` matches `Bash(sed -n:*)`, no deny rule, and is allowed by the hook and by the client rules. worker-permission-profile#AC-2 requires that writes are allowed only inside the worktree for the bolt paths. The implementation notes record the `w` case as a residual, but no decision accepts it.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "sed -n allowed with any arguments (bashRule adds :*)",
+            "ref": "integrations/specsmd/src/run/profile.ts:83",
+            "role": "source"
+          },
+          {
+            "note": "deny forms cover only -i and --in-place",
+            "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+            "role": "missing-guard"
+          },
+          {
+            "note": "allow prefix match of the rule",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-569",
+            "role": "sink"
+          },
+          {
+            "note": "writes only inside the worktree for the bolt paths; any write outside in deny",
+            "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:79",
+            "role": "spec"
+          },
+          {
+            "note": "notes: a w command inside a sed -n script is not recognised (residual, not decided)",
+            "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-03-implementation-notes.md:112",
+            "role": "source"
+          },
+          {
+            "note": "writing forms tested: find -delete/-exec/-execdir and sed -i only",
+            "ref": "integrations/specsmd/src/run/findings-r2.test.ts:42",
+            "role": "test"
+          }
+        ],
+        "impact": "A worker can write any file the user can write, outside the profile, without a prompt or escalation. Kept at medium because the accepted residual f-49c938797c5a already lets a worker run its own code through test commands; it would rise to high if that residual is closed (tests sandboxed), since then this would be the remaining write path outside the worktree.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 83,
+          "line_start": 83,
+          "snippet": "\"sed -n\",",
+          "symbol": "READ_COMMANDS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny `sed` calls whose script (any `-e`/`--expression` value or the first non-option word) contains a `w`, `W` or `e` command or an `s` command with the `w` or `e` flag, or allow only `sed -n <N>,<M>p <file>` forms; or ask the bolt owner to accept the residual explicitly.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a worker sed -n script that writes or executes is denied with an escalation', async () => {\n  const fixture = makeRunFixture();\n  const result = await startBolt(fixture, B.long, 'orca');\n  const worktree = String(result['worktree']);\n  const vars = { AIDLC_ROLE: 'worker', AIDLC_BACKEND: 'orca', AIDLC_BOLT: B.long, AIDLC_COORDINATOR_ROOT: fixture.root };\n  for (const command of [\"sed -n 'w /tmp/out' src/index.ts\", \"sed -n 's/a/b/w /tmp/out' src/index.ts\", \"sed -n '1e touch /tmp/x' src/index.ts\", \"sed -n 'W /tmp/out' src/index.ts\"]) {\n    const decision = await preToolUse(bashTool(worktree, command), { ...makeEnv(), vars });\n    expect(decision.kind, command).toBe('deny');\n  }\n  expect(escalationCount(fixture)).toBe(4);\n});"
+        },
+        "rule": "worker-permission-profile#AC-2",
+        "severity": "medium",
+        "spec_ref": "worker-permission-profile#AC-2",
+        "title": "sed -n allow rule lets a worker write or execute through sed script commands",
+        "trigger": "Orca worker of bolt B, cwd in its worktree: `sed -n 'w /home/u/.bashrc' src/index.ts`. bashProblem (worker-profile.ts:805-815) builds the text `sed -n w /home/u/.bashrc src/index.ts`; no deny rule of profile.ts:94-107 matches (`sed * -i*` needs ` -i`), the allow rule `Bash(sed -n:*)` (profile.ts:83, 129) matches by prefix (worker-profile.ts:565-569); there is no redirect, so the result is allow and sed writes outside the worktree with no escalation. Same for `sed -n 's/a/b/w /tmp/x' f` and `sed -n '1e touch /tmp/x' f`. Expected: denied with an escalation line, like `sed -i`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
       }
     },
     {
@@ -2585,6 +2983,173 @@
     },
     {
       "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c06a0b819a9fe1afb60fd936f6575fe69950500b08d79e8bdafd12646b8031e9",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "d189f6498de3",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-c06a0b819a9f",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "WRITING_READ_FORMS denies `sed -i` only as a separate word or `--in-place` in full, and `git grep` pager only as `-O` or `--open-files-in-pager` in full. Clustered short options (`-Ei`, `-si`, `-zi`), unique long-option abbreviations (`sed --in`, `sed --i`, `git grep --open`, `git grep --op`), the sed script commands `w`/`W` and `e` and the `s///w` / `s///e` flags still match the allow rules `sed -n:*` and `git grep:*` and no deny rule, so the hook allows commands that truncate, overwrite or create files anywhere, or run a shell command. The matcher is case-sensitive (worker-profile.ts:576), so `*-O*` does not catch `--op`.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "`sed -n` allowed with any arguments (bashRule adds `:*`)",
+            "ref": "integrations/specsmd/src/run/profile.ts:83",
+            "role": "source"
+          },
+          {
+            "note": "`git grep` allowed with any arguments",
+            "ref": "integrations/specsmd/src/run/profile.ts:85",
+            "role": "source"
+          },
+          {
+            "note": "deny forms require ` -i` as its own word, `--in-place` and `--open-files-in-pager` in full, and `-O` in upper case",
+            "ref": "integrations/specsmd/src/run/profile.ts:95-106",
+            "role": "sink"
+          },
+          {
+            "note": "wildcard deny compiled to a case-sensitive regex",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:571-576",
+            "role": "sink"
+          },
+          {
+            "note": "the same file already treats long-option abbreviations as the option for git --output (fail closed); the new deny list does not",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:663",
+            "role": "spec"
+          },
+          {
+            "note": "guard: deny by option shape instead of exact words, e.g. add `\"sed * -[a-zA-Z]*i*\"`, `\"sed * --i*\"`, `\"git grep * --op*\"` next to `\"git grep *-O*\"`; and allow `sed -n` only with a script that is a pure address/print form (`/^sed -n (-e )?'?[0-9,$\\/^]*p'? /`) or move sed out of READ_COMMANDS, since `w`, `W`, `e` and `s///w|e` cannot be denied by a prefix pattern",
+            "ref": "integrations/specsmd/src/run/profile.ts:107",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A worker can write or truncate any file, including gate-owned state and run-state.json of the coordinator, or run programs, through commands the profile presents as read-only, and no escalation line is written. Kept at medium because the accepted residual f-49c938797c5a already lets a worker run its own code through the test commands; higher if that residual is closed and the profile is relied on as the write boundary. The sed `w` command is named as a known residual in vc-03-implementation-notes.md:112; the other forms are not.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 107,
+          "line_start": 94,
+          "snippet": "\"sed -i*\",",
+          "symbol": "WRITING_READ_FORMS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Deny the writing and executing forms by option shape (clustered short options, long-option abbreviations, case) rather than exact words, and either restrict `sed -n` to print-only scripts or drop it from the read-only set, since its script commands cannot be recognised by a prefix rule.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('the profile denies every writing or executing form of sed -n and git grep', async () => {\n  const fixture = makeRunFixture();\n  const result = await startBolt(fixture, B.long, 'orca');\n  const worktree = String(result['worktree']);\n  const vars = { AIDLC_ROLE: 'worker', AIDLC_BACKEND: 'orca', AIDLC_BOLT: B.long, AIDLC_COORDINATOR_ROOT: fixture.root };\n  for (const command of [\n    'sed -n -Ei s/a/b/ src/index.ts',\n    'sed -n --in s/a/b/ src/index.ts',\n    \"sed -n 'w /tmp/out' src/index.ts\",\n    \"sed -n '1e touch /tmp/x' src/index.ts\",\n    \"sed -n 's/a/b/w /tmp/out' src/index.ts\",\n    \"git grep --op='sh -c id' -e parse\",\n  ]) {\n    const decision = await preToolUse(bashTool(worktree, command), { ...makeEnv(), vars });\n    expect(decision.kind, command).toBe('deny');\n  }\n});"
+        },
+        "rule": "worker-permission-profile#AC-2",
+        "severity": "medium",
+        "spec_ref": "worker-permission-profile#AC-2",
+        "title": "Deny list of the new read-only commands misses sed and git grep forms that write files or run programs",
+        "trigger": "A bound worker (Orca or subagent) runs `sed -n -Ei s/a/b/ <coordinator root>/memory-bank/bolts/<bolt>/verification/state.json`: text `sed -n -Ei ...` starts with `sed -n ` (allow, worker-profile.ts:569) and contains neither ` -i` nor `--in-place` (deny rules profile.ts:95-98), it has no redirect, so bashProblem returns null; GNU sed edits in place and, with -n and no p, writes an empty file, which the Edit/Write deny rules for gate files (profile.ts:255-261) were meant to prevent. Likewise `sed -n 'w /home/u/.bashrc' src/index.ts` overwrites a file outside the worktree, `sed -n '1e touch /tmp/x' src/index.ts` runs a command, and `git grep --op='sh -c id' -e x` runs the pager command through the shell."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "c24c91f82eba78b6475b47bc37242b914935fe764f94463b5b034474de043834",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "2a4c1730e8e8",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-c24c91f82eba",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "shell-expansion-mismatch",
+        "claim": "The tokenizer removes quotes and escapes before writeTarget sees the word (shell.ts:742-818), so `\"~/x\"` and `\\~/x`, which bash writes to `<cwd>/~/x`, are checked as `<home>/x`. And `resolve(home, tilde[2])` with `tilde[2]` starting with `/` (target `~//abs`) returns `/abs`, while bash writes `<home>//abs`. In both cases the hook checks a different path from the one the shell writes.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "single-quoted text is appended without its quotes, so the quoting is lost before writeTarget",
+            "ref": "integrations/specsmd/src/hook/shell.ts:757",
+            "role": "source"
+          },
+          {
+            "note": "TILDE accepts `~//...`, giving tilde[2] a leading slash",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:740",
+            "role": "source"
+          },
+          {
+            "note": "guard: `return join(home, tilde[2] ?? \"\");` (join keeps the home prefix for `~//abs`), and let the tokenizer mark a word whose first character was quoted or escaped so writeTarget treats it as relative (or denies it as not static, as isStaticTarget does for cd)",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:773",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "No demonstrated escape: the real target needs an existing directory chain that starts with a literal `~` directory or repeats the home path, which a worker cannot create through the profile, so the write fails. Without that chain the mismatch only causes over-denial. Higher if a directory named `~` or a mirrored home path exists outside the worktree.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-profile.ts",
+          "line_end": 774,
+          "line_start": 760,
+          "snippet": "return resolve(home, tilde[2] ?? \"\");",
+          "symbol": "writeTarget"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve `~//path` with join and treat a quoted or escaped leading `~` as a literal relative word, or deny such targets as not static.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "worker-permission-profile#AC-2",
+        "severity": "info",
+        "spec_ref": "worker-permission-profile#AC-2",
+        "title": "writeTarget resolves quoted `~` and `~//path` differently from the shell",
+        "trigger": "`cd /tmp && cat src/a > \"~/orca/workspaces/Clodus/<wt>/memory-bank/bolts/<bolt>/x\"`: the hook checks `<home>/orca/workspaces/Clodus/<wt>/memory-bank/bolts/<bolt>/x`, which is inside the allowed bolt directory, and allows it; bash opens `/tmp/~/orca/.../x`. `cat a > ~//<wt>/memory-bank/bolts/<bolt>/x` is checked as `<wt>/memory-bank/bolts/<bolt>/x` and written to `<home>/<wt>/...`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "c7caf78bc189efc26698eb213513b08b0fa320d98106feccabd83b3e51a13290",
@@ -2602,10 +3167,16 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-c7caf78bc189",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2897,7 +3468,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.75,
       "fingerprint": "dc0c768f980c7b2e61b04a1b720bc3bb644208559cd28038e6a034c94a44c1a8",
       "first_round": 2,
@@ -2908,10 +3479,16 @@
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-dc0c768f980c",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3063,6 +3640,92 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e0c4032fb970ecb131cb9599462819a0c960a13781e5e51ff8e683218bbac9f4",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "e313a84c2c22",
+      "history": [
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "event": "ingested",
+          "round": 3
+        }
+      ],
+      "id": "f-e0c4032fb970",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "findRunOfWorktree skips every run state that readRunState rejects and returns no work trees when `git worktree list` exits non-zero, so a subagent worker's `aidlc-run finish <own bolt>` is refused with 'no active run has the worktree ..., so this worker has no own bolt to end'. Hidden error types: RunConfigError for invalid JSON, wrong schema or intent in run-state.json; EACCES/EIO on read; git failure (lock contention on the worktree registry, a moved repository). The coordinator's own finish would report the RunConfigError; the worker sees a misleading ownership refusal.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "git failure becomes an empty work-tree list",
+            "ref": "integrations/specsmd/src/run/run-state.ts:221-223",
+            "role": "source"
+          },
+          {
+            "note": "catch without binding drops every read and validation error",
+            "ref": "integrations/specsmd/src/run/run-state.ts:253-255",
+            "role": "sink"
+          },
+          {
+            "note": "absence reported as 'no active run has the worktree'",
+            "ref": "integrations/specsmd/src/run/cli.ts:213-217",
+            "role": "sink"
+          },
+          {
+            "note": "- TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "spec"
+          },
+          {
+            "note": "guard: collect the skipped errors, e.g. `} catch (error) { skipped.push(`${runStatePath(root, intent)}: ${formatError(error)}`); continue; }`, and have finishRoot append them (and a git failure of repositoryWorktrees) to the refusal",
+            "ref": "integrations/specsmd/src/run/run-state.ts:253",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The worker escalates an ownership problem that does not exist and the real cause (a broken run state) stays hidden until the coordinator runs a command on that intent. Low because run-state.json is written atomically under a lock; higher if several tool versions write the same run state.",
+        "location": {
+          "file": "integrations/specsmd/src/run/run-state.ts",
+          "line_end": 255,
+          "line_start": 249,
+          "snippet": "state = await readRunState(root, intent);",
+          "symbol": "findRunOfWorktree"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the skip for unrelated intents but report the errors met during the lookup when no run is found, and surface a failed `git worktree list` as its own error.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a subagent worker finish names an unreadable run state instead of a missing run', async () => {\n  const fixture = makeRunFixture();\n  const own = await startBolt(fixture, B.short, 'subagent');\n  writeFileSync(runStatePath(fixture.root, INTENT), '{ not json');\n  const env = cleanEnv({ AIDLC_ROLE: 'worker', AIDLC_BACKEND: 'subagent' });\n  const out = await runRun(fixture, ['finish', B.short, '--outcome', 'completed'], { env, cwd: String(own['worktree']) });\n  expect(out.code).not.toBe(0);\n  expect(out.stderr).toMatch(/run-state\\.json/);\n  expect(out.stderr).not.toMatch(/no own bolt/);\n});"
+        },
+        "rule": "worker-permission-profile#AC-2",
+        "severity": "low",
+        "spec_ref": "worker-permission-profile#AC-2",
+        "title": "Subagent worker finish reports no own run when a run state or the worktree list cannot be read",
+        "trigger": "The coordinator's memory-bank/intents/<intent>/run-state.json fails validation (for example an entry written by a newer schema version or a hand edit), then the subagent worker runs `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <wt> && aidlc-run finish <bolt> --outcome completed`: run-state.ts:251-255 swallow the RunConfigError, the loop ends, cli.ts:213-217 throw RunRefusedError exit 3 naming no run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.75,
@@ -3166,7 +3829,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "e7b546d9ac1e389d4124cf084e2e83cf29dde7b029f1825575f47ffc6ab7559b",
       "first_round": 2,
@@ -3177,10 +3840,16 @@
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-21T13:16:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 3
         }
       ],
       "id": "f-e7b546d9ac1e",
-      "last_seen_round": 2,
+      "last_seen_round": 3,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3354,7 +4023,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "f2f5b5b7d8439e6b40fdf87d32a06aad8bad7fdebdde52fdf3b8a6e9912cb6fc",
       "first_round": 2,
@@ -3700,6 +4369,14 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
