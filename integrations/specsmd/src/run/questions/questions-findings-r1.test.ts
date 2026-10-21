@@ -385,9 +385,16 @@ describe("worker ask state before the blocking Orca call", () => {
       .calls()
       .filter((argv) => isCall(argv, "orchestration", "ask"));
     expect(asks).toHaveLength(2);
-    expect(valueAfter(asks[1] ?? [], "--retry-request")).toBe(id);
+    expect(valueAfter(asks[1] ?? [], "--retry-request")).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
+    expect(valueAfter(asks[1] ?? [], "--retry-request")).toBe(
+      valueAfter(asks[0] ?? [], "--retry-request"),
+    );
     for (const argv of asks.filter((item) => item.includes("--question"))) {
-      expect(valueAfter(argv, "--retry-request")).toBe(id);
+      expect(valueAfter(argv, "--retry-request")).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+      );
     }
   });
 });
