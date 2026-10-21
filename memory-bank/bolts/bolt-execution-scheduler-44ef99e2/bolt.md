@@ -3,28 +3,28 @@ id: bolt-execution-scheduler-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bolt-dag-plan
   - owned-paths-overlap
   - execution-limits
   - loop-state-resume
-created: 2026-10-19T18:30:00Z
-started: 2026-10-20T14:05:06Z
-completed: null
-current_stage: report
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-20T14:05:06.000Z
+completed: "2026-10-21T12:35:36Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-20T14:08:41Z
+    completed: 2026-10-20T14:08:41.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-20T18:08:29Z
+    completed: 2026-10-20T18:08:29.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-20T19:47:46Z
+    completed: 2026-10-20T19:47:46.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-10-21T12:34:42Z
+    completed: 2026-10-21T12:34:42.000Z
     artifact: review-findings.md
 requires_bolts: []
 enables_bolts:
