@@ -64,7 +64,14 @@ export function admitStart(input: AdmitInput): AdmitResult {
   if (latest !== undefined && latest.status !== "failed") {
     return refuse([latest.ended === null ? "running" : "awaiting-integration"]);
   }
-  const started = new Set(input.state.runs.map((run) => run.bolt));
+  // EN: A bolt whose latest run failed or was cleaned is startable again, so it is not a started bolt.
+  // RU: Болт, чей последний запуск завершился сбоем или очищен, снова можно запускать, поэтому он не считается запущенным.
+  const latestRun = new Map(input.state.runs.map((run) => [run.bolt, run]));
+  const started = new Set(
+    [...latestRun.values()]
+      .filter((run) => run.status !== "failed" && run.status !== "cleaned")
+      .map((run) => run.bolt),
+  );
   const next = computeNext({
     nodes: input.nodes.filter(
       (node) => node.id === input.bolt || started.has(node.id),

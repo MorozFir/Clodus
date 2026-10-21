@@ -74,13 +74,19 @@ export async function readIntentBolts(
   for (const name of names
     .filter((item) => IDENTIFIER.test(item))
     .sort(compare)) {
+    // EN: A directory without a `bolt.md` names no bolt of the intent; a `bolt.md` that cannot be read is refused.
+    // RU: Каталог без `bolt.md` не называет болт интента; `bolt.md`, который нельзя прочитать, отклоняется.
+    if (!(await exists(join(root, boltFile(name))))) {
+      continue;
+    }
     let document: Awaited<ReturnType<typeof readFrontmatter>>;
     try {
       document = await readFrontmatter(join(root, boltFile(name)));
-    } catch {
-      // EN: A directory without a readable `bolt.md` names no bolt of the intent.
-      // RU: Каталог без читаемого `bolt.md` не называет болт интента.
-      continue;
+    } catch (error) {
+      throw new RefusalError(
+        `bolt ${name}: cannot read ${boltFile(name)}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
     }
     if (document.get("intent") !== intent) {
       continue;

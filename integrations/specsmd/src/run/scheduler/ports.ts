@@ -31,8 +31,13 @@ export interface GitPort {
   worktreeList(root: string): Promise<WorktreeEntry[]>;
   /** EN: `git worktree remove <path>` (never `--force`). RU: `git worktree remove <path>` (никогда `--force`). */
   worktreeRemove(root: string, path: string): Promise<void>;
-  /** EN: `git branch -d <branch>` (never `-D`). RU: `git branch -d <branch>` (никогда `-D`). */
-  branchDelete(root: string, branch: string): Promise<void>;
+  /**
+   * EN: Deletes `branch` only when it is an ancestor of `into` (the target of the merged check of the caller, not the
+   * EN: HEAD of `root`, which `git branch -d` would use); refusal otherwise. Never `git branch -D`.
+   * RU: Удаляет `branch`, только если он предок `into` (цель проверки слияния вызывающего, а не HEAD `root`, как у
+   * RU: `git branch -d`); иначе отказ. Никогда `git branch -D`.
+   */
+  branchDelete(root: string, branch: string, into: string): Promise<void>;
   /** EN: True when `branch` is an ancestor of `into`. RU: True, если `branch` - предок `into`. */
   isMerged(root: string, branch: string, into: string): Promise<boolean>;
   /** EN: True when the worktree has no uncommitted or untracked changes. RU: True, если в worktree нет незакоммиченных и неотслеживаемых изменений. */
@@ -132,8 +137,17 @@ const realGit: GitPort = {
   async worktreeRemove(root, path) {
     await gitOk(root, ["worktree", "remove", "--", path]);
   },
-  async branchDelete(root, branch) {
-    await gitOk(root, ["branch", "-d", "--", branch]);
+  async branchDelete(root, branch, into) {
+    if (!(await realGit.isMerged(root, branch, into))) {
+      throw new RefusalError(`branch ${branch} is not merged into ${into}`);
+    }
+    // EN: The delete is bound to the tip that was checked, so a branch that moved meanwhile is not removed.
+    // RU: Удаление привязано к проверенной вершине, поэтому ветка, сдвинувшаяся за это время, не удаляется.
+    const tip = (
+      await gitOk(root, ["rev-parse", "--verify", `refs/heads/${branch}`])
+    ).trim();
+    await gitOk(root, ["update-ref", "-d", `refs/heads/${branch}`, tip]);
+    await git(root, ["config", "--remove-section", `branch.${branch}`]);
   },
   async isMerged(root, branch, into) {
     const result = await git(root, [

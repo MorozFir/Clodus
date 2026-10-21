@@ -4,7 +4,7 @@
 // RU: атомарна (`writeAtomic`) под каталогом блокировки `runStateLockDir` (`withLock`); классификация запусков после
 // RU: перезапуска.
 import { mkdir, readFile, stat } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { withLock, writeAtomic } from "../../shared/fs-atomic.js";
 import { ConfigError, RefusalError } from "./errors.js";
 import type { SchedulerPorts } from "./ports.js";
@@ -385,9 +385,11 @@ export function markCleaned(
 
 /**
  * EN: Appends a run that reuses the worktree and the branch of the latest run of `bolt`, linked by `resumes`; refusal
- * EN: (exit 3) when the bolt has no run or the recorded worktree does not exist.
+ * EN: (exit 3) when the bolt has no run or the recorded worktree does not exist. An open run that is resumed is closed
+ * EN: as `failed` with `ended` now, so only the new run stays open.
  * RU: Добавляет запуск, повторно использующий worktree и ветку последнего запуска `bolt`, со ссылкой `resumes`; отказ
- * RU: (код 3), если у болта нет запуска или записанного worktree не существует.
+ * RU: (код 3), если у болта нет запуска или записанного worktree не существует. Открытый продолжаемый запуск
+ * RU: закрывается статусом `failed` и `ended` - сейчас, поэтому открытым остается только новый запуск.
  */
 export function resumeRun(
   root: string,
@@ -443,8 +445,22 @@ export function resumeRun(
       notes: [...(run.notes ?? [])],
       resumes: previous,
     };
+    // EN: The resumed run is closed as failed, so it is not reported lost once the new run is in place.
+    // RU: Продолжаемый запуск закрывается как failed, чтобы он не сообщался потерянным, когда новый запуск создан.
+    const runs = [...state.runs];
+    if (last.ended === null) {
+      runs[previous] = {
+        ...last,
+        status: "failed",
+        ended: timestamp(options),
+        notes: [
+          ...last.notes,
+          `superseded by resume ${String(state.runs.length)}`,
+        ],
+      };
+    }
     return {
-      runs: [...state.runs, entry],
+      runs: [...runs, entry],
       value: { index: state.runs.length, run: entry },
     };
   });
@@ -554,6 +570,23 @@ export async function classifyRuns(
 ): Promise<ClassifiedRun[]> {
   const nodes = new Map(input.nodes.map((node) => [node.id, node]));
   const result: ClassifiedRun[] = [];
+  // EN: Git and file queries run only in worktrees registered in `git worktree list` of the root.
+  // RU: Запросы git и чтение файлов выполняются только в worktree, зарегистрированных в `git worktree list` корня.
+  let registered: Set<string> | undefined;
+  const isRegistered = async (worktree: string): Promise<boolean> => {
+    if (registered === undefined) {
+      try {
+        registered = new Set(
+          (await input.ports.git.worktreeList(input.root)).map((entry) =>
+            resolve(entry.path),
+          ),
+        );
+      } catch {
+        registered = new Set();
+      }
+    }
+    return registered.has(resolve(worktree));
+  };
   for (const [index, run] of input.state.runs.entries()) {
     let status: ClassifiedRun["status"] = run.status;
     const probeNotes: string[] = [];
@@ -579,7 +612,11 @@ export async function classifyRuns(
     }
     let lastCommit: string | null = null;
     let lastPhase: string | null = null;
-    if (run.worktree !== null && (await input.ports.pathExists(run.worktree))) {
+    if (
+      run.worktree !== null &&
+      (await isRegistered(run.worktree)) &&
+      (await input.ports.pathExists(run.worktree))
+    ) {
       lastCommit = await input.ports.git.lastCommitTime(
         run.worktree,
         run.branch === null ? "HEAD" : `refs/heads/${run.branch}`,

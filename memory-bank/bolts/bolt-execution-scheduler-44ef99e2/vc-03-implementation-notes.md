@@ -62,3 +62,19 @@ None. The `yaml` package already present in `package.json` parses the execution 
 
 - Residuals of the plan stay open: committed `memory-bank/execution.yaml` and its schema, the `.gitignore` rule for `run-state.json`, the gate wiring of `withTestRunLock` and `resolveRefuters`, and the `start`/`finish` routes belong to the runner and to a follow-up.
 - The default Orca probe depends on the field names of `orca orchestration worker-show --json`; unrecognized output is reported `unknown`, never `lost`.
+
+## Fix round 2
+
+Files changed (all under `integrations/specsmd/src/run/scheduler/`): `state.ts`, `admit.ts`, `cleanup.ts`, `ports.ts`, `dag.ts`. No test file, schema or dependency changed.
+
+- **f-7958eb2fbac3**: `classifyRuns` reads `git worktree list` of the root once and queries the last commit time and the verification state only in a recorded worktree that is registered there; other recorded paths report null times. A failing list is treated as no registered worktrees.
+- **f-6e776c0e3d47, f-9c93b479b927**: `resumeRun` closes the resumed run when it has no `ended`: status `failed`, `ended` now, and a note naming the index of the new run. The new run stays the only open run of the bolt, so it is no longer reported `lost` with a resume hint, also after `cleaned`.
+- **f-364e909fd077**: `admitStart` passes to `computeNext` the requested bolt and only bolts whose latest run is neither `failed` nor `cleaned`, so a failed bolt neither takes a slot nor claims paths.
+- **f-11032a68b8d1**: in `cleanupIntent` a failing worker stop is caught per handle and the worker is listed in `kept` with the reason `running`; the worktrees, branches and other bolts continue as before and the run of that bolt is not marked `cleaned`.
+- **f-9757cbdc44e8**: `GitPort.branchDelete` takes the merged-check target `into` (the topic branch ref used by the cleanup). It verifies the ancestor relation against `into`, then deletes the ref with `git update-ref -d` bound to the verified tip and removes the `branch.<name>` config section. `git branch -d` and `-D` are not used, so the HEAD of the main work tree no longer decides.
+- **f-c8bb75cdbbe3**: `readIntentBolts` skips a bolt directory only when `bolt.md` does not exist; an existing `bolt.md` that cannot be parsed is refused with exit 3 naming the bolt.
+- **f-16ce92ee9bae**: when a worktree is kept (`dirty` or `unmerged`), a merged branch of that bolt is listed in `kept` with the same reason instead of being skipped silently.
+
+Deviation: the port method `branchDelete` gained a third parameter (`into`) and no longer wraps `git branch -d` as the plan describes; the reason is the finding above.
+
+Local results: `npx vitest run src/run/scheduler --maxWorkers=2` passes 108 of 108 tests; `npm run typecheck` and `npm run lint` report nothing.

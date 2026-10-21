@@ -108,8 +108,14 @@ export async function cleanupIntent(
     }
 
     for (const handle of handles) {
-      await ports.stopOrcaWorker(handle);
-      removed.push({ bolt, kind: "worker", target: handle });
+      try {
+        await ports.stopOrcaWorker(handle);
+        removed.push({ bolt, kind: "worker", target: handle });
+      } catch {
+        // EN: A worker that cannot be stopped is kept and does not stop the cleanup of the other items and bolts.
+        // RU: Воркер, который не удалось остановить, сохраняется и не прерывает очистку остальных элементов и болтов.
+        kept.push({ bolt, kind: "worker", target: handle, reason: "running" });
+      }
     }
 
     const exists = new Map<string, boolean>();
@@ -130,7 +136,7 @@ export async function cleanupIntent(
       kept.push({ bolt, kind, target, reason });
     };
 
-    let held = false;
+    let held: KeepReason | undefined;
     for (const path of worktrees) {
       const item: CleanupItem = { bolt, kind: "worktree", target: path };
       const entry = registered.find((candidate) => candidate.path === path);
@@ -145,10 +151,10 @@ export async function cleanupIntent(
         absent.push(item);
       } else if (!(await ports.git.isClean(path))) {
         keep("worktree", path, "dirty");
-        held = true;
+        held ??= "dirty";
       } else if (unmerged) {
         keep("worktree", path, "unmerged");
-        held = true;
+        held ??= "unmerged";
       } else {
         await ports.git.worktreeRemove(root, path);
         removed.push(item);
@@ -161,8 +167,10 @@ export async function cleanupIntent(
         absent.push(item);
       } else if (merged.get(name) !== true) {
         keep("branch", name, "unmerged");
-      } else if (!held) {
-        await ports.git.branchDelete(root, name);
+      } else if (held !== undefined) {
+        keep("branch", name, held);
+      } else {
+        await ports.git.branchDelete(root, name, into);
         removed.push(item);
       }
     }
