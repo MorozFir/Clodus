@@ -126,3 +126,22 @@ None.
   base commit and gives remedies that change the lookup: restore a work tree of the topic branch at the recorded path,
   or check the topic branch out in the main work tree, then repeat the decision. The previous remedy (run the command
   in the coordinator work tree) is removed.
+
+## Fix Round 3 (after verification round 3, lock epoch 6)
+
+- f-10acc0d75a31 / f-4e8995ec6956 / f-aee53529ba76 / f-c06a0b819a9f: a structural check
+  (`src/hook/worker-read-forms.ts`, called from the profile check of `src/hook/worker-profile.ts` after the allow
+  rules) replaces the reliance on substring deny rules for `sed` and `git grep`; a failing call is denied with the
+  profile reason and one escalation line, like any out-of-profile call.
+- `sed`: allowed only when every option is a read option (`-n`, `-E`, `-r`, `-z`, `-u`, `-s`, `-e`, `-l` and their
+  long forms, abbreviations resolved against the GNU option list; `-i` in any bundle or suffix form, `--in-place` and
+  its abbreviations, `-f`/`--file`, unknown and ambiguous options are refused) and every script command only prints:
+  `e`, `w`, `W`, `s` with the flag `w` or `e`, unknown commands and unclosed addresses or `s`/`y` commands are
+  refused (fail closed). `r`/`R` (read a file) and `a`/`i`/`c` (print text) stay allowed.
+- `git grep`: `-O` anywhere in a short-option bundle (value options `-e -f -A -B -C -m` end the bundle) and
+  `--open-files-in-pager` or any abbreviation of it are refused; options after `--` are not inspected.
+- The substring deny rules of round 2 stay in the profile for the client's own matcher (defense in depth); they can
+  deny a harmless call whose path or pattern contains such a word.
+- Residual: the check reads the words after the shell parse; a script built at run time (variable, command
+  substitution) is judged by its literal text. A program path form (`/usr/bin/sed`) is not inspected, because no allow
+  rule matches it.

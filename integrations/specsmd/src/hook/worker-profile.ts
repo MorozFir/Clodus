@@ -21,6 +21,7 @@ import {
   type HookInput,
 } from "./types.js";
 import { BOLT_WORKER_AGENT_TYPE, WORKER_MARKERS } from "./worker-markers.js";
+import { readFormProblem } from "./worker-read-forms.js";
 import { findWorktreeRoot } from "./worktree.js";
 
 export {
@@ -813,6 +814,10 @@ function bashProblem(
       if (!rules.allow.some((rule) => bashRuleMatches(rule, text, "allow"))) {
         return `${text} matches no allow rule`;
       }
+    }
+    const readForm = readFormProblem(words);
+    if (readForm !== null) {
+      return readForm;
     }
     const output = gitOutputProblem(words, directory, rules, worktree, home);
     if (output !== null) {
