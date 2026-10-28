@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-36c84f023cb4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:104-109",
+      "note": "finishRun only checks that an active run exists; it does not look for a record that a failed earlier finish already wrote"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:146-148",
+      "note": "the record is appended unconditionally before integrateRun is called"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/log.ts:277-316",
+      "note": "appendRunRecord validates and opens the file with O_APPEND; there is no check for a duplicate record"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:324-338",
+      "note": "topicRoot refusal or a non-zero completion throws before markFinished at line 347, so the run stays active and a retry passes the activeRun check again"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:175-178",
+      "note": "topicRoot throws RunRefusedError when the topic branch is not checked out in any worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:221-226",
+      "note": "commitPath commits the whole model-runs.jsonl, duplicates included, on the topic branch"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a finish that throws after the append leaves the run active and whether the next finish appends again without deduplicating. finish.ts:147 appends before integrateRun; integration.ts:324-338 throws (topicRoot refusal or a failed completion) before markFinished at line 347, so activeRun at finish.ts:104 still returns the run on retry, and appendRunRecord (log.ts:277-316) has no duplicate check. Each retry therefore adds one more worker record for the same run, and integration.ts:221-226 commits all of them; this is new in the bolt, because at base_commit the run was marked ended before the append and reopened only when the append failed."
+}

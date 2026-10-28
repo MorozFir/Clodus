@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-4b910524a93b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:477-491",
+      "note": "gitStart omits --isolated for the session backend but still passes the place returned by aidlc-git"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:750",
+      "note": "const isolated = requested || environment.config.bolt_branches === \"always\"; a session start with bolt_branches: always goes to startIsolated and returns bolt/<id> with its worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:640-645",
+      "note": "the returned branch and worktree differ from the planned session place (start.ts:247-248) and are recorded with setPlace"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:148-160",
+      "note": "aidlc-run finish calls integrateRun for the run"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:342-346",
+      "note": "session is true for run.backend === \"session\" regardless of the recorded bolt branch, so steps.integrate is skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:361-371",
+      "note": "markIntegrated and status integrated with exit 0 follow without any merge"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:25",
+      "note": "AC-4 requires finish to integrate the bolt branch with aidlc-git integrate before marking the run integrated"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a session-backend run can own a bolt branch and whether integrateRun then skips the merge. The git start isolates whenever bolt_branches is always (git/commands/start.ts:750), run start records that bolt/<id> place via setPlace (run/start.ts:640-645), and integrateRun decides session by run.backend alone (integration.ts:342-346) and marks the run integrated without calling aidlc-git integrate (integration.ts:361-371). AC-4 is therefore not met for this configuration, but the trigger needs the non-default bolt_branches: always together with a session backend that is chosen only by flag or explicit setting (select.ts:136-138), so medium fits better than high."
+}

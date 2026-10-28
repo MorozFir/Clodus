@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-7465aeea0ea4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:344-360",
+      "note": "markFinished runs unconditionally after integrate; any non-zero exit returns status finished, procedure null unless stderr mentions --continue"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:594-596",
+      "note": "active verify loop and dirty work worktree refuse before any merge"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:87-89",
+      "note": "dirty-worktree refusal text ends with 'nothing merged' and carries no --continue procedure"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:104-108",
+      "note": "a second finish refuses because the run is no longer active"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/run-state.ts:23-24",
+      "note": "activeRun only matches runs with ended === null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/admit.ts:61-70",
+      "note": "a finished, non-failed latest run is refused as awaiting-integration"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:25",
+      "note": "AC-4 asks for finished-not-integrated only on an integration conflict"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that integrateRun ends the run on any non-zero exit of aidlc-git integrate, including refusals that merge nothing, and not only on a conflict. integration.ts:347 calls markFinished before the exit code is checked at line 348, and the branch at 348-360 does not tell a conflict apart from refusals such as integrate.ts:594-596 (verify loop, dirty worktree, 'nothing merged'); after that, finish.ts:104-108 refuses a retry and admit.ts:61-70 holds the bolt as awaiting-integration. AC-4 only asks for finished-not-integrated on a conflict, so a transient refusal that leaves the run unrecoverable through finish and gives no procedure is an unhandled branch, and medium severity fits."
+}

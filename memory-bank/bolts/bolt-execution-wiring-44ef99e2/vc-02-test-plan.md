@@ -127,7 +127,11 @@ criteria:
       - "integrations/specsmd/src/git/commands/finish-events.test.ts::intent finish commits the coordinator events > aidlc-run-wiring#EC-6 intent finish commits the events on the topic branch and on another branch refuses as before and commits no events"
 properties:
   - { ref: "aidlc-run-wiring#AC-2", test: "integrations/specsmd/src/run/start.test.ts::aidlc-run start admission property > aidlc-run-wiring#AC-2 property: start records a run iff admitStart admits the bolt, and a refused start changes no run state, work tree or branch" }
-extensions: {}
+extensions:
+  "f-ac284ea98ddf": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree"], epoch: 4 }
+  "f-17a739ca29b0": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate"], epoch: 4 }
+  "f-4b910524a93b": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate"], epoch: 4 }
+  "f-f67ef9843bd2": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion"], epoch: 4 }
 ```
 
 ## Properties
@@ -145,4 +149,10 @@ None.
 
 ## Extensions
 
-None yet.
+Round 1, file `integrations/specsmd/src/run/integration-fixes.test.ts`; each test fails by assertion against the
+current code.
+
+- `f-ac284ea98ddf` (epoch 4): Coordinator runs bolt-complete.cjs taken from the worker-controlled bolt worktree - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree`
+- `f-17a739ca29b0` (epoch 4): finish skips aidlc-git integrate for every session run, also one with a bolt branch - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate`
+- `f-4b910524a93b` (epoch 4): duplicate of `f-17a739ca29b0` (session run on its own bolt branch not integrated) - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate`
+- `f-f67ef9843bd2` (epoch 4): finish crashes when the bolt worktree was already removed by integration - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion`

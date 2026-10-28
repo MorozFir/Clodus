@@ -38,6 +38,9 @@ export interface StepOutput {
  */
 export interface CompleteInput {
   readonly root: string;
+  // EN: Topic worktree: the toolkit script is taken from it, never from the bolt worktree.
+  // RU: Worktree topic: скрипт инструментария берется из него, а не из worktree болта.
+  readonly topicRoot: string;
   readonly intent: string;
   readonly bolt: string;
   readonly worktree: string;
@@ -149,6 +152,24 @@ async function commitPath(
   ]);
 }
 
+// EN: True when the integration history of `topicRoot` holds the bolt; an unreadable history counts as not integrated.
+// RU: Истина, если история интеграции `topicRoot` содержит болт; нечитаемая история считается неинтегрированной.
+async function isIntegrated(
+  topicRoot: string,
+  bolt: string,
+  intent: string,
+): Promise<boolean> {
+  try {
+    const history = await IntegrationHistory.read(topicRoot, "HEAD");
+    return history.find(bolt, intent) !== null;
+  } catch (error) {
+    if (error instanceof RefusalError) {
+      return false;
+    }
+    throw error;
+  }
+}
+
 async function boltStatus(worktree: string, bolt: string): Promise<unknown> {
   const file = join(worktree, "memory-bank", "bolts", bolt, "bolt.md");
   return (await readFrontmatter(file)).get("status");
@@ -180,11 +201,16 @@ export function defaultIntegrationSteps(
       return listed.path;
     },
     async complete(input) {
+      // EN: A bolt already integrated in the topic history needs no completion and its worktree may be gone.
+      // RU: Болт, уже интегрированный в истории topic, не требует завершения, его worktree мог быть удален.
+      if (await isIntegrated(input.topicRoot, input.bolt, input.intent)) {
+        return { exitCode: 0, stdout: "", stderr: "" };
+      }
       if ((await boltStatus(input.worktree, input.bolt)) === "complete") {
         return { exitCode: 0, stdout: "", stderr: "" };
       }
       const done = await exec(
-        [process.execPath, join(input.worktree, COMPLETE_SCRIPT), input.bolt],
+        [process.execPath, join(input.topicRoot, COMPLETE_SCRIPT), input.bolt],
         { cwd: input.worktree, timeoutMs: STEP_TIMEOUT_MS },
       );
       const exitCode = done.status ?? 1;
@@ -325,6 +351,7 @@ export async function integrateRun(
   if (run.worktree !== null) {
     const completed = await steps.complete({
       root,
+      topicRoot,
       intent,
       bolt,
       worktree: run.worktree,
@@ -339,8 +366,16 @@ export async function integrateRun(
   }
   // EN: A session bolt works on the topic branch itself: there is no bolt branch to merge.
   // RU: Болт сессии работает в самой ветке topic: сливать ветку болта не требуется.
+  // EN: A run on its own bolt branch is merged whatever the backend; only a run without a branch, on the topic branch or
+  // EN: in the topic worktree itself has nothing to merge.
+  // RU: Запуск в собственной ветке болта сливается при любом бэкенде; сливать нечего только у запуска без ветки, в ветке
+  // RU: topic или в самом worktree topic.
+  const topicBranch = await topicBranchOf(root, intent);
   const session =
-    run.backend === "session" || run.branch === null || run.worktree === null;
+    run.branch === null ||
+    run.branch === topicBranch ||
+    run.worktree === null ||
+    run.worktree === topicRoot;
   const integrate = session
     ? null
     : await steps.integrate({ topicRoot, intent, bolt });

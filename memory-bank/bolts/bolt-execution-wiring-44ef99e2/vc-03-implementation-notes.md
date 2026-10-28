@@ -108,3 +108,12 @@ None.
   that catch `AidlcError` (autonomy, hook) keep working.
 - `DEFAULT_LIMITS` in `scheduler/limits.ts` differs from the loader defaults (`verifiers_per_bolt`, `min_free_memory_mb`)
   and is only used by fixtures.
+
+## Fix round
+
+Changed file: `integrations/specsmd/src/run/integration.ts`.
+
+- f-ac284ea98ddf: `CompleteInput` gained `topicRoot`; the default completion step runs `bolt-complete.cjs` from the topic worktree path (cwd stays the bolt worktree).
+- f-17a739ca29b0: `integrateRun` skips `aidlc-git integrate` only when `run.branch` is null, equals the topic branch (`topicBranchOf`), the run has no worktree, or the worktree is the topic worktree; the backend is no longer a criterion.
+- f-f67ef9843bd2: the default completion step reads `IntegrationHistory` of the topic worktree before `bolt.md` of the bolt worktree; an integrated bolt returns success without reading the worktree. An unreadable history (`RefusalError`) counts as not integrated.
+- Deviation: the topic-worktree condition was added to the skip rule to keep the existing test EC-4 (run in the topic worktree, branch not named in requirements) passing.

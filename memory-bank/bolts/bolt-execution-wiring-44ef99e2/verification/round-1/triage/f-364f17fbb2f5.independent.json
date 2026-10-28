@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-364f17fbb2f5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:216-220",
+      "note": "validate() throws RunRefusedError 'requires bolts that are not integrated' when a required bolt has no integration commit on HEAD"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:599-603",
+      "note": "runStart awaits validate() before admitRun(), so the scheduler is never consulted for a real unmet dependency"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/admission.ts:74-75",
+      "note": "the scheduler refusal message is only thrown when admitRun is reached"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/admit.ts:53",
+      "note": "scheduler refusal format 'bolt <id> cannot start: <reasons>'"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/next.ts:135",
+      "note": "scheduler dependency reason 'requires:<id>'"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:23",
+      "note": "AC-2 lists unmet dependency among scheduler refusals that must exit with the scheduler's refusal code and message"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a start of a bolt with an unintegrated required bolt is refused by the scheduler message or by the runner's own check. runStart calls validate() at start.ts:599, whose notIntegrated check at start.ts:216-220 throws 'bolt B requires bolts that are not integrated: A' before admitRun at start.ts:600 can produce 'bolt B cannot start: requires:A' (admit.ts:53, next.ts:135). Exit code 3 and no launch hold, but AC-2 names unmet dependency as a scheduler refusal carrying the scheduler's message, so the message clause is not met and the reported low severity fits."
+}
