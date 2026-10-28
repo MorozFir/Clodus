@@ -4,9 +4,23 @@
 // RU: Интеграция завершенного запуска командой `aidlc-run finish`: запись болта завершается в worktree болта, ветка болта
 // RU: сливается через `aidlc-git integrate` из worktree topic, запуск помечается завершенным и интегрированным в
 // RU: `run-state.json`, события координатора коммитятся в ветку topic. Каждый внешний шаг - порт.
+import { join } from "node:path";
+import { IntegrationHistory } from "../git/state/integration.js";
+import { RefusalError } from "../git/errors.js";
+import { exec as defaultExec } from "../shared/exec.js";
+import { readFrontmatter } from "../shared/frontmatter.js";
+import { commitCoordinatorEvents } from "./questions/commit-events.js";
 import type { CommitEventsResult } from "./questions/commit-events.js";
+import { activeRun } from "./run-state.js";
+import { parseWorktrees, topicBranchOf } from "./scheduler/ports.js";
+import {
+  markFinished,
+  markIntegrated,
+  readRunState,
+} from "./scheduler/state.js";
 import type { RunEntry } from "./scheduler/types.js";
-import { NotImplementedError, type RunExec } from "./types.js";
+import { GIT_ENTRY } from "./start.js";
+import { RunRefusedError, type RunExec } from "./types.js";
 
 /**
  * EN: Exit code and output of a step that runs a process.
@@ -64,15 +78,174 @@ export interface IntegrationSteps {
   ) => Promise<CommitEventsResult>;
 }
 
+// EN: Timeout of `aidlc-git integrate` and `bolt-complete.cjs` in milliseconds.
+// RU: Тайм-аут `aidlc-git integrate` и `bolt-complete.cjs` в миллисекундах.
+const STEP_TIMEOUT_MS = 600_000;
+
+// EN: Timeout of a plain git query in milliseconds.
+// RU: Тайм-аут обычного запроса git в миллисекундах.
+const GIT_TIMEOUT_MS = 60_000;
+
+const COMPLETE_SCRIPT = join(
+  ".specsmd",
+  "aidlc",
+  "scripts",
+  "bolt-complete.cjs",
+);
+
+const firstLine = (text: string): string =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line !== "") ?? "";
+
+// EN: Runs `git` with an argument array; a non-zero exit is a refusal naming the first line of the error output.
+// RU: Выполняет `git` с массивом аргументов; ненулевой код - отказ с первой строкой вывода ошибки.
+async function git(
+  run: RunExec,
+  cwd: string,
+  args: readonly string[],
+): Promise<string> {
+  const result = await run(["git", ...args], {
+    cwd,
+    timeoutMs: GIT_TIMEOUT_MS,
+  });
+  if (result.status !== 0) {
+    const detail = firstLine(result.stderr);
+    throw new RunRefusedError(
+      `git ${args.slice(0, 2).join(" ")} in ${cwd} exited ${String(result.status)}${detail === "" ? "" : `: ${detail}`}`,
+    );
+  }
+  return result.stdout;
+}
+
+// EN: Commits `path` alone when it has uncommitted changes; staged changes of other files stay staged.
+// RU: Коммитит только `path`, если в нем есть незакоммиченные изменения; подготовленные изменения других файлов остаются.
+async function commitPath(
+  run: RunExec,
+  cwd: string,
+  path: string,
+  message: string,
+): Promise<void> {
+  const status = await git(run, cwd, [
+    "status",
+    "--porcelain=v1",
+    "--untracked-files=all",
+    "--",
+    path,
+  ]);
+  if (status.trim() === "") {
+    return;
+  }
+  await git(run, cwd, ["add", "--", path]);
+  await git(run, cwd, [
+    "commit",
+    "--quiet",
+    "--only",
+    "-m",
+    message,
+    "--",
+    path,
+  ]);
+}
+
+async function boltStatus(worktree: string, bolt: string): Promise<unknown> {
+  const file = join(worktree, "memory-bank", "bolts", bolt, "bolt.md");
+  return (await readFrontmatter(file)).get("status");
+}
+
 /**
  * EN: The real steps; processes go through `exec` (argument arrays, no shell).
  * RU: Настоящие шаги; процессы запускаются через `exec` (массивы аргументов, без shell).
  */
 export function defaultIntegrationSteps(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- EN: stub parameter; RU: параметр заглушки
-  _exec?: RunExec,
+  exec: RunExec = defaultExec,
 ): IntegrationSteps {
-  throw new NotImplementedError("defaultIntegrationSteps");
+  return {
+    async topicRoot(root, intent) {
+      const topic = await topicBranchOf(root, intent);
+      if (topic === undefined) {
+        throw new RunRefusedError(
+          `intent ${intent} names no topic branch in the git block of its requirements.md, so there is no topic worktree to integrate in`,
+        );
+      }
+      const listed = parseWorktrees(
+        await git(exec, root, ["worktree", "list", "--porcelain"]),
+      ).find((entry) => entry.branch === topic);
+      if (listed === undefined) {
+        throw new RunRefusedError(
+          `topic branch ${topic} of intent ${intent} is not checked out in any worktree of ${root}`,
+        );
+      }
+      return listed.path;
+    },
+    async complete(input) {
+      if ((await boltStatus(input.worktree, input.bolt)) === "complete") {
+        return { exitCode: 0, stdout: "", stderr: "" };
+      }
+      const done = await exec(
+        [process.execPath, join(input.worktree, COMPLETE_SCRIPT), input.bolt],
+        { cwd: input.worktree, timeoutMs: STEP_TIMEOUT_MS },
+      );
+      const exitCode = done.status ?? 1;
+      if (exitCode === 0) {
+        await git(exec, input.worktree, ["add", "-A", "--", "memory-bank"]);
+        const staged = await exec(
+          ["git", "diff", "--cached", "--quiet", "--", "memory-bank"],
+          { cwd: input.worktree, timeoutMs: GIT_TIMEOUT_MS },
+        );
+        if (staged.status === 1) {
+          await git(exec, input.worktree, [
+            "commit",
+            "--quiet",
+            "-m",
+            `chore(${input.intent}): complete bolt ${input.bolt}`,
+          ]);
+        }
+      }
+      return { exitCode, stdout: done.stdout, stderr: done.stderr };
+    },
+    async integrate(input) {
+      const history = await IntegrationHistory.read(input.topicRoot, "HEAD");
+      if (history.find(input.bolt, input.intent) !== null) {
+        return {
+          exitCode: 0,
+          stdout: `bolt ${input.bolt} is already integrated in ${input.topicRoot}\n`,
+          stderr: "",
+        };
+      }
+      // EN: `aidlc-git integrate` refuses a topic worktree with uncommitted files: the run record of the bolt and the
+      // EN: coordinator events written by the run are committed first.
+      // RU: `aidlc-git integrate` отклоняет worktree topic с незакоммиченными файлами: запись запуска болта и события
+      // RU: координатора, записанные запуском, коммитятся первыми.
+      await commitPath(
+        exec,
+        input.topicRoot,
+        `memory-bank/bolts/${input.bolt}/model-runs.jsonl`,
+        `chore(${input.intent}): record model runs of bolt ${input.bolt}`,
+      );
+      await commitCoordinatorEvents(input.topicRoot, input.intent);
+      const merged = await exec(
+        [
+          process.execPath,
+          GIT_ENTRY,
+          "integrate",
+          "--bolt",
+          input.bolt,
+          "--intent",
+          input.intent,
+        ],
+        { cwd: input.topicRoot, timeoutMs: STEP_TIMEOUT_MS },
+      );
+      return {
+        exitCode: merged.status ?? 1,
+        stdout: merged.stdout,
+        stderr: merged.stderr,
+      };
+    },
+    commitEvents: (topicRoot, intent) =>
+      commitCoordinatorEvents(topicRoot, intent),
+  };
 }
 
 /**
@@ -120,11 +293,80 @@ export interface IntegrateRunOptions {
  * RU: координатора; конфликт оставляет запуск `finished` и больше ничего не коммитит; болт сессии пропускает интеграцию.
  * RU: Итог failed: только `markFinished(failed)`.
  */
-export function integrateRun(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- EN: stub parameter; RU: параметр заглушки
-  _input: IntegrateRunInput,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- EN: stub parameter; RU: параметр заглушки
-  _options: IntegrateRunOptions = {},
+export async function integrateRun(
+  input: IntegrateRunInput,
+  options: IntegrateRunOptions = {},
 ): Promise<IntegrateRunResult> {
-  return Promise.reject(new NotImplementedError("integrateRun"));
+  const { root, intent, bolt } = input;
+  const steps: IntegrationSteps = {
+    ...defaultIntegrationSteps(options.exec),
+    ...options.steps,
+  };
+  const clock = input.now === undefined ? {} : { now: input.now };
+  if (input.outcome === "failed") {
+    const failed = await markFinished(root, intent, bolt, "failed", clock);
+    return {
+      status: "failed",
+      run: failed.run,
+      topicRoot: null,
+      integrate: null,
+      events: null,
+      exitCode: 0,
+      procedure: null,
+    };
+  }
+  const run = activeRun(await readRunState(root, intent), bolt);
+  if (run === undefined) {
+    throw new RefusalError(
+      `bolt ${bolt} has no active run to integrate in intent ${intent}`,
+    );
+  }
+  const topicRoot = await steps.topicRoot(root, intent);
+  if (run.worktree !== null) {
+    const completed = await steps.complete({
+      root,
+      intent,
+      bolt,
+      worktree: run.worktree,
+      branch: run.branch,
+    });
+    if (completed.exitCode !== 0) {
+      const detail = firstLine(completed.stderr);
+      throw new RunRefusedError(
+        `completion of bolt ${bolt} in ${run.worktree} exited ${String(completed.exitCode)}${detail === "" ? "" : `: ${detail}`}; the run is still active`,
+      );
+    }
+  }
+  // EN: A session bolt works on the topic branch itself: there is no bolt branch to merge.
+  // RU: Болт сессии работает в самой ветке topic: сливать ветку болта не требуется.
+  const session =
+    run.backend === "session" || run.branch === null || run.worktree === null;
+  const integrate = session
+    ? null
+    : await steps.integrate({ topicRoot, intent, bolt });
+  const finished = await markFinished(root, intent, bolt, "finished", clock);
+  if (integrate !== null && integrate.exitCode !== 0) {
+    return {
+      status: "finished",
+      run: finished.run,
+      topicRoot,
+      integrate,
+      events: null,
+      exitCode: integrate.exitCode,
+      procedure: integrate.stderr.includes("--continue")
+        ? integrate.stderr.trim()
+        : null,
+    };
+  }
+  const integrated = await markIntegrated(root, intent, bolt, clock);
+  const events = await steps.commitEvents(topicRoot, intent);
+  return {
+    status: "integrated",
+    run: integrated.run,
+    topicRoot,
+    integrate,
+    events,
+    exitCode: 0,
+    procedure: null,
+  };
 }

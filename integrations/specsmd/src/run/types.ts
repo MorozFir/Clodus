@@ -3,6 +3,8 @@
 import { AidlcError, type AidlcErrorOptions } from "../shared/errors.js";
 import type { exec } from "../shared/exec.js";
 import { GATE_EXIT } from "../shared/exit-codes.js";
+import type { IntegrationSteps } from "./integration.js";
+import type { SchedulerPorts } from "./scheduler/ports.js";
 
 export { NotImplementedError } from "../metrics/types.js";
 
@@ -63,6 +65,12 @@ export interface RunDeps {
   // EN: Seconds-precision ISO time.
   // RU: Время ISO с точностью до секунд.
   readonly now?: () => string;
+  // EN: Replaced ports of the scheduler (admission, resume, scheduler commands); the defaults otherwise.
+  // RU: Подмененные порты планировщика (допуск, продолжение, команды планировщика); иначе значения по умолчанию.
+  readonly scheduler?: Partial<SchedulerPorts>;
+  // EN: Replaced steps of the integration of `finish`; the real steps otherwise.
+  // RU: Подмененные шаги интеграции `finish`; иначе настоящие шаги.
+  readonly integration?: Partial<IntegrationSteps>;
 }
 
 /**

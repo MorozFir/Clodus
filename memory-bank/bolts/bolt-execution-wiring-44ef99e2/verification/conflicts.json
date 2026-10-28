@@ -1,0 +1,46 @@
+{
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "conflicts": [
+    {
+      "created": "2026-10-28T19:38:16Z",
+      "id": "c-83c5dfc96764",
+      "reason": "The test calls realpathSync on the bolt worktree after finish, but aidlc-git integrate (the integration AC-4 requires) removes the bolt worktree and branch after the merge, so the path does not exist; with that one call made tolerant every other assertion of the test passes.",
+      "ref": "aidlc-run-wiring#AC-4",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-28T19:38:30Z",
+        "decided_by": "human",
+        "files": [
+          "integrations/specsmd/src/run/finish.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "human"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/run/finish.test.ts::aidlc-run finish integration on real git repositories > aidlc-run-wiring#AC-4 finish completes the bolt record, integrates the bolt branch from the topic worktree, marks the run integrated and commits the events"
+    },
+    {
+      "created": "2026-10-28T19:41:55Z",
+      "id": "c-38153cec161f",
+      "reason": "eslint errors in locked test files start.test.ts (no-unnecessary-condition, no-unsafe-assignment) and test-helpers.ts (no-useless-assignment) fail the lint step of the green gate",
+      "ref": "aidlc-run-wiring#EC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-28T19:42:05Z",
+        "decided_by": "human",
+        "files": [
+          "integrations/specsmd/src/run/start.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "human"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/run/start.test.ts::aidlc-run start admission by the scheduler > aidlc-run-wiring#EC-2 a start that fails after the git step removes its recorded run and leaves no starting run"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

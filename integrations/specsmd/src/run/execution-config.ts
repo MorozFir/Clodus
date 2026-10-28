@@ -132,7 +132,14 @@ function readOrcaRequired(
   return result;
 }
 
-function parseExecution(path: string, raw: unknown): ExecutionConfig {
+// EN: Execution settings with the dotted keys the file sets itself; every other key holds its default.
+// RU: Настройки выполнения с ключами через точку, которые задает сам файл; остальные ключи имеют значения по умолчанию.
+export interface ExecutionSettings {
+  readonly config: ExecutionConfig;
+  readonly given: ReadonlySet<string>;
+}
+
+function parseExecution(path: string, raw: unknown): ExecutionSettings {
   const document: Json = raw === null || raw === undefined ? {} : (raw as Json);
   if (!isRecord(document)) {
     return fail(path, "(document)", "must be a mapping");
@@ -170,6 +177,7 @@ function parseExecution(path: string, raw: unknown): ExecutionConfig {
     }
   }
   const values: Json = {};
+  const explicit = new Set<string>();
   for (const { key, fallback, read } of KEYS) {
     const [head, tail] = key.split(".") as [string, string | undefined];
     const container = tail === undefined ? document : document[head];
@@ -184,8 +192,9 @@ function parseExecution(path: string, raw: unknown): ExecutionConfig {
       fail(path, key, outcome.problem);
     }
     values[key] = outcome.value;
+    explicit.add(key);
   }
-  return {
+  const config: ExecutionConfig = {
     backend: values["backend"] as BackendSetting,
     max_parallel_bolts: values["max_parallel_bolts"] as number,
     verifiers_per_bolt: values["verifiers_per_bolt"] as number,
@@ -199,17 +208,20 @@ function parseExecution(path: string, raw: unknown): ExecutionConfig {
     accept_coordinator_prompts: values["accept_coordinator_prompts"] as boolean,
     subagent_resume: values["subagent_resume"] as boolean,
   };
+  return { config, given: explicit };
 }
 
 /**
- * EN: Execution settings of `root` with every key: a missing file or key gives its default (`backend: auto`); an invalid
- * EN: value or an unknown key is a `RunConfigError` (exit 5) naming the file and the key.
- * RU: Настройки выполнения `root` со всеми ключами: отсутствующий файл или ключ дает значение по умолчанию
- * RU: (`backend: auto`); неверное значение или неизвестный ключ - `RunConfigError` (код 5) с именем файла и ключа.
+ * EN: Execution settings of `root` with every key and the keys the file sets itself: a missing file or key gives its
+ * EN: default (`backend: auto`); an invalid value or an unknown key is a `RunConfigError` (exit 5) naming the file and
+ * EN: the key.
+ * RU: Настройки выполнения `root` со всеми ключами и ключами, которые задает сам файл: отсутствующий файл или ключ дает
+ * RU: значение по умолчанию (`backend: auto`); неверное значение или неизвестный ключ - `RunConfigError` (код 5) с
+ * RU: именем файла и ключа.
  */
-export async function loadExecutionConfig(
+export async function loadExecutionSettings(
   root: string,
-): Promise<ExecutionConfig> {
+): Promise<ExecutionSettings> {
   const path = join(root, EXECUTION_FILE);
   let text: string;
   try {
@@ -232,6 +244,16 @@ export async function loadExecutionConfig(
     );
   }
   return parseExecution(path, raw);
+}
+
+/**
+ * EN: Execution settings of `root` with every key; see `loadExecutionSettings`.
+ * RU: Настройки выполнения `root` со всеми ключами; см. `loadExecutionSettings`.
+ */
+export async function loadExecutionConfig(
+  root: string,
+): Promise<ExecutionConfig> {
+  return (await loadExecutionSettings(root)).config;
 }
 
 /**

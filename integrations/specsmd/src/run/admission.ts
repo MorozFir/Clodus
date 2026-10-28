@@ -4,9 +4,14 @@
 // RU: Допуск `aidlc-run start <bolt>` планировщиком: болты интента, состояние цикла, лимиты `memory-bank/execution.yaml`
 // RU: (загрузчик исполнителя через `limitsFromConfig`), свободная память и множество интегрированных болтов передаются в
 // RU: `admitStart`; отказ - `RunRefusedError` (код 3) с сообщением планировщика. Ничего не записывается.
-import type { SchedulerPorts } from "./scheduler/ports.js";
+import { admitStart } from "./scheduler/admit.js";
+import { integratedSet } from "./scheduler/commands.js";
+import { readIntentBolts } from "./scheduler/dag.js";
+import { loadExecutionLimits } from "./scheduler/limits.js";
+import { resolvePorts, type SchedulerPorts } from "./scheduler/ports.js";
+import { readRunState } from "./scheduler/state.js";
 import type { ExecutionLimits } from "./scheduler/types.js";
-import { NotImplementedError } from "./types.js";
+import { RunRefusedError } from "./types.js";
 
 /**
  * EN: Injectable ports of the admission: the integration check and the free memory; the scheduler defaults otherwise.
@@ -41,11 +46,33 @@ export interface Admission {
  * RU: Спрашивает планировщик, можно ли запустить `bolt` сейчас; при допуске возвращает снимок лимитов, при отказе
  * RU: отклоняется с `RunRefusedError` (код 3), сообщение которого содержит сообщение `admitStart`. Только чтение.
  */
-export function admitRun(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- EN: stub parameter; RU: параметр заглушки
-  _request: AdmissionRequest,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- EN: stub parameter; RU: параметр заглушки
-  _ports: AdmissionPorts = {},
+export async function admitRun(
+  request: AdmissionRequest,
+  ports: AdmissionPorts = {},
 ): Promise<Admission> {
-  return Promise.reject(new NotImplementedError("admitRun"));
+  const { root, intent, bolt } = request;
+  const resolved = resolvePorts(ports);
+  const nodes = await readIntentBolts(root, intent);
+  const loaded = await loadExecutionLimits(root);
+  const state = await readRunState(root, intent);
+  const integrated = await integratedSet(root, intent, nodes, resolved, true);
+  // EN: The free memory is read only when a threshold applies, as in `aidlc-run next`.
+  // RU: Свободная память читается, только когда действует порог, как в `aidlc-run next`.
+  const memAvailableMb =
+    loaded.limits.min_free_memory_mb > 0
+      ? await resolved.memAvailableMb()
+      : undefined;
+  const decision = admitStart({
+    bolt,
+    nodes,
+    state,
+    integrated,
+    limits: loaded,
+    memAvailableMb,
+    ignoreLimits: false,
+  });
+  if (!decision.admitted) {
+    throw new RunRefusedError(decision.message);
+  }
+  return { limits: loaded.limits, notes: decision.notes };
 }

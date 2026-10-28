@@ -14,9 +14,15 @@ import { resolveForCommand } from "../models/cli/resolve.js";
 import { nativeModelPattern } from "../models/delegate/executor.js";
 import { effectiveProfile } from "../models/resolve/resolve.js";
 import type { CommandOutcome } from "../shared/cli.js";
-import { AidlcError, exitCodeOf, formatError } from "../shared/errors.js";
+import {
+  AidlcError,
+  UsageError,
+  exitCodeOf,
+  formatError,
+} from "../shared/errors.js";
 import { exec as defaultExec } from "../shared/exec.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
+import { admitRun } from "./admission.js";
 import { boltTypeStages, renderBrief } from "./brief.js";
 import {
   loadExecutionConfig,
@@ -36,12 +42,18 @@ import {
   checkOwnedPaths,
   type PermissionProfile,
 } from "./profile.js";
+import { activeRun, readRunState } from "./run-state.js";
+import { loadExecutionLimits } from "./scheduler/limits.js";
+import { resolvePorts, type SchedulerPorts } from "./scheduler/ports.js";
 import {
-  activeRun,
-  readRunState,
-  updateRunState,
-  type RunEntry,
-} from "./run-state.js";
+  isValidHandle,
+  markFinished,
+  recordRun,
+  removeStartingRun,
+  resumeRun,
+  setHandle,
+  setPlace,
+} from "./scheduler/state.js";
 import { SUBAGENT_CLIENT, selectBackend, type Selection } from "./select.js";
 import { buildSpawnSpec, type SpawnSpec } from "./subagent.js";
 import {
@@ -63,7 +75,7 @@ const GIT_STEP_TIMEOUT_MS = 600_000;
 
 // EN: Entry point of `aidlc-git` next to the entry point of `aidlc-run` in the built package.
 // RU: Точка входа `aidlc-git` рядом с точкой входа `aidlc-run` в собранном пакете.
-const GIT_ENTRY = fileURLToPath(
+export const GIT_ENTRY = fileURLToPath(
   new URL("../bin/aidlc-git.js", import.meta.url),
 );
 
@@ -74,6 +86,12 @@ export interface StartOptions {
   readonly backend: Backend | null;
   readonly coordinatorMode: string | null;
   readonly dryRun: boolean;
+  // EN: Continue the recorded run of the bolt in its worktree instead of starting a new one.
+  // RU: Продолжить записанный запуск болта в его worktree вместо нового запуска.
+  readonly resume: boolean;
+  // EN: Handle of the worker (Orca dispatch id or subagent agent id), `null` when the coordinator sets it later.
+  // RU: Handle рабочего (id отправки Orca или id субагента), `null`, если координатор задаст его позже.
+  readonly handle: string | null;
 }
 
 // EN: Paths of the run files of a bolt in the coordinator root.
@@ -523,28 +541,45 @@ async function removeRunFiles(root: string, bolt: string): Promise<void> {
   await rmdir(files.dir).catch(() => undefined);
 }
 
-function withoutStarting(
-  runs: readonly RunEntry[],
-  bolt: string,
-  started: string,
-): RunEntry[] {
-  return runs.filter(
-    (run) =>
-      !(run.bolt === bolt && run.ended === null && run.started === started),
-  );
+// EN: Writes the brief and, when the launch enforces it, the permission profile of a run for `worktree`.
+// RU: Записывает задание и, если запуск его применяет, профиль разрешений запуска для `worktree`.
+async function writeRunFiles(
+  options: StartOptions,
+  deps: RunDeps,
+  plan: Plan,
+  bolt: PlannedBolt,
+  worktree: string,
+): Promise<void> {
+  const files = runFiles(options.root, bolt.id);
+  const contents = await runFilesFor(options, deps, plan, bolt, worktree);
+  await mkdir(files.dir, { recursive: true });
+  await writeFile(files.brief, contents.brief);
+  if (contents.profile !== null) {
+    await writeFile(
+      files.profile,
+      `${JSON.stringify(contents.profile, null, 2)}\n`,
+    );
+  }
 }
+
+const isoSeconds = (): string =>
+  new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 
 /**
  * EN: Runs the start of a bolt and returns the `result`: validation (exit 3 for an unknown, running or not planned
- * EN: bolt, unsafe `owned_paths`, required bolts that are not integrated), the model of `construction.worker`, the
- * EN: backend of the decision table with one Orca probe; without `--dry-run` a run entry `starting`, `aidlc-git bolt
- * EN: start`, the brief and the profile, then the entry `running`. A failure after the entry was written rolls back
- * EN: the brief, the profile and the entry.
+ * EN: bolt, unsafe `owned_paths`, required bolts that are not integrated), the admission by the scheduler (exit 3 with
+ * EN: its message for the limits, the free memory, overlapping `owned_paths` and unmet dependencies), the model of
+ * EN: `construction.worker`, the backend of the decision table with one Orca probe; without `--dry-run` the run is
+ * EN: recorded `starting` with the limits snapshot, then `aidlc-git bolt start`, the brief and the profile follow, and
+ * EN: `--handle` sets the worker handle (the run is then `running`). A failure after the run was recorded rolls back the
+ * EN: brief, the profile and the run. `--resume` continues the recorded run instead (see `runResume`).
  * RU: Выполняет запуск болта и возвращает `result`: проверка (код 3 для неизвестного, выполняющегося или не
- * RU: запланированного болта, небезопасных `owned_paths`, неинтегрированных требуемых болтов), модель
- * RU: `construction.worker`, бэкенд по таблице решений с одной проверкой Orca; без `--dry-run` запись запуска
- * RU: `starting`, `aidlc-git bolt start`, задание и профиль, затем запись `running`. Сбой после записи откатывает
- * RU: задание, профиль и запись.
+ * RU: запланированного болта, небезопасных `owned_paths`, неинтегрированных требуемых болтов), допуск планировщиком
+ * RU: (код 3 с его сообщением для лимитов, свободной памяти, пересекающихся `owned_paths` и невыполненных зависимостей),
+ * RU: модель `construction.worker`, бэкенд по таблице решений с одной проверкой Orca; без `--dry-run` запуск
+ * RU: записывается как `starting` со снимком лимитов, затем идут `aidlc-git bolt start`, задание и профиль, а `--handle`
+ * RU: задает handle рабочего (запуск становится `running`). Сбой после записи запуска откатывает задание, профиль и
+ * RU: запуск. `--resume` вместо этого продолжает записанный запуск (см. `runResume`).
  */
 export async function runStart(
   options: StartOptions,
@@ -552,92 +587,69 @@ export async function runStart(
 ): Promise<CommandOutcome> {
   const { root } = options;
   assertIdentifier(options.bolt, "bolt id");
+  if (options.handle !== null && !isValidHandle(options.handle)) {
+    throw new UsageError(
+      `invalid --handle ${JSON.stringify(options.handle)}: a handle starts with a letter or a digit`,
+    );
+  }
   const bolt = await readPlannedBolt(root, options.bolt);
+  if (options.resume) {
+    return runResume(options, deps, bolt);
+  }
   await validate(root, bolt);
+  const admission = await admitRun(
+    { root, intent: bolt.intent, bolt: bolt.id },
+    deps.scheduler,
+  );
   const plan = await makePlan(options, deps, bolt);
   const backend = plan.selection.backend;
+  const planned = await plannedPlace(root, bolt.id, backend, deps);
   if (options.dryRun) {
-    const place = await plannedPlace(root, bolt.id, backend, deps);
-    const result = resultOf(plan, root, place, true);
+    const result = resultOf(plan, root, planned, true);
     return { result: { result }, text: textOf(result) };
   }
-  const now =
-    deps.now ??
-    ((): string => new Date().toISOString().replace(/\.\d{3}Z$/, "Z"));
-  const started = now();
-  await updateRunState(root, bolt.intent, (state) => {
-    if (activeRun(state, bolt.id) !== undefined) {
-      throw new RunRefusedError(`bolt ${bolt.id} is already running`);
-    }
-    const entry: RunEntry = {
+  const started = (deps.now ?? isoSeconds)();
+  const clock = { now: (): Date => new Date(started) };
+  await recordRun(
+    root,
+    bolt.intent,
+    {
       bolt: bolt.id,
       backend,
       rule: plan.selection.rule,
-      status: "starting",
-      worktree: null,
-      branch: null,
       model: plan.model,
       effort: plan.effort,
-      client: plan.client,
-      started,
-      ended: null,
-      outcome: null,
-    };
-    return {
-      state: { ...state, runs: [...state.runs, entry] },
-      value: undefined,
-    };
-  });
-  const files = runFiles(root, bolt.id);
+      worktree: planned.worktree,
+      branch: planned.branch,
+      limits: admission.limits,
+      notes: [...admission.notes, ...plan.notes],
+    },
+    clock,
+  );
   let created: GitPlace | null = null;
   try {
     // EN: Brief and profile are computed for the planned worktree before anything is created, so a configuration
     // EN: error stops the start before the git step.
     // RU: Задание и профиль вычисляются для планируемого worktree до создания чего-либо, поэтому ошибка конфигурации
     // RU: останавливает запуск до шага git.
-    const planned = await plannedPlace(root, bolt.id, backend, deps);
     await runFilesFor(options, deps, plan, bolt, planned.worktree);
     const place = await gitStart(options, deps, backend);
     created = place;
-    const contents = await runFilesFor(
-      options,
-      deps,
-      plan,
-      bolt,
-      place.worktree,
-    );
-    await mkdir(files.dir, { recursive: true });
-    await writeFile(files.brief, contents.brief);
-    if (contents.profile !== null) {
-      await writeFile(
-        files.profile,
-        `${JSON.stringify(contents.profile, null, 2)}\n`,
-      );
-    }
+    await writeRunFiles(options, deps, plan, bolt, place.worktree);
     const result = resultOf(plan, root, place, false);
-    await updateRunState(root, bolt.intent, (state) => ({
-      state: {
-        ...state,
-        runs: state.runs.map((run) =>
-          run.bolt === bolt.id && run.ended === null && run.started === started
-            ? {
-                ...run,
-                status: "running" as const,
-                worktree: place.worktree,
-                branch: place.branch,
-              }
-            : run,
-        ),
-      },
-      value: undefined,
-    }));
+    if (
+      place.worktree !== planned.worktree ||
+      place.branch !== planned.branch
+    ) {
+      await setPlace(root, bolt.intent, bolt.id, place, clock);
+    }
+    if (options.handle !== null) {
+      await setHandle(root, bolt.intent, bolt.id, options.handle, clock);
+    }
     return { result: { result }, text: textOf(result) };
   } catch (error) {
     await removeRunFiles(root, bolt.id);
-    await updateRunState(root, bolt.intent, (state) => ({
-      state: { ...state, runs: withoutStarting(state.runs, bolt.id, started) },
-      value: undefined,
-    }));
+    await removeStartingRun(root, bolt.intent, bolt.id, started);
     if (created === null) {
       throw error;
     }
@@ -646,6 +658,95 @@ export async function runStart(
       `start of bolt ${bolt.id} failed after aidlc-git created branch ${created.branch} and worktree ${created.worktree}: ${formatError(error)}; the brief, the profile and the run entry were rolled back, remove the branch and the worktree before the next start`,
       { cause: error, exitCode: exitCodeOf(error) },
     );
+  }
+}
+
+// EN: The worktrees registered in `git worktree list` of `root`, as resolved paths.
+// RU: Worktree, зарегистрированные в `git worktree list` для `root`, в виде нормализованных путей.
+async function registeredWorktrees(
+  root: string,
+  ports: SchedulerPorts,
+): Promise<ReadonlySet<string>> {
+  return new Set(
+    (await ports.git.worktreeList(root)).map((entry) => resolve(entry.path)),
+  );
+}
+
+/**
+ * EN: `aidlc-run start <bolt> --resume`: continues the latest run of the bolt in its recorded worktree and branch with
+ * EN: `resumeRun` (the previous open run is closed as failed). Refuses (exit 3) a bolt without a run, an integrated
+ * EN: bolt and a recorded worktree that is not registered in `git worktree list`. No admission, no new worktree and no
+ * EN: `aidlc-git bolt start`; the brief and the profile are rewritten for the recorded worktree.
+ * RU: `aidlc-run start <bolt> --resume`: продолжает последний запуск болта в записанных worktree и ветке через
+ * RU: `resumeRun` (предыдущий открытый запуск закрывается как failed). Отказ (код 3) для болта без запуска,
+ * RU: интегрированного болта и записанного worktree, не зарегистрированного в `git worktree list`. Без допуска, нового
+ * RU: worktree и `aidlc-git bolt start`; задание и профиль переписываются для записанного worktree.
+ */
+async function runResume(
+  options: StartOptions,
+  deps: RunDeps,
+  bolt: PlannedBolt,
+): Promise<CommandOutcome> {
+  const { root } = options;
+  const ports = resolvePorts(deps.scheduler);
+  const runs = (await readRunState(root, bolt.intent)).runs.filter(
+    (run) => run.bolt === bolt.id,
+  );
+  const last = runs.at(-1);
+  if (last === undefined) {
+    throw new RunRefusedError(`bolt ${bolt.id} has no run to resume`);
+  }
+  if (last.status === "integrated") {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} is integrated; there is nothing to resume`,
+    );
+  }
+  const registered = await registeredWorktrees(root, ports);
+  if (last.worktree === null || !registered.has(resolve(last.worktree))) {
+    throw new RunRefusedError(
+      `cannot resume bolt ${bolt.id}: worktree ${last.worktree ?? "(none recorded)"} is not registered in git worktree list of ${root}`,
+    );
+  }
+  const place = { worktree: last.worktree, branch: last.branch ?? "" };
+  const plan = await makePlan(options, deps, bolt);
+  if (options.dryRun) {
+    const result = resultOf(plan, root, place, true);
+    return { result: { result }, text: textOf(result) };
+  }
+  // EN: Brief and profile are computed first, so a configuration error leaves the run state as it is.
+  // RU: Задание и профиль вычисляются первыми, поэтому ошибка конфигурации оставляет состояние запусков как есть.
+  await runFilesFor(options, deps, plan, bolt, place.worktree);
+  const started = (deps.now ?? isoSeconds)();
+  const clock = { now: (): Date => new Date(started) };
+  await resumeRun(
+    root,
+    bolt.intent,
+    bolt.id,
+    {
+      backend: plan.selection.backend,
+      rule: plan.selection.rule,
+      model: plan.model,
+      effort: plan.effort,
+      limits: (await loadExecutionLimits(root)).limits,
+      notes: plan.notes,
+    },
+    {
+      ...clock,
+      pathExists: async (path) =>
+        (await registeredWorktrees(root, ports)).has(resolve(path)) &&
+        (await ports.pathExists(path)),
+    },
+  );
+  try {
+    await writeRunFiles(options, deps, plan, bolt, place.worktree);
+    const result = resultOf(plan, root, place, false);
+    if (options.handle !== null) {
+      await setHandle(root, bolt.intent, bolt.id, options.handle, clock);
+    }
+    return { result: { result }, text: textOf(result) };
+  } catch (error) {
+    await markFinished(root, bolt.intent, bolt.id, "failed", clock);
+    throw error;
   }
 }
 

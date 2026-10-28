@@ -832,7 +832,7 @@ describe("aidlc-run start admission by the scheduler", () => {
     // RU: Запуск записан recordRun до шага git: запись starting в форме планировщика.
     expect(during, "run state during the git step").not.toBeNull();
     const recorded = (
-      JSON.parse(during ?? "{}") as { runs?: Record<string, unknown>[] }
+      JSON.parse(String(during)) as { runs?: Record<string, unknown>[] }
     ).runs;
     expect(recorded).toEqual([
       expect.objectContaining({
@@ -840,8 +840,8 @@ describe("aidlc-run start admission by the scheduler", () => {
         status: "starting",
         handle: null,
         ended: null,
-        limits: expect.objectContaining({ max_parallel_bolts: 5 }),
-        notes: expect.any(Array),
+        limits: expect.objectContaining({ max_parallel_bolts: 5 }) as unknown,
+        notes: expect.any(Array) as unknown,
       }),
     ]);
     const runs = await schedulerRuns(fixture.root);

@@ -963,16 +963,17 @@ export { writeFiles };
 export async function schedulerRuns(
   root: string,
 ): Promise<readonly SchedulerRunEntry[]> {
-  let problem = "";
   try {
     return (await readSchedulerState(root, INTENT)).runs;
   } catch (error) {
-    problem = error instanceof Error ? error.message : String(error);
+    // EN: An unreadable run state is an assertion failure of the test, never an uncaught error.
+    // RU: Нечитаемое состояние запусков - провал проверки теста, а не неперехваченная ошибка.
+    expect(
+      error instanceof Error ? error.message : String(error),
+      "run-state.json read by the scheduler reader",
+    ).toBe("");
+    return [];
   }
-  // EN: An unreadable run state is an assertion failure of the test, never an uncaught error.
-  // RU: Нечитаемое состояние запусков - провал проверки теста, а не неперехваченная ошибка.
-  expect(problem, "run-state.json read by the scheduler reader").toBe("");
-  return [];
 }
 
 /**

@@ -20,11 +20,11 @@ import { finishOutcome, finishRun, parseOutcome } from "./finish.js";
 import {
   QUESTION_COMMANDS,
   runQuestionsCommand,
-} from "./questions/commands.stub.js";
+} from "./questions/commands.js";
 import {
   SCHEDULER_COMMANDS,
   runSchedulerCommand,
-} from "./scheduler/commands.stub.js";
+} from "./scheduler/commands.js";
 import { isWorkerRole } from "../gate/loop/worker-role.js";
 import { findRunOfWorktree } from "./run-state.js";
 import { runStart } from "./start.js";
@@ -52,6 +52,7 @@ interface RawCommand {
     root: string,
     env: Env,
     deps: RunDeps,
+    cwd: string,
   ) => Promise<RawResult>;
 }
 
@@ -82,9 +83,13 @@ const autonomyIo = (
 const RAW_COMMANDS: readonly RawCommand[] = [
   ...QUESTION_COMMANDS.map((name): RawCommand => ({
     name,
-    summary: `Question routing to the coordinator (${name}); provided by the unit human-interface`,
-    run: (args, root, _env, deps) =>
-      runQuestionsCommand([name, ...args], seamContext(root, deps)),
+    summary: `Question routing to the coordinator (${name})`,
+    run: (args, root, env, deps, cwd) =>
+      runQuestionsCommand([name, ...args], {
+        ...seamContext(root, deps),
+        env,
+        cwd,
+      }),
   })),
   {
     name: "autonomy",
@@ -105,9 +110,12 @@ const RAW_COMMANDS: readonly RawCommand[] = [
   },
   ...SCHEDULER_COMMANDS.map((name): RawCommand => ({
     name,
-    summary: `Bolt scheduling (${name}); provided by the scheduler of the unit bolt-execution`,
+    summary: `Bolt scheduling (${name})`,
     run: (args, root, _env, deps) =>
-      runSchedulerCommand([name, ...args], seamContext(root, deps)),
+      runSchedulerCommand([name, ...args], {
+        ...seamContext(root, deps),
+        ...(deps.scheduler === undefined ? {} : { ports: deps.scheduler }),
+      }),
   })),
 ];
 
@@ -143,7 +151,7 @@ async function runRaw(
   if (refused !== null) {
     return refused;
   }
-  return command.run(args, repositoryRoot(io.cwd), io.env, deps);
+  return command.run(args, repositoryRoot(io.cwd), io.env, deps, io.cwd);
 }
 
 // EN: Command spec of a raw command for the help and for argument lists without options.
@@ -243,6 +251,17 @@ function startSpec(deps: RunDeps): CommandSpec {
         type: "boolean",
         description: "Print the result without creating anything",
       },
+      resume: {
+        type: "boolean",
+        description:
+          "Continue the recorded run of the bolt in its registered worktree (no new worktree, no admission)",
+      },
+      handle: {
+        type: "string",
+        valueName: "id",
+        description:
+          "Orca dispatch id or subagent agent id of the worker; sets the run running",
+      },
       "coordinator-mode": {
         type: "string",
         valueName: "mode",
@@ -259,6 +278,8 @@ function startSpec(deps: RunDeps): CommandSpec {
           backend: (context.getString("backend") ?? null) as Backend | null,
           coordinatorMode: context.getString("coordinator-mode") ?? null,
           dryRun: context.getFlag("dry-run"),
+          resume: context.getFlag("resume"),
+          handle: context.getString("handle") ?? null,
         },
         deps,
       ),
@@ -269,7 +290,7 @@ function finishSpec(deps: RunDeps): CommandSpec {
   return {
     name: "finish",
     summary:
-      "End the run of a bolt: append one run record with the backend and the rule, mark the run ended",
+      "End the run of a bolt: append one run record with the backend and the rule, complete and integrate the bolt, commit the coordinator events",
     positionals: [
       { name: "bolt-id", description: "Started bolt", required: true },
     ],

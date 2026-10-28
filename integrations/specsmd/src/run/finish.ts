@@ -15,7 +15,8 @@ import type { CachedUsage, RunRecord } from "../models/runs/types.js";
 import type { CommandOutcome } from "../shared/cli.js";
 import { UsageError, exitCodeOf, formatError } from "../shared/errors.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
-import { activeRun, updateRunState, type RunEntry } from "./run-state.js";
+import { integrateRun, type IntegrateRunResult } from "./integration.js";
+import { activeRun, readRunState, type RunEntry } from "./run-state.js";
 import { WORKER_STAGE } from "./start.js";
 import { RunRefusedError, type Env, type RunDeps } from "./types.js";
 
@@ -34,9 +35,13 @@ export interface FinishOptions {
 }
 
 export interface FinishResult {
+  // EN: The run entry after the integration: `integrated`, `finished` (conflict) or `failed`.
+  // RU: Запись запуска после интеграции: `integrated`, `finished` (конфликт) или `failed`.
   readonly run: RunEntry;
+  readonly outcome: FinishOutcome;
   readonly record: RunRecord;
   readonly file: string;
+  readonly integration: IntegrateRunResult;
 }
 
 /**
@@ -76,13 +81,17 @@ async function intentOf(root: string, bolt: string): Promise<string> {
 
 /**
  * EN: Ends the active run of a bolt: composes one `aidlc-model-run/v1` record of stage `construction.worker` with the
- * EN: backend as `executor`, the outcome and the note `backend-rule:<rule>`, marks the run ended in `run-state.json`
- * EN: and appends the record to `memory-bank/bolts/<bolt>/model-runs.jsonl` of the root. A bolt without an active run
- * EN: is a `RunRefusedError` (exit 3) and nothing is written; a failed append reopens the run.
+ * EN: backend as `executor`, the outcome and the note `backend-rule:<rule>`, appends it to
+ * EN: `memory-bank/bolts/<bolt>/model-runs.jsonl` of the root, then integrates the run (`integrateRun`): a completed run
+ * EN: completes the bolt record, merges the bolt branch from the topic worktree, becomes `integrated` and has its
+ * EN: coordinator events committed; a conflict leaves it `finished`; a failed run becomes `failed`. A bolt without an
+ * EN: active run is a `RunRefusedError` (exit 3) and nothing is written.
  * RU: Завершает активный запуск болта: составляет одну запись `aidlc-model-run/v1` стадии `construction.worker` с
- * RU: бэкендом в `executor`, итогом и примечанием `backend-rule:<rule>`, помечает запуск завершенным в `run-state.json`
- * RU: и дописывает запись в `memory-bank/bolts/<bolt>/model-runs.jsonl` корня. Болт без активного запуска -
- * RU: `RunRefusedError` (код 3), ничего не пишется; неудачная дозапись снова открывает запуск.
+ * RU: бэкендом в `executor`, итогом и примечанием `backend-rule:<rule>`, дописывает ее в
+ * RU: `memory-bank/bolts/<bolt>/model-runs.jsonl` корня, затем интегрирует запуск (`integrateRun`): завершенный запуск
+ * RU: завершает запись болта, сливает ветку болта из worktree topic, получает статус `integrated`, а события координатора
+ * RU: коммитятся; конфликт оставляет его `finished`; неудачный запуск становится `failed`. Болт без активного запуска -
+ * RU: `RunRefusedError` (код 3), ничего не пишется.
  */
 export async function finishRun(
   options: FinishOptions,
@@ -92,80 +101,70 @@ export async function finishRun(
   assertIdentifier(bolt, "bolt id");
   const intent = await intentOf(root, bolt);
   const ts = (deps.now ?? isoSeconds)();
-  const ended = await updateRunState(root, intent, (state) => {
-    const run = activeRun(state, bolt);
-    if (run === undefined) {
-      throw new RunRefusedError(
-        `bolt ${bolt} has no active run: it was never started or its run is already finished`,
-      );
-    }
-    const done: RunEntry = { ...run, ended: ts, outcome: options.outcome };
-    return {
-      state: {
-        ...state,
-        runs: state.runs.map((entry) => (entry === run ? done : entry)),
-      },
-      value: done,
-    };
-  });
-  const reopen = (): Promise<void> =>
-    updateRunState(root, intent, (state) => ({
-      state: {
-        ...state,
-        runs: state.runs.map((entry) =>
-          entry.bolt === bolt &&
-          entry.started === ended.started &&
-          entry.ended === ts
-            ? { ...entry, ended: null, outcome: null }
-            : entry,
-        ),
-      },
-      value: undefined,
-    }));
-  try {
-    const assigned = await assignedFields({
-      cwd: root,
-      stage: WORKER_STAGE,
-      bolt,
-      client: ended.client,
-    });
-    const orca =
-      options.orcaDispatch === null
-        ? null
-        : await readOrcaUsage(options.orcaDispatch, {
-            cwd: root,
-            env: options.env,
-            ...(deps.platform === undefined ? {} : { platform: deps.platform }),
-          });
-    const usage: CachedUsage = {
-      input_tokens: null,
-      output_tokens: null,
-      ...orca?.usage,
-    };
-    const composed = composeRecord({
-      ts,
-      stage: WORKER_STAGE,
-      target: { bolt },
-      executor: ended.backend,
-      outcome: options.outcome,
-      gate: null,
-      failure: null,
-      assigned,
-      observedModel: options.observedModel ?? orca?.model ?? null,
-      usage,
-      notes: [
-        `backend-rule:${ended.rule}`,
-        ...(orca?.note == null ? [] : [clipNote(orca.note)]),
-      ],
-      prices: loadLayers(root).project.prices,
-    });
-    const file = runsFileFor(root, { bolt });
-    const record = await appendRunRecord(file, composed);
-    return { run: ended, record, file };
-  } catch (error) {
-    await reopen();
-    throw error;
+  const run = activeRun(await readRunState(root, intent), bolt);
+  if (run === undefined) {
+    throw new RunRefusedError(
+      `bolt ${bolt} has no active run: it was never started or its run is already finished`,
+    );
   }
+  const assigned = await assignedFields({
+    cwd: root,
+    stage: WORKER_STAGE,
+    bolt,
+    client: undefined,
+  });
+  const orca =
+    options.orcaDispatch === null
+      ? null
+      : await readOrcaUsage(options.orcaDispatch, {
+          cwd: root,
+          env: options.env,
+          ...(deps.platform === undefined ? {} : { platform: deps.platform }),
+        });
+  const usage: CachedUsage = {
+    input_tokens: null,
+    output_tokens: null,
+    ...orca?.usage,
+  };
+  const composed = composeRecord({
+    ts,
+    stage: WORKER_STAGE,
+    target: { bolt },
+    executor: run.backend,
+    outcome: options.outcome,
+    gate: null,
+    failure: null,
+    assigned,
+    observedModel: options.observedModel ?? orca?.model ?? null,
+    usage,
+    notes: [
+      `backend-rule:${run.rule}`,
+      ...(orca?.note == null ? [] : [clipNote(orca.note)]),
+    ],
+    prices: loadLayers(root).project.prices,
+  });
+  const file = runsFileFor(root, { bolt });
+  const record = await appendRunRecord(file, composed);
+  const integration = await integrateRun(
+    {
+      root,
+      intent,
+      bolt,
+      outcome: options.outcome,
+      now: () => new Date(ts),
+    },
+    {
+      ...(deps.integration === undefined ? {} : { steps: deps.integration }),
+      ...(deps.exec === undefined ? {} : { exec: deps.exec }),
+    },
+  );
+  return {
+    run: integration.run,
+    outcome: options.outcome,
+    record,
+    file,
+    integration,
+  };
 }
 
 /**
@@ -177,19 +176,37 @@ export function finishOutcome(
   finished: FinishResult,
 ): CommandOutcome {
   const file = relativeTo(root, finished.file);
+  const { integration } = finished;
+  const lines = [
+    `bolt ${finished.run.bolt}: run ended (${finished.outcome}), recorded in ${file}${integration.status === "integrated" ? ", integrated" : ""}`,
+  ];
+  if (integration.status === "finished") {
+    lines.push(
+      `integration of bolt ${finished.run.bolt} exited ${String(integration.exitCode)}; the run is finished and not integrated`,
+      integration.procedure ?? integration.integrate?.stderr.trim() ?? "",
+    );
+  }
   return {
+    exitCode: integration.exitCode,
     result: {
       result: {
         bolt: finished.run.bolt,
         backend: finished.run.backend,
         rule: finished.run.rule,
-        outcome: finished.run.outcome,
+        outcome: finished.outcome,
+        status: finished.run.status,
         ended: finished.run.ended,
         file,
         record: finished.record,
+        integration: {
+          topic_worktree: integration.topicRoot,
+          exit_code: integration.integrate?.exitCode ?? null,
+          events_commit: integration.events?.sha ?? null,
+          procedure: integration.procedure,
+        },
       },
     },
-    text: `bolt ${finished.run.bolt}: run ended (${String(finished.run.outcome)}), recorded in ${file}`,
+    text: lines.filter((line) => line !== "").join("\n"),
   };
 }
 
@@ -260,11 +277,12 @@ export async function runFinishCommand(
           },
     );
     const outcomeOf = finishOutcome(ctx.root, finished);
+    const exitCode = outcomeOf.exitCode ?? 0;
     const stdout =
       parsed.values.json === true
-        ? `${JSON.stringify({ command: "finish", ok: true, exit_code: 0, ...outcomeOf.result })}\n`
+        ? `${JSON.stringify({ command: "finish", ok: exitCode === 0, exit_code: exitCode, ...outcomeOf.result })}\n`
         : `${outcomeOf.text ?? ""}\n`;
-    return { exitCode: 0, stdout, stderr: "" };
+    return { exitCode, stdout, stderr: "" };
   } catch (error) {
     return {
       exitCode: exitCodeOf(error),

@@ -15,7 +15,7 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { gitSync } from "../shared/test-helpers.js";
 import { runModelsCli } from "../models/cli/main.js";
@@ -236,7 +236,12 @@ const EVENT_LINE = `${JSON.stringify({
   asked_at: NOW,
 })}\n`;
 
-const real = (path: string): string => realpathSync(path);
+// EN: Real path of a path that may be gone (integrate removes the bolt worktree): the parent is resolved instead.
+// RU: Реальный путь пути, которого может уже не быть (integrate удаляет worktree болта): разрешается родитель.
+const real = (path: string): string =>
+  existsSync(path)
+    ? realpathSync(path)
+    : join(realpathSync(dirname(path)), basename(path));
 
 // EN: A started bolt whose worker committed its work and set its record in progress, as a worker does before it
 // EN: reports done.

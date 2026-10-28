@@ -22,6 +22,10 @@ import {
 import { DEFAULT_WAIT_MS, listInbox, listUndelivered } from "./inbox.js";
 import { resolveCoordinatorRoot } from "./worktrees.js";
 
+// EN: Commands this module answers, in help order.
+// RU: Команды, на которые отвечает этот модуль, в порядке справки.
+export const QUESTION_COMMANDS = ["ask", "inbox", "answer"] as const;
+
 export interface QuestionsContext {
   // EN: Work tree the command runs in (coordinator or bolt work tree).
   // RU: Рабочее дерево, в котором выполняется команда (координатора или болта).
