@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `bolt-execution-wiring-44ef99e2`
-- **Rounds:** 2
-- **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 2
+- **Rounds:** 3
+- **Last decision:** fix (open-load-bearing)
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 6 |
+| OPEN | 0 |
 | FIXED | 3 |
 | REFUTED | 0 |
-| ACCEPTED | 12 |
+| ACCEPTED | 21 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
-| high | 3 |
-| medium | 10 |
-| low | 8 |
+| high | 4 |
+| medium | 11 |
+| low | 9 |
 | info | 0 |
 
 ### Rounds
@@ -30,84 +30,19 @@
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 4 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 2 | none |
+| 3 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 1 | none |
 
 ## Open load-bearing
 
-### f-ac284ea98ddf
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.8
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/integration.ts:186 (defaultIntegrationSteps.complete)`
-- **Title:** Coordinator runs bolt-complete.cjs taken from the worker-controlled bolt worktree
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree`
-- **Resolution:** none
-
-### f-e76a97accaee
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.8
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
-- **Title:** Completion still executes worker-built aidlc-git from the bolt worktree
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
-### f-92c25d3edcb3
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
-- **Title:** Default completion step fails for an isolated bolt while bolt-complete.cjs still integrates
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-2a457319418b
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
-- **Title:** Completion step runs bolt-complete.cjs, which itself commits and integrates
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7f705d4025a8
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:209 (defaultIntegrationSteps.complete)`
-- **Title:** Removed worktree of a non-integrated bolt crashes finish with a raw ENOENT
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-912a58adb5b4
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/integration.ts:376 (integrateRun)`
-- **Title:** Skip clause for a run on the topic branch is never exercised
-- **Spec:** `aidlc-run-wiring#EC-4`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -152,6 +87,54 @@
 none
 
 ## Accepted/Deferred
+
+### f-ac284ea98ddf
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/integration.ts:186 (defaultIntegrationSteps.complete)`
+- **Title:** Coordinator runs bolt-complete.cjs taken from the worker-controlled bolt worktree
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree`, `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs`
+- **Resolution:** deferred by Egor Morozov in round 2: minimal fix applied (AIDLC\_GIT\_BIN pinned to the topic root launcher, repro test green at lock epoch 6); coordinator decision 2026-10-28, no further review round (follow-up: finish must not execute worker-controlled code at all: require the bolt record complete and drop the completion step from finish (closes f-2a457319418b and f-92c25d3edcb3))
+
+### f-b3e28a7427d3
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.9
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/integration.ts:216 (defaultIntegrationSteps.complete)`
+- **Title:** Pinned AIDLC\_GIT\_BIN launcher still executes the worker-built dist of the bolt worktree
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: coordinator decision A 2026-10-29: defer under one follow-up, operational rule until then (follow-up: finish must not execute worker-controlled code: finish requires the bolt record complete and never runs bolt-complete.cjs (closes f-2a457319418b, f-92c25d3edcb3, f-e76a97accaee, f-b3e28a7427d3, f-e86b10aa8711); until then the coordinator runs bolt-complete.cjs itself and commits the completion before aidlc-run finish)
+
+### f-e76a97accaee
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
+- **Title:** Completion still executes worker-built aidlc-git from the bolt worktree
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs`
+- **Resolution:** deferred by Egor Morozov in round 2: minimal fix applied (AIDLC\_GIT\_BIN pinned to the topic root launcher, repro test green at lock epoch 6); coordinator decision 2026-10-28, no further review round (follow-up: finish must not execute worker-controlled code at all: require the bolt record complete and drop the completion step from finish (closes f-2a457319418b and f-92c25d3edcb3))
+
+### f-2a457319418b
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
+- **Title:** Completion step runs bolt-complete.cjs, which itself commits and integrates
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: developer rule 2026-10-28: final review round, settled at CP-C (follow-up: bolt-complete.cjs integrates itself: align with methodology-docs-skills-44ef99e2 so completion is done by aidlc-run finish only)
 
 ### f-3525e85cfeae
 
@@ -213,6 +196,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: separate conflict (exit 6) from other integrate refusals in finish)
 
+### f-92c25d3edcb3
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
+- **Title:** Default completion step fails for an isolated bolt while bolt-complete.cjs still integrates
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: developer rule 2026-10-28: final review round, settled at CP-C (follow-up: same cause as f-2a457319418b; first finish of an isolated in-progress bolt fails, run bolt-complete.cjs before finish until the skill change lands)
+
 ### f-9e3f5ee8b893
 
 - **Status:** ACCEPTED
@@ -224,6 +219,18 @@ none
 - **Spec:** `aidlc-run-wiring#AC-4`
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: decide whether workers may run aidlc-run finish; refuse the merge for AIDLC\_ROLE workers)
+
+### f-e86b10aa8711
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:220 (defaultIntegrationSteps.complete)`
+- **Title:** Pinned topic launcher still runs the dist build of the bolt worktree
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: coordinator decision A 2026-10-29: defer under one follow-up, operational rule until then (follow-up: finish must not execute worker-controlled code: finish requires the bolt record complete and never runs bolt-complete.cjs (closes f-2a457319418b, f-92c25d3edcb3, f-e76a97accaee, f-b3e28a7427d3, f-e86b10aa8711); until then the coordinator runs bolt-complete.cjs itself and commits the completion before aidlc-run finish)
 
 ### f-268ad253bb4d
 
@@ -261,6 +268,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds; exit code 3 is right; only the message text differs, the runner check runs first
 
+### f-37ab4b13a86e
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/integration-fixes.test.ts:300`
+- **Title:** Repro test of the AIDLC\_GIT\_BIN fix checks the variable, not that worker code stays unrun
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 3: coordinator decision A 2026-10-29: defer under one follow-up, operational rule until then (follow-up: finish must not execute worker-controlled code: finish requires the bolt record complete and never runs bolt-complete.cjs (closes f-2a457319418b, f-92c25d3edcb3, f-e76a97accaee, f-b3e28a7427d3, f-e86b10aa8711); until then the coordinator runs bolt-complete.cjs itself and commits the completion before aidlc-run finish)
+
 ### f-7392304439b9
 
 - **Status:** ACCEPTED
@@ -273,6 +292,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: lock the topic worktree across concurrent finishes)
 
+### f-7f705d4025a8
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:209 (defaultIntegrationSteps.complete)`
+- **Title:** Removed worktree of a non-integrated bolt crashes finish with a raw ENOENT
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: developer rule 2026-10-28: final review round, settled at CP-C (follow-up: refusal naming the missing worktree instead of a raw ENOENT)
+
 ### f-880d1c77ea38
 
 - **Status:** ACCEPTED
@@ -284,6 +315,18 @@ none
 - **Spec:** `aidlc-run-wiring#AC-4`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds; documentation wording of implementation notes, no behavior
+
+### f-912a58adb5b4
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/integration.ts:376 (integrateRun)`
+- **Title:** Skip clause for a run on the topic branch is never exercised
+- **Spec:** `aidlc-run-wiring#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 2: developer rule 2026-10-28: final review round, settled at CP-C (follow-up: add a test for the run on the topic branch skip clause)
 
 ### f-fd0c90407ed0
 
