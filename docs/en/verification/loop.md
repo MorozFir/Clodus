@@ -421,6 +421,16 @@ The attempt number in a report file name is the next number after the highest ex
 the round, also when `aidlc-gate resume` has reset the attempt counter, so an earlier report is never overwritten.
 `aidlc-gate report` lists every red and green attempt of every round.
 
+### Test run serialization
+
+Test runs of parallel bolts are serialized by the scheduler of `aidlc-run`, not by ad-hoc wait loops. A lock slot in
+`<git-common-dir>/aidlc/test-run.lock` (further slots `test-run.lock-<n>`) is held for the duration of a test run and is
+shared by all worktrees of the repository. The number of slots is `tests.max_parallel_runs` and the worker count of a
+run is `tests.max_workers` in `memory-bank/execution.yaml` (defaults 1 and 2; see
+[Execution configuration](../execution/configuration.md)). A run that finds no free slot waits and reports that it
+waited; a lock whose holder is gone is taken over. Polling loops and private lock files around test commands are not
+used.
+
 ## 9. Verify round
 
 Round `r` starts at 1.
@@ -610,6 +620,51 @@ finding that needs a decision, every OPEN medium or `not-reproduced` finding dis
 lock intact. Only then `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>` runs; the hook denies it while
 `complete-check` fails.
 
+### Disposition policy
+
+The recommendation presented with an escalation or at CP-C follows these rules:
+
+1. A finding reported only by the `edge-case` role with severity `low` is never selected for
+   `aidlc-gate resume --fix` or `--extra-round --fix`. It is settled at CP-C as `accepted` (advisory) or `deferred` with
+   follow-up text. The recommended option of a decision escalation excludes these findings from the fix round and lists
+   them for CP-C.
+2. A low edge-case finding that is also reported by `security` or `functional`, that is load-bearing (`ac-not-met`),
+   that is a regression of an earlier fix, or whose fix touches the scope of several roles is handled as a normal
+   finding. An explicit request of the developer to fix a low finding overrides the policy.
+3. A `security` or `edge-case` finding that is a bypass of a text guard (the denylist over command lines) and needs
+   deliberate obfuscation, while the tool-level enforcement exists or is planned, is recommended as `accepted` as a
+   documented limit, with the enforcement point named in the rationale. Without an enforcement point it is a normal
+   finding.
+
+The policy applies to the recommendation only; the gate is not changed, and `blocking.severities` already keeps low
+findings from blocking `decide`.
+
+### Tool-level enforcement
+
+A restriction on an action is enforced by the program that performs the action. Example: `aidlc-gate` refuses the
+human-only commands under `AIDLC_ROLE=worker` and for subagents, whatever shell line carried the call. A guard that
+parses command text (the `aidlc-hook pre-tool-use` denylist over Bash lines) is a defense-in-depth layer: its
+obfuscation-only bypasses (variable indirection, encoding, `eval`) are documented limits, not fix-round findings, while
+the tool-level enforcement exists or is planned. A unit or bolt that introduces an access restriction plans the
+tool-level enforcement point in the same bolt; the text guard may ship with it but never alone. The same principle is
+recorded in the coding standards of the project.
+
+### Review once at the end of a bolt
+
+The default is `review: per-round` (not written): the loop reviews after every fix round, and checkpoints and
+dispositions are raised as they occur. The key `review: end-of-bolt` at the top level of the `bolt.md` front matter (not
+in `verification:`; `aidlc-gate` does not read it) runs the review once, after the bolt is finished:
+
+1. Stages 1 to 3 run without CP-A, CP-B, procedural conflicts, gate resumes or dispositions raised to the coordinator:
+   the worker decides them by its recommendation, the coordinator (or the developer) records them with the reason
+   `review after bolt end`, and the worker leaves no question open until the end.
+2. The first verify round after the green gate is the final review of the bolt. After it there are no further fix rounds
+   and no budget raises: every finding is settled at CP-C as `accepted` (advisory) or `deferred` with follow-up text.
+3. Two kinds of findings go to CP-C with a recommendation and are decided by the coordinator or the developer: a
+   confirmed `high` or `critical` security finding and a load-bearing `ac-not-met` finding. Spec-wrong conflicts,
+   scope changes and abort are raised immediately.
+4. CP-C is the only question of the bolt, with the full summary.
+
 ## 13. Runtime artifacts
 
 ```text
@@ -753,6 +808,8 @@ The commands use the launcher name `aidlc-gate`; from the repository root it is
 
 - [Verifier and worker roles](roles.md)
 - [Configuration reference](configuration.md)
+- [Parallel bolt execution](../execution/guide.md)
+- [Human interface and autonomy levels](../execution/human-interface.md)
 - [AI-DLC methodology](../aidlc/methodology.md)
 - [Vendoring and upgrade](../aidlc/vendoring.md)
 - [Project overview](../../../README.md)

@@ -130,6 +130,16 @@ Model selection:
 - [Cost and quality measurement](docs/en/model-selection/measurement.md): reference bolts, all-`deep` and default
   assignments, worktree setup, report, thresholds.
 
+Parallel execution:
+
+- [Parallel bolt execution](docs/en/execution/guide.md): backends `orca`, `subagent`, `session`, selection order,
+  coordinator loop, limits, permission profile, resume.
+- [Human interface and autonomy levels](docs/en/execution/human-interface.md): questions in the coordinator terminal,
+  delivery of answers, event log, levels `supervised`, `assisted`, `autonomous`, decision record.
+- [Execution configuration](docs/en/execution/configuration.md): `memory-bank/execution.yaml`,
+  `memory-bank/autonomy.yaml`, intent and personal keys, `aidlc-run` options and exit codes.
+- [Process metrics](docs/en/metrics/guide.md): `aidlc-metrics intent`, `range`, `report`, metric list, baseline report.
+
 ## Git workflow
 
 Every git operation of the AI-DLC lifecycle runs through the `aidlc-git` command and stays within the Gitflow rules of the

@@ -35,7 +35,7 @@ empty layer. The files are validated whenever a command or the hook reads them (
 | Complexity | `low`, `medium`, `high` |
 | Risk flag | `security`, `data-migration`, `public-interface` |
 
-Model ids match `^[A-Za-z0-9._:/@-]+$`. A model id used in a launch (`delegate`) or in a pin must not start with `-`.
+Model ids match `^[A-Za-z0-9._:/@-]+$`. A model id used in a launch or in a pin must not start with `-`.
 
 ## 4. Built-in catalogue
 
@@ -44,7 +44,8 @@ Model ids match `^[A-Za-z0-9._:/@-]+$`. A model id used in a launch (`delegate`)
 | Key | Type | Required | Effect |
 |-----|------|----------|--------|
 | `schema` | string | yes | Must be `aidlc-models-catalog/v1` |
-| `tier_effort` | mapping tier -> effort | yes, all three tiers | Effort when neither a layer nor the stage entry sets one; shipped `{ fast: low, standard: medium, deep: high }` |
+| `tier_effort` | mapping tier -> effort | yes, all three tiers | Effort when neither a layer, the stage entry nor an `effort_by_complexity` map sets one; shipped `{ fast: low, standard: medium, deep: high }` |
+| `effort_by_complexity` | mapping `low`, `medium`, `high` -> effort (all three) | no | Effort of a stage without a declared effort, by the bolt level; shipped `{ low: medium, medium: medium, high: high }`; `tier_effort` applies only without it |
 | `clients` | mapping client id -> descriptor | yes | Capability descriptors (4.2); the first entry is the client of last resort |
 | `stages` | mapping stage key -> entry | yes | Built-in stages (4.3); keys `<phase>.<stage>` or `<phase>.<scope>.<stage>` in lower-case kebab segments |
 
@@ -82,8 +83,8 @@ clients:
 |-----|------|--------|
 | `tier` | tier | Fixed tier of the stage |
 | `by_complexity` | mapping `low`, `medium`, `high` -> tier (all three) | Tier by the bolt level |
-| `effort` | effort | Effort of the stage; default `tier_effort` of the resolved tier |
-| `interactive` | boolean | `true`: the stage runs in the main session (`delegate` returns `session`); default `false` |
+| `effort` | effort | Effort of the stage; default `effort_by_complexity[level]` of the catalogue, else `tier_effort` of the resolved tier |
+| `interactive` | boolean | `true`: the stage runs in the main session (the stage is not delegated); default `false` |
 
 Exactly one of `tier` and `by_complexity` is required. The shipped table is listed in
 [Model selection, section 3.3](guide.md#33-stage-keys-and-the-built-in-catalogue). The catalogue is an overlay of the
@@ -100,6 +101,7 @@ editing it.
 | `default_client` | non-empty string | first client of the catalogue | Client when neither `--client` nor the personal `client` is given |
 | `on_unavailable` | `nearest-higher`, `nearest-lower`, `fail` | `nearest-higher` | Tier walk when no candidate of the resolved tier is usable |
 | `discovery.max_age_days` | integer >= 1 | `30` | Age of `discovered_at` after which `doctor` warns; required when `discovery` is present |
+| `effort_by_complexity` | mapping, any subset of `low`, `medium`, `high` -> effort | none | Effort by the bolt level for stages without a declared effort; overrides the catalogue map |
 | `clients` | mapping client id -> profile | `{}` | Discovered client profiles (5.2); written by `discover`, editable by hand |
 | `stages` | mapping stage key -> rule | `{}` | Stage overrides (5.3); keys must be catalogue keys |
 | `constraints` | mapping | no bounds, no lists | Tier bounds and model lists (5.4) |
@@ -120,7 +122,7 @@ editing it.
 |-----|------|--------|
 | `tier` | tier | Tier of the stage at every level |
 | `by_complexity` | mapping `low`, `medium`, `high` -> tier (all three) | Tier by the bolt level |
-| `effort` | effort | Effort of the stage |
+| `effort` | effort | Effort of the stage; wins over both `effort_by_complexity` maps and over the effort declared by the catalogue |
 | `model` | model id | Explicit model; still subject to constraints and availability |
 | `interactive` | boolean | Accepted; executor selection reads the flag of the catalogue only |
 
@@ -188,7 +190,7 @@ prices:
 |-----|------|---------|--------|
 | `schema` | string | required | Must be `aidlc-models-local/v1` |
 | `client` | non-empty string | project `default_client` | Client of the developer |
-| `executor` | `auto`, `orca`, `subagent` | `auto` | `auto`: Orca when reachable, else the native delegation; `orca`: Orca or exit `3`; `subagent`: never Orca |
+| `executor` | `auto`, `orca`, `subagent` | `auto` | `auto`: the decision table of `aidlc-run start`; `orca`, `subagent`: personal backend override (rule `personal-override`), refused with exit `3` when unavailable |
 | `available_models` | list of model ids or `null` | `null` (all) | Models the developer can use; one list for all clients |
 | `unavailable_models` | list of model ids | `[]` | Models the developer cannot use; an id in both lists is an error |
 | `clients.<client>.tiers.<tier>` | `{ models: [...] }` or `{ unsupported: true }` | none | Replaces the candidate list of the tier of the project profile |
@@ -214,6 +216,21 @@ tiers:
 stages:
   construction.ddd.technical-design: { tier: standard, effort: high }
 ```
+
+One model for every tier (a developer who has access to a single model): list it as the only candidate of each tier.
+
+```yaml
+schema: aidlc-models-local/v1
+clients:
+  claude-code:
+    tiers:
+      fast: { models: [sonnet] }
+      standard: { models: [sonnet] }
+      deep: { models: [sonnet] }
+```
+
+With this file every stage resolves to `sonnet`; tiers and efforts are still resolved, so `doctor` shows the effort of
+each stage. The `Agent` guard of the hook keeps enforcing the assigned model for the verification roles.
 
 ## 7. Candidate file
 
@@ -272,7 +289,7 @@ integer in `1..3`) is the input of the rubric.
 
 ## 9. Frozen assignment
 
-`memory-bank/bolts/<bolt-id>/models/assignment.json`, written by `freeze`, read by `resolve`, `delegate` and the hook:
+`memory-bank/bolts/<bolt-id>/models/assignment.json`, written by `freeze`, read by `resolve` and the hook:
 
 | Key | Content |
 |-----|---------|
@@ -358,9 +375,9 @@ warnings go to stderr with the prefixes `error:` and `warn:`. `-h` or `--help` p
 | Code | Meaning |
 |------|---------|
 | `0` | Success; `doctor`: every stage resolves |
-| `1` | Internal error; `delegate`: the Orca worker start failed |
+| `1` | Internal error |
 | `2` | Invalid command line (unknown command or option, missing required option) |
-| `3` | No possible model for a stage (`resolve`, `freeze`, `delegate`); `doctor`: at least one stage fails; `delegate`: no executor can run the stage |
+| `3` | No possible model for a stage (`resolve`, `freeze`); `doctor`: at least one stage fails |
 | `4` | `discover`: the file is written and at least one probe failed |
 | `5` | Configuration or input error: invalid file, unknown stage key, bolt or client, invalid option value, refused write |
 
@@ -388,6 +405,8 @@ client effort  medium
 complexity     medium (defaulted)
 source         resolved
 ```
+
+`resolve --json` adds `provenance` with the deciding layer of `tier`, `model` and `effort` (`catalogue`, `project`, `pin`, `personal`, `profile`, `personal-tier`, `tier_effort`).
 
 Exit codes: `0`, `3`, `5`.
 
@@ -448,25 +467,7 @@ Text output: one line per candidate (`<id>  <tiers>  <source>  <probe>`), notes,
 Result fields: `client`, `mode` (`project` or `personal`), `file`, `candidates`, `failed`, `notes`. Exit codes: `0`,
 `4` (probe failures), `5`.
 
-### 12.8 delegate
-
-```sh
-aidlc-models delegate --stage <key> --bolt <id> [--client <id>] [--session-model <model>] [--spec <path>] [--dry-run] [--json]
-```
-
-| Option | Effect |
-|--------|--------|
-| `--stage <key>`, `--bolt <id>` | Required; the stage is resolved for the bolt |
-| `--session-model <model>` | Model of the running session; equal to the resolved model -> `session` |
-| `--spec <path>` | Brief of the Orca worker; default `memory-bank/bolts/<id>/models/briefs/<stage>.md` |
-| `--dry-run` | Prints the decision and starts nothing; without it an `orca` decision starts the worker |
-
-Text output: `executor <kind>`, then `argv [...]` (Orca), `spawn model <model> effort <effort>` (native) or the
-recommendation (session), and the notes. Result fields: `stage`, `bolt`, `client`, `executor`, `tier`, `model`,
-`effort`, `client_effort`, `argv`, `spawn`, `recommendation`, `notes`. Exit codes: `0`, `1` (worker start failed), `3`,
-`5`.
-
-### 12.9 record
+### 12.8 record
 
 ```sh
 aidlc-models record (--bolt <id> | --intent <id>) --stage <key> --executor orca|subagent|session \
@@ -492,7 +493,7 @@ and the note `unresolved: <message>`. Text output: `recorded <stage> (<outcome>)
 `record`. Exit codes: `0`, `2` (also a negative token count written as a separate argument, `--input-tokens -1`), `5`
 (rejected record, nothing appended).
 
-### 12.10 summary
+### 12.9 summary
 
 ```sh
 aidlc-models summary --bolt <id> [--json]
@@ -506,7 +507,7 @@ Without records the table has the row `no delegations`. Unpaired or repeated mar
 written. The frontmatter and the rest of the body are kept. Text output:
 `summary of <n> run(s) written to <file>`. Result fields: `file`, `runs`. Exit codes: `0`, `2`, `5`.
 
-### 12.11 report
+### 12.10 report
 
 ```sh
 aidlc-models report (--bolt <id> | --intent <id>) [--baseline <tier>] [--client <id>] [--json]

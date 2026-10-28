@@ -3,14 +3,14 @@ id: methodology-docs-guide-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - parallel-execution-guide
   - memory-practice-pointers
 created: 2026-10-19T18:30:00Z
-started: null
+started: 2026-10-28T19:20:00Z
 completed: null
-current_stage: null
+current_stage: write
 stages_completed: []
 requires_bolts:
   - methodology-docs-git-guide-44ef99e2
@@ -28,6 +28,7 @@ owned_paths:
   - docs/en/**
   - docs/ru/**
   - README.ru.md
+  - README.md
 models:
   complexity:
     level: low
@@ -37,6 +38,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/methodology-docs-guide-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-methodology-docs-guide-44ef99e2
+  base_commit: 9ffcddde2396e64ddbec9cf8ff45c4a1bd7aac15
 ---
 
 # Bolt: methodology-docs-guide-44ef99e2

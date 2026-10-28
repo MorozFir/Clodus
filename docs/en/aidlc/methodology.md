@@ -220,6 +220,12 @@ How a stage advances (`.specsmd/aidlc/skills/construction/bolt-start.md`):
 8. After the last stage run `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`; this step is a hard gate,
    bolt completion is never written by hand.
 
+Bolts of an intent run in parallel through the coordinator loop `aidlc-run plan` -> `next` -> `start` -> `finish` ->
+`cleanup`: each bolt runs in a worker on the `orca`, `subagent` or `session` backend, questions reach the coordinator
+terminal only, and the autonomy level of the intent (`supervised`, `assisted`, `autonomous`) decides which decisions the
+coordinator takes without the developer. See [Parallel bolt execution](../execution/guide.md) and
+[Human interface](../execution/human-interface.md).
+
 ## 8. Operations
 
 Operations deploys completed units with four approvals: build, staging deploy, production deploy, monitoring setup.
@@ -375,4 +381,6 @@ node .specsmd/aidlc/scripts/artifact-validator.cjs
 
 - [Vendoring and upgrade](vendoring.md)
 - [Verified construction loop](../verification/loop.md)
+- [Parallel bolt execution](../execution/guide.md)
+- [Human interface and autonomy levels](../execution/human-interface.md)
 - [Project rules](../../../CLAUDE.md)
