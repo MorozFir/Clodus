@@ -287,6 +287,124 @@
       }
     },
     {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "29f74920f98b5c68a6c5f8174db94965ee034d6d825d1628cbe4d568aa694af2",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "e708b7f1bbfc",
+      "history": [
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-29f74920f98b",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "resumeThroughOrca re-issues the died ask with the stored retry key but with the timeout of the resume call, while Orca 1.4.230 hashes the method and all ask params (question, timeoutMs, from, ...) under the retry key and rejects a replay whose hash differs with request_mismatch, so a resume that does not repeat the original --timeout-ms exits 1 instead of reaching the original question.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "first ask sends the timeout of the first call; the timeout is not stored in WorkerState (bridge-orca.ts:68-76)",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:220-224",
+            "role": "source"
+          },
+          {
+            "note": "replay with the same key but the resume call's timeoutMs",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:261-262",
+            "role": "sink"
+          },
+          {
+            "note": "--resume takes its own --timeout-ms, default DEFAULT_ASK_TIMEOUT_MS",
+            "ref": "integrations/specsmd/src/run/questions/commands.ts:147-150",
+            "role": "source"
+          },
+          {
+            "note": "non-ok Orca reply becomes TransportError, exit 1",
+            "ref": "integrations/specsmd/src/run/questions/orca.ts:107-113",
+            "role": "sink"
+          },
+          {
+            "note": "the resume test uses the same default timeout for both calls, and the strict fake Orca does not compare replay payloads",
+            "ref": "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts:148-177",
+            "role": "test"
+          },
+          {
+            "note": "guard: store the timeout with the key, e.g. `timeout_ms: timeoutMs` in WorkerState, read it back in findState, and re-issue with `sendingAsk(state.retry_request, state.question, state.timeout_ms)` on resume (the resume's own timeout applies only to the `--resume <message_id>` path)",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:209-218",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The documented recovery of a killed worker ask fails exactly in the case it exists for: a worker whose tool timeout killed the ask naturally retries with a shorter timeout. The worker gets exit 1 with an Orca error and typically asks again, which puts a second question in the coordinator inbox (orca-question-bridge AC-2). Lowered if workers are briefed to repeat the original timeout; raised if the runner's default tool timeout stays below DEFAULT_ASK_TIMEOUT_MS, which makes the resume path the normal path.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 263,
+          "line_start": 250,
+          "snippet": "? sendingAsk(state.retry_request, state.question, timeoutMs)",
+          "symbol": "resumeThroughOrca"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Replay a died ask with exactly the arguments of the first call (body, key and timeout, all stored in the question state file); apply the resume's own timeout only when waiting on a known message id.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"re-issues a died ask with the original timeout so Orca's replay payload matches\", async () => {\n  const root = makeQuestionsRoot();\n  const orca = makeFakeOrca([\n    { match: [\"orchestration\", \"ask\"], times: 1, exitCode: 137, stderr: \"Killed\" },\n    ANSWERED,\n  ]);\n  const env = workerEnv(orca);\n  await run(root, askArgs([\"--timeout-ms\", \"300000\"]), { env });\n  const id = questionIdOf(askCalls(orca)[0] ?? []);\n  const resumed = await run(root, [\"ask\", \"--resume\", id, \"--timeout-ms\", \"90000\"], { env });\n  expect(resumed.exitCode, resumed.stderr).toBe(0);\n  const asks = askCalls(orca);\n  expect(asks).toHaveLength(2);\n  // Orca rejects a replay under the same --retry-request whose params differ (request_mismatch)\n  expect(valueAfter(asks[1] ?? [], \"--retry-request\")).toBe(valueAfter(asks[0] ?? [], \"--retry-request\"));\n  expect(valueAfter(asks[1] ?? [], \"--question\")).toBe(valueAfter(asks[0] ?? [], \"--question\"));\n  expect(valueAfter(asks[1] ?? [], \"--timeout-ms\")).toBe(valueAfter(asks[0] ?? [], \"--timeout-ms\"));\n});"
+        },
+        "rule": "orca-question-bridge#AC-2",
+        "severity": "medium",
+        "spec_ref": "orca-question-bridge#AC-2",
+        "title": "Resume of a died ask with another --timeout-ms is rejected by Orca as request_mismatch",
+        "trigger": "Worker runs `aidlc-run ask --intent <i> --bolt <b> --stage <s> --kind checkpoint --question \"Approve?\" --option approve --option reject --recommendation approve` with the default 600000 ms from its Bash tool, which kills it at the tool's 120 s limit, so the state file holds the body and the key but no message id. The worker then runs `aidlc-run ask --resume <q-id> --timeout-ms 90000` to stay under the tool limit: argv is `orchestration ask --question <same body> --retry-request <same uuid> --timeout-ms 90000 --json`. Orca's CLI sends params with timeoutMs 90000 (out/cli/handlers/orchestration/question-handler.js:30-40); the daemon's receipt runner computes sha256 over the canonical {method, params} (aJ only drops waitSubmitMs) and beginMutationReceipt finds the receipt of the first call with payload hash for timeoutMs 600000 and throws request_mismatch 'Mutation request <uuid> was already used with different input.' (out/main/chunks/orcad-migration-source-retention-CFaj4Xic.js, functions FOt.run and rrt). orcaResult turns it into TransportError, exit 1. The same happens when the first ask passed --timeout-ms and the resume omits it (default 600000)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Reuse the stored timeout-ms when resuming a died Orca ask (Orca hashes the full ask params).",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Resume of a died Orca ask with another --timeout-ms is rejected as request_mismatch. Final review round, no further fix rounds. developer rule 2026-10-28: review after bolt end",
+        "round": 3,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-29f74920f98b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
       "advisory": true,
       "baseline_state": "new",
       "confidence": 0.8,
@@ -379,7 +497,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.9,
       "fingerprint": "31f7b36aa38f74005e401a4cdf8612495b7e9c7e2fdca3995aef56683d5a75ce",
       "first_round": 2,
@@ -402,11 +520,16 @@
           "detail": "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file, integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died, integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > uses a different UUID retry key for each question",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-31f7b36aa38f",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -490,10 +613,16 @@
         "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file",
         "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > uses a different UUID retry key for each question"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "critical",
       "severity_reported": "critical",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -507,7 +636,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "unchanged",
+      "baseline_state": "absent",
       "confidence": 0.6,
       "fingerprint": "32de60c95e1da878bb58434723c857bd7e324788a9b296e92d73bd5c2e2fc350",
       "first_round": 1,
@@ -542,11 +671,16 @@
           "detail": "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-32de60c95e1d",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -615,16 +749,150 @@
         "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > writes the question state file before the Orca ask returns",
         "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
           {
             "lens": "independent",
             "ref": "round-1/triage/f-32de60c95e1d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "40e50d42c1788caf794c6a3cd147675ed8faee2b07f65c3214c607d25528699e",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "826950fc67ee",
+      "history": [
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-40e50d42c178",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Orca's reply to a plain message (an escalation row, a free-text message sent with orchestration send) returns only {message}, never a question with asker_handle, so after fix round 2 every answer to such a row is recorded failed with exit 1, stays in inbox --undelivered for good, and each suggested --redeliver inserts one more 'Re:' message to the worker without ever succeeding.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "escalation rows are imported as Orca questions with the row's message id",
+            "ref": "integrations/specsmd/src/run/questions/orca-import.ts:32",
+            "role": "source"
+          },
+          {
+            "note": "no question in the reply result means failed, for every plain row",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:365-375",
+            "role": "sink"
+          },
+          {
+            "note": "redeliver repeats deliverThroughOrca, including the reply, after a failed delivery",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:246-253",
+            "role": "sink"
+          },
+          {
+            "note": "confirm-delivery refuses a failed delivery",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:262-267",
+            "role": "sink"
+          },
+          {
+            "note": "a failed last delivery is listed as undelivered on every call",
+            "ref": "integrations/specsmd/src/run/questions/inbox.ts:425-431",
+            "role": "sink"
+          },
+          {
+            "note": "the locked test pins failed after the first answer but does not cover redeliver",
+            "ref": "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts:201-268",
+            "role": "test"
+          },
+          {
+            "note": "guard: let a repeated delivery skip the reply when a previous attempt already sent it, e.g. pass the last delivery into deliverThroughOrca and `if (last?.method === \"reply\" && last.error?.startsWith(\"reply sent\")) { /* wake only, or return a terminal outcome */ }`, or record a distinct terminal status such as `delivered` with method `reply` and a note for rows Orca does not treat as question threads",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:369",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Orca escalation messages are imported as questions; their answers go through the same answer command",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/orca-question-bridge.md:36-38",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every answer to an escalation, a case the story names (AC-4), ends with exit 1 and a delivery failure the coordinator cannot resolve; a coordinator that follows the printed retry command sends the same decision to the worker repeatedly, and the undelivered list never empties, hiding real failures among permanent ones. Raised if the coordinator loop retries undelivered answers automatically; lowered if escalations are always answered by hand and the failed entry is ignored.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 375,
+          "line_start": 369,
+          "snippet": "if (asker === null) {",
+          "symbol": "deliverThroughOrca"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Give answers to rows Orca does not treat as question threads a reachable end state: do not repeat a reply that was already posted on redeliver, and either record such a delivery as final or provide a way to close it, while keeping the rule that no unauthenticated terminal is woken.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not post a second reply when an answered escalation is redelivered\", async () => {\n  // same setup as questions-findings-r2.test.ts 'sends no terminal call and records a failed delivery ...':\n  // escalation row msg_esc2 with an aidlc-question body q-0badc0e1, reply rule returning { message } only\n  const { root, orca, env } = await importEscalation();\n  await run(root, [\"answer\", \"q-0badc0e1\", \"--intent\", INTENT, \"--option\", \"fix\", \"--approved-by\", HUMAN], { env });\n  await run(root, [\"answer\", \"q-0badc0e1\", \"--intent\", INTENT, \"--redeliver\"], { env });\n  await run(root, [\"answer\", \"q-0badc0e1\", \"--intent\", INTENT, \"--redeliver\"], { env });\n  // the decision reaches the worker once; Orca inserts a new message for every plain reply\n  expect(orca.calls().filter((argv) => isCall(argv, \"orchestration\", \"reply\"))).toHaveLength(1);\n  expect(orca.calls().filter((argv) => isCall(argv, \"terminal\"))).toEqual([]);\n});"
+        },
+        "rule": "orca-question-bridge#AC-4",
+        "severity": "medium",
+        "spec_ref": "orca-question-bridge#AC-4",
+        "title": "Answers to Orca escalation rows can never be delivered, and each --redeliver posts another reply",
+        "trigger": "A worker escalates with `orchestration send --type escalation` (worker-permission-profile, or the aidlc-question body of questions-findings-r2.test.ts:203-226); `aidlc-run inbox --intent <i>` imports it; `aidlc-run answer <q-id> --intent <i> --option fix --approved-by <human>` runs `orchestration reply --id msg_esc2 ...`. Orca's reply handler finds no question thread for the row and takes the plain path `insertMessage({..., subject: 'Re: ...'})` returning `{message}` (out/main/chunks/orcad-migration-source-retention-CFaj4Xic.js, handler orchestration.reply), so bridge-orca.ts:365-375 gets asker null and returns failed ('redeliver once the worker is known'); answer exits 1 and prints the --redeliver command. `inbox --undelivered` lists the question (inbox.ts:425-431); `aidlc-run answer <q-id> --redeliver --intent <i>` passes the guard at answer.ts:247 (last is failed) and calls reply again, which inserts a second reply message (plain replies carry no retry key and are not deduplicated) and records failed again. `--confirm-delivery` only accepts a pending delivery (answer.ts:263), so nothing clears the entry."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Treat escalation rows as not deliverable: record delivery as not-applicable and do not repost the reply on --redeliver.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Answers to Orca escalation rows cannot be delivered by terminal send and each --redeliver posts another reply. Final review round, no further fix rounds. developer rule 2026-10-28: review after bolt end",
+        "round": 3,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-3/triage/f-40e50d42c178.independent.json",
             "verdict": "confirm"
           }
         ]
@@ -1513,7 +1781,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.4,
       "fingerprint": "73f5725a8a5243bfaaecb08e5e0a21aa7c95e9800144447c5134afa3253a2f59",
       "first_round": 2,
@@ -1536,11 +1804,16 @@
           "detail": "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file, integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died",
           "event": "linked-test",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-73f5725a8a52",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1608,10 +1881,16 @@
         "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > reuses the same UUID retry key when resuming a question whose blocking ask died",
         "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::retry key of a worker ask > sends the first ask with a UUID retry key that the strict Orca accepts and stores it in the question state file"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2149,6 +2428,117 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "afa932d0ad477319e1b14f7517f915a8ff87cc59a912fd3b89fa124dc2427418",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "de750e083241",
+      "history": [
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:27Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-afa932d0ad47",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Since fix round 2 the wake target comes only from `question.asker_handle` of the reply result, and Orca returns that object only for rows of its question table, so every answer to an imported `escalation` row (orca-question-bridge#AC-4) is recorded `failed`, `answer` exits 1 telling the coordinator to `--redeliver`, and each redelivery sends one more reply to the worker and fails again.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "no asker_handle in the reply result -> failed with redeliver advice",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:365-375",
+            "role": "sink"
+          },
+          {
+            "note": "failed delivery exits 1 and advises --redeliver",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:213-217",
+            "role": "sink"
+          },
+          {
+            "note": "redeliver re-runs the same delivery; nothing distinguishes a reply-only row that can never name an asker",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:246-253",
+            "role": "missing-guard"
+          },
+          {
+            "note": "escalation rows are imported as Orca questions with a message_id",
+            "ref": "integrations/specsmd/src/run/questions/orca-import.ts:154-167",
+            "role": "source"
+          },
+          {
+            "note": "pins the failed delivery for an escalation row; no test covers the redelivery of such an answer",
+            "ref": "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts:201-268",
+            "role": "test"
+          },
+          {
+            "note": "the escalation-sender assertion loops over an empty list since fix round 2",
+            "ref": "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts:129-132",
+            "role": "test"
+          },
+          {
+            "note": "answer reaches the worker through reply plus a wake; no manual terminal send",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/orca-question-bridge.md:17-19",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every escalation answer stays in `inbox --undelivered` and makes `answer` exit 1; following the printed advice duplicates replies in the worker mailbox, and the escalating worker is still not woken, so the user-story promise 'I never type into a worker terminal by hand' does not hold for escalations. The behaviour is the accepted consequence of the f-ce741d937740 fix (conflict c-b7ad9282d224) for the wake itself; the open point is the delivery status and the redelivery advice. Raise to medium if escalations are the main question path of the Orca workers.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 375,
+          "line_start": 365,
+          "snippet": "\"reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known\",",
+          "symbol": "deliverThroughOrca"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner: decide how an answer to a non-question Orca row is recorded (for example `delivered` with method `reply` and no wake, or `failed` without redelivery advice and with `--redeliver` refused), and make `answer` and `--redeliver` follow that decision so the coordinator is not told to retry a delivery that cannot change.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not loop an escalation answer through redelivery\", async () => {\n  const root = makeQuestionsRoot();\n  const orca = makeFakeOrca([\n    { match: [\"orchestration\", \"check\"], lacks: [\"--ack\"], times: 1,\n      stdout: batch(\"d1\", [orcaMessage(\"msg_esc\", \"escalation\", \"allow git push?\", { from_handle: WORKER_HANDLE })]) },\n    { match: [\"orchestration\", \"reply\"], stdout: ok({ message: { id: \"msg_r\", type: \"status\" } }) },\n    ...coordinatorRules(),\n  ]);\n  const env = coordinatorOrcaEnv(orca);\n  const listed = await run(root, [\"inbox\", \"--intent\", INTENT, \"--json\"], { env });\n  const id = listed.stdout.match(/q-[0-9a-f]{8}/)?.[0] ?? \"\";\n  const answered = await run(root, [\"answer\", id, \"--intent\", INTENT, \"--option\", \"allow\", \"--text\", \"ok\", \"--approved-by\", HUMAN], { env });\n  expect(answered.stderr).not.toContain(\"--redeliver\");\n  await run(root, [\"answer\", id, \"--intent\", INTENT, \"--redeliver\"], { env });\n  expect(orca.calls().filter((a) => isCall(a, \"orchestration\", \"reply\"))).toHaveLength(1);\n});"
+        },
+        "rule": "coordinator-inbox#AC-3",
+        "severity": "low",
+        "spec_ref": "coordinator-inbox#AC-3",
+        "title": "Answers to Orca escalations always record a failed delivery that redelivery cannot fix",
+        "trigger": "A worker sends a permission escalation; `aidlc-run inbox` imports it as a `kind: null` question with `source.backend: orca`; the human runs `aidlc-run answer <q-id> --intent I --option allow --approved-by H`. Orca 1.4.230 `orchestration.reply` for a message without a question row inserts a plain `Re:` message and returns `{message}` only, so bridge-orca.ts:365-375 finds no asker and returns failed; answer.ts:213-217 exits 1 with 'retry with: aidlc-run answer <q-id> --redeliver'. `--redeliver` (answer.ts:246-253) repeats the same path: a second reply row reaches the worker and the delivery is failed again. Expected: either a terminal delivery status for a reply that reached the worker mailbox, or no redelivery advice for a case that cannot change."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low advisory edge case, no fix round. developer rule 2026-10-28: review after bolt end",
+        "round": 3,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "absent",
       "confidence": 0.6,
@@ -2271,7 +2661,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.35,
       "fingerprint": "ce741d93774034fa94a30bb444677bc1f4d363da856fc295a92e9eaf1c126721",
       "first_round": 2,
@@ -2300,11 +2690,16 @@
           "detail": "confirmed by a failing repro test",
           "event": "voted",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "fixed",
+          "round": 3
         }
       ],
       "id": "f-ce741d937740",
       "last_seen_round": 2,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -2380,10 +2775,16 @@
       "repro_tests": [
         "integrations/specsmd/src/run/questions/questions-findings-r2.test.ts::wake target limited to the reply asker > sends no terminal call and records a failed delivery when the reply names no asker although the row has a sender terminal"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2407,7 +2808,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.5,
       "fingerprint": "d10b6d393bf3ffdb6eb98fa8ba6adaa051839268de5b9591e509b5f17e78564a",
       "first_round": 2,
@@ -2418,6 +2819,12 @@
           "at": "2026-10-21T04:45:40Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:41:27Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
         }
       ],
       "id": "f-d10b6d393bf3",
@@ -2486,10 +2893,19 @@
         "security"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Advisory: fixed in code in fix round 2 (event log reader ignores non-conforming ids; session-start block and inbox text escape ids), not selectable by the gate. developer rule 2026-10-28: review after bolt end",
+        "round": 3,
+        "rule": "human"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2922,6 +3338,97 @@
           }
         ]
       }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "f9472baf00052d3314ff18c6a325803ca06ba3f8e8550b1894bcae9b41fbcdb4",
+      "first_round": 3,
+      "fix_attempts": 0,
+      "group": "ce3948a0ef00",
+      "history": [
+        {
+          "at": "2026-10-28T18:38:17Z",
+          "event": "ingested",
+          "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:27Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 3
+        }
+      ],
+      "id": "f-f9472baf0005",
+      "last_seen_round": 3,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "timeoutOf accepts any positive integer up to ten digits, but Orca's orchestration ask rejects --timeout-ms above ORCHESTRATION_ASK_MAX_TIMEOUT_MS (1 800 000 ms, 30 minutes per wait) with invalid_argument, so a worker that asks to wait an hour gets exit 1 with an Orca error instead of a local usage error or a clamped wait.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "ask and ask --resume take the parsed value unchanged",
+            "ref": "integrations/specsmd/src/run/questions/commands.ts:147",
+            "role": "source"
+          },
+          {
+            "note": "state file written, then the Orca call that Orca rejects",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:219-224",
+            "role": "sink"
+          },
+          {
+            "note": "guard: for ask, `if (Number(value) > 1_800_000) { throw new UsageError(\"--timeout-ms must be at most 1800000 (Orca waits at most 30 minutes per ask; resume after a timeout)\"); }`, or clamp to that maximum",
+            "ref": "integrations/specsmd/src/run/questions/commands.ts:114",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The worker sees a transport failure (exit 1) for what is an argument error (exit 2 in this CLI's contract) and may treat Orca as unavailable. No question is posted, and a later `ask --resume <q-id>` with a valid timeout recovers through the stored body and key, so the harm is a confusing failure on an unusual input.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/commands.ts",
+          "line_end": 120,
+          "line_start": 109,
+          "snippet": "if (!/^[1-9][0-9]{0,9}$/.test(value)) {",
+          "symbol": "timeoutOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate or clamp the ask timeout against Orca's per-wait maximum before writing the state file and calling Orca.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"rejects an ask timeout above the Orca maximum as a usage error\", async () => {\n  const root = makeQuestionsRoot();\n  const orca = makeFakeOrca([ANSWERED]);\n  const result = await run(root, askArgs([\"--timeout-ms\", \"3600000\"]), { env: workerEnv(orca) });\n  expect(result.exitCode).toBe(2);\n  expect(askCalls(orca)).toEqual([]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "orca-question-bridge#AC-2",
+        "title": "--timeout-ms above 1 800 000 is accepted locally and rejected by Orca after the state file is written",
+        "trigger": "Worker runs `aidlc-run ask ... --timeout-ms 3600000`: timeoutOf returns 3600000 (commands.ts:114-119), askThroughOrca writes the state file and calls `orchestration ask --question <body> --retry-request <uuid> --timeout-ms 3600000 --json`; Orca's handler throws RuntimeClientError('invalid_argument', '--timeout-ms must be at most 1800000 (30 minutes) per wait. ...') before posting (out/cli/handlers/orchestration/question-handler.js:16-19, out/shared/orchestration-ask-timeout.js:7); orcaResult throws TransportError, exit 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low advisory, no fix round. developer rule 2026-10-28: review after bolt end",
+        "round": 3,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
     }
   ],
   "rounds": [
@@ -2950,6 +3457,19 @@
         "security": "ok"
       },
       "round": 2
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
