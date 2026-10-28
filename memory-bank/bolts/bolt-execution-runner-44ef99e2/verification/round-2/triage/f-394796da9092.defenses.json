@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-394796da9092",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-hook-input.md:39-45", "note": "a nested subagent has its own agent_id and the session cwd (the coordinator root), not the bolt worktree" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:470-481", "note": "a non-worker subagent call is bound only when its cwd, cd/git -C target or written path lies inside an active subagent run worktree; otherwise null" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:955-957", "note": "a null context returns decision null, profiled false: no deny for an unattributable subagent call during an active run" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:91-94", "note": "an unprofiled worker-marked call falls through to baseDecision" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:183-196", "note": "in the coordinator root a write with no active verified bolt, or a path outside the root, is allowed" },
+    { "ref": "integrations/specsmd/src/hook/agent-rules.ts:36-45", "note": "the Agent check allows any subagent_type not starting with the aidlc- prefix, so the worker may spawn general-purpose nested subagents" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:78", "note": "Agent is a plain allowed tool of the worker profile" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any guard stops a nested subagent of a subagent bolt worker, whose hook input carries the coordinator session cwd, when it writes or runs commands outside the bolt worktree. findWorkerContext binds such a call only by locations inside an active run worktree and returns null otherwise, checkWorkerCall then reports profiled false without a decision, baseDecision allows writes in a root without an active verified bolt or outside any root, and checkAgentCall lets the worker spawn a general-purpose subagent without restriction; the project settings carry no permission rules that would act as a backstop. No defense between the nested call and the allow exists in the code, and the binding logic is new in this bolt (worker-profile.ts is absent at base_commit), so the finding stands at its reported severity."
+}

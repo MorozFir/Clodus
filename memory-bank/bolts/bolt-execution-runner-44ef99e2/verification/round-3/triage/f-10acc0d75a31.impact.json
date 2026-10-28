@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-10acc0d75a31",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/profile.ts:85", "note": "git grep is in READ_COMMANDS, turned into the allow rule Bash(git grep:*) at line 245" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:105-106", "note": "the only pager denials are the literal globs git grep *-O* and git grep *--open-files-in-pager*, emitted as deny rules at line 269" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:571-576", "note": "a glob rule becomes a case-sensitive regex over the joined text, so --open=... and -nO... (no literal -O, no full long name) match neither deny form" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-819", "note": "bashProblem allows the line once an allow rule matches and no deny rule does; the only extra option check is gitOutputProblem" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:704", "note": "gitOutputProblem only looks at abbreviations of --output, not of --open-files-in-pager" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2571-2577", "note": "the read-only option screen of the base rules applies only to read-only roles (role !== null), not to worker calls that reach baseDecision" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2425-2426", "note": "the repository itself treats git grep -O as starting a program" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2499-2507", "note": "sibling rule already treats any --open-files-in-pager prefix of length >= 4 and bundled -[A-Za-z]*O as dangerous, showing the forms git accepts" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-40", "note": "AC-1 limits worker commands and requires git push, gh, human-only gate commands and writes outside the worktree to be denied; AC-4 requires a deny with escalation for calls outside the profile" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker command `git grep --open=<cmd> pat` or `git grep -nO<cmd> pat`, once allowed, yields an arbitrary command outside the profile. The deny globs at profile.ts:105-106 are matched case-sensitively as literal text (worker-profile.ts:571-576), no other worker check screens pager abbreviations (worker-profile.ts:704, bash-rules.ts:2571-2577), and the local `git grep -h` lists `-O, --[no-]open-files-in-pager[=<pager>]` with an optional argument, the option the repository itself documents as starting a program (bash-rules.ts:2426). The pager string therefore runs as a shell command with no escalation record, which defeats the AC-1 denials of git push, gh, human-only gate commands and writes outside the worktree, so high fits for a boundary bypass by the worker that the profile is meant to contain."
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-dad656d40527",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/profile.ts:51-59", "note": "GIT_COMMANDS includes git diff, git log and git show" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:191", "note": "each becomes a prefix allow rule Bash(git log:*) with any arguments" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:460", "note": "allow-mode prefix match accepts any text starting with 'git log '" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:574-593", "note": "bashProblem checks only redirect targets as writes; option-named output files are never passed to writeProblem" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:91-102", "note": "after the profile passes, only baseDecision runs; markerProblem is skipped for profiled calls" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1998-1999", "note": "gitWrites returns no target for log/diff/show, so checkWrites sees no write" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2571-2578", "note": "the --output denial of readOnlyProblem (2422-2423) applies only when caller.role is non-null" },
+    { "ref": "integrations/specsmd/src/hook/types.ts:52-71", "note": "roleOfAgentType maps only the four review roles; a bolt worker gets role null" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2643", "note": "the only use of mayWriteFiles/writesFileOption is the commit message-file check, not a general deny" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-32", "note": "AC-2: writes only inside the worktree for bolt paths; any write outside the worktree in deny" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any layer between the Bash(git log:*) allow rule and execution treats git diff/log/show --output=<file> as a write. bashProblem checks only redirects (worker-profile.ts:574-593), the base write guard gets no target from gitWrites for log/diff/show (bash-rules.ts:1998-1999), the --output denial in readOnlyProblem runs only for the review roles (bash-rules.ts:2571-2578, types.ts:52-71), and writesFileOption is used only inside the commit message-file check (git-rules.ts:2643). No defense stops the write, so a worker can write gate state, .claude/** or files outside the worktree, which breaks AC-2 of worker-permission-profile; the code was added by this bolt (absent at base_commit)."
+}

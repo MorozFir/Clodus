@@ -110,6 +110,13 @@ Based on bolt state:
 
 First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
 
+- **Model selection set up** (`memory-bank/model-selection.yaml` exists): start the planned bolt with
+  `aidlc-run start <bolt-id>` as described in step 7, item 2, before anything else of this step. The runner accepts only
+  a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
+  change the status before it. The status change, the construction log and the freeze below are then done by the
+  session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
+- **Model selection not set up**: create them directly:
+
 ```text
 aidlc-git bolt start <bolt-id>
 ```
@@ -171,44 +178,40 @@ For the current stage, follow the bolt type definition:
    {From bolt instance}
    ```
 
-2. **Choose the Executor** (only when model selection is set up, see step 6):
+2. **Choose the Executor** (once per bolt, before its first stage; skip this item when this session already runs
+   the bolt as its worker, that is when it was started with the run brief of the bolt):
 
-   Stage keys of the bolt types:
+   One execution model applies: the bolt is the unit given to a worker, and every stage of the bolt runs in the
+   session that executes the bolt. No stage is handed to another executor; the roles of a bolt type (test author,
+   implementer, verifiers, refuter) run as subagents of the session that executes the bolt.
 
-   - `simple-construction-bolt`: Plan `construction.simple.plan`, Implement `construction.simple.implement`, Test
-     `construction.simple.test`
-   - `ddd-construction-bolt`: Domain Model `construction.ddd.domain-model`, Technical Design
-     `construction.ddd.technical-design`, ADR Analysis `construction.ddd.adr`, Implement `construction.ddd.implement`,
-     Test `construction.ddd.test`
-   - `spike-bolt`: explore `construction.spike.explore`, document `construction.spike.document`
-   - `tdd-verified-construction-bolt`: Plan `construction.tdd.plan`, Report `construction.tdd.report`; stages Test,
-     Implement and Verify run in this session and spawn their roles with the resolved models as the bolt type
-     describes, so they are not delegated here
-
-   Write the stage brief to `memory-bank/bolts/<bolt-id>/models/briefs/<stage-key>.md`: the stage context above, the
-   activities, constraints and expected outputs of the bolt type, the paths of the bolt artifacts and standards to
-   read, and the rule that the executor writes the stage artifacts and code only (no checkpoint, no bolt status
-   change, no commit). Then ask for the decision:
+   Ask the runner for the backend first, then start the bolt:
 
    ```text
-   aidlc-models delegate --stage <stage-key> --bolt <bolt-id> --session-model <session-model> --dry-run --json
+   aidlc-run start <bolt-id> --dry-run --json
+   aidlc-run start <bolt-id> --json [--backend orca|subagent|session] [--coordinator-mode <permission-mode>]
    ```
 
-   Pass `--session-model` in the form the client profile uses (for `claude-code` the alias of the session model, such
-   as `opus` or `sonnet`); omit it when the session model is unknown. The `result` names the `executor`:
+   The backend comes from `--backend`, the intent setting `execution.backend`, the personal `executor` of
+   `memory-bank/model-selection.local.yaml`, `memory-bank/execution.yaml` and the decision table, in this order;
+   `result.rule` names the row that decided. Pass `--coordinator-mode` with the permission mode of this session when it
+   is known. The start creates the bolt worktree, writes the brief `memory-bank/bolts/<bolt-id>/run/brief.md` and the
+   permission profile `run/permissions.json`. The `result` names the `backend`:
 
-   - `session`: run the stage in this session. When `recommendation` is set, show it as one line (the model to switch
-     to); do not switch automatically.
-   - `subagent`: spawn one native subagent with the brief as its prompt, `model` = `spawn.model` and, when
-     `spawn.effort` is not null, `effort` = `spawn.effort`. Wait for it to finish.
-   - `orca`: run the argument array `argv` of the result exactly as given (one shell word per element), which starts
-     an Orca worker with the resolved client, model and effort; note the dispatch id that `worker-start` prints and
-     wait for the worker's completion message (`worker_done`) through Orca orchestration.
+   - `session`: run the stages in this session, in the worktree of the result, as described below.
+   - `subagent`: spawn one background subagent with the `spawn` of the result: agent type `spawn.agent_type`,
+     `model` = `spawn.model`, `effort` = `spawn.effort` when not null, run in background, and a prompt that names the
+     brief `spawn.prompt_file`. A `needs-decision` result of the worker is a question: ask the human, then continue
+     the same agent with the answer.
+   - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal, put
+     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that array; note the dispatch id
+     and wait for the worker's completion message (`worker_done`) through Orca orchestration.
 
-   A non-zero exit (3: no executor can run the stage on its model, 5: configuration error) stops the bolt: show the
-   message and wait for the human. Never run the stage on another model or executor without the human.
+   A non-zero exit (3: the bolt cannot start or its backend is unavailable, 5: configuration error) of
+   `aidlc-run start` stops the bolt: show the message and wait for the human. Never start the bolt on another backend
+   or model without the human.
 
-3. **Perform Activities** (in this session or on the chosen executor):
+3. **Perform Activities** (in the session that executes the bolt):
    - Follow bolt type's activity instructions exactly
    - Create artifacts as specified
    - Respect constraints (e.g., "no code in this stage")
@@ -217,20 +220,19 @@ For the current stage, follow the bolt type definition:
    - Create specified output artifacts
    - Use templates if specified by bolt type
    - Place in correct paths per schema
-   - When a subagent or worker ran the stage, read its artifacts and check them against the completion criteria of
-     the stage before the checkpoint
+   - When a worker ran the bolt, read its artifacts and check them against the completion criteria of each stage
+     before the checkpoint
 
-5. **Record the Run** (only when step 2 asked for a decision): append one run record per executor run:
+5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt and the bolt
+   is integrated, end the run with one run record:
 
    ```text
-   aidlc-models record --bolt <bolt-id> --stage <stage-key> --executor <session|subagent|orca> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--input-tokens <n> --output-tokens <n>] [--observed-model <model>]
+   aidlc-run finish <bolt-id> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--observed-model <model>]
    ```
 
-   Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record), token counts only when the
-   executor reported them (a missing figure stays `null`, never estimate it), and `--observed-model` when the
-   executor reported the model it ran on. Use `--outcome failed --failure unknown-model` when the launch failed
-   because the client did not know the model, then suggest the `model-setup` skill. A failed `record` is shown as a
-   warning; the stage result stands.
+   Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record) and `--observed-model` when the
+   worker reported the model it ran on. The record carries the backend as `executor` and the note
+   `backend-rule:<rule>`. A failed `finish` is shown as a warning; the bolt result stands.
 
 ### 8. Handle Checkpoints (As Defined by Bolt Type)
 

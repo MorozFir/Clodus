@@ -245,6 +245,14 @@ export async function readProjectFile(
       cause: error,
     });
   }
+  return parseProjectFile(text, file);
+}
+
+/**
+ * EN: Validates the text of the project settings file; `file` names it in errors (exit 5 naming the key).
+ * RU: Проверяет текст файла настроек проекта; `file` называет его в ошибках (код 5 с именем ключа).
+ */
+export function parseProjectFile(text: string, file: string): ProjectFile {
   const document = parseDocument(text, { uniqueKeys: true });
   const problem = document.errors[0];
   if (problem !== undefined) {
@@ -344,6 +352,22 @@ export async function readRequirements(
       cause: error,
     });
   }
+  return parseRequirements(bytes, path, file);
+}
+
+/**
+ * EN: Parses the bytes of `requirements.md` (`null`: the file does not exist); a malformed frontmatter exits 5 naming
+ * EN: `file`.
+ * RU: Разбирает байты `requirements.md` (`null`: файла нет); неверный frontmatter дает код 5 с именем `file`.
+ */
+export function parseRequirements(
+  bytes: Buffer | null,
+  path: string,
+  file: string,
+): IntentRequirements {
+  if (bytes === null) {
+    return { path, file, document: null };
+  }
   try {
     return {
       path,
@@ -358,6 +382,25 @@ export async function readRequirements(
     }
     throw error;
   }
+}
+
+/**
+ * EN: Effective level from a parsed `requirements.md` and project file: the intent key, else the project default, else
+ * EN: `supervised`.
+ * RU: Действующий уровень по разобранным `requirements.md` и файлу проекта: ключ намерения, иначе уровень проекта,
+ * RU: иначе `supervised`.
+ */
+export function levelOf(
+  requirements: IntentRequirements,
+  project: ProjectFile | null,
+): ResolvedLevel {
+  const own = intentLevelOf(requirements);
+  if (own !== null) {
+    return { level: own, source: "intent" };
+  }
+  return project === null
+    ? { level: DEFAULT_LEVEL, source: "default" }
+    : { level: project.level, source: "project" };
 }
 
 /**

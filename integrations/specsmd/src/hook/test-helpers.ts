@@ -1,8 +1,22 @@
 // EN: Helpers shared by the tests of the hooks only; excluded from the build and from coverage.
 // RU: Вспомогательные функции только для тестов хуков; исключены из сборки и покрытия.
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
-import { makeRepo, makeTempDir, writeFiles } from "../shared/test-helpers.js";
+import {
+  REPOSITORY_ROOT,
+  gitSync,
+  makeRepo,
+  makeTempDir,
+  writeFiles,
+} from "../shared/test-helpers.js";
+import { buildPermissionProfile } from "../run/profile.js";
+import { RUN_STATE_SCHEMA, type RunState } from "../run/run-state.js";
 import { makeProfile } from "../gate/tests/test-helpers.js";
 import type { ProfileConfig } from "../gate/tests/types.js";
 import { boltPaths } from "../gate/loop/paths.js";
@@ -201,3 +215,134 @@ export function bashTool(
 }
 
 export const V = `memory-bank/bolts/${BOLT}/verification`;
+
+// ---------------------------------------------------------------------------
+// EN: Bolt worker fixture (worker-permission-profile, runner-plan PC-3, PC-4, PC-9).
+// RU: Фикстура рабочего болта (worker-permission-profile, runner-plan PC-3, PC-4, PC-9).
+// ---------------------------------------------------------------------------
+
+export const WORKER_INTENT = "demo-intent-1a2b3c4d";
+export const WORKER_UNIT = "demo-unit";
+export const WORKER_BOLT = "demo-unit-runner-1a2b3c4d";
+
+export interface WorkerFixtureOptions {
+  readonly type?: string;
+  readonly ownedPaths?: readonly string[];
+  readonly backend?: "orca" | "subagent";
+}
+
+export interface WorkerFixture {
+  // EN: Coordinator work tree (topic branch); holds the profile, the run state and the event log.
+  // RU: Рабочее дерево координатора (тематическая ветка); содержит профиль, состояние запусков и журнал событий.
+  readonly root: string;
+  // EN: Bolt worktree on branch `bolt/<bolt>`.
+  // RU: Рабочее дерево болта на ветке `bolt/<bolt>`.
+  readonly worktree: string;
+  readonly bolt: string;
+  readonly intent: string;
+  readonly unit: string;
+  readonly type: string;
+  readonly profilePath: string;
+  readonly eventsPath: string;
+  // EN: Hook environment of an Orca worker of the bolt.
+  // RU: Окружение хука рабочего Orca этого болта.
+  readonly orcaVars: Readonly<Record<string, string>>;
+}
+
+/**
+ * EN: A coordinator repository with one intent, unit and bolt, a bolt worktree on `bolt/<bolt>`, the profile written by
+ * EN: the profile generator to `memory-bank/bolts/<bolt>/run/permissions.json` and a running entry in `run-state.json`.
+ * RU: Репозиторий координатора с одним намерением, модулем и болтом, рабочее дерево болта на `bolt/<bolt>`, профиль,
+ * RU: записанный генератором профиля в `memory-bank/bolts/<bolt>/run/permissions.json`, и запущенная запись в
+ * RU: `run-state.json`.
+ */
+export async function makeWorkerFixture(
+  options: WorkerFixtureOptions = {},
+): Promise<WorkerFixture> {
+  const type = options.type ?? "tdd-verified-construction-bolt";
+  const ownedPaths = options.ownedPaths ?? ["src/**"];
+  const backend = options.backend ?? "orca";
+  const bolt = WORKER_BOLT;
+  const intent = WORKER_INTENT;
+  const unit = WORKER_UNIT;
+  const owned =
+    ownedPaths.length === 0
+      ? ""
+      : `owned_paths:\n${ownedPaths.map((path) => `  - "${path}"`).join("\n")}\n`;
+  const root = realpathSync(
+    makeRepo({
+      "package.json": '{"name":"fixture"}\n',
+      "memory-bank/verification.yaml": readFileSync(
+        join(REPOSITORY_ROOT, "memory-bank", "verification.yaml"),
+        "utf8",
+      ),
+      [`memory-bank/intents/${intent}/requirements.md`]: `---\nintent: ${intent}\nstatus: construction\nautonomy: supervised\n---\n\n# Requirements\n`,
+      [`memory-bank/intents/${intent}/units/${unit}/unit-brief.md`]: `---\nunit: ${unit}\nintent: ${intent}\n---\n\n# Unit\n`,
+      [`memory-bank/bolts/${bolt}/bolt.md`]: `---\nid: ${bolt}\nunit: ${unit}\nintent: ${intent}\ntype: ${type}\nstatus: in-progress\nstories: []\n${owned}---\n\n# Bolt\n`,
+      "src/x.ts": "export const x = 1;\n",
+      "src/x.test.ts": "it('a', () => {});\n",
+      "docs/readme.md": "docs\n",
+    }),
+  );
+  const worktree = join(realpathSync(makeTempDir("aidlc-worker-")), "wt");
+  gitSync(root, "worktree", "add", "-q", "-b", `bolt/${bolt}`, worktree);
+  const profile = await buildPermissionProfile({
+    root,
+    bolt,
+    intent,
+    unit,
+    type,
+    worktree,
+    ownedPaths,
+  });
+  const profilePath = join(
+    root,
+    "memory-bank",
+    "bolts",
+    bolt,
+    "run",
+    "permissions.json",
+  );
+  mkdirSync(dirname(profilePath), { recursive: true });
+  writeFileSync(profilePath, `${JSON.stringify(profile, null, 2)}\n`);
+  const runState: RunState = {
+    schema: RUN_STATE_SCHEMA,
+    intent,
+    runs: [
+      {
+        bolt,
+        backend,
+        rule: "flag",
+        status: "running",
+        worktree,
+        branch: `bolt/${bolt}`,
+        model: "claude-sonnet-4-6",
+        effort: null,
+        client: "claude",
+        started: NOW,
+        ended: null,
+        outcome: null,
+      },
+    ],
+  };
+  writeFileSync(
+    join(root, "memory-bank", "intents", intent, "run-state.json"),
+    `${JSON.stringify(runState, null, 2)}\n`,
+  );
+  return {
+    root,
+    worktree,
+    bolt,
+    intent,
+    unit,
+    type,
+    profilePath,
+    eventsPath: join(root, "memory-bank", "intents", intent, "events.jsonl"),
+    orcaVars: {
+      AIDLC_ROLE: "worker",
+      AIDLC_BACKEND: "orca",
+      AIDLC_BOLT: bolt,
+      AIDLC_COORDINATOR_ROOT: root,
+    },
+  };
+}

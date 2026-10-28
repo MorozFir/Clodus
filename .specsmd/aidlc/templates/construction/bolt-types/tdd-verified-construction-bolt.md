@@ -169,8 +169,8 @@ transition, 3 gate condition not met (`decide`: `fix`), 4 tamper, 5 configuratio
 
 Each role runs on the model and effort resolved for its stage key, not on a fixed value: `verify.test-author`,
 `verify.implementer`, `verify.security-verifier`, `verify.functional-verifier`, `verify.edge-case-auditor`,
-`verify.finding-refuter`. Stages 1 and 5 are delegated by `bolt-start` step 7 under `construction.tdd.plan` and
-`construction.tdd.report`.
+`verify.finding-refuter`. Stages 1 and 5 run in the session that executes the bolt, on the model resolved for
+`construction.tdd.plan` and `construction.tdd.report`.
 
 1 - **Resolve before each spawn**: run `aidlc-models resolve --stage verify.<role> --bolt <id> --json`. It returns the
     entry of the frozen assignment (`memory-bank/bolts/<id>/models/assignment.json`, written by `aidlc-models freeze`
@@ -179,19 +179,19 @@ Each role runs on the model and effort resolved for its stage key, not on a fixe
     `client_effort` in the subagent call of `aidlc-<role>`. `aidlc-hook pre-tool-use` checks every `aidlc-*` spawn
     while a bolt is active: it fills a missing `model`/`effort` and denies a different one with the expected value,
     so a role cannot silently run on another model.
-3 - **Executor**: roles spawn as subagents even when an Orca runtime is reachable, because the gates, the subagent
-    stop hook and the expected outputs follow subagents. Only when the personal settings
-    (`memory-bank/model-selection.local.yaml`) set `executor: orca`, start the role through
-    `aidlc-models delegate --stage verify.<role> --bolt <id> --dry-run --json` and run the returned `argv`.
+3 - **Executor**: roles spawn as subagents of the bolt executor, the session that runs the bolt: the coordinator for
+    backend `session`, the bolt subagent for `subagent`, the Orca worker for `orca` (an Orca worker cannot start Orca
+    workers). The gates, the subagent stop hook and the expected outputs follow these subagents. The backend of the
+    bolt itself is chosen once by `aidlc-run start <bolt-id>` (`bolt-start` step 7); the personal setting `executor`
+    of `memory-bank/model-selection.local.yaml` is the personal backend override of `aidlc-run start`, not a role
+    executor.
 4 - **Fallback**: before model discovery the roles resolve to the `model:` of their definition frontmatter
     (`.claude/agents/aidlc-<role>.md`, provenance `definition`), which equals the catalogue assignment at complexity
     `medium` after a discovery that maps `deep` and `standard` to the same models. A resolution error stops the
     spawn: show the message and return control to a human; do not spawn the role without a model.
 5 - **Run records**: `aidlc-hook subagent-stop` appends the run record of every finished `aidlc-*` subagent
     (`memory-bank/bolts/<id>/model-runs.jsonl`, usage from the subagent transcript), so do not record subagent role
-    runs again. For a role run through Orca, run
-    `aidlc-models record --bolt <id> --stage verify.<role> --executor orca --outcome <completed|failed> --orca-dispatch <dispatch-id>`
-    after the worker finishes.
+    runs again. The run of the whole bolt is recorded by `aidlc-run finish <bolt-id>`.
 
 ---
 

@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-8fea661a413d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/select.ts:70-89",
+      "note": "subagentAvailability checks only the client name and the coordinator permission mode; the model is not among SelectionInputs (lines 19-41)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/select.ts:185-187",
+      "note": "short-bolt returns subagent whenever subagent.ok"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:355-386",
+      "note": "selection runs without the model; assignment.model goes unchanged into the plan and spawn (only checkLaunchValue charset check)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/subagent.ts:33-37",
+      "note": "buildSpawnSpec copies input.model into spawn.model"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/constraints.ts:123-141",
+      "note": "an explicit model listed in no tier (for example claude-sonnet-4-5) is not dropped, so a non-alias pin of construction.worker reaches the assignment"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/delegate/executor.ts:7-19",
+      "note": "native_model_kind alias accepts only /^[a-z]+$/; still present but not called by the runner"
+    },
+    {
+      "ref": ".specsmd/aidlc/model-catalog.yaml:14-17",
+      "note": "claude-code declares native_model_kind: alias for its subagents"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/agent-rules.ts:46-59",
+      "note": "the hook guards only catalogue keys verify.<role>; aidlc-bolt-worker maps to verify.bolt-worker, which the catalogue lacks, so the hook allows the spawn and its native check at 97-100 does not apply"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/delegate/executor.ts:160-176",
+      "note": "git show 2dd0761f:... the removed selectExecutor chose subagent only when pattern.test(assignment.model) was true"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a claude-code construction.worker assignment with a non-alias model id can still be routed to subagent with that id in spawn.model. selectBackend decides subagent availability from the client and permission mode only (select.ts:70-89, 185-187), the resolver passes an explicit model listed in no tier (constraints.ts:123-141), buildSpawnSpec copies it (subagent.ts:36), and the hook does not guard aidlc-bolt-worker (agent-rules.ts:57-59), whereas the base selectExecutor required nativeModelPattern to accept the model (executor.ts:160-176 at 2dd0761f). Decision table section 2 does not list a native-model condition, but the bolt removed an existing guard that the project's own alias contract (model-catalog.yaml:17) still requires, so the spawn is unusable under a plausible configuration, which fits medium."
+}

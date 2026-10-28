@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-10f49f9141c2",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:575-576",
+      "note": "the parser stores the redirect word as written; a leading ~ is neither expanded nor flagged"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:763-774",
+      "note": "only $ and backtick are rejected; a non-absolute target such as ~/.bashrc is resolved under the tracked directory and checked there"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:739-741",
+      "note": "cd memory-bank/bolts/<bolt> is not matched against the profile and moves the base directory into the bolt directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2481-2488",
+      "note": "nextDirectory accepts the static relative cd target and appends it to the worktree base"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:620-624",
+      "note": "a non-glob allow pattern matches every path below it, so <worktree>/memory-bank/bolts/<bolt>/~/.bashrc is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:128-131",
+      "note": "the bolt directory entry yields a plain (non-glob) Write rule"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:221-246",
+      "note": "deny rules cover only gate files, .claude/** and run-state.json under the worktree and root; nothing denies home-directory paths"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:878-888",
+      "note": "the only later check is checkDecisions, run after bashProblem passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2242-2260",
+      "note": "checkWrites in checkDecisions resolves the same ~ target relative to cwd and only decides on gate-managed paths under the root, so it does not stop the write either"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2453-2454",
+      "note": "isStaticTarget treats a leading ~ as run-time for cd; no equivalent check exists for redirect targets"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-32",
+      "note": "AC-2 requires any write outside the worktree to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether anything between the parsed redirect word and the write check rejects or expands a leading ~. The parser keeps the raw word (shell.ts:576), bashProblem rejects only $ and backtick before resolving it under the cd-tracked directory (worker-profile.ts:763-771), and the target lands under the prefix-matched bolt-directory allow rule (worker-profile.ts:623-624). Neither the deny rules (profile.ts:221-246) nor the later checkDecisions write guard (bash-rules.ts:2242-2260) cover home-directory paths or tilde expansion, so no defense stops the write that AC-2 requires to be denied."
+}

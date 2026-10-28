@@ -248,7 +248,12 @@ export function installOrca(stdout: string, status = 0): OrcaStub {
   );
   chmodSync(script, 0o755);
   const stub: OrcaStub = {
-    env: { PATH: `${dir}:${process.env["PATH"] ?? ""}` },
+    // EN: `ORCA_CLI_COMMAND` names the stub, so the single binary resolver selects it on every platform.
+    // RU: `ORCA_CLI_COMMAND` называет заглушку, поэтому единое разрешение программы выбирает ее на любой платформе.
+    env: {
+      PATH: `${dir}:${process.env["PATH"] ?? ""}`,
+      ORCA_CLI_COMMAND: script,
+    },
     set: (text, code = 0) => {
       writeFileSync(join(dir, "out.txt"), text);
       writeFileSync(join(dir, "status.txt"), String(code));

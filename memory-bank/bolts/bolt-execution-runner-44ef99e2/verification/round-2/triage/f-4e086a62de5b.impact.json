@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-4e086a62de5b",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/verification.yaml:64", "note": "coverage argv starts with npx vitest run, so commandPrefixes yields that bare prefix" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:144-153", "note": "first prefix stops at the first option, leaving every vitest option free" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:202", "note": "verification prefixes become Bash(<prefix>:*) allow rules" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:233-246", "note": "deny list names only git diff|log|show *--out* among output options; nothing for vitest options" },
+    { "ref": "node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:4012-4013", "note": "clean() runs promises.rm(reportsDirectory) when the directory exists" },
+    { "ref": "node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:3638-3640", "note": "only refusal is reportsDirectory equal to root or cwd; any other path is accepted" },
+    { "ref": "node_modules/vitest/dist/chunks/defaults.B7q_naMc.js:44", "note": "coverage clean defaults to true" },
+    { "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/bolt.md:41-47", "note": "owned paths include integrations/specsmd/src/run/*.ts (test files too) and package.json, so the same worker can write code that the allowed npx vitest run executes" },
+    { "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/delegation-decision.md:57-59", "note": "decision record acknowledges that verification commands of the profile run interpreters the profile otherwise denies" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether one allowed vitest command with a path option deletes or overwrites a user path outside the worktree, and whether that is a high-severity escalation beyond what the profile already grants. Once the command runs, the harm does follow: profile.ts:150/202 allows Bash(npx vitest run:*), the deny list at profile.ts:235 covers git only, and vitest clean() (coverage.DfSpMS-b.js:4013, clean true by default) recursively removes any reportsDirectory except root or cwd. The attacker it assumes, a hostile or steered worker, can already run arbitrary Node code through the same allowed npx vitest run on a test file it may write under src/run/*.ts (bolt.md:42), so the option adds a one-command, artifact-free route rather than a new capability, and medium fits better than high."
+}

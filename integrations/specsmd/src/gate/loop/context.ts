@@ -7,7 +7,7 @@ import {
   decisionLine,
   type DecisionFields,
 } from "../../autonomy/decisions.js";
-import { HumanDecisionError } from "../../autonomy/errors.js";
+import { HumanDecisionError, RefusedError } from "../../autonomy/errors.js";
 import { appendEvent, eventsPath } from "../../autonomy/events.js";
 import {
   assertIntentId,
@@ -20,12 +20,19 @@ import {
 import {
   classifyGateCommand,
   DECIDERS,
+  mayDeclareProcedural,
   type AutonomyLevel,
   type BudgetSnapshot,
   type Decider,
   type DecisionKind,
   type GateDecisionCommand,
 } from "../../autonomy/rules.js";
+import {
+  canonical,
+  mainWorktree,
+  resolveTrustedLevel,
+  worktreeKind,
+} from "../../autonomy/trusted-root.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { AidlcError, GitError, UsageError } from "../../shared/errors.js";
 import { EXIT_ERROR, GATE_EXIT } from "../../shared/exit-codes.js";
@@ -417,6 +424,34 @@ async function boltIntent(ctx: GateContext): Promise<string | null> {
 }
 
 /**
+ * EN: Event log root of a decision taken in a bolt worktree: the trusted topic worktree, else the main work tree of the
+ * EN: repository; never the bolt worktree itself. Without such a root holding the intent the decision is refused
+ * EN: (exit 3), so no decision goes unlogged.
+ * RU: Корень журнала событий для решения в рабочем дереве болта: доверенное тематическое рабочее дерево, иначе главное
+ * RU: рабочее дерево репозитория; никогда само рабочее дерево болта. Без такого корня с намерением решение отклоняется
+ * RU: (код 3), поэтому ни одно решение не остается без записи.
+ */
+async function decisionLogRoot(
+  ctx: GateContext,
+  intent: string,
+  trusted: string | null,
+): Promise<string> {
+  const own = await canonical(ctx.root);
+  for (const candidate of [trusted, await mainWorktree(ctx.root)]) {
+    if (
+      candidate !== null &&
+      (await canonical(candidate)) !== own &&
+      (await intentExists(candidate, intent))
+    ) {
+      return candidate;
+    }
+  }
+  throw new ConditionError(
+    `the decision cannot be logged: neither git.topic_worktree of memory-bank/intents/${intent}/requirements.md at the base commit of the bolt (${trusted ?? "missing or not an existing directory"}) nor the main work tree of the repository holds memory-bank/intents/${intent}; restore a work tree of the topic branch at the path that git.topic_worktree records there, or check the topic branch out in the main work tree, then repeat the decision`,
+  );
+}
+
+/**
  * EN: Authorises a decision before the command writes anything. The intent comes from `bolt.md`; the level and the
  * EN: event log are read in the coordinator work tree (interpretation 7) at this call (decision-record EC-2). A bolt
  * EN: without intent records a human decision with level `unknown` and no event line, and refuses a coordinator
@@ -447,19 +482,58 @@ export async function authorizeGateDecision(
       log: null,
     };
   }
-  const root = await coordinatorRoot(ctx.root, intent);
-  let level: AutonomyLevel;
+  let level: AutonomyLevel | null;
   let log: AuthorizedDecision["log"] = null;
-  if (await intentExists(root, intent)) {
-    level = (await resolveLevel(root, intent)).level;
-    log = { root, intent };
-  } else if (request.decidedBy === "coordinator") {
-    throw new HumanDecisionError(
-      `a ${request.kind} decision by the coordinator needs the autonomy level of intent ${intent}, and memory-bank/intents/${intent} does not exist in ${root}`,
-      null,
-    );
+  if ((await worktreeKind(ctx.root)).kind !== "other") {
+    // EN: In a bolt worktree (or one that may be) the level comes from the topic, never from files the worker can edit
+    // EN: (runner-plan PC-5).
+    // RU: В рабочем дереве болта (или возможно болта) уровень берется из темы, а не из файлов, которые может менять
+    // RU: рабочий (runner-plan PC-5).
+    const trusted = await resolveTrustedLevel(ctx.root, intent);
+    if (trusted.status === "fail-closed") {
+      if (request.decidedBy === "coordinator") {
+        throw new HumanDecisionError(
+          `a ${request.kind} decision by the coordinator needs a trusted autonomy level of intent ${intent}: ${trusted.reason}`,
+          null,
+        );
+      }
+      level = null;
+    } else {
+      level = trusted.level;
+    }
+    log = {
+      root: await decisionLogRoot(
+        ctx,
+        intent,
+        trusted.status === "trusted" ? trusted.coordinatorRoot : null,
+      ),
+      intent,
+    };
   } else {
-    level = (await resolveProjectLevel(root)).level;
+    const root = await coordinatorRoot(ctx.root, intent);
+    if (await intentExists(root, intent)) {
+      level = (await resolveLevel(root, intent)).level;
+      log = { root, intent };
+    } else if (request.decidedBy === "coordinator") {
+      throw new HumanDecisionError(
+        `a ${request.kind} decision by the coordinator needs the autonomy level of intent ${intent}, and memory-bank/intents/${intent} does not exist in ${root}`,
+        null,
+      );
+    } else {
+      level = (await resolveProjectLevel(root)).level;
+    }
+  }
+  if (
+    request.decidedBy === "coordinator" &&
+    request.kind === "procedural" &&
+    !mayDeclareProcedural(
+      { isProceduralAllowed: true, isBudgetRaise: request.isBudgetRaise },
+      level,
+    )
+  ) {
+    throw new RefusedError(
+      `a budget raise (${request.command}) cannot be declared procedural at level ${level ?? "unknown"}; below autonomous it is a human decision`,
+    );
   }
   const snapshot =
     request.decidedBy === "coordinator" &&

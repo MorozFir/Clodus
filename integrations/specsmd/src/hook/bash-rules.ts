@@ -8,6 +8,7 @@
 // RU: и `complete-check`.
 import { readdirSync } from "node:fs";
 import { isAbsolute, posix } from "node:path";
+import { isWorkerRole } from "../gate/loop/worker-role.js";
 import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
 import { checkGit, type GitContext } from "./git-rules.js";
@@ -727,8 +728,6 @@ const RESERVED_OPTIONS: LauncherSpec = { values: "a", flags: "pvVcl" };
 const FILLING_LAUNCHERS = new Set(["xargs", "find"]);
 const FIND_EXEC = new Set(["-exec", "-execdir", "-ok", "-okdir"]);
 const MAX_NESTING = 2;
-const ROLE_VARIABLE = "AIDLC_ROLE";
-const COORDINATOR_ROLE = "coordinator";
 
 /**
  * EN: Inputs of the worker guard and the raise guard. `root` is the work tree of the hook call, `null` when the working
@@ -907,19 +906,16 @@ function withMarked(
 
 /**
  * EN: True for a worker: a role run (`agentId` set) or a hook process whose `AIDLC_ROLE` is non-empty and not exactly
- * EN: `coordinator`; any other value fails closed.
+ * EN: `coordinator` (`isWorkerRole`, the predicate the gate refusal uses too); any other value fails closed.
  * RU: True для рабочего: запуск роли (задан `agentId`) или процесс хука, у которого `AIDLC_ROLE` непуст и не равен в
- * RU: точности `coordinator`; любое другое значение трактуется как рабочий.
+ * RU: точности `coordinator` (`isWorkerRole`, тот же предикат, что и в отказе ворот); любое другое значение трактуется
+ * RU: как рабочий.
  */
 export function isWorker(
   caller: Caller,
   vars: Readonly<Record<string, string | undefined>> | undefined,
 ): boolean {
-  if (caller.agentId !== undefined) {
-    return true;
-  }
-  const role = vars?.[ROLE_VARIABLE];
-  return role !== undefined && role !== "" && role !== COORDINATOR_ROLE;
+  return caller.agentId !== undefined || isWorkerRole(vars);
 }
 
 // EN: True for a program word whose name is known only at run time (see `RUN_TIME_NAME`).
@@ -1743,6 +1739,104 @@ export async function checkDecisions(
   return decisionGuard(command, parseCommandLine(command), ctx);
 }
 
+// EN: One `aidlc-gate` invocation of a command line as the worker guard reads it.
+// RU: Один вызов `aidlc-gate` в командной строке в том виде, в каком его читает защита рабочих.
+export interface GateInvocation {
+  // EN: The program word as written (after quote removal).
+  // RU: Слово программы в записанном виде (после удаления кавычек).
+  readonly program: string;
+  readonly args: readonly string[];
+  // EN: More arguments are appended at run time (`xargs`, `find -exec`).
+  // RU: Дополнительные аргументы добавляются при запуске (`xargs`, `find -exec`).
+  readonly filled: boolean;
+  // EN: An argument known only at run time, else `null`.
+  // RU: Аргумент, известный только при запуске, иначе `null`.
+  readonly expanded: string | null;
+}
+
+// EN: The `aidlc-gate` invocations of a command line, or the reason the line cannot be read.
+// RU: Вызовы `aidlc-gate` в командной строке либо причина, по которой строку нельзя прочитать.
+export type GateInvocationScan =
+  | { readonly status: "read"; readonly invocations: readonly GateInvocation[] }
+  | { readonly status: "unreadable"; readonly reason: string };
+
+/**
+ * EN: Finds the `aidlc-gate` invocations of a command line with the reading of the worker guard: launchers (`env`,
+ * EN: `sudo`, `nohup`, `xargs`, `find -exec`, ...), shell `-c` strings, path and `node` forms. A line the guard can
+ * EN: only fail closed on (unparsable, a script from input or a file, a launcher string that cannot be parsed, a program
+ * EN: word known only at run time, `eval` or a program word built at run time) is `unreadable` with the reason.
+ * RU: Находит вызовы `aidlc-gate` в командной строке так же, как их читает защита рабочих: запускающие программы
+ * RU: (`env`, `sudo`, `nohup`, `xargs`, `find -exec`, ...), строки `-c` оболочек, формы с путем и через `node`. Строка, по
+ * RU: которой защита может только запретить (неразбираемая, скрипт из ввода или файла, неразбираемая строка
+ * RU: запускающей программы, слово программы, известное только при запуске, `eval` или собранное при запуске слово
+ * RU: программы), - `unreadable` с причиной.
+ */
+export function findGateInvocations(command: string): GateInvocationScan {
+  const parsed = parseCommandLine(command);
+  const named = GATE_OR_RUN.test(unquoted(command));
+  const unreadable = (reason: string): GateInvocationScan => ({
+    status: "unreadable",
+    reason,
+  });
+  if (parsed.unparsable) {
+    return unreadable("the command cannot be parsed");
+  }
+  const programs: string[] = [];
+  const marked = new Map<readonly string[], readonly string[]>();
+  recordMarked(command, parsed, marked);
+  const invocations: GateInvocation[] = [];
+  for (const simple of parsed.commands) {
+    const words = simple.words;
+    if (words[0] === "cd" || words[0] === "pushd" || words[0] === "popd") {
+      continue;
+    }
+    if (named && hidesScript(simple)) {
+      return unreadable(
+        "a shell reads its script from input or a nested wrapper, which cannot be inspected",
+      );
+    }
+    if (named && runsScriptFile(simple)) {
+      return unreadable("a script file run by a shell cannot be inspected");
+    }
+    const scan: Scan = {
+      invocations: [],
+      programs,
+      evalArgs: [],
+      worker: true,
+      hidden: false,
+      marked,
+    };
+    collectInvocations(words, 0, false, scan);
+    if (named && scan.hidden) {
+      return unreadable(
+        "a command string given to a launcher cannot be parsed",
+      );
+    }
+    for (const invocation of scan.invocations) {
+      if (invocation.tool === "run-time") {
+        return unreadable(
+          `the program word ${invocation.program} is known only at run time and may be aidlc-gate`,
+        );
+      }
+      if (invocation.tool === "aidlc-gate") {
+        invocations.push({
+          program: invocation.program,
+          args: invocation.args,
+          filled: invocation.filled,
+          expanded: expandedArgument(invocation),
+        });
+      }
+    }
+  }
+  const built = workerProgramProblem(command, programs, false);
+  if (built !== null) {
+    return unreadable(
+      "the line runs eval or a program word built at run time, which may be aidlc-gate",
+    );
+  }
+  return { status: "read", invocations };
+}
+
 // ---------------------------------------------------------------------------
 // EN: Write-like commands.  RU: Команды записи.
 // ---------------------------------------------------------------------------
@@ -2363,7 +2457,7 @@ const isStaticTarget = (target: string): boolean =>
 // EN: and `popd` make it unknown (`null`). An absolute static target makes it known again.
 // RU: Рабочий каталог после `cd`, `pushd` или `popd`: флаги опций пропускаются; нестатическая цель, отсутствие цели и
 // RU: `popd` делают его неизвестным (`null`). Абсолютная статическая цель снова делает его известным.
-function nextDirectory(
+export function nextDirectory(
   cwd: string | null,
   words: readonly string[],
 ): string | null {

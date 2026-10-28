@@ -1,0 +1,61 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-dad656d40527",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:329-353",
+      "note": "an Orca worker marked by AIDLC_BOLT and AIDLC_COORDINATOR_ROOT with an active run is bound to its profile"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:51-59",
+      "note": "GIT_COMMANDS includes git diff, git log and git show"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:191",
+      "note": "each becomes a prefix allow rule Bash(git log:*)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:456-460",
+      "note": "allow prefix match accepts any text starting with 'git log '"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:562-593",
+      "note": "bashProblem checks the command text against rules and only redirect targets as writes; --output=<file> is neither"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:91-102",
+      "note": "a null profile decision falls through to baseDecision, whose result is returned"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/types.ts:52-72",
+      "note": "a worker agent type (or none for Orca) maps to role null, so the read-only allowlist is not applied"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2567-2578",
+      "note": "checkBash applies readOnlyProblem (which denies git --output at 2422-2423) only when role is not null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2084-2085",
+      "note": "the write guard delegates git to gitWrites"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1998-1999",
+      "note": "gitWrites returns no target for log, diff and show"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2639-2643",
+      "note": "the only caller of mayWriteFiles/writesFileOption is the commit message-file check, not a general write guard"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-32",
+      "note": "AC-2 requires writes only inside the worktree for the bolt paths and any write outside the worktree denied"
+    }
+  ],
+  "rationale": "The claim turns on whether a worker-issued `git log ... --output=<path>` reaches execution without any hook layer treating `--output` as a write. An Orca worker is bound to its profile (worker-profile.ts:329-353), the text matches the generated prefix rule Bash(git log:*) (profile.ts:191, worker-profile.ts:456-460), bashProblem checks only redirects (worker-profile.ts:574-593), and the base rules that follow (pre-tool-use.ts:94) skip the read-only `--output` check for role null (bash-rules.ts:2571, types.ts:52-72) while gitWrites yields no target for log/diff/show (bash-rules.ts:1998-1999). The path from worker input to the unguarded write is therefore reachable in the hook code introduced by this bolt, contrary to AC-2 of worker-permission-profile."
+}

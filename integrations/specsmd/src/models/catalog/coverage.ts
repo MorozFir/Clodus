@@ -77,6 +77,7 @@ export const STAGE_MAPPING: Readonly<Record<string, string>> =
       `${AGENTS}/${ROLE_PREFIX}${role}.md`,
       roleStageKey(`${ROLE_PREFIX}${role}`),
     ]),
+    [`${AGENTS}/${ROLE_PREFIX}bolt-worker.md`, "construction.worker"],
   ]);
 
 // EN: Skill files that carry no stage (menus, listings, setup).

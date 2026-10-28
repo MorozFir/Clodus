@@ -1,0 +1,61 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-394796da9092",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": ".claude/agents/aidlc-bolt-worker.md:4",
+      "note": "the subagent bolt worker has the Agent tool; lines 36-37 tell it to spawn roles as nested subagents"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/agent-rules.ts:36-45",
+      "note": "an Agent call with subagent_type general-purpose (no aidlc- prefix) is allowed"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-hook-input.md:39-46",
+      "note": "measured: nested subagent has its own agent_id, cwd is the session cwd, permission_mode bypassPermissions under a bypass coordinator"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:442-445",
+      "note": "a call with agent_id but not the bolt worker agent type goes on to the non-worker branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:363-392",
+      "note": "locations are only the cwd, static cd/git -C targets and the write target"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:470-481",
+      "note": "no run worktree contains the coordinator root or an outside target, so null is returned"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:955-956",
+      "note": "null context gives decision null, profiled false"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:55-58",
+      "note": "both the unmarked path and workerDecision (lines 91-94) fall through to baseDecision"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:183-196",
+      "note": "write allowed with no active bolt in the coordinator root, or when the path is outside the work tree"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:107-129",
+      "note": "even with an active bolt, a role-less caller writing .claude/settings.local.json (not verification, test or production) is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.test.ts:476-480",
+      "note": "the regression test puts the nested call's cwd in fx.worktree, not the session cwd"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-40",
+      "note": "AC-2 puts any write outside the worktree in deny; AC-4 requires the hook to deny out-of-profile calls in a worker"
+    }
+  ],
+  "rationale": "The claim turns on whether a worker-controlled nested subagent can reach findWorkerContext with no location inside the bolt worktree and then be let through by the base rules. The worker definition grants Agent and general-purpose spawns pass agent-rules.ts:36-45; the spike measured that nested subagents report the session cwd (subagent-hook-input.md:45), so a Write to <coordinator root>/.claude/settings.local.json or a curl Bash gets null at worker-profile.ts:481 and profiled false at 955-956, and pre-tool-use.ts:186-187/194-195 or path-rules.ts:129 then allow it. That path is reachable whenever the coordinator runs in a permissive mode such as bypassPermissions (spike row permission_mode), where the hook is the only control, so the AC-4 profile is bypassed as reported and the regression test at worker-profile.test.ts:480 misses it because it uses the worktree as cwd."
+}

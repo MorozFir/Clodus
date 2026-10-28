@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-45133c0a7644",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:37",
+      "note": "AC-6 requires the same result as a real start, with dry_run true"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:497-500",
+      "note": "dry run takes worktree and branch from plannedPlace instead of gitStart"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:214-230",
+      "note": "plannedPlace predicts the worktree from worktree_root or dirname(root)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.test.ts:228-241",
+      "note": "AC-6 test checks worktree only with isAbsolute and launch argv only with toBeDefined; branch is not checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.test.ts:82-101",
+      "note": "only the real-start test compares worktree with worktreeOf; no dry-run test does"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test pins the worktree and branch that a dry run predicts through plannedPlace, a code path separate from the real gitStart path (start.ts:497-500). The AC-6 test checks the worktree only with isAbsolute and the launch argv only with toBeDefined, and never checks branch; grep over src/run tests finds a worktreeOf comparison only in real-start tests (start.test.ts:82-101, 160). A plannedPlace that predicts a wrong base directory would therefore pass, while the main AC-6 behaviour (dry_run true, nothing created, model and paths of brief and profile) is asserted, so low under the coverage rule fits."
+}

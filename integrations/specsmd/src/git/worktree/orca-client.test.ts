@@ -8,6 +8,13 @@ import {
   type OrcaExec,
   type OrcaExecResult,
 } from "./orca-client.js";
+import { resolveOrcaBinary } from "../../run/orca-binary.js";
+
+// EN: Amended by bolt-execution-runner-44ef99e2 (orca-binary-resolution): the client runs the binary of the single
+// EN: resolver for the environment of the process, not a literal `orca`.
+// RU: Изменено болтом bolt-execution-runner-44ef99e2 (orca-binary-resolution): клиент запускает программу единого
+// RU: разрешения для окружения процесса, а не литерал `orca`.
+const binary = (): string => resolveOrcaBinary(process.env, process.platform);
 
 interface Recorded {
   readonly argv: readonly string[];
@@ -57,7 +64,7 @@ describe("createOrcaClient", () => {
     });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.argv).toEqual([
-      "orca",
+      binary(),
       "worktree",
       "create",
       "--name",
@@ -80,7 +87,7 @@ describe("createOrcaClient", () => {
       baseBranch: "main",
     });
     expect(calls[0]?.argv).toEqual([
-      "orca",
+      binary(),
       "worktree",
       "create",
       "--name",
@@ -135,7 +142,7 @@ describe("createOrcaClient", () => {
       ok({ runtime: { state: "ready", reachable: true } }),
     );
     const status = await createOrcaClient({ exec }).status();
-    expect(calls[0]?.argv).toEqual(["orca", "status", "--json"]);
+    expect(calls[0]?.argv).toEqual([binary(), "status", "--json"]);
     expect(status).toEqual({ reachable: true });
   });
 
@@ -170,7 +177,7 @@ describe("createOrcaClient", () => {
     const { exec, calls } = fakeExec(ok({}));
     await createOrcaClient({ exec }).remove("/w/feature-x");
     expect(calls[0]?.argv).toEqual([
-      "orca",
+      binary(),
       "worktree",
       "rm",
       "--worktree",
@@ -196,7 +203,7 @@ describe("createOrcaClient", () => {
       }),
     );
     const listed = await createOrcaClient({ exec }).list();
-    expect(calls[0]?.argv).toEqual(["orca", "worktree", "list", "--json"]);
+    expect(calls[0]?.argv).toEqual([binary(), "worktree", "list", "--json"]);
     expect(listed).toEqual([
       { path: "/r", branch: "dev", head: "h1" },
       { path: "/w/x", branch: "a/x", head: "h2" },

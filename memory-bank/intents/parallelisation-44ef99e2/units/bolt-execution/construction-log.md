@@ -28,7 +28,7 @@ last_updated: 2026-10-19T19:16:00Z
 | Bolt ID | Stories | Status | Changed |
 |---------|---------|--------|---------|
 | bolt-execution-spike-44ef99e2 | subagent-backend-capabilities, orca-backend-capabilities, backend-decision-rules | ✅ completed | - |
-| bolt-execution-runner-44ef99e2 | bolt-runner-contract, backend-selection, orca-binary-resolution, worker-permission-profile, stage-delegation-reconcile | [ ] planned | - |
+| bolt-execution-runner-44ef99e2 | bolt-runner-contract, backend-selection, orca-binary-resolution, worker-permission-profile, stage-delegation-reconcile | ⏳ in-progress | verify |
 | bolt-execution-scheduler-44ef99e2 | bolt-dag-plan, owned-paths-overlap, execution-limits, loop-state-resume | [ ] planned | - |
 
 ## Execution History
@@ -44,6 +44,10 @@ last_updated: 2026-10-19T19:16:00Z
 | 2026-10-20T18:08:29Z | bolt-execution-scheduler-44ef99e2 | stage-complete | test → implement (CP-B approved by the coordinator, red gate exit 0, lock epoch 1) |
 | 2026-10-20T19:47:46Z | bolt-execution-scheduler-44ef99e2 | stage-complete | implement → verify (green gate passed, attempt 4 after the approved resume) |
 | 2026-10-21T12:34:42Z | bolt-execution-scheduler-44ef99e2 | stage-complete | verify → report (4 rounds, decide done; CP-C approved by the coordinator, complete-check passed) |
+| 2026-10-20T13:24:16Z | bolt-execution-runner-44ef99e2 | started | Stage 1: plan |
+| 2026-10-20T13:31:53Z | bolt-execution-runner-44ef99e2 | stage-complete | plan → test (CP-A approved by the coordinator, autonomous level; owned_paths extension D7; abort + reinit approved by the human to snapshot stub_files) |
+| 2026-10-20T14:09:12Z | bolt-execution-runner-44ef99e2 | stage-complete | test → implement (red 0-2 pass, 164 tests; lock epoch 1; CP-B approved by the coordinator) |
+| 2026-10-20T23:01:34Z | bolt-execution-runner-44ef99e2 | stage-complete | implement → verify (green 0-3 pass after two load-induced failures; lock epochs 2 and 3 from coordinator-approved test-wrong extensions) |
 
 ## Notes
 
@@ -59,3 +63,4 @@ last_updated: 2026-10-19T19:16:00Z
 | 2026-10-19T19:15:21Z | bolt-integrated | feature/parallelisation--construction--bolt-execution-spike--parallelisation-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/feature-parallelisation-construction-bolt-execution-spike-parallelisation-44ef99e2 | ee922a72622c99a82541432408a234094f0358fc |
 | 2026-10-20T18:02:17Z | branch-created | bolt/bolt-execution-effort-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-effort-44ef99e2 | 6570a12d01662aac6715b1611a25be26fc874679 |
 | 2026-10-20T14:03:07Z | branch-created | bolt/bolt-execution-scheduler-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-scheduler-44ef99e2 | 0e657d0ef2abbd2588d1533dd3e3da086c3f3c39 |
+| 2026-10-20T13:14:20Z | branch-created | bolt/bolt-execution-runner-44ef99e2 | /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-runner-44ef99e2 | 2dd0761f178796eda4aa5f9e7c3c29c32f077b2f |

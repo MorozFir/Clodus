@@ -1,0 +1,112 @@
+// EN: Tests of the brief written by `aidlc-run start` (story bolt-runner-contract AC-4; interpretation I-5): bolt, worktree,
+// EN: type, stories, the stages of the bolt type, escalation to the coordinator and the worker marker per backend.
+// RU: Тесты задания, которое пишет `aidlc-run start` (история bolt-runner-contract AC-4; интерпретация I-5): болт, worktree,
+// RU: тип, истории, стадии типа болта, эскалация координатору и признак рабочего для каждого бэкенда.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { REPOSITORY_ROOT } from "../shared/test-helpers.js";
+import {
+  BOLT_OF_TYPE,
+  BOLT_TYPES,
+  briefPath,
+  cleanupTempDirs,
+  makeRunFixture,
+  startBolt,
+  storiesOf,
+} from "./test-helpers.js";
+
+afterEach(cleanupTempDirs);
+
+// EN: `Stage N: <name>` headings of a bolt type definition, in order.
+// RU: Заголовки `Stage N: <name>` определения типа болта по порядку.
+function stagesOf(type: string): string[] {
+  const text = readFileSync(
+    join(
+      REPOSITORY_ROOT,
+      ".specsmd/aidlc/templates/construction/bolt-types",
+      `${type}.md`,
+    ),
+    "utf8",
+  );
+  return [...text.matchAll(/^### (Stage \d+: .+)$/gm)].map(
+    (match) => match[1]?.trim() ?? "",
+  );
+}
+
+function readBrief(path: unknown): string {
+  expect(typeof path).toBe("string");
+  expect(existsSync(String(path))).toBe(true);
+  return readFileSync(String(path), "utf8");
+}
+
+describe("brief of a started run", () => {
+  it("bolt-runner-contract#AC-4 the brief of every bolt type names the bolt, worktree, type, stories and the stages in order", async () => {
+    for (const type of BOLT_TYPES) {
+      const fixture = makeRunFixture();
+      const bolt = BOLT_OF_TYPE[type];
+      const result = await startBolt(fixture, bolt, "orca");
+      expect(result["brief"]).toBe(briefPath(fixture.root, bolt));
+      const brief = readBrief(result["brief"]);
+      expect(brief, type).toContain(bolt);
+      expect(brief, type).toContain(String(result["worktree"]));
+      expect(brief, type).toContain(type);
+      for (const story of storiesOf(bolt)) {
+        expect(brief, `${type} ${story}`).toContain(story);
+      }
+      const stages = stagesOf(type);
+      expect(stages.length, type).toBeGreaterThan(1);
+      let last = -1;
+      for (const stage of stages) {
+        const at = brief.indexOf(stage);
+        expect(at, `${type}: ${stage}`).toBeGreaterThan(last);
+        last = at;
+      }
+    }
+  });
+
+  it("bolt-runner-contract#AC-4 the brief sends every question and out-of-profile action to the coordinator, never to a local prompt", async () => {
+    const fixture = makeRunFixture();
+    const result = await startBolt(
+      fixture,
+      BOLT_OF_TYPE["tdd-verified-construction-bolt"],
+      "orca",
+    );
+    const brief = readBrief(result["brief"]);
+    expect(brief).toMatch(/coordinator/);
+    expect(brief).toMatch(/escalat/i);
+    expect(brief).toMatch(/prompt/i);
+    // EN: Finding f-3650b45734e6: the question rule itself, per worker backend, on one line.
+    // RU: Замечание f-3650b45734e6: само правило вопросов для каждого бэкенда рабочего, в одной строке.
+    const rule = /question[^\n]*coordinator[^\n]*never[^\n]*local prompt/i;
+    expect(brief).toMatch(rule);
+    const subagentFixture = makeRunFixture();
+    const subagent = await startBolt(
+      subagentFixture,
+      BOLT_OF_TYPE["tdd-verified-construction-bolt"],
+      "subagent",
+    );
+    expect(readBrief(subagent["brief"])).toMatch(rule);
+  });
+
+  it("bolt-runner-contract#AC-4 an Orca brief names the AIDLC_ROLE=worker marker and a subagent brief names agent_id and the cd prefix", async () => {
+    const orcaFixture = makeRunFixture();
+    const orca = await startBolt(
+      orcaFixture,
+      BOLT_OF_TYPE["simple-construction-bolt"],
+      "orca",
+    );
+    expect(readBrief(orca["brief"])).toContain("AIDLC_ROLE=worker");
+    const subagentFixture = makeRunFixture();
+    const subagent = await startBolt(
+      subagentFixture,
+      BOLT_OF_TYPE["simple-construction-bolt"],
+      "subagent",
+    );
+    const brief = readBrief(subagent["brief"]);
+    expect(brief).toContain("agent_id");
+    expect(brief).toContain(
+      `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${String(subagent["worktree"])} && `,
+    );
+  });
+});

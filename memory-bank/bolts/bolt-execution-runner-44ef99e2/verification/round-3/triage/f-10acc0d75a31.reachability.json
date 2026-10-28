@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-10acc0d75a31",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:65-93", "note": "a worker-marked call goes through checkWorkerCall; a null profile decision falls through to the base rules" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:920-945", "note": "a worker Bash command is judged by bashProblem, then only by the aidlc-gate decision guard" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-819", "note": "the joined words are matched against deny then allow rules; gitOutputProblem is the only extra git option check" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:571-576", "note": "a deny rule with * becomes a case-sensitive regex of the literal parts, so `-O` and `--open-files-in-pager` must appear verbatim" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:702-706", "note": "gitOutputProblem skips every long option that is not a prefix of --output, so --open and --open-files pass" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:85", "note": "`git grep` is an allowed read command, emitted as Bash(git grep:*) at line 245" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:105-106", "note": "the only pager deny forms; `--open=...`, `--open-files=...` and `-nO...` contain neither literal" },
+    { "ref": "integrations/specsmd/src/run/findings-r2.test.ts:85-97", "note": "an Orca worker's `git grep -n parse` is allowed end to end through preToolUse, the same path the --open and -nO forms take" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2492-2507", "note": "the abbreviation and bundle check exists only in the sibling git rules (used for commit message sources), not in the worker profile path" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker's `git grep --open=<cmd>` or `git grep -nO<cmd>` reaches the allow outcome of the profile hook. Worker calls go through checkWorkerProfile and bashProblem (worker-profile.ts:920-945, 805-819), where the deny forms at profile.ts:105-106 compile to literal case-sensitive regexes (worker-profile.ts:571-576) that neither form contains, gitOutputProblem only inspects --output prefixes (702-706), and Bash(git grep:*) allows the line, the same path findings-r2.test.ts:85-97 shows ending in allow for `git grep -n parse`. The pager forms are therefore reachable by the worker model or content steering it, and nothing on that path applies the abbreviation and bundle check of git-rules.ts:2492-2507."
+}

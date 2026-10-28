@@ -1,7 +1,12 @@
 // EN: Command specification of `aidlc-gate` for the shared command line framework (design 7.1).
 // RU: Описание команд `aidlc-gate` для общего каркаса командной строки (дизайн 7.1).
 import { DECIDERS } from "../../autonomy/rules.js";
-import type { CliSpec, CommandSpec, OptionSpec } from "../../shared/cli.js";
+import type {
+  CliSpec,
+  CommandContext,
+  CommandSpec,
+  OptionSpec,
+} from "../../shared/cli.js";
 import { LENSES, ROLES } from "../ledger/types.js";
 import { runBudget } from "./commands-budget.js";
 import { runConflict, runConflictResolve } from "./commands-conflict.js";
@@ -34,6 +39,7 @@ import {
   PHASES,
   RESULT_SCHEMA,
 } from "./types.js";
+import { workerRefusal, WorkerRoleError } from "./worker-role.js";
 
 export interface GateCliOptions {
   // EN: Clock injected by tests; defaults to the system clock.
@@ -82,6 +88,21 @@ const round: OptionSpec = {
   required: true,
 };
 
+/**
+ * EN: Refuses a human-decision command under the worker role before the handler reads or writes anything (exit 3).
+ * RU: Отклоняет команду решения человека под ролью рабочего до того, как обработчик что-либо прочитает или запишет (код 3).
+ */
+function refuseWorker(context: CommandContext): void {
+  const reason = workerRefusal(
+    context.command,
+    (name) => context.getString(name) !== undefined || context.getFlag(name),
+    context.env,
+  );
+  if (reason !== null) {
+    throw new WorkerRoleError(reason);
+  }
+}
+
 export function createGateCli(options: GateCliOptions = {}): CliSpec {
   const clock: Clock = options.now ?? (() => new Date());
   const command = (
@@ -96,7 +117,10 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
     name,
     summary,
     options: { bolt, ...extra },
-    run: (context) => run(context, clock),
+    run: (context) => {
+      refuseWorker(context);
+      return run(context, clock);
+    },
   });
   return {
     name: "aidlc-gate",
@@ -205,7 +229,10 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             required: true,
           },
         },
-        run: (context) => runConflict(context, clock),
+        run: (context) => {
+          refuseWorker(context);
+          return runConflict(context, clock);
+        },
         subcommands: [
           command(
             "resolve",

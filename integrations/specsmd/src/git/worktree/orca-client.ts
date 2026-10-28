@@ -1,4 +1,5 @@
 import { AidlcError, ExecTimeoutError } from "../../shared/errors.js";
+import { resolveOrcaBinary } from "../../run/orca-binary.js";
 import { exec } from "../../shared/exec.js";
 import type {
   OrcaClient,
@@ -7,8 +8,9 @@ import type {
   OrcaWorktree,
 } from "./types.js";
 
-// EN: Real Orca client: runs the `orca` program with argument arrays and parses its `--json` output.
-// RU: Настоящий клиент Orca: запускает программу `orca` с массивами аргументов и разбирает ее вывод `--json`.
+// EN: Real Orca client: runs the Orca program of the single resolver with argument arrays and parses its `--json` output.
+// RU: Настоящий клиент Orca: запускает программу Orca единого разрешения с массивами аргументов и разбирает ее вывод
+// RU: `--json`.
 
 export interface OrcaExecResult {
   readonly status: number | null;
@@ -25,6 +27,10 @@ export interface OrcaClientOptions {
   /** EN: Replaces the process runner; used by tests. RU: Заменяет запуск процесса; используется в тестах. */
   readonly exec?: OrcaExec;
   readonly cwd?: string;
+  /** EN: Environment of the binary resolver; the process environment when absent. RU: Окружение для разрешения программы; по умолчанию окружение процесса. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  /** EN: Platform of the binary resolver; the process platform when absent. RU: Платформа для разрешения программы; по умолчанию платформа процесса. */
+  readonly platform?: NodeJS.Platform;
 }
 
 /**
@@ -104,11 +110,15 @@ export function createOrcaClient(options: OrcaClientOptions = {}): OrcaClient {
   const run = options.exec ?? defaultExec;
   const callOptions =
     options.cwd === undefined ? undefined : { cwd: options.cwd };
+  const binary = resolveOrcaBinary(
+    options.env ?? process.env,
+    options.platform ?? process.platform,
+  );
 
   // EN: Runs `orca <args>` and returns the `result` object of a successful `--json` reply.
   // RU: Выполняет `orca <args>` и возвращает объект `result` успешного ответа `--json`.
   async function call(args: readonly string[]): Promise<Json> {
-    const argv = ["orca", ...args];
+    const argv = [binary, ...args];
     let result: OrcaExecResult;
     try {
       result = await run(argv, callOptions);

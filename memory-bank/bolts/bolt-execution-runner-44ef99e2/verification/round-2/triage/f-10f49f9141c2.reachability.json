@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-10f49f9141c2",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:52-58",
+      "note": "every worker-marked Bash call goes to workerDecision, which calls checkWorkerCall (line 76)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:868-877",
+      "note": "the command after the subagent prefix reaches bashProblem with the worktree as starting directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:739-741",
+      "note": "cd memory-bank/bolts/<bolt> updates directory through nextDirectory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2481-2488",
+      "note": "a static relative cd target yields <worktree>/memory-bank/bolts/<bolt>"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:575-576",
+      "note": "the redirect word is stored verbatim as the target, so ~/.bashrc arrives unchanged"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:763-771",
+      "note": "only $ and backtick are rejected; ~/.bashrc is not absolute and is resolved under the bolt directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:128-131",
+      "note": "the bolt directory is an allow entry as directory and directory/**"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:623-624",
+      "note": "a non-glob allow pattern matches every path below it, so <bolt dir>/~/.bashrc passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:74",
+      "note": "cat is an allowed read command, so the simple command itself passes"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a subagent worker's command line `cd memory-bank/bolts/<bolt> && cat bolt.md >> ~/.bashrc` can reach the redirect write check and get through it. pre-tool-use.ts:52-58 sends every worker-marked Bash call to checkWorkerProfile, where bashProblem moves the directory with the static cd (bash-rules.ts:2481-2488), receives the redirect word verbatim (shell.ts:575-576) and resolves `~/.bashrc` under the bolt directory (worker-profile.ts:763-771), which the bolt-directory allow rule matches by prefix (profile.ts:128-131, worker-profile.ts:623-624). The later base rules only guard the protected test and gate files, so nothing on this path stops a target the shell expands to $HOME, and the path is reachable by the worker that the finding names as the attacker."
+}
