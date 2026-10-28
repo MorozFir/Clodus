@@ -5,21 +5,21 @@
 ## Summary
 
 - **Bolt:** `bolt-execution-runner-44ef99e2`
-- **Rounds:** 3
-- **Last decision:** fix (open-load-bearing)
-- **Open load-bearing:** 2
+- **Rounds:** 4
+- **Last decision:** done (clean)
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 18 |
-| FIXED | 14 |
+| OPEN | 0 |
+| FIXED | 15 |
 | REFUTED | 1 |
-| ACCEPTED | 10 |
+| ACCEPTED | 29 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
-| high | 7 |
+| high | 9 |
 | medium | 12 |
 | low | 20 |
 | info | 4 |
@@ -31,32 +31,11 @@
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 6 | none |
 | 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 4 | none |
 | 3 | security: ok, functional: ok, edge-case: ok | fix | open-load-bearing | 2 | none |
+| 4 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
-### f-10acc0d75a31
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.8
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/profile.ts:105 (WRITING_READ_FORMS)`
-- **Title:** git grep pager deny misses --open abbreviations and bundled -nO
-- **Spec:** `worker-permission-profile#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-4e8995ec6956
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.9
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/profile.ts:83 (READ_COMMANDS)`
-- **Title:** Allowed sed -n runs shell commands and writes any file through its script
-- **Spec:** `worker-permission-profile#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
@@ -64,199 +43,21 @@ none
 
 ## Open advisory
 
-### f-aee53529ba76
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/profile.ts:83 (READ_COMMANDS)`
-- **Title:** sed -n allow rule lets a worker write or execute through sed script commands
-- **Spec:** `worker-permission-profile#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c06a0b819a9f
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/profile.ts:94 (WRITING_READ_FORMS)`
-- **Title:** Deny list of the new read-only commands misses sed and git grep forms that write files or run programs
-- **Spec:** `worker-permission-profile#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-11faf237760d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/context.ts:504 (authorizeGateDecision)`
-- **Title:** Fail-closed trusted level is reported as a missing topic worktree in the decision-log refusal
-- **Spec:** `runner-plan#PC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-17db53f730a2
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/cli.ts:250 (finishSpec)`
-- **Title:** Subagent worker cannot finish its own run: its prefix sets no AIDLC\_BOLT
-- **Spec:** `worker-permission-profile#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-3650b45734e6
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/brief.test.ts:76`
-- **Title:** Brief question-routing test matches words present elsewhere in the brief
-- **Spec:** `bolt-runner-contract#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-45133c0a7644
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/start.test.ts:238`
-- **Title:** Dry-run test does not compare with the result of a real start
-- **Spec:** `bolt-runner-contract#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-4ad0e7623f09
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/pre-tool-use.ts:55 (preToolUse)`
-- **Title:** Worker-marked call without cwd skips every worker check
-- **Spec:** `worker-permission-profile#AC-6`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9b6fc93ff9fd
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `.specsmd/aidlc/skills/construction/bolt-start.md:206`
-- **Title:** bolt-start skill gives only the two-step Orca launch; single-step result has no prepare
-- **Spec:** `backend-selection#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a8792930b644
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/profile.ts:74`
-- **Title:** Role subagents now bound to the bolt profile lose their read-only search commands
-- **Spec:** `worker-permission-profile#AC-7`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b1ed4a05d4be
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `.claude/agents/aidlc-bolt-worker.md:25`
-- **Title:** Agent definition names an outdated Bash prefix
-- **Spec:** `runner-plan#PC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c7caf78bc189
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/start.ts:586 (runStart)`
-- **Title:** Rollback errors replace the original start error
-- **Spec:** `bolt-runner-contract#EC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-dc0c768f980c
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/start.ts:641 (runStart)`
-- **Title:** Failure inside gitStart after aidlc-git created the worktree is not reported
-- **Spec:** `bolt-runner-contract#EC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e0c4032fb970
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/run-state.ts:249 (findRunOfWorktree)`
-- **Title:** Subagent worker finish reports no own run when a run state or the worktree list cannot be read
-- **Spec:** `worker-permission-profile#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f2f5b5b7d843
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/cli.ts:251 (finishSpec)`
-- **Title:** aidlc-run finish refuses a subagent worker for its own bolt although its profile allows it
-- **Spec:** `worker-permission-profile#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-c24c91f82eba
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:760 (writeTarget)`
-- **Title:** writeTarget resolves quoted \`~\` and \`~//path\` differently from the shell
-- **Spec:** `worker-permission-profile#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-e7b546d9ac1e
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/start.ts:333 (resultOf)`
-- **Title:** Criteria still require a profile path and marker that the non-Claude launch omits
-- **Spec:** `bolt-runner-contract#AC-2`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
+
+### f-10acc0d75a31
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/profile.ts:105 (WRITING_READ_FORMS)`
+- **Title:** git grep pager deny misses --open abbreviations and bundled -nO
+- **Spec:** `worker-permission-profile#AC-1`
+- **Tests:** `integrations/specsmd/src/run/findings-r3.test.ts::round 3: git grep pager forms > f-10acc0d75a31 git grep with a pager option in any spelling is denied while plain searches stay allowed`, `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep`
+- **Resolution:** fixed by gate in round 4
 
 ### f-10f49f9141c2
 
@@ -442,6 +243,18 @@ none
 
 ## Accepted/Deferred
 
+### f-115e18bdad50
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/worker-read-forms.ts:211 (sedScriptProblem)`
+- **Title:** sed read check skips commands after a branch or label and a semicolon
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC\_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end (follow-up: sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers)
+
 ### f-1ad29eecb509
 
 - **Status:** ACCEPTED
@@ -466,6 +279,18 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Same residual as f-1ad29eecb509 (nested subagent calls outside the worktree carry no parent id or own environment); follow-up in methodology-docs-skills: coordinator-spawned roles for subagent bolts.
 
+### f-4ab36757dfee
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/worker-read-forms.ts:211 (sedScriptProblem)`
+- **Title:** sed script check skips the rest of the line after a label or branch, so \`w\` and \`e\` after \`;\` pass
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC\_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end (follow-up: sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers)
+
 ### f-4e086a62de5b
 
 - **Status:** ACCEPTED
@@ -477,6 +302,42 @@ none
 - **Spec:** `worker-permission-profile#AC-2`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Covered by accepted residual f-49c938797c5a: a worker can already write test code that writes or deletes any path; test runner options add no new capability.
+
+### f-4e8995ec6956
+
+- **Status:** ACCEPTED
+- **Severity:** high -> high
+- **Confidence:** 0.9
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/profile.ts:83 (READ_COMMANDS)`
+- **Title:** Allowed sed -n runs shell commands and writes any file through its script
+- **Spec:** `worker-permission-profile#AC-1`
+- **Tests:** `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-4e8995ec6956 sed -n scripts that write or run and every in-place spelling are denied while plain read scripts stay allowed`, `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-aee53529ba76 an Orca worker sed -n script that writes or executes is denied with one escalation line each`, `integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep`
+- **Resolution:** deferred by Egor Morozov in round 4: Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC\_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end (follow-up: sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers)
+
+### f-aee53529ba76
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/profile.ts:83 (READ_COMMANDS)`
+- **Title:** sed -n allow rule lets a worker write or execute through sed script commands
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC\_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end (follow-up: sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers)
+
+### f-c06a0b819a9f
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/profile.ts:94 (WRITING_READ_FORMS)`
+- **Title:** Deny list of the new read-only commands misses sed and git grep forms that write files or run programs
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC\_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end (follow-up: sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers)
 
 ### f-c9d6cf5d2c4f
 
@@ -514,6 +375,66 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Decision: non-Claude clients get the single-step launch worker-start --agent \<orca\_agent\> --model --effort --worktree path:\<worktree\> --spec \<brief\>, without profile and marker (result notes profile\_enforced false); implemented in round 2 under f-ed8fdc8a2100.
 
+### f-11faf237760d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/context.ts:504 (authorizeGateDecision)`
+- **Title:** Fail-closed trusted level is reported as a missing topic worktree in the decision-log refusal
+- **Spec:** `runner-plan#PC-5`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-17db53f730a2
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/cli.ts:250 (finishSpec)`
+- **Title:** Subagent worker cannot finish its own run: its prefix sets no AIDLC\_BOLT
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-3650b45734e6
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/brief.test.ts:76`
+- **Title:** Brief question-routing test matches words present elsewhere in the brief
+- **Spec:** `bolt-runner-contract#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-45133c0a7644
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/start.test.ts:238`
+- **Title:** Dry-run test does not compare with the result of a real start
+- **Spec:** `bolt-runner-contract#AC-6`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-4ad0e7623f09
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/pre-tool-use.ts:55 (preToolUse)`
+- **Title:** Worker-marked call without cwd skips every worker check
+- **Spec:** `worker-permission-profile#AC-6`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
 ### f-57c74242810c
 
 - **Status:** ACCEPTED
@@ -526,6 +447,66 @@ none
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 2: Decision: the worker profile adds read-only search commands (grep, rg, ls, cat, head, tail, wc, sed -n, find without -exec or -delete, git grep); implemented under f-a8792930b644.
 
+### f-9b6fc93ff9fd
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `.specsmd/aidlc/skills/construction/bolt-start.md:206`
+- **Title:** bolt-start skill gives only the two-step Orca launch; single-step result has no prepare
+- **Spec:** `backend-selection#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-a8792930b644
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/profile.ts:74`
+- **Title:** Role subagents now bound to the bolt profile lose their read-only search commands
+- **Spec:** `worker-permission-profile#AC-7`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-b1ed4a05d4be
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `.claude/agents/aidlc-bolt-worker.md:25`
+- **Title:** Agent definition names an outdated Bash prefix
+- **Spec:** `runner-plan#PC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-c7caf78bc189
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/start.ts:586 (runStart)`
+- **Title:** Rollback errors replace the original start error
+- **Spec:** `bolt-runner-contract#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-dc0c768f980c
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/start.ts:641 (runStart)`
+- **Title:** Failure inside gitStart after aidlc-git created the worktree is not reported
+- **Spec:** `bolt-runner-contract#EC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
 ### f-dd984416c562
 
 - **Status:** ACCEPTED
@@ -537,6 +518,30 @@ none
 - **Spec:** `worker-permission-profile#AC-7`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: Decision: verification allow rules are derived from the command up to its first option, so the worker may run the profile commands with its own arguments; implemented in round 2 with the profile fix of f-dad656d40527.
+
+### f-e0c4032fb970
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/run-state.ts:249 (findRunOfWorktree)`
+- **Title:** Subagent worker finish reports no own run when a run state or the worktree list cannot be read
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-f2f5b5b7d843
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/cli.ts:251 (finishSpec)`
+- **Title:** aidlc-run finish refuses a subagent worker for its own bolt although its profile allows it
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
 
 ### f-49c938797c5a
 
@@ -561,6 +566,30 @@ none
 - **Spec:** `backend-selection#AC-3`
 - **Tests:** none
 - **Resolution:** accepted by Egor Morozov in round 1: The decision table is binding (spike checkpoint): rows that require Orca (orca\_required, forced choices, non-claude-client) refuse when Orca is unavailable; the subagent fallback of backend-selection#AC-3 applies to the unforced long-bolt row.
+
+### f-c24c91f82eba
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/worker-profile.ts:760 (writeTarget)`
+- **Title:** writeTarget resolves quoted \`~\` and \`~//path\` differently from the shell
+- **Spec:** `worker-permission-profile#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
+
+### f-e7b546d9ac1e
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/start.ts:333 (resultOf)`
+- **Title:** Criteria still require a profile path and marker that the non-Claude launch omits
+- **Spec:** `bolt-runner-contract#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 4: Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end (follow-up: revisit in a later hardening intent)
 
 ## Pre-existing
 

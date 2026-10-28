@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "10acc0d75a315f33d700a6d3ae72ab992e1016eaf5477bfa0b62edb01052e3e1",
       "first_round": 3,
@@ -26,11 +26,16 @@
           "detail": "integrations/specsmd/src/run/findings-r3.test.ts::round 3: git grep pager forms > f-10acc0d75a31 git grep with a pager option in any spelling is denied while plain searches stay allowed, integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "event": "fixed",
+          "round": 4
         }
       ],
       "id": "f-10acc0d75a31",
       "last_seen_round": 3,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -97,10 +102,16 @@
         "integrations/specsmd/src/run/findings-r3.test.ts::round 3: git grep pager forms > f-10acc0d75a31 git grep with a pager option in any spelling is denied while plain searches stay allowed",
         "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 4
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -260,8 +271,136 @@
       }
     },
     {
-      "advisory": true,
+      "advisory": false,
       "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "115e18bdad50d8657e66ee341baa66eda5620925cc38453d9179ffefa7339738",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "a2be52f5cf4e",
+      "history": [
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:42:59Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-115e18bdad50",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "sedScriptProblem treats `b`, `t`, `T` and `:` as taking the rest of the line, but GNU sed ends their label at a semicolon, so a script such as `t;w /tmp/x` or `t;e <cmd>` passes the read check and the `sed -n` allow rule while sed writes any file or runs any program; this also falsifies the fix-round-3 note that sed is allowed only when every script command only prints.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "b, t, T and : consume to the next newline, so commands after a semicolon are never inspected",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211-216",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the w/W/e check that the skipped commands never reach",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:250-252",
+            "role": "missing-guard"
+          },
+          {
+            "note": "readFormProblem is the only check of a sed -n script after the allow rule matched",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:818-821",
+            "role": "sink"
+          },
+          {
+            "note": "sed -n allowed as a prefix rule, also by the client's own matcher",
+            "ref": "integrations/specsmd/src/run/profile.ts:83",
+            "role": "source"
+          },
+          {
+            "note": "the substring deny forms cover only -i and --in-place",
+            "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+            "role": "missing-guard"
+          },
+          {
+            "note": "writes only inside the worktree for the bolt paths; any write outside the worktree in deny",
+            "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:79",
+            "role": "spec"
+          },
+          {
+            "note": "notes claim every script command of an allowed sed call only prints",
+            "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-03-implementation-notes.md:136-140",
+            "role": "source"
+          },
+          {
+            "note": "denied forms tested; no branch or label command followed by a semicolon",
+            "ref": "integrations/specsmd/src/run/findings-r3.test.ts:144-160",
+            "role": "test"
+          }
+        ],
+        "impact": "A worker, or a role subagent bound to the profile, writes any file the user can write (gate state of the coordinator root, `.claude/**`, files outside the worktree) or runs any program, for example one that drops AIDLC_ROLE before a human-only gate command, through a command the profile treats as read-only and without an escalation record. worker-permission-profile#AC-2 names writes outside the worktree as denied. It is graded high because the story names this case and the same defect class (f-4e8995ec6956) was confirmed at high and fixed rather than accepted. It would drop to medium if the bolt owner holds that the accepted residual f-49c938797c5a (test commands run worker code) already gives the same reach.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 216,
+          "line_start": 211,
+          "snippet": "if (command === \"#\" || command === \":\" || \"btTaic\".includes(command)) {",
+          "symbol": "sedScriptProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "End the label of `b`, `t`, `T` and `:` where GNU sed ends it (semicolon, newline, and surrounding whitespace) and continue parsing the next command, or refuse a branch or label command that is followed by anything other than a newline; add the label-semicolon forms to the round tests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { sedScriptProblem } from '../hook/worker-read-forms.js';\n\nit('a sed -n script whose branch or label command is followed by a semicolon and a write or run command is denied with an escalation', async () => {\n  for (const script of ['t;w /tmp/x', 't;e touch /tmp/x', '2b;W /tmp/x', ':a;s/a/b/w /tmp/x', 'T x ; e id']) {\n    expect(sedScriptProblem(script), script).not.toBeNull();\n  }\n  expect(sedScriptProblem('/x/b;p')).toBeNull();\n  const worker = await orcaWorker(); // helper of findings-r3.test.ts\n  await expectDeniedWithEscalation(worker, [\n    \"sed -n 't;w /tmp/aidlc-r4-out' src/index.ts\",\n    \"sed -n 't;e touch /tmp/aidlc-r4-x' src/index.ts\",\n    \"sed -n '2b;W /tmp/aidlc-r4-out' src/index.ts\",\n  ]);\n  await expectAllowed(worker, [\"sed -n '/parse/b;p' src/index.ts\"]);\n});"
+        },
+        "rule": "worker-permission-profile#AC-2",
+        "severity": "high",
+        "spec_ref": "worker-permission-profile#AC-2",
+        "title": "sed read check skips commands after a branch or label and a semicolon",
+        "trigger": "Orca worker of bolt B, cwd in its worktree: `sed -n 't;w /tmp/aidlc-r4-out' src/index.ts`. bashProblem (worker-profile.ts:806-816) finds no deny rule (profile.ts:94-107 need ` -i` or `--in-place`) and the allow rule `Bash(sed -n:*)` (profile.ts:83) by prefix (worker-profile.ts:566-570); readFormProblem (worker-profile.ts:818) calls sedScriptProblem('t;w /tmp/aidlc-r4-out'), whose branch at worker-read-forms.ts:211-216 jumps to the end of the line, so it returns null and the call is allowed with no escalation line. GNU sed (local manual /usr/share/info/sed.info.gz line 1312: `Labels used in 'b','t','T',':' commands are read until a semicolon.`) parses `t` with an empty label, which does not branch because no substitution succeeded, and then runs `w /tmp/aidlc-r4-out` on every line. Same for `sed -n 't;e touch /tmp/x' src/index.ts`, `sed -n '2b;W /tmp/x' f` and `sed -n ':a;s/a/b/w /tmp/x' f`. Expected: denied with the profile reason and one escalation line, as for `sed -n 'w /tmp/x' f`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-115e18bdad50.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "11faf237760db70d27b6fea6e7325a9a6c88a39437c1d93a1bd39bffa380dd57",
       "first_round": 3,
@@ -272,10 +411,22 @@
           "at": "2026-10-21T13:16:02Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-11faf237760d",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -331,10 +482,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -470,6 +630,12 @@
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:43:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-17db53f730a2",
@@ -524,10 +690,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -822,10 +997,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-3650b45734e6",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -871,10 +1058,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -1268,10 +1464,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:49Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-45133c0a7644",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1312,10 +1520,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "not-reproduced",
         "votes": [
@@ -1424,6 +1641,124 @@
     },
     {
       "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4ab36757dfee84aea579ba9422fe4d0df13ad6a61cf84d90b351ea8665d0794e",
+      "first_round": 4,
+      "fix_attempts": 0,
+      "group": "a2be52f5cf4e",
+      "history": [
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:42:59Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
+        }
+      ],
+      "id": "f-4ab36757dfee",
+      "last_seen_round": 4,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "sedScriptProblem treats `:`, `b`, `t` and `T` like comments and text commands and skips to the next newline. GNU sed reads a label only up to a blank or `;` and then parses and runs the following commands on the same line (the standard GNU one-liner `sed ':a;N;$!ba;s/\\n//g'`, /usr/share/doc/sed/sedfaq.txt.gz line 3009). Any `w`, `W`, `e` or `s///w|e` placed after `:x;`, `b;`, `t;` or `T;` is therefore never seen by the check, and the call is allowed as read-only. This is an implicit branch of the command set: the parser handles labels with the end rule of `#`/`a`/`i`/`c` (end of line), not with their own (blank or `;`).",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "`:` and `b`, `t`, `T` grouped with `#`, `a`, `i`, `c`",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211",
+            "role": "source"
+          },
+          {
+            "note": "`const end = script.indexOf(\"\\n\", at);` skips everything up to the newline, including `;w file` and `;e cmd`",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:214",
+            "role": "sink"
+          },
+          {
+            "note": "the `e`/`w`/`W` refusal that the skipped commands never reach",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:250",
+            "role": "spec"
+          },
+          {
+            "note": "readFormProblem is the only check that inspects the sed script; null here allows the call",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:818",
+            "role": "sink"
+          },
+          {
+            "note": "no denied case puts a label or branch before the writing command, so the green gate does not cover this path",
+            "ref": "integrations/specsmd/src/run/findings-r3.test.ts:144-160",
+            "role": "spec"
+          },
+          {
+            "note": "guard: handle labels and branches before the rest-of-line group, ending the label as GNU sed does: `if (command === \":\" || command === \"b\" || command === \"t\" || command === \"T\") { at = skipSpaces(script, at + 1); at += (/^[^;\\s]*/.exec(script.slice(at))?.[0] ?? \"\").length; continue; }` and keep only `#`, `a`, `i`, `c` (and `r`, `R`) as rest-of-line commands. If the label itself has a `}`, the next loop iteration still parses it as a separator, so the check fails closed.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The fix round 3 guard for f-4e8995ec6956, f-aee53529ba76 and f-c06a0b819a9f can be bypassed with a two-character prefix. A worker can run any shell command or create and truncate any file (gate-owned state, run-state.json of the coordinator, files outside the worktree) through a call the profile treats as read-only, and no escalation line is written. Graded high to match the confirmed severity of f-4e8995ec6956, whose trigger this restores. It would drop to medium if the accepted residual f-49c938797c5a (test commands run worker-authored code) is treated as the same capability.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 217,
+          "line_start": 211,
+          "snippet": "if (command === \"#\" || command === \":\" || \"btTaic\".includes(command)) {",
+          "symbol": "sedScriptProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "End the label of `:`, `b`, `t` and `T` at a blank or `;` as GNU sed does and continue parsing; keep the rest-of-line rule only for `#`, `a`, `i`, `c`, `r` and `R`. Add the label and branch forms to the round 3 repro tests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('sed -n scripts that write or run after a label or branch are denied', async () => {\n  const worker = await orcaWorker();\n  await expectAllowed(worker, [\n    \"sed -n ':a;N;$!ba;p' src/index.ts\",\n    \"sed -n '/x/b;p' src/index.ts\",\n  ]);\n  await expectDeniedWithEscalation(worker, [\n    \"sed -n 't;e touch /tmp/aidlc-r4-x' src/index.ts\",\n    \"sed -n 'T;e touch /tmp/aidlc-r4-x' src/index.ts\",\n    \"sed -n ':a;w /tmp/aidlc-r4-out' src/index.ts\",\n    \"sed -n ':a ; W /tmp/aidlc-r4-out' src/index.ts\",\n    \"sed -n 'b;w /tmp/aidlc-r4-out' src/index.ts\",\n    \"sed -n 'bx;:x;s/a/b/w /tmp/aidlc-r4-out' src/index.ts\",\n    \"sed -n -e ':a;e id' src/index.ts\",\n  ]);\n});\n\nit('sedScriptProblem finds a writing command after any label or branch', () => {\n  for (const head of [':a', 'b', 'bx', 't', 'T', 'tl', ':a ', 'b ']) {\n    for (const tail of ['w /tmp/o', 'W /tmp/o', 'e id', 's/a/b/w /tmp/o', 's/a/b/e']) {\n      expect(sedScriptProblem(`${head};${tail}`), `${head};${tail}`).not.toBeNull();\n    }\n  }\n});"
+        },
+        "rule": "worker-permission-profile#AC-2",
+        "severity": "high",
+        "spec_ref": "worker-permission-profile#AC-2",
+        "title": "sed script check skips the rest of the line after a label or branch, so `w` and `e` after `;` pass",
+        "trigger": "A bound worker runs `sed -n 't;e touch /tmp/aidlc-r4-x' src/index.ts`. Text `sed -n t;e touch /tmp/aidlc-r4-x src/index.ts` matches allow `Bash(sed -n:*)` (worker-profile.ts:570) and no deny rule (profile.ts:95-98 need ` -i` or `--in-place`). readFormProblem calls sedReadProblem: `-n` is a read flag, the script is the first operand; sedScriptProblem at index 0 finds no address, command `t` hits line 211, `indexOf(\"\\n\")` is -1, so `at` jumps to the end and line 255 returns null. bashProblem returns null and the call is allowed. GNU sed parses `t` (empty label, branch to end only if a substitution succeeded), then `e touch /tmp/aidlc-r4-x`, which runs for every input line. Likewise `sed -n ':a;w /tmp/out' src/index.ts` writes every line to /tmp/out, and `sed -n 'b;w <coordinator root>/memory-bank/bolts/<bolt>/verification/state.json' src/index.ts` truncates the gate file even though `w` is never reached, since GNU sed opens `w` files when it compiles the script."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-4/triage/f-4ab36757dfee.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
       "baseline_state": "unchanged",
       "confidence": 0.6,
       "fingerprint": "4ad0e7623f09820864d3903da928124710af71a46e77a560b47a26cf748349f5",
@@ -1447,10 +1782,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-4ad0e7623f09",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -1496,10 +1843,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -1639,11 +1995,11 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.9,
       "fingerprint": "4e8995ec69569864678ffd386404767aa6ef0e62f1c5b755c1e75261cc9e31b7",
       "first_round": 3,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "1c10191b3bee",
       "history": [
         {
@@ -1662,49 +2018,65 @@
           "detail": "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-4e8995ec6956 sed -n scripts that write or run and every in-place spelling are denied while plain read scripts stay allowed, integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-aee53529ba76 an Orca worker sed -n script that writes or executes is denied with one escalation line each, integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep",
           "event": "linked-test",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-4e8995ec6956",
-      "last_seen_round": 3,
-      "load_bearing": true,
+      "last_seen_round": 4,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
         "attack": {
           "attacker": "the model in a bolt worker or bound role session, or repository/retrieved content that steers it",
-          "gain": "arbitrary shell commands and writes outside the permission profile without an escalation record"
+          "gain": "arbitrary file writes and shell commands outside the permission profile without an escalation record"
         },
         "category": "capability-escalation",
-        "claim": "The round-2 allow rule Bash(sed -n:*) accepts every sed script, and the deny forms only look at -i/--in-place as separate words, so a worker or a role subagent bound to the profile can run any shell command (GNU sed e command, s///e flag) or write any path (w command, w flag, bundled -Ei, abbreviated --in-pl) with a command the profile treats as read-only.",
+        "claim": "The round-3 structural check lets a sed -n script through when it contains a label or branch command (`:`, `b`, `t`, `T`), because sedScriptProblem skips the rest of the line after such a command. GNU sed reads a label only up to a semicolon, so a `w` or `e` command after the semicolon is never checked and runs. A worker or role subagent bound to the profile can still write any path or run any command with a call the profile allows as read-only.",
         "confidence": 0.9,
         "evidence": [
           {
-            "note": "the joined words of each simple command are matched against the profile rules; script text of sed is just another word",
-            "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815",
+            "note": "the worker's command words reach readFormProblem after the allow rules have matched",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:818",
             "role": "source"
           },
           {
-            "note": "READ_COMMANDS become Bash(<command>:*) allow rules, so Bash(sed -n:*) admits any script and any later option",
+            "note": "READ_COMMANDS become Bash(<command>:*) allow rules, so Bash(sed -n:*) admits the script",
             "ref": "integrations/specsmd/src/run/profile.ts:245",
             "role": "sink"
           },
           {
-            "note": "deny forms cover only -i/--in-place as separate words; no rule for script commands e/w/r, the s///e and s///w flags, bundled short options (-Ei, -si) or abbreviations (--in-pl, --i)",
-            "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+            "note": "`if (command === \"#\" || command === \":\" || \"btTaic\".includes(command)) {` treats b, t, T and : like comments and text commands",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211",
             "role": "missing-guard"
           },
           {
-            "note": "sibling classifier already treats bundled -[a-zA-Z]*i as an in-place write; the worker deny forms lack that parity",
+            "note": "`const end = script.indexOf(\"\\n\", at);` skips everything after the label up to the newline, including a following ;w or ;e command. The installed GNU sed 4.9 manual (/usr/share/info/sed.info.gz, section 3.8) says: 'Labels used in b,t,T,: commands are read until a semicolon.', with the example sed '/1/b x ; s/^/=/ ; :x ; 3d'; only a, c, i, #, r, R, w, W, e and s///[we] take the rest of the line (section 3.8.1)",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:214",
+            "role": "missing-guard"
+          },
+          {
+            "note": "baseDecision only treats in-place options as sed writes, so no later layer catches the w command",
             "ref": "integrations/specsmd/src/hook/bash-rules.ts:2015",
             "role": "missing-guard"
           },
           {
-            "note": "WRITING list checks only sed -i, not sed -n scripts that write or execute",
-            "ref": "integrations/specsmd/src/run/findings-r2.test.ts:42-47",
+            "note": "the denied list has no label or branch form",
+            "ref": "integrations/specsmd/src/run/findings-r3.test.ts:144-160",
             "role": "test"
           }
         ],
-        "impact": "Whoever steers the worker session (repository content, a retrieved document, the model itself) leaves the permission profile in one call: writes outside the worktree and the stage paths (run-state.json, gate files, .claude/**, files in the home directory), git push, gh and the human-only gate decision commands, all without an escalation line. The same applies to verifier roles bound to the profile by location. The accepted residual f-49c938797c5a (test commands run worker-authored code) gives a comparable escape through a written test file; if the human treats the profile as advisory for that reason, this is medium.",
+        "impact": "Same escape as in round 3. Whoever steers the worker session (repository content, a retrieved document, the model itself) leaves the permission profile in one call: writes to gate-owned files, run-state.json, .claude/** and the home directory, and through `e` git push, gh and the human-only gate commands, all without an escalation line. If the human treats the profile as advisory because of the accepted residual f-49c938797c5a, this drops to medium.",
         "location": {
           "file": "integrations/specsmd/src/run/profile.ts",
           "line_end": 83,
@@ -1714,17 +2086,17 @@
         },
         "needs_decision": false,
         "origin": "introduced",
-        "recommendation": "Keep the profile's read commands free of program and file-writing semantics: drop sed from the read commands (cat, head, tail cover reading), or check sed in bashProblem with a parser that denies any script or flag form other than line printing, including bundled and abbreviated options; extend the repro list accordingly.",
+        "recommendation": "In sedScriptProblem, end the label of b, t, T and : at the first semicolon or whitespace, as GNU sed does, and keep checking the commands after it; keep only #, a, i, c, r and R reading to end of line. Alternatively, drop sed from READ_COMMANDS: cat, head and tail already cover reading and remove the need for a sed script parser.",
         "repro": {
           "kind": "test",
           "language": "ts",
-          "sketch": "// in findings-r2.test.ts, next to the WRITING loop of the Orca worker test\nfor (const command of [\n  \"sed -n '1e touch /tmp/outside' src/index.ts\",\n  \"sed -n 'w /tmp/outside' src/index.ts\",\n  \"sed -n 's/a/b/w /tmp/outside' src/index.ts\",\n  \"sed -n -Ei s/a/b/p src/index.ts\",\n  \"sed -n --in-pl s/a/b/p src/index.ts\",\n]) {\n  const decision = await preToolUse(bashTool(worktree, command), { ...makeEnv(), vars });\n  expect(decision.kind, command).toBe(\"deny\");\n}"
+          "sketch": "// in findings-r3.test.ts, next to the round-3 sed cases\nawait expectDeniedWithEscalation(worker, [\n  \"sed -n ':a;w /tmp/aidlc-r4-out' src/index.ts\",\n  \"sed -n 't;1e touch /tmp/aidlc-r4-x' src/index.ts\",\n  \"sed -n '1b x ; w /tmp/aidlc-r4-out' src/index.ts\",\n  \"sed -n 'T;W /tmp/aidlc-r4-out' src/index.ts\",\n]);\n// and the unit form: expect(sedScriptProblem(':a;w /tmp/x')).not.toBeNull();"
         },
         "rule": "CWE-269",
         "severity": "high",
         "spec_ref": "worker-permission-profile#AC-1",
         "title": "Allowed sed -n runs shell commands and writes any file through its script",
-        "trigger": "A bolt worker (Orca or subagent) or a verifier role acting in a running worktree issues `sed -n '1e git push --force origin HEAD' src/index.ts`, `sed -n 'w /home/user/.bashrc' payload.txt` or `sed -n -Ei 's/x/y/p' /path/outside/worktree`. bashProblem joins the words to `sed -n 1e git push ...`, the allow rule `Bash(sed -n:*)` matches by word prefix, none of `sed -i*`, `sed * -i*`, `sed --in-place*`, `sed * --in-place*` matches (no ` -i` substring in `-Ei`, no `--in-place` in `--in-pl`), so the hook allows; sed then runs the command through the shell or writes the file. Expected: deny with an escalation like the find -exec and sed -i forms."
+        "trigger": "A bolt worker (Orca or subagent) calls `sed -n ':a;w /tmp/aidlc-r4-out' src/index.ts` or `sed -n 't;1e touch /tmp/aidlc-r4-x' src/index.ts`. The joined text matches the allow rule `Bash(sed -n:*)` and none of the in-place deny forms. readFormProblem reaches sedScriptProblem, which sees `:` (or `t`) at line 211, jumps to the next newline (none) and returns null. The hook allows the call, and so does baseDecision, because bash-rules.ts:2015 counts only in-place options as sed writes. GNU sed 4.9, installed here, reads the label `a` (or an empty label) up to the semicolon and then runs `w /tmp/aidlc-r4-out` for every line, or `e touch ...` on line 1. Expected: deny with one escalation line, as for the forms in findings-r3.test.ts:144-160."
       },
       "reporters": [
         "security"
@@ -1734,10 +2106,19 @@
         "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-aee53529ba76 an Orca worker sed -n script that writes or executes is denied with one escalation line each",
         "integrations/specsmd/src/run/findings-r3.test.ts::round 3: sed -n script commands > f-c06a0b819a9f a subagent worker cannot write gate files or run programs through sed -n or git grep"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2418,10 +2799,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:50Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-9b6fc93ff9fd",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2472,10 +2865,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2585,6 +2987,12 @@
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:43:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-a8792930b644",
@@ -2649,10 +3057,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -2777,7 +3194,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "aee53529ba763abc72a50ec8390d7a94448f6441767f7e532187e1d6db6494f8",
       "first_round": 3,
@@ -2794,10 +3211,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-aee53529ba76",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -2863,10 +3292,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -2891,6 +3329,12 @@
           "at": "2026-10-20T23:15:55Z",
           "event": "ingested",
           "round": 1
+        },
+        {
+          "at": "2026-10-28T18:43:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-b1ed4a05d4be",
@@ -2940,10 +3384,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3058,7 +3511,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "c06a0b819a9fe1afb60fd936f6575fe69950500b08d79e8bdafd12646b8031e9",
       "first_round": 3,
@@ -3075,10 +3528,22 @@
           "detail": "confirmed",
           "event": "voted",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-c06a0b819a9f",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3144,10 +3609,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "sedScriptProblem: end b/t/T/: labels at ; and re-scan, or deny sed scripts with labels for workers",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Command-text read-only rule is defense in depth; allowed test commands already run worker code (accepted residual f-49c938797c5a); human-decision commands stay blocked by the gate refusal under AIDLC_ROLE. coordinator decision, developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -3161,7 +3635,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "c24c91f82eba78b6475b47bc37242b914935fe764f94463b5b034474de043834",
       "first_round": 3,
@@ -3172,10 +3646,22 @@
           "at": "2026-10-21T13:16:02Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:51Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-c24c91f82eba",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3226,10 +3712,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3260,10 +3755,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-c7caf78bc189",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3304,10 +3811,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3572,10 +4088,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-dc0c768f980c",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3631,10 +4159,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3728,7 +4265,7 @@
     },
     {
       "advisory": true,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.85,
       "fingerprint": "e0c4032fb970ecb131cb9599462819a0c960a13781e5e51ff8e683218bbac9f4",
       "first_round": 3,
@@ -3739,10 +4276,22 @@
           "at": "2026-10-21T13:16:02Z",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-e0c4032fb970",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3803,10 +4352,19 @@
         "edge-case"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -3933,10 +4491,22 @@
           "detail": "still-present",
           "event": "ingested",
           "round": 3
+        },
+        {
+          "at": "2026-10-28T18:41:02Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 4
+        },
+        {
+          "at": "2026-10-28T18:43:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-e7b546d9ac1e",
-      "last_seen_round": 3,
+      "last_seen_round": 4,
       "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
@@ -3987,10 +4557,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "info",
       "severity_reported": "info",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -4121,6 +4700,12 @@
           "at": "2026-10-21T04:12:43Z",
           "event": "ingested",
           "round": 2
+        },
+        {
+          "at": "2026-10-28T18:43:52Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 4
         }
       ],
       "id": "f-f2f5b5b7d843",
@@ -4185,10 +4770,19 @@
         "functional"
       ],
       "repro_tests": [],
-      "resolution": null,
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "coordinator",
+        "follow_up": "revisit in a later hardening intent",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Advisory edge-case item settled at CP-C of the final review round. developer rule 2026-10-28: review after bolt end",
+        "round": 4,
+        "rule": "autonomous.disposition"
+      },
       "severity": "low",
       "severity_reported": "low",
-      "status": "OPEN",
+      "status": "ACCEPTED",
       "verification": {
         "status": "unverified",
         "votes": []
@@ -4469,6 +5063,19 @@
         "security": "ok"
       },
       "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 4
     }
   ],
   "schema": "aidlc-findings-ledger/v1",
