@@ -105,13 +105,13 @@ describe("round 1 findings on the text of the skills", () => {
     expect(step).toMatch(/continue/i);
   });
 
-  test("f-28143bc2e40a f-bb2cc428cc01 bolt-start step 10 runs the commit in the bolt worktree and integrate in the recorded topic worktree", () => {
+  test("bolt-start step 10 commits in the bolt worktree and leaves integration to aidlc-run finish", () => {
     const text = readSkill("construction/bolt-start.md");
     const step10 = between(text, "### 10. ", "## Update Construction Log");
     expect(step10.length, "step 10").toBeGreaterThan(0);
-    expect(step10).toMatch(/git\.topic_worktree/);
-    expect(step10).toMatch(/requirements\.md/);
     expect(step10).toMatch(/bolt worktree/i);
-    expect(step10).toMatch(/integrate[^.\n]*topic worktree/i);
+    expect(step10).toMatch(/aidlc-run finish/);
+    expect(step10).toMatch(/does not integrate/i);
+    expect(step10).not.toMatch(/git\.topic_worktree/);
   });
 });

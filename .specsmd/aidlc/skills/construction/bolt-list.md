@@ -141,7 +141,8 @@ Which bolt would you like to work on?
 
 **Wait for user response.**
 
-**CRITICAL**: Never auto-select a bolt. Always ask which bolt.
+**CRITICAL**: This skill never auto-selects a bolt; it always asks which bolt. The coordinator loop of the construction
+agent (`--intent`) does not use this skill: there `aidlc-run next` selects the bolts.
 
 ---
 

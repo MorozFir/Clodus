@@ -1,0 +1,11 @@
+diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
+--- a/.specsmd/aidlc/skills/construction/bolt-start.md
++++ b/.specsmd/aidlc/skills/construction/bolt-start.md
+@@ -382,4 +382,6 @@
+ 
+ **Integration** is a separate step of the coordinator: `aidlc-run finish <bolt-id> --outcome completed` integrates an isolated bolt (`bolt/<bolt-id>`) into the topic branch from the topic worktree, in dependency order, with one `--no-ff` merge commit carrying the trailer `Bolt: <bolt-id>`, marks the run integrated and commits `events.jsonl`. A session bolt that ran on the topic branch (`bolt_branches: when-isolated`) needs no integration. A worker that is not the coordinator does not run `aidlc-run finish`; it reports `ready for bolt-complete` and the arguments of the script, and the coordinator completes and integrates.
+ 
+-**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed `aidlc-git commit` call from the bolt worktree. If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the `aidlc-git integrate --continue` procedure it prints.
++**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed commit call, from the bolt worktree.
++
++If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the continue procedure it prints.

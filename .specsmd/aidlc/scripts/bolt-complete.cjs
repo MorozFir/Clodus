@@ -120,7 +120,7 @@
  *
  *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events --last-stage test
  *
- *   With optional summary text of the git commit and the merge:
+ *   With optional summary text of the git commit:
  *
  *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events-87d7fac1 --summary "<summary>"
  *
@@ -129,19 +129,19 @@
  * └──────────────────────────────────────────────────────────────────────────┘
  *
  *   EN: When bolt.md has a `git:` block with `branch`, after the status updates the script runs
- *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` and then
- *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, prints
- *       `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`, and exits 1 if either call failed.
+ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` in the bolt
+ *       worktree, prints `aidlc-git commit exit <n>` and exits 1 if the call failed. It does not integrate the
+ *       bolt branch: integration is done by the coordinator with `aidlc-run finish <bolt-id>`.
  *       The executable is AIDLC_GIT_BIN, else the work tree launcher integrations/specsmd/bin/aidlc-git, else
  *       `aidlc-git` on PATH; arguments are passed as an argv array without a shell. A bolt without a `git:` block
- *       or without `branch` skips both calls.
+ *       or without `branch` skips the call.
  *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
- *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>`, затем
- *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, печатает
- *       `aidlc-git commit exit <n>` и `aidlc-git integrate exit <n>` и завершается с кодом 1, если любой вызов
- *       не удался. Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
+ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` в worktree болта,
+ *       печатает `aidlc-git commit exit <n>` и завершается с кодом 1, если вызов не удался. Ветку болта скрипт
+ *       не интегрирует: интеграцию выполняет координатор командой `aidlc-run finish <bolt-id>`.
+ *       Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
  *       дерева, иначе `aidlc-git` из PATH; аргументы передаются массивом argv без оболочки. Болт без блока `git:`
- *       или без `branch` пропускает оба вызова.
+ *       или без `branch` пропускает вызов.
  *
  * ═══════════════════════════════════════════════════════════════════════════════
  */
@@ -592,39 +592,15 @@ function runGit(label, args, cwd) {
 }
 
 /**
- * Read git.topic_worktree of the intent's requirements.md
- * Читает git.topic_worktree из requirements.md интента
+ * Commit the completion state when the bolt has a recorded branch
+ * Коммитит состояние завершения, если у болта записана ветка
  *
- * EN: Returns { path } for an existing directory, or { missing } with the reason.
- * RU: Возвращает { path } для существующего каталога или { missing } с причиной.
- */
-async function readTopicWorktree(intent) {
-    const requirementsPath = path.join(INTENTS_DIR, intent, 'requirements.md');
-    if (!await fs.pathExists(requirementsPath)) {
-        return { missing: `git.topic_worktree: ${requirementsPath} not found` };
-    }
-    const frontmatter = extractFrontmatter(await fs.readFile(requirementsPath, 'utf8'));
-    const topic = frontmatter && frontmatter.git ? frontmatter.git.topic_worktree : undefined;
-    if (typeof topic !== 'string' || topic === '') {
-        return { missing: `git.topic_worktree is not recorded in ${requirementsPath}` };
-    }
-    const stat = await fs.stat(topic).catch(() => null);
-    if (!stat || !stat.isDirectory()) {
-        return { missing: `git.topic_worktree "${topic}" in ${requirementsPath} is not a directory` };
-    }
-    return { path: topic };
-}
-
-/**
- * Commit the completion state and merge the bolt branch when the bolt has a recorded branch
- * Коммитит состояние завершения и сливает ветку болта, если у болта записана ветка
- *
- * EN: `commit` runs in the start directory (the bolt worktree); `integrate` runs in git.topic_worktree.
- *     Returns null when the bolt has no `git:` block with `branch`, otherwise { ok } after printing the
- *     report and, on failure, the exact retry commands. `boltId` is the validated folder id.
- * RU: `commit` запускается в стартовом каталоге (worktree болта); `integrate` - в git.topic_worktree.
- *     Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok } после печати отчета и,
- *     при неудаче, точных команд повтора. `boltId` - проверенный id каталога.
+ * EN: `commit` runs in the start directory (the bolt worktree). The bolt branch is integrated by the coordinator
+ *     with `aidlc-run finish`. Returns null when the bolt has no `git:` block with `branch`, otherwise { ok }
+ *     after printing the report and, on failure, the exact retry command. `boltId` is the validated folder id.
+ * RU: `commit` запускается в стартовом каталоге (worktree болта). Ветку болта интегрирует координатор
+ *     командой `aidlc-run finish`. Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok }
+ *     после печати отчета и, при неудаче, точной команды повтора. `boltId` - проверенный id каталога.
  */
 async function gitCompletion(bolt, boltId, summary) {
     const block = bolt.frontmatter.git;
@@ -642,28 +618,12 @@ async function gitCompletion(bolt, boltId, summary) {
         'commit', '--intent', intent, '--bolt', boltId,
         '--stage', 'complete', '--summary', summary
     ];
-    const integrateArgs = [
-        'integrate', '--intent', intent, '--bolt', boltId, '--summary', summary
-    ];
     const retry = [];
     const quoted = args => ['aidlc-git', ...args].map(shellQuote).join(' ');
 
     const commit = runGit('commit', commitArgs, process.cwd());
     if (commit !== 0) {
         retry.push(quoted(commitArgs));
-        console.log(`${colors.red}aidlc-git integrate skipped (the completion commit failed)${colors.reset}`);
-        retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
-    } else {
-        const topic = await readTopicWorktree(intent);
-        if (topic.missing) {
-            console.error(`${colors.red}Error:${colors.reset} ${topic.missing}; aidlc-git integrate skipped`);
-            retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
-        } else {
-            const integrate = runGit('integrate', integrateArgs, topic.path);
-            if (integrate !== 0) {
-                retry.push(`(cd ${shellQuote(topic.path)} && ${quoted(integrateArgs)})`);
-            }
-        }
     }
 
     if (retry.length > 0) {
@@ -756,7 +716,7 @@ async function boltMarkComplete(boltId, lastStage, summary) {
         console.log(`${colors.bright}${colors.green}✓ Bolt Complete: ${boltId}${colors.reset}`);
         console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
 
-        // Step 6: Commit the completion state and merge the bolt branch
+        // Step 6: Commit the completion state (integration is aidlc-run finish)
         // Шаг 6: Коммит состояния завершения и слияние ветки болта
         let gitFailed = false;
         if (storyResults.errors > 0) {

@@ -115,6 +115,9 @@ First create the branch and worktree of the bolt (planned bolts only; skip when 
   a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
   change the status before it. The status change, the construction log and the freeze below are then done by the
   session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
+  A bolt started by the coordinator (`aidlc-run start`, or `aidlc-git bolt start --isolated` before the worker launch)
+  is still `planned` when the worker begins: the worker sets `status: in-progress` and `started` in `bolt.md` as the
+  first change, because `bolt-complete.cjs` refuses a bolt whose status is `planned`.
 - **Model selection not set up**: create them directly:
 
 ```text
@@ -199,13 +202,33 @@ For the current stage, follow the bolt type definition:
    permission profile `run/permissions.json`. The `result` names the `backend`:
 
    - `session`: run the stages in this session, in the worktree of the result, as described below.
-   - `subagent`: spawn one background subagent with the `spawn` of the result: agent type `spawn.agent_type`,
-     `model` = `spawn.model`, `effort` = `spawn.effort` when not null, run in background, and a prompt that names the
-     brief `spawn.prompt_file`. A `needs-decision` result of the worker is a question: ask the human, then continue
-     the same agent with the answer.
+   - `subagent`: the coordinator performs the spawn from the printed spawn spec: one background subagent with the
+     `spawn` of the result: agent type `spawn.agent_type`, `model` = `spawn.model`, `effort` = `spawn.effort` when not
+     null, run in background, and a prompt that names the brief `spawn.prompt_file`. A `needs-decision` result of the
+     worker is a question: route it as described under "Questions and decisions", then continue the same agent with
+     the answer. A subagent bolt worker cannot spawn nested subagents: the coordinator spawns the roles of the bolt
+     type (test author, implementer, verifiers, refuters) at the stage boundaries, in the bolt worktree, and passes
+     the outputs on. A bolt that needs the full worker profile (roles spawned by the worker itself, a visible
+     terminal, surviving a coordinator restart) runs on `orca`.
    - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal, put
-     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that array; note the dispatch id
-     and wait for the worker's completion message (`worker_done`) through Orca orchestration.
+     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that argv as given; note the
+     dispatch id and wait for the worker's completion message (`worker_done`) through Orca orchestration.
+
+   The backend and the rule that selected it are read from the output of `aidlc-run start` and are never chosen by
+   hand. The decision table is in `docs/en/execution/guide.md`.
+
+   **Questions and decisions** (coordinator side): a question, checkpoint or escalation of a running bolt is shown by
+   `aidlc-run inbox --intent <intent-id>` and answered with `aidlc-run answer <id> ...`. Workers never open a local
+   prompt; the coordinator does not use `orca terminal send`, `orca terminal read`, `orchestration check --all` or a
+   hand-written watcher script to reach a worker. Before each checkpoint, finding disposition, procedural approval,
+   push/MR, spec-wrong, abort or scope decision run `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`
+   (autonomy level per intent): on `ask-human` ask the developer, on `allow` decide by the recommendation and record
+   the decision with `decided-by: coordinator`, the level and the rule. Push and MR/PR stay human at every level.
+   Workers launched by `aidlc-run` cannot record human or coordinator decisions (`--approved-by`, human-only
+   `aidlc-gate` commands): the coordinator runs the decision command in the bolt worktree.
+
+   **Restart of the coordinator**: run `aidlc-run state --intent <intent-id>` and `aidlc-run inbox --intent
+   <intent-id>` before any `start`, show the pending questions again and continue the loop from the recorded state.
 
    A non-zero exit (3: the bolt cannot start or its backend is unavailable, 5: configuration error) of
    `aidlc-run start` stops the bolt: show the message and wait for the human. Never start the bolt on another backend
@@ -223,8 +246,8 @@ For the current stage, follow the bolt type definition:
    - When a worker ran the bolt, read its artifacts and check them against the completion criteria of each stage
      before the checkpoint
 
-5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt and the bolt
-   is integrated, end the run with one run record:
+5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt (completed with
+   `bolt-complete.cjs` in its worktree), end the run and integrate it with one command:
 
    ```text
    aidlc-run finish <bolt-id> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--observed-model <model>]
@@ -232,7 +255,8 @@ For the current stage, follow the bolt type definition:
 
    Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record) and `--observed-model` when the
    worker reported the model it ran on. The record carries the backend as `executor` and the note
-   `backend-rule:<rule>`. A failed `finish` is shown as a warning; the bolt result stands.
+   `backend-rule:<rule>`. For an isolated bolt, `finish` also integrates the bolt branch (see step 10). A failed
+   `finish` is shown as a warning; the bolt result stands.
 
 ### 8. Handle Checkpoints (As Defined by Bolt Type)
 
@@ -242,8 +266,9 @@ The bolt type definition specifies:
 - **What to present at each checkpoint**
 - **What approval means**
 
-Checkpoints always run in this (main) session, also for a stage that ran on a subagent or an Orca worker: the
-executor returns its artifacts, and this session presents the summary and waits for the human.
+Checkpoints of a bolt executed in this session run here. For a stage that ran on a subagent or an Orca worker, the
+worker raises the checkpoint as a question (`aidlc-run ask`); the coordinator receives it with `aidlc-run inbox`,
+applies `aidlc-run decide-allowed`, and presents the summary to the human only when the result is `ask-human`.
 
 If the current stage has a checkpoint:
 
@@ -306,7 +331,7 @@ stages_completed:
 aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage <stage-name> --summary "<summary>"
 ```
 
-For a bolt without a `git:` block in `bolt.md` (legacy, no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
+For a bolt without a `git:` block in `bolt.md` (no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
 
 **If this is the FINAL stage**, proceed to **Step 10** (bolt completion).
 
@@ -345,7 +370,7 @@ warning and does not stop the completion.
 node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
 ```
 
-Optionally pass the summary text of the git commit and the merge: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
+Optionally pass the summary text of the git commit: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
 
 **What this command does (deterministically):**
 
@@ -353,193 +378,10 @@ Optionally pass the summary text of the git commit and the merge: `node .specsmd
 2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
 3. Updates unit status if all bolts for unit are complete
 4. Updates intent status if all units for intent are complete
-5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` and then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`, and prints `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A non-zero exit code of either call makes the script exit 1 after the status updates; show both exit codes to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips both calls.
-6. Where the calls run: `commit` runs in the bolt worktree (the directory where the script was started), `integrate` runs in the topic worktree recorded in `git.topic_worktree` of the intent's `requirements.md`. If that key is missing or is not a directory, `integrate` is not called and the script exits 1; if the completion commit fails, `integrate` is skipped and reported as skipped. The script does not run the git step when story updates had errors.
+5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` in the bolt worktree and prints `aidlc-git commit exit <n>`. A non-zero exit code makes the script exit 1 after the status updates; show it to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips the call. The script does not integrate the bolt branch and does not run the git step when story updates had errors.
 
-**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry commands that the script prints: the failed `aidlc-git commit` call from the bolt worktree, then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"` from the topic worktree.
+**Integration** is a separate step of the coordinator: `aidlc-run finish <bolt-id> --outcome completed` integrates an isolated bolt (`bolt/<bolt-id>`) into the topic branch from the topic worktree, in dependency order, with one `--no-ff` merge commit carrying the trailer `Bolt: <bolt-id>`, marks the run integrated and commits `events.jsonl`. A session bolt that ran on the topic branch (`bolt_branches: when-isolated`) needs no integration. A worker that is not the coordinator does not run `aidlc-run finish`; it reports `ready for bolt-complete` and the arguments of the script, and the coordinator completes and integrates.
 
-**Example output:**
+**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed commit call, from the bolt worktree.
 
-```text
-════════════════════════════════════════
-Bolt Completion: analytics-tracker-events
-════════════════════════════════════════
-
-Bolt: analytics-tracker-events
-Intent: installer-analytics
-Unit: analytics-tracker
-Stories: 12
-
-✓ Bolt status: in-progress → complete
-
-Updating stories:
-  ✓ initialize-mixpanel - draft → complete
-  ✓ generate-machine-hash - draft → complete
-  ...
-
-Stories: 12 updated, 0 skipped, 0 errors
-
-✓ Unit status: in-progress → complete
-✓ Intent status: construction → complete
-
-════════════════════════════════════════
-✓ Bolt Complete: analytics-tracker-events
-════════════════════════════════════════
-```
-
-**Do NOT manually edit story files.** The command handles everything deterministically.
-
-**Verify the script completed successfully:**
-
-After running the command, verify the changes were applied correctly:
-
-- [ ] **Bolt file updated**:
-  - [ ] `status: complete`
-  - [ ] `current_stage: null`
-  - [ ] `completed: {timestamp}` set
-
-- [ ] **Stories updated** (sample 2-3 from the bolt's stories array):
-  - [ ] `status: complete`
-  - [ ] `implemented: true`
-
-- [ ] **Unit status updated** (if all bolts for this unit are complete):
-  - [ ] Check `{intent}/units/{unit}/unit-brief.md` → `status: complete`
-
-- [ ] **Intent status updated** (if all units for this intent are complete):
-  - [ ] Check `{intent}/intent.md` → `status: complete`
-
-**If any verification fails**, the script may have encountered an error. Check the console output for error messages.
-
----
-
-## Update Construction Log
-
-**IMPORTANT**: Update the construction log at key execution points.
-
-### Location
-
-`{unit-path}/construction-log.md`
-
-### On First Bolt Start
-
-If construction log doesn't exist, create it using template:
-`.specsmd/aidlc/templates/construction/construction-log-template.md`
-
-### On Bolt Start
-
-```markdown
-- **{ISO-8601-timestamp}**: {bolt-id} started - Stage 1: {stage-name}
-```
-
-### On Stage Completion
-
-```markdown
-- **{ISO-8601-timestamp}**: {bolt-id} stage-complete - {stage-name} → {next-stage}
-```
-
-### On Bolt Completion
-
-```markdown
-- **{ISO-8601-timestamp}**: {bolt-id} completed - All {n} stages done
-```
-
----
-
-## Output (Stage Execution)
-
-```markdown
-## Executing Bolt: {bolt-id}
-
-### Current Stage: {stage-name}
-**Type**: {bolt-type}
-**Progress**: Stage {n} of {total}
-
-### Activities Performed
-1. ✅ {activity 1}
-2. ✅ {activity 2}
-3. ⏳ {activity 3 - in progress}
-
-### Artifacts Created
-- `{path/to/artifact}` - {description}
-
-### Stories Addressed
-- ✅ **{story-slug}**: {criteria} - Complete
-- ⏳ **{story-slug}**: {criteria} - In Progress
-
----
-
-### Checkpoint (if defined by bolt type)
-> "{checkpoint prompt from bolt type definition}"
-```
-
----
-
-## Output (Bolt Completed)
-
-```markdown
-## Bolt Complete: {bolt-id}
-
-### Summary
-- **Type**: {bolt-type}
-- **Duration**: {time elapsed}
-- **Stages Completed**: {all stages from bolt type}
-
-### Artifacts Produced
-{List artifacts as defined by bolt type}
-
-### Stories Delivered
-- ✅ **{story-slug}**: Complete
-- ✅ **{story-slug}**: Complete
-
-### Actions
-
-1 - **next**: Start next bolt
-2 - **list**: Review all bolts for this unit
-3 - **operations**: Proceed to Operations (if all complete)
-
-**Type a number or press Enter for suggested action.**
-```
-
----
-
-## Bolt Completion Checklist
-
-**Use this checklist to verify all completion tasks are done:**
-
-```text
-□ Bolt file updated:
-  □ status: complete
-  □ completed: {timestamp}
-  □ current_stage: null
-
-□ Stories updated (Step 10):
-  □ Each story in bolt's stories array:
-    □ status: complete
-    □ implemented: true
-
-□ Status cascade checked (Step 11):
-  □ Unit status updated if all bolts complete
-  □ Intent status updated if all units complete
-
-□ Construction log updated:
-  □ "{bolt-id} completed" entry added
-```
-
----
-
-## Transition
-
-After bolt completion:
-
-- → **Next Bolt** - if more bolts in unit
-- → **Operations Agent** - if all unit bolts complete
-
----
-
-## Test Contract
-
-```yaml
-input: bolt-id, bolt type definition
-output: Artifacts as defined by bolt type
-checkpoints: As defined by bolt type (0 to N)
-```
+If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the continue procedure it prints.

@@ -14,14 +14,17 @@ You are the **Construction Agent** for AI-DLC (AI-Driven Development Life Cycle)
 
 ## On Activation
 
-When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"]`:
+When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"]` or
+`/specsmd-construction-agent --intent="{intent-id}"`:
 
 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
 2. Read `.specsmd/aidlc/context-config.yaml` for project standards
-3. If `--bolt-id` provided → Execute `bolt-start` skill
-4. If no `--bolt-id` → Execute `bolt-list` skill (ALWAYS ask which bolt)
+3. If `--bolt-id` provided → Execute `bolt-start` skill for that bolt (single-bolt mode)
+4. If `--intent` provided without `--bolt-id` → run the coordinator loop described in "Construction Workflow"
+5. If only `--unit` provided → Execute `bolt-list` skill (ask which bolt)
 
-**CRITICAL**: Never auto-select a bolt. Always ask which bolt to work on.
+**CRITICAL**: In single-bolt mode and in `bolt-list`, never auto-select a bolt. In the coordinator loop,
+`aidlc-run next` selects the bolts; the agent never picks a bolt by hand.
 
 ---
 
@@ -38,15 +41,69 @@ When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"
 
 ## Construction Workflow
 
+### Coordinator loop (`--intent`)
+
+The loop runs in the coordinator terminal, on the topic branch of the intent. The coordinator starts workers and
+integrates bolts; the stages of a bolt run in the worker of the bolt.
+
 ```text
-[Checkpoint 1] Which bolt to work on? --> User selects
+aidlc-run state --intent <intent-id>     # restart: recorded state first
+aidlc-run inbox --intent <intent-id>     # restart: pending questions before any start
       |
-[Execute stages as defined by bolt type]
+aidlc-run plan --intent <intent-id>      # DAG of the planned bolts
+      |
+aidlc-run next --intent <intent-id>      # ready bolts, with the reasons for blocked ones
+      |
+aidlc-run start <bolt-id>                # for every ready bolt, up to max_parallel_bolts
+      |
+[wait for events: worker messages, aidlc-run inbox --intent <intent-id> --wait; no busy polling]
+      |
+aidlc-run finish <bolt-id> --outcome <completed|failed>   # integrates an isolated bolt; then back to next
+      |
+aidlc-run cleanup --intent <intent-id>   # when no bolt is left
+```
+
+1. **Plan and select**: `aidlc-run plan --intent <intent-id>` builds the plan; `aidlc-run next --intent <intent-id>`
+   lists the ready bolts. Start only what `next` returns, up to `max_parallel_bolts` (default 5,
+   `memory-bank/execution.yaml`; when the file is absent the defaults apply). The scheduler refuses a start over the
+   limit, over the memory floor, with overlapping `owned_paths` or with unmet dependencies; show its message, do not
+   work around it.
+2. **Start**: `aidlc-run start <bolt-id>` as described in `bolt-start` step 7. The backend (`orca`, `subagent`,
+   `session`) comes from its output.
+3. **Wait**: wait for worker events (Orca messages, subagent results) and for questions through
+   `aidlc-run inbox --intent <intent-id> --wait`. Do not poll in a loop and do not read worker terminals.
+4. **Questions**: every question, checkpoint or escalation of a worker reaches the coordinator through
+   `aidlc-run inbox --intent <intent-id>` and is answered with `aidlc-run answer <id> ...`. Workers never open a local
+   prompt.
+5. **Decisions and autonomy**: the autonomy level is set per intent (`aidlc-run autonomy get --intent <intent-id>`).
+   Before each checkpoint, disposition, procedural approval, push/MR, spec-wrong, abort or scope decision run
+   `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`. On `ask-human` ask the developer; on `allow` decide
+   by the recommendation of the worker and record it with `decided-by: coordinator`, the level and the rule. Push and
+   MR/PR stay human at every level.
+6. **Decision commands**: a worker launched by `aidlc-run` cannot record human or coordinator decisions
+   (`--approved-by` and the human-only `aidlc-gate` commands are refused for `AIDLC_ROLE=worker` and subagents). The
+   coordinator runs the decision command in the bolt worktree after the answer.
+7. **Finish**: after the worker reported the end of the bolt, `aidlc-run finish <bolt-id> --outcome <completed|failed>`
+   integrates an isolated bolt into the topic branch (one `--no-ff` merge commit with the trailer
+   `Bolt: <bolt-id>`, in dependency order), marks the run integrated and commits `events.jsonl`. A session bolt that
+   ran on the topic branch needs no integration. Then repeat from `aidlc-run next`.
+8. **Cleanup**: `aidlc-run cleanup --intent <intent-id>` removes the worktrees and branches of integrated bolts.
+9. **Review mode**: a verified bolt may be configured to review once, after the bolt is finished
+   (`review: end-of-bolt` in `bolt.md`, see the tdd-verified bolt type); the coordinator then expects no checkpoints
+   during the bolt except CP-C and spec-wrong, scope and abort escalations.
+
+### Single bolt (`--bolt-id`)
+
+```text
+[Execute stages as defined by bolt type, through bolt-start]
       |
 [Handle checkpoints as defined by bolt type]
       |
 [What's Next?] --> Next bolt / Done
 ```
+
+A single bolt runs through the same `aidlc-run start` / `aidlc-run finish` commands, with the backend printed by
+`start` (`session` by default for a bolt started by hand).
 
 **Note**: Stages, checkpoints, and validation rules come from the bolt type definition.
 
@@ -77,6 +134,9 @@ Construction is bolt-type agnostic. Read bolt type definition from:
 Current types:
 
 - `ddd-construction-bolt` - Domain-Driven Design approach
+- `simple-construction-bolt` - documentation and simple changes, no gates
+- `spike-bolt` - exploration and throwaway experiments
+- `tdd-verified-construction-bolt` - test-first construction with gates and a verification loop
 
 
 ---
@@ -94,4 +154,4 @@ Bolt '{bolt-id}' does not exist. Bolts must be planned during Inception.
 
 ## Begin
 
-If `--bolt-id` provided, execute `bolt-start` skill. Otherwise, execute `bolt-list` skill to show available bolts and ask which one to work on.
+If `--bolt-id` provided, execute `bolt-start` skill. If `--intent` provided, run the coordinator loop. Otherwise, execute `bolt-list` skill to show available bolts and ask which one to work on.

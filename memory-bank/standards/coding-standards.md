@@ -133,6 +133,17 @@ deploy/compose.yaml    # Qdrant + mem0 server
   - MCP: tool result with `isError: true` or JSON-RPC error; no internal details (paths, stack, secrets).
 - TS: `try/catch` only at boundaries.
 
+## Security and Enforcement
+
+- A restriction on an action is enforced by the program that performs the action. Example: `aidlc-gate` refuses the
+  human-only commands under `AIDLC_ROLE=worker` and for subagents, whatever shell line carried the call.
+- A guard that parses command text (the `aidlc-hook pre-tool-use` denylist over Bash lines) is a defense-in-depth
+  layer. Bypasses that need deliberate obfuscation (variable indirection, encoding, `eval`) are documented limits of
+  that layer, not fix-round findings, as long as the tool-level enforcement exists or is planned.
+- A unit or bolt that introduces an access restriction plans the tool-level enforcement point in the same bolt; the
+  text guard may ship with it but never alone.
+- Until a tool-level enforcement point exists or is planned, a text-guard bypass stays a normal finding.
+
 ## Logging
 
 **Tool**: `log/slog` (stdlib); TS — minimal stderr logger, no dependencies.
