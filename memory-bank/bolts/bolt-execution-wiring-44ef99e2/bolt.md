@@ -38,6 +38,16 @@ models:
     rationale: score 7 (2+1+2+2) -> medium
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/run/admission.ts
+    - integrations/specsmd/src/run/integration.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-wiring-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-wiring-44ef99e2
+  base_commit: 89740686162d188b8d2e54ef6966cebc688d0cc2
 ---
 
 # Bolt: bolt-execution-wiring-44ef99e2
