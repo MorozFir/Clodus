@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 3,
+  "finding": "f-37ab4b13a86e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:216-228",
+      "note": "bolt-complete.cjs is spawned with cwd: input.worktree and AIDLC_GIT_BIN set to the topic root launcher"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:559-561",
+      "note": "gitExecutable returns AIDLC_GIT_BIN unchanged"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:582-584",
+      "note": "runGit spawns that executable with the given cwd"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:651",
+      "note": "the completion commit passes process.cwd(), which is the bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "the launcher takes root from git rev-parse --show-toplevel of $PWD and execs node $root/integrations/specsmd/dist/bin/aidlc-git.js, so the bolt worktree dist entry runs"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration-fixes.test.ts:226-232",
+      "note": "the topic launcher is a no-op stub, so no launcher logic runs in the test"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration-fixes.test.ts:245-269",
+      "note": "exec is a recorder that spawns nothing"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration-fixes.test.ts:300-304",
+      "note": "the only assertions are on the AIDLC_GIT_BIN value, not on which code executes"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:25",
+      "note": "the main behavior of AC-4 is complete, integrate, mark integrated and commit events; it does not cover which aidlc-git build runs"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim is that the round-3 repro test passes because it checks only the AIDLC_GIT_BIN value, while in a real run the pinned topic launcher still executes the dist entry of the bolt worktree. bolt-complete.cjs runs the commit step through AIDLC_GIT_BIN with cwd set to the bolt worktree (integration.ts:219, bolt-complete.cjs:560-561, 584, 651), and the real launcher picks its root from git rev-parse in that cwd and execs <worktree>/integrations/specsmd/dist/bin/aidlc-git.js (bin/aidlc-git:10-23), but the test swaps in a no-op launcher stub and a recording exec, so this path never runs. The assertion is therefore too weak to show the outcome its name claims, but the weakness is in a hardening clause: the main AC-4 behavior (completion, integration, run status, event commit) is unaffected, so under the coverage rubric the severity drops from medium to low."
+}
