@@ -3,14 +3,14 @@ id: methodology-docs-skills-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - coordinator-loop-skill
   - fix-round-severity-policy
   - tool-level-enforcement
-created: 2026-10-19T18:30:00Z
-started: null
-completed: null
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-28T19:00:00.000Z
+completed: "2026-10-28T19:10:43Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -35,6 +35,11 @@ owned_paths:
   - memory-bank/intents/*/requirements.md
   - memory-bank/bolts/*/bolt.md
   - memory-bank/standards/coding-standards.md
+  - third_party/specsmd/UPSTREAM.yaml
+  - third_party/specsmd/patches/**
+  - integrations/specsmd/test/vendored-git-wiring-*.test.ts
+  - integrations/specsmd/src/shared/upstream-scripts.test.ts
+  - integrations/specsmd/test/model-selection-wiring.test.ts
 models:
   complexity:
     level: medium
@@ -44,6 +49,12 @@ models:
     rationale: score 7 (2+1+2+2) -> medium
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/methodology-docs-skills-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-methodology-docs-skills-44ef99e2
+  base_commit: 89740686162d188b8d2e54ef6966cebc688d0cc2
 ---
 
 # Bolt: methodology-docs-skills-44ef99e2

@@ -215,21 +215,17 @@ describe("construction skills call aidlc-git", () => {
     expect(step10).toMatch(
       /aidlc-git commit --intent \S+ --bolt \S+ --stage complete --summary "[^"\n]+"/,
     );
-    expect(step10).toMatch(
-      /aidlc-git integrate --intent \S+ --bolt \S+ --summary "[^"\n]+"/,
-    );
+    // EN: Integration moved to `aidlc-run finish`; the script only commits.
+    // RU: Интеграция перенесена в `aidlc-run finish`; скрипт только коммитит.
+    expect(step10).toMatch(/aidlc-run finish/);
+    expect(step10).not.toMatch(/aidlc-git integrate --intent/);
     expect(step10).toMatch(/exit (codes?|status)/i);
     expect(step10).toMatch(/without a `?git:`? block/i);
 
     expectAccepted(callsOf(text, "commit"), ["commit"], "bolt-start commit");
-    expectAccepted(
-      callsOf(text, "integrate"),
-      ["integrate"],
-      "bolt-start integrate",
-    );
   });
 
-  test("bolt-complete runs the completion commit and integrate and reports their exit codes", () => {
+  test("bolt-complete runs the completion commit only and reports its exit code", () => {
     for (const summary of [undefined, "done; touch pwned $(id) \"q\" 'r'"]) {
       const { root, bolt } = makeProject({ git: GIT_BLOCK });
       const fake = installFakeGit(root);
@@ -241,42 +237,35 @@ describe("construction skills call aidlc-git", () => {
       expect(result.status, label).toBe(0);
       expect(readFileSync(bolt, "utf8"), label).toMatch(/^status: complete$/m);
       const calls = recordedCalls(fake.log);
-      expect(calls.length, `${label}: number of calls`).toBe(2);
-      const [commit, integrate] = calls as [string[], string[]];
+      expect(calls.length, `${label}: number of calls`).toBe(1);
+      const [commit] = calls as [string[]];
 
       expect(commit[0], label).toBe("commit");
       expect(optionValue(commit, "--intent"), label).toBe(INTENT);
       expect(optionValue(commit, "--bolt"), label).toBe(BOLT);
       expect(optionValue(commit, "--stage"), label).toBe("complete");
-      expect(integrate[0], label).toBe("integrate");
-      expect(optionValue(integrate, "--intent"), label).toBe(INTENT);
-      expect(optionValue(integrate, "--bolt"), label).toBe(BOLT);
-      expect(integrate.includes("--stage"), label).toBe(false);
 
       const commitSummary = optionValue(commit, "--summary");
-      const integrateSummary = optionValue(integrate, "--summary");
       expect(commitSummary, label).toBeDefined();
-      expect(integrateSummary, label).toBeDefined();
       if (summary === undefined) {
         expect(commitSummary, label).toContain(BOLT);
       } else {
         // EN: The text is one argv element: no shell expands it.
         // RU: Текст остается одним элементом argv: оболочка его не раскрывает.
         expect(commitSummary, label).toBe(summary);
-        expect(integrateSummary, label).toBe(summary);
         expect(existsSync(join(root, "pwned")), label).toBe(false);
       }
       expect(result.output, label).toContain("aidlc-git commit exit 0");
-      expect(result.output, label).toContain("aidlc-git integrate exit 0");
+      expect(result.output, label).not.toContain("aidlc-git integrate");
     }
   });
 
-  test("bolt-complete skips both calls without a git block and with a git block that has no branch", () => {
+  test("bolt-complete skips the commit call without a git block and with a git block that has no branch", () => {
     const { root, bolt } = makeProject({ git: GIT_BLOCK });
     const fake = installFakeGit(root);
     const first = runComplete(root, fake, [BOLT]);
     expect(first.status).toBe(0);
-    expect(recordedCalls(fake.log).length, "bolt with a git block").toBe(2);
+    expect(recordedCalls(fake.log).length, "bolt with a git block").toBe(1);
     expect(readFileSync(bolt, "utf8")).toMatch(/^status: complete$/m);
 
     const noBlockId = "indexer-core-noblock-0a1b2c3d";
@@ -285,7 +274,6 @@ describe("construction skills call aidlc-git", () => {
     expect(noBlockRun.status).toBe(0);
     expect(readFileSync(noBlock, "utf8")).toMatch(/^status: complete$/m);
     expect(noBlockRun.output).not.toContain("aidlc-git commit exit");
-    expect(noBlockRun.output).not.toContain("aidlc-git integrate exit");
 
     const noBranchId = "indexer-core-nobranch-0a1b2c3d";
     const noBranch = writeBolt(root, {
@@ -301,16 +289,12 @@ describe("construction skills call aidlc-git", () => {
     expect(
       recordedCalls(fake.log).length,
       "calls after the two skipped bolts",
-    ).toBe(2);
+    ).toBe(1);
   });
 
   test("bolt-complete exits 1 after the status updates when a call fails", () => {
     const cases = [
       { env: { FAKE_EXIT_COMMIT: "3" }, report: "aidlc-git commit exit 3" },
-      {
-        env: { FAKE_EXIT_INTEGRATE: "4" },
-        report: "aidlc-git integrate exit 4",
-      },
     ];
     for (const { env, report } of cases) {
       const { root, bolt } = makeProject({ git: GIT_BLOCK });

@@ -343,6 +343,8 @@ Check the plan against:
 - [ ] No bolt is too large (max 5-6 stories)
 - [ ] No circular dependencies exist
 - [ ] Cross-unit dependencies are explicit
+- [ ] A bolt that introduces an access restriction plans the tool-level enforcement point (the program that performs the action refuses it) in the same bolt; a text guard over command lines is not enough alone
+- [ ] A `tdd-verified-construction-bolt` that changes files declares `verification.stub_files` in `bolt.md` before `aidlc-gate init` (the interfaces the tests compile against; an empty list when there are none)
 - [ ] `aidlc-run plan --intent <intent-id>` reports no cycle and no `owned_paths` overlap between bolts that can run in the same wave
 
 Run the check before the inception review:

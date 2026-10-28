@@ -2,11 +2,11 @@
 id: fix-round-severity-policy
 unit: methodology-docs
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: must
-created: 2026-10-20T17:30:00Z
+created: 2026-10-20T17:30:00.000Z
 assigned_bolt: methodology-docs-skills-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: fix-round-severity-policy
