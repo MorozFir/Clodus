@@ -3,14 +3,14 @@ id: methodology-docs-guide-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - parallel-execution-guide
   - memory-practice-pointers
-created: 2026-10-19T18:30:00Z
-started: 2026-10-28T19:20:00Z
-completed: null
-current_stage: write
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-28T19:20:00.000Z
+completed: "2026-10-28T19:35:00Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - methodology-docs-git-guide-44ef99e2
