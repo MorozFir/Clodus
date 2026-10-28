@@ -17,6 +17,7 @@ import {
   cleanupTempDirs,
   field,
   makeRunFixture,
+  ownedPathOf,
   profilePath,
   startBolt,
 } from "./test-helpers.js";
@@ -86,7 +87,7 @@ describe("permission profile of a started run", () => {
     expect(someRule(writes, `${worktree}/memory-bank/bolts/${B.long}`)).toBe(
       true,
     );
-    expect(someRule(writes, `${worktree}/src/**`)).toBe(true);
+    expect(someRule(writes, `${worktree}/${ownedPathOf(B.long)}`)).toBe(true);
     expect(
       someRule(writes, `${worktree}/memory-bank/intents/${INTENT}/units/core`),
     ).toBe(true);
