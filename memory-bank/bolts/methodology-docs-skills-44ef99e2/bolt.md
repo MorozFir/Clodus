@@ -39,6 +39,7 @@ owned_paths:
   - third_party/specsmd/patches/**
   - integrations/specsmd/test/vendored-git-wiring-*.test.ts
   - integrations/specsmd/src/shared/upstream-scripts.test.ts
+  - integrations/specsmd/test/model-selection-wiring.test.ts
 models:
   complexity:
     level: medium
