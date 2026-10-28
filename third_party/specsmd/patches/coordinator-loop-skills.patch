@@ -1,3 +1,16 @@
+diff --git a/.claude/agents/specsmd-construction-agent.md b/.claude/agents/specsmd-construction-agent.md
+--- a/.claude/agents/specsmd-construction-agent.md
++++ b/.claude/agents/specsmd-construction-agent.md
+@@ -20,7 +20,8 @@
+ 
+ ## Parameters
+ 
+-- `--unit` (Required): Unit of work to construct
++- `--unit` (Required without `--intent`): Unit of work to construct
++- `--intent` (Optional): Intent whose planned bolts run through the coordinator loop (`aidlc-run plan|next|start|finish|cleanup`); replaces `--unit`
+ - `--bolt-id` (Optional): Specific bolt to work on
+ 
+ ---
 diff --git a/.claude/commands/specsmd-construction-agent.md b/.claude/commands/specsmd-construction-agent.md
 --- a/.claude/commands/specsmd-construction-agent.md
 +++ b/.claude/commands/specsmd-construction-agent.md
@@ -371,7 +384,7 @@ diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/s
  
  **What this command does (deterministically):**
  
-@@ -353,193 +378,8 @@
+@@ -353,10 +378,13 @@
  2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
  3. Updates unit status if all bolts for unit are complete
  4. Updates intent status if all units for intent are complete
@@ -381,193 +394,13 @@ diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/s
  
 -**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry commands that the script prints: the failed `aidlc-git commit` call from the bolt worktree, then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"` from the topic worktree.
 +**Integration** is a separate step of the coordinator: `aidlc-run finish <bolt-id> --outcome completed` integrates an isolated bolt (`bolt/<bolt-id>`) into the topic branch from the topic worktree, in dependency order, with one `--no-ff` merge commit carrying the trailer `Bolt: <bolt-id>`, marks the run integrated and commits `events.jsonl`. A session bolt that ran on the topic branch (`bolt_branches: when-isolated`) needs no integration. A worker that is not the coordinator does not run `aidlc-run finish`; it reports `ready for bolt-complete` and the arguments of the script, and the coordinator completes and integrates.
++
++**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed commit call, from the bolt worktree.
++
++If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the continue procedure it prints.
  
--**Example output:**
--
--```text
--════════════════════════════════════════
--Bolt Completion: analytics-tracker-events
--════════════════════════════════════════
--
--Bolt: analytics-tracker-events
--Intent: installer-analytics
--Unit: analytics-tracker
--Stories: 12
--
--✓ Bolt status: in-progress → complete
--
--Updating stories:
--  ✓ initialize-mixpanel - draft → complete
--  ✓ generate-machine-hash - draft → complete
--  ...
--
--Stories: 12 updated, 0 skipped, 0 errors
--
--✓ Unit status: in-progress → complete
--✓ Intent status: construction → complete
--
--════════════════════════════════════════
--✓ Bolt Complete: analytics-tracker-events
--════════════════════════════════════════
--```
--
--**Do NOT manually edit story files.** The command handles everything deterministically.
--
--**Verify the script completed successfully:**
--
--After running the command, verify the changes were applied correctly:
--
--- [ ] **Bolt file updated**:
--  - [ ] `status: complete`
--  - [ ] `current_stage: null`
--  - [ ] `completed: {timestamp}` set
--
--- [ ] **Stories updated** (sample 2-3 from the bolt's stories array):
--  - [ ] `status: complete`
--  - [ ] `implemented: true`
--
--- [ ] **Unit status updated** (if all bolts for this unit are complete):
--  - [ ] Check `{intent}/units/{unit}/unit-brief.md` → `status: complete`
--
--- [ ] **Intent status updated** (if all units for this intent are complete):
--  - [ ] Check `{intent}/intent.md` → `status: complete`
--
--**If any verification fails**, the script may have encountered an error. Check the console output for error messages.
--
-----
--
--## Update Construction Log
--
--**IMPORTANT**: Update the construction log at key execution points.
--
--### Location
--
--`{unit-path}/construction-log.md`
--
--### On First Bolt Start
--
--If construction log doesn't exist, create it using template:
--`.specsmd/aidlc/templates/construction/construction-log-template.md`
--
--### On Bolt Start
--
--```markdown
--- **{ISO-8601-timestamp}**: {bolt-id} started - Stage 1: {stage-name}
--```
--
--### On Stage Completion
--
--```markdown
--- **{ISO-8601-timestamp}**: {bolt-id} stage-complete - {stage-name} → {next-stage}
--```
--
--### On Bolt Completion
--
--```markdown
--- **{ISO-8601-timestamp}**: {bolt-id} completed - All {n} stages done
--```
--
-----
--
--## Output (Stage Execution)
--
--```markdown
--## Executing Bolt: {bolt-id}
--
--### Current Stage: {stage-name}
--**Type**: {bolt-type}
--**Progress**: Stage {n} of {total}
--
--### Activities Performed
--1. ✅ {activity 1}
--2. ✅ {activity 2}
--3. ⏳ {activity 3 - in progress}
--
--### Artifacts Created
--- `{path/to/artifact}` - {description}
--
--### Stories Addressed
--- ✅ **{story-slug}**: {criteria} - Complete
--- ⏳ **{story-slug}**: {criteria} - In Progress
--
-----
--
--### Checkpoint (if defined by bolt type)
--> "{checkpoint prompt from bolt type definition}"
--```
--
-----
--
--## Output (Bolt Completed)
--
--```markdown
--## Bolt Complete: {bolt-id}
--
--### Summary
--- **Type**: {bolt-type}
--- **Duration**: {time elapsed}
--- **Stages Completed**: {all stages from bolt type}
--
--### Artifacts Produced
--{List artifacts as defined by bolt type}
--
--### Stories Delivered
--- ✅ **{story-slug}**: Complete
--- ✅ **{story-slug}**: Complete
--
--### Actions
--
--1 - **next**: Start next bolt
--2 - **list**: Review all bolts for this unit
--3 - **operations**: Proceed to Operations (if all complete)
--
--**Type a number or press Enter for suggested action.**
--```
--
-----
--
--## Bolt Completion Checklist
--
--**Use this checklist to verify all completion tasks are done:**
--
--```text
--□ Bolt file updated:
--  □ status: complete
--  □ completed: {timestamp}
--  □ current_stage: null
--
--□ Stories updated (Step 10):
--  □ Each story in bolt's stories array:
--    □ status: complete
--    □ implemented: true
--
--□ Status cascade checked (Step 11):
--  □ Unit status updated if all bolts complete
--  □ Intent status updated if all units complete
--
--□ Construction log updated:
--  □ "{bolt-id} completed" entry added
--```
--
-----
--
--## Transition
--
--After bolt completion:
--
--- → **Next Bolt** - if more bolts in unit
--- → **Operations Agent** - if all unit bolts complete
--
-----
--
--## Test Contract
--
--```yaml
--input: bolt-id, bolt type definition
--output: Artifacts as defined by bolt type
--checkpoints: As defined by bolt type (0 to N)
--```
-+**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed `aidlc-git commit` call from the bolt worktree. If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the `aidlc-git integrate --continue` procedure it prints.
+ **Example output:**
+ 
 diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
 --- a/.specsmd/aidlc/skills/inception/bolt-plan.md
 +++ b/.specsmd/aidlc/skills/inception/bolt-plan.md

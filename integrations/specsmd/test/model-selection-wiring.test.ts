@@ -216,9 +216,12 @@ describe("construction-stage-delegation", () => {
     }
   });
 
-  it("step 8 keeps checkpoints in the main session", () => {
+  it("step 8 routes worker checkpoints to the coordinator inbox", () => {
     const step = between(text, "### 8. ", "### 8b. ");
-    expect(step).toMatch(/Checkpoints always run in this \(main\) session/);
+    expect(step).toMatch(
+      /Checkpoints of a bolt executed in this session run here/,
+    );
+    expect(step).toMatch(/aidlc-run inbox/);
   });
 
   it("step 7 stops the bolt on a non-zero exit", () => {
