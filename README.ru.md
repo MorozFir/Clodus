@@ -133,6 +133,16 @@ Researcher:
 - [Измерение стоимости и качества](docs/ru/model-selection/measurement.md): эталонные bolt, назначения «все `deep`» и
   по умолчанию, подготовка worktree, отчет, пороги.
 
+Параллельное выполнение:
+
+- [Параллельное выполнение bolt](docs/ru/execution/guide.md): бэкенды `orca`, `subagent`, `session`, порядок выбора, цикл
+  координатора, ограничения, профиль разрешений, возобновление.
+- [Человеческий интерфейс и уровни автономности](docs/ru/execution/human-interface.md): вопросы в терминале координатора,
+  доставка ответов, журнал событий, уровни `supervised`, `assisted`, `autonomous`, запись решения.
+- [Конфигурация выполнения](docs/ru/execution/configuration.md): `memory-bank/execution.yaml`,
+  `memory-bank/autonomy.yaml`, ключи intent и персональные ключи, параметры и коды завершения `aidlc-run`.
+- [Метрики процесса](docs/ru/metrics/guide.md): `aidlc-metrics intent`, `range`, `report`, список метрик, базовый отчет.
+
 ## Процесс работы с git
 
 Любая операция git в жизненном цикле AI-DLC выполняется командой `aidlc-git` и остается в рамках правил Gitflow проекта:

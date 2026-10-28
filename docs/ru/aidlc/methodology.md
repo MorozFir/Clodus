@@ -221,6 +221,12 @@ Inception проходит четыре контрольные точки с у�
 8. После последнего этапа выполнить `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`; этот шаг — жесткий
    шлюз, завершение bolt никогда не записывается вручную.
 
+Bolts intent выполняются параллельно циклом координатора `aidlc-run plan` -> `next` -> `start` -> `finish` -> `cleanup`:
+каждый bolt выполняется рабочим на бэкенде `orca`, `subagent` или `session` (бэкенд исполнения — способ запуска рабочего),
+вопросы доходят только до терминала координатора, а уровень автономности intent (`supervised`, `assisted`, `autonomous`)
+определяет, какие решения координатор принимает без разработчика. См. [Параллельное выполнение bolt](../execution/guide.md)
+и [Человеческий интерфейс](../execution/human-interface.md).
+
 ## 8. Operations
 
 Operations развертывает завершенные units с четырьмя согласованиями: сборка, развертывание в staging, развертывание в
@@ -378,4 +384,6 @@ node .specsmd/aidlc/scripts/artifact-validator.cjs
 
 - [Вендоринг и обновление](vendoring.md)
 - [Цикл проверяемой разработки](../verification/loop.md)
+- [Параллельное выполнение bolt](../execution/guide.md)
+- [Человеческий интерфейс и уровни автономности](../execution/human-interface.md)
 - [Правила проекта](../../../CLAUDE.md)

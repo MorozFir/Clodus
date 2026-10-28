@@ -458,3 +458,4 @@ The conversion rules, when a block has to be converted by hand:
 - [Guard rules and repository hooks](hooks.md): protected branches, refused commits and pushes, hook installation.
 - [AI-DLC methodology](../aidlc/methodology.md): phases, bolts, bolt types, identifiers.
 - [Verified construction loop](../verification/loop.md) and [Verification configuration](../verification/configuration.md).
+- [Parallel bolt execution](../execution/guide.md): backends, coordinator loop, integration of finished bolts with `aidlc-run finish`, cleanup.

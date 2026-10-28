@@ -4,15 +4,15 @@
 
 ## 1. Purpose
 
-Model selection assigns a model and an effort level to every built-in AI-DLC stage and verification role, and runs the
-delegated stages of a bolt on the assigned model. The assignment is computed from abstract tiers and effort levels,
+Model selection assigns a model and an effort level to every built-in AI-DLC stage and verification role, and applies
+the assignment to the worker of a bolt and to its roles. The assignment is computed from abstract tiers and effort levels,
 from the complexity level of the bolt and from three configuration layers: the built-in catalogue shipped with the
 toolkit, the project rules committed in `memory-bank/`, and the personal settings of a developer in a git-ignored
 file. Concrete models are not part of the toolkit: they are discovered per client when AI-DLC is initialized. Every
 delegation is recorded with its usage, so that cost and quality can be compared with a baseline.
 
-This guide explains the concepts, the layers and their precedence, the complexity rubric, model discovery, delegation
-with and without Orca, run records and troubleshooting. Every key of the configuration files and every option and exit
+This guide explains the concepts, the layers and their precedence, the complexity rubric, model discovery, backend
+selection with and without Orca, run records and troubleshooting. Every key of the configuration files and every option and exit
 code of the `aidlc-models` command are listed in [Configuration reference](configuration.md); the procedure that checks
 the cost and quality goals is described in [Cost and quality measurement](measurement.md). The verified construction
 loop whose roles are assigned here is described in [Verified construction loop](../verification/loop.md).
@@ -24,7 +24,7 @@ loop whose roles are assigned here is described in [Verified construction loop](
 | Built-in catalogue | `.specsmd/aidlc/model-catalog.yaml` | Stage keys with the default tier and effort, and the capability descriptors of the supported clients; holds no model id; overlay file of the vendored flow |
 | Project rules | `memory-bank/model-selection.yaml` | Committed: discovered client profiles, stage overrides, constraints, unavailable-model policy, discovery age, price table |
 | Personal settings | `memory-bank/model-selection.local.yaml` | Git-ignored: client, executor choice, model availability, personal overrides |
-| Command | `integrations/specsmd/bin/aidlc-models` | `resolve`, `freeze`, `complexity`, `doctor`, `discover`, `delegate`, `record`, `summary`, `report` |
+| Command | `integrations/specsmd/bin/aidlc-models` | `resolve`, `freeze`, `complexity`, `doctor`, `discover`, `record`, `summary`, `report` |
 | Hook command | `integrations/specsmd/bin/aidlc-hook` | `pre-tool-use`: model guard of the `Agent` tool for `aidlc-*` roles, refusal of `git add` of the personal file; `subagent-stop`: usage capture of `aidlc-*` roles |
 | Repository hook | `integrations/specsmd/githooks/pre-commit` | Refuses a commit whose index holds the personal file |
 | Role definitions | `.claude/agents/aidlc-*.md` | The `model:` frontmatter value is the fallback of a `verify.*` role before discovery |
@@ -32,7 +32,7 @@ loop whose roles are assigned here is described in [Verified construction loop](
 | Schemas | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
 | AI-DLC wiring | `third_party/specsmd/patches/model-selection.patch`, overlays `.specsmd/aidlc/skills/master/model-setup.md` and `tdd-verified-construction-bolt.md` | Complexity step of bolt planning, freeze, delegation and run records at bolt start, role models of the verified bolt type, model discovery at project initialization, model recommendation on activation |
 | Hook wiring | `.claude/settings.json` | The `PreToolUse` entry of `aidlc-hook` matches `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
-| Sources | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `delegate`, `runs`, `report` |
+| Sources | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `runs`, `report` |
 
 The flow of one bolt:
 
@@ -40,8 +40,8 @@ The flow of one bolt:
 project init / model-setup -> aidlc-models discover            (clients.<client> in the project rules)
 bolt planning              -> aidlc-models complexity          (models.complexity in bolt.md)
 bolt start                 -> aidlc-models freeze              (models/assignment.json)
-each delegated stage       -> aidlc-models delegate            (executor: orca | subagent | session)
-                              run the stage on that executor
+bolt run                   -> aidlc-run start                  (backend: orca | subagent | session)
+                              the worker runs on the model of construction.worker
                               aidlc-models record / aidlc-hook subagent-stop   (model-runs.jsonl)
 bolt completion            -> aidlc-models summary             (model usage table in bolt.md)
 any time                   -> aidlc-models report, aidlc-models doctor
@@ -63,6 +63,12 @@ as the project root.
 | Complexity | `low`, `medium`, `high` | Level of a bolt computed by the rubric (section 5); selects the column of a stage mapping |
 
 Values are exact lower-case words; any other value is a configuration error.
+
+The effort is chosen by the complexity of the bolt in the same way as the tier: ordinary stages default to `medium`
+at the complexity levels `low` and `medium` and to `high` at `high`; a stage that needs more by nature (security
+review, refuting, spike exploration, requirements) declares `high` itself. The map `effort_by_complexity` of the
+catalogue is `{ low: medium, medium: medium, high: high }`; `tier_effort` applies only when no map is set. The
+resolution reports where the effort came from (section 4.2).
 
 ### 3.2 Client profiles
 
@@ -87,7 +93,7 @@ effort map does not contain resolves to client effort `null`; the launch then om
 A stage key is `<phase>.<stage>` or `<phase>.<scope>.<stage>` in lower-case kebab segments. The catalogue covers the
 built-in AI-DLC stages only: master routing, inception skills, the stages of each construction bolt type, the six
 verification roles and operations. A catalogue entry is a fixed tier or a mapping `by_complexity` from the bolt level
-to a tier; effort defaults to `tier_effort` of the catalogue (`fast: low`, `standard: medium`, `deep: high`) unless the
+to a tier; effort defaults to `effort_by_complexity` of the catalogue for the bolt level unless the
 entry sets it. An interactive stage runs in the main session and only prints a recommendation (section 7.4).
 
 | Stage key | Tier (low / medium / high) | Effort | Interactive | Source of the key |
@@ -99,30 +105,31 @@ entry sets it. An interactive stage runs in the main session and only prints a r
 | `inception.stories` | `standard` | `medium` | no | skill `inception/story-create` |
 | `inception.bolt-plan` | `standard` | `high` | no | skill `inception/bolt-plan` |
 | `inception.review` | `standard` | `medium` | yes | skill `inception/review` |
-| `construction.simple.plan` | `standard` / `standard` / `deep` | tier | no | `simple-construction-bolt`, Plan |
-| `construction.simple.implement` | `fast` / `standard` / `deep` | tier | no | `simple-construction-bolt`, Implement |
-| `construction.simple.test` | `fast` / `standard` / `standard` | tier | no | `simple-construction-bolt`, Test |
-| `construction.ddd.domain-model` | `standard` / `deep` / `deep` | tier | no | `ddd-construction-bolt`, Domain Model |
-| `construction.ddd.technical-design` | `standard` / `deep` / `deep` | tier | no | `ddd-construction-bolt`, Technical Design |
-| `construction.ddd.adr` | `standard` / `deep` / `deep` | tier | no | `ddd-construction-bolt`, ADR Analysis |
-| `construction.ddd.implement` | `fast` / `standard` / `deep` | tier | no | `ddd-construction-bolt`, Implement |
-| `construction.ddd.test` | `fast` / `standard` / `standard` | tier | no | `ddd-construction-bolt`, Test |
+| `construction.worker` | `standard` | `medium` | no | whole-bolt worker started by `aidlc-run start` |
+| `construction.simple.plan` | `standard` / `standard` / `deep` | map | no | `simple-construction-bolt`, Plan |
+| `construction.simple.implement` | `fast` / `standard` / `deep` | map | no | `simple-construction-bolt`, Implement |
+| `construction.simple.test` | `fast` / `standard` / `standard` | map | no | `simple-construction-bolt`, Test |
+| `construction.ddd.domain-model` | `standard` / `deep` / `deep` | map | no | `ddd-construction-bolt`, Domain Model |
+| `construction.ddd.technical-design` | `standard` / `deep` / `deep` | map | no | `ddd-construction-bolt`, Technical Design |
+| `construction.ddd.adr` | `standard` / `deep` / `deep` | map | no | `ddd-construction-bolt`, ADR Analysis |
+| `construction.ddd.implement` | `fast` / `standard` / `deep` | map | no | `ddd-construction-bolt`, Implement |
+| `construction.ddd.test` | `fast` / `standard` / `standard` | map | no | `ddd-construction-bolt`, Test |
 | `construction.spike.explore` | `deep` | `high` | no | `spike-bolt`, explore |
 | `construction.spike.document` | `standard` | `medium` | no | `spike-bolt`, document |
-| `construction.tdd.plan` | `standard` / `standard` / `deep` | tier | no | `tdd-verified-construction-bolt`, Plan |
+| `construction.tdd.plan` | `standard` / `standard` / `deep` | map | no | `tdd-verified-construction-bolt`, Plan |
 | `construction.tdd.report` | `fast` | `low` | no | `tdd-verified-construction-bolt`, Report |
-| `verify.test-author` | `standard` / `deep` / `deep` | tier | no | role `aidlc-test-author`, stage Test |
-| `verify.implementer` | `fast` / `standard` / `deep` | tier | no | role `aidlc-implementer`, stage Implement |
+| `verify.test-author` | `standard` / `deep` / `deep` | map | no | role `aidlc-test-author`, stage Test |
+| `verify.implementer` | `fast` / `standard` / `deep` | map | no | role `aidlc-implementer`, stage Implement |
 | `verify.security-verifier` | `deep` | `high` | no | role `aidlc-security-verifier` |
-| `verify.functional-verifier` | `standard` / `deep` / `deep` | tier | no | role `aidlc-functional-verifier`, stage Verify |
-| `verify.edge-case-auditor` | `standard` / `deep` / `deep` | tier | no | role `aidlc-edge-case-auditor` |
+| `verify.functional-verifier` | `standard` / `deep` / `deep` | map | no | role `aidlc-functional-verifier`, stage Verify |
+| `verify.edge-case-auditor` | `standard` / `deep` / `deep` | map | no | role `aidlc-edge-case-auditor` |
 | `verify.finding-refuter` | `deep` | `high` | no | role `aidlc-finding-refuter` |
 | `operations.build` | `fast` | `low` | no | skill `operations/build` |
 | `operations.deploy` | `standard` | `medium` | yes | skill `operations/deploy` |
 | `operations.verify` | `standard` | `medium` | no | skill `operations/verify` |
 | `operations.monitor` | `fast` | `low` | no | skill `operations/monitor` |
 
-"tier" in the effort column means the effort of `tier_effort` for the resolved tier. A test of the toolkit scans the
+"map" in the effort column means the effort of `effort_by_complexity` for the bolt level. A test of the toolkit scans the
 bolt type definitions, the skills and the role definitions and fails when a stage, skill or role has no catalogue key
 or a key has no source. Project and personal rules may set only these keys; any other key under `stages` is an error.
 
@@ -130,17 +137,20 @@ With discovered profiles that map `deep` to the model of the current role defini
 `standard` to the model of `aidlc-implementer` (`model: sonnet`), the six `verify.*` roles resolve at complexity
 `medium` to the same models as their definition frontmatter.
 
-### 3.4 Executors and delegated stages
+### 3.4 Executors and the bolt worker
 
-| Executor | Where the stage runs | Chosen when |
-|----------|----------------------|-------------|
-| `orca` | An Orca worker started with the resolved client, model and effort | The stage is not interactive, the session runs on another model, the client supports `orca`, Orca is reachable, and the personal `executor` is `auto` or `orca` |
-| `subagent` | A native delegated run of the current client, for `claude-code` an `Agent` tool call with the resolved `model` and `effort` | Orca is not used and the client supports `subagent` and accepts the model value natively |
-| `session` | The main session | The stage is interactive, or the session already runs on the resolved model |
+| Executor | Where the bolt runs | Chosen when |
+|----------|---------------------|-------------|
+| `orca` | An Orca worker started with the resolved client, model and effort of `construction.worker`, in the worktree of the bolt | `aidlc-run start` selects it by the decision table of [Parallel bolt execution](../execution/guide.md), section 3.3 |
+| `subagent` | A native delegated run of the current client, for `claude-code` an `Agent` tool call with the resolved `model` and `effort` | Selected by the same table; the client supports `subagent` and accepts the model value natively |
+| `session` | The main session | Only by `--backend session` or an explicit setting `session`; also the executor of interactive stages |
 
-A delegated stage is a stage that runs on an `orca` or `subagent` executor. A running session cannot change its own
-model, so only delegated stages run at another tier; for `session` stages the resolution is a recommendation. The tier
-is never raised after a failed attempt: a failure is recorded and reported, and the bolt owner decides.
+The bolt is the unit given to a worker. The stages of a bolt run inside the worker, so `construction.worker` is the only
+stage whose model and effort are applied to a whole bolt: the standard tier (`sonnet`) with effort `medium` for every
+complexity, because the worker only drives the methodology steps and records state. The roles that the worker spawns
+(`verify.*`) keep their own resolution. A running session cannot change its own model, so for `session` stages the
+resolution is a recommendation. The tier is never raised after a failed attempt: a failure is recorded and reported,
+and the bolt owner decides.
 
 ## 4. Layers and precedence
 
@@ -173,10 +183,13 @@ Each field takes the value of the last layer that sets it, and the layer is reco
   set both.
 - `model`: an explicit model of the project rule, the bolt pin or the personal rule. The catalogue never names a
   model. Without an explicit model the model comes from the client profile (provenance `profile`).
-- `effort`: the last layer that sets effort for the stage; else the personal effort of the resolved tier
-  (`tiers.<tier>.effort` of the personal file, provenance `personal-tier`); else `tier_effort` of the catalogue
-  (provenance `tier_effort`). The effort is chosen after the final tier is known, so a fallback to another tier also
-  changes a `tier_effort` default.
+- `effort`: the last layer that sets effort for the stage (`stages.<key>.effort` of a layer, or the effort declared by
+  the catalogue entry); else the personal effort of the resolved tier (`tiers.<tier>.effort` of the personal file,
+  provenance `personal-tier`); else `effort_by_complexity[level]` of the project rules (provenance `project`); else
+  `effort_by_complexity[level]` of the catalogue (provenance `catalogue`); else `tier_effort` of the catalogue
+  (provenance `tier_effort`). The project map may hold any subset of `low`, `medium`, `high`. The effort is chosen
+  after the final tier is known, so a fallback to another tier also changes a `tier_effort` default. `resolve` prints
+  the provenance of the tier, the model and the effort (`resolve --json`: `provenance`).
 
 A bolt pin without `stages` applies to every stage; with `stages` it applies only to the listed keys. The bolt level
 comes from `models.complexity.level` of `bolt.md`; without it the level is `medium` with source `defaulted`.
@@ -259,6 +272,12 @@ A client counts as discovered when at least one tier of its effective profile ha
 - Every other stage fails with exit code `3`:
   `stage <key>: no discovered models for client <client>; run model discovery (model-setup)`.
 
+### 4.9 One model for every tier
+
+A developer who can use only one model lists it as the only candidate of each tier in the personal file; the project
+rules stay unchanged. The example is in [Configuration reference](configuration.md), section 6. The tiers and efforts
+are still resolved, only the model is the same, and the hook still enforces the assignment of the verification roles.
+
 ## 5. Complexity rubric
 
 The level of a bolt is computed from the upstream `complexity` block of `bolt.md` (four integers in `1..3`) and the
@@ -335,65 +354,34 @@ leaves model selection off until `model-setup` runs. When the project rules exis
 master flow offers personal discovery (`discover --personal --probe` for each client in use) once; declining it writes a
 personal file with the single line `schema: aidlc-models-local/v1`, so the offer is not repeated.
 
-## 7. Delegation with and without Orca
+## 7. Backend selection with and without Orca
 
-### 7.1 Executor selection
+### 7.1 Backend selection
 
-`aidlc-models delegate --stage <key> --bolt <id> [--session-model <model>] [--dry-run]` resolves the stage for the
-bolt (the frozen entry when there is one) and chooses the executor:
+The backend of a bolt is selected by `aidlc-run start <bolt-id>`, not by `aidlc-models`. The command `aidlc-models
+delegate` that selected an executor for each stage is removed: the bolt is the unit given to a worker, the stages run
+inside the worker, and one probe, one selection function and one launch builder serve every start. The order of the
+rows, the settings (`--backend`, `execution.backend` of the intent, `executor` of the personal file, `backend` of
+`memory-bank/execution.yaml`) and the rule recorded for each run are described in
+[Parallel bolt execution](../execution/guide.md), section 3.3. The personal `executor` (`orca` or `subagent`, `auto`
+leaves the choice to the table) acts as the personal override of that table and is reported as the rule
+`personal-override`.
 
-1. An interactive stage, or a stage whose resolved model equals `--session-model`, runs in the `session`; the command
-   prints the recommendation `run stage <key> in the main session on model <model> (effort <effort>)`, with
-   `; switch the session model from <session> to <model>` when the session runs on another model.
-2. Otherwise, with the personal `executor` `auto` (default) or `orca`, the client supports `orca` and Orca is
-   reachable, the executor is `orca`. Reachable means that `orca status --json` reports a reachable runtime and
-   `orca worktree current --json` resolves the current directory (5 s timeout each). When `executor: orca` is set and
-   Orca cannot be used, the command exits with code `3`.
-3. Otherwise, when the client supports `subagent` and accepts the model natively (for `native_model_kind: alias` the
-   model must match `^[a-z]+$`), the executor is `subagent` with the resolved model and client effort.
-4. Otherwise the command exits with code `3`:
-   `stage <key> cannot be delegated on model <model>: <reason>; an Orca runtime is needed`. A stage is never run on
-   another model silently.
-
-The reasons of an unreachable Orca are added to the notes (`orca unreachable: ...`).
+An interactive stage, or a stage whose resolved model equals the model of the session, runs in the main session; the
+skills print the recommendation `run stage <key> in the main session on model <model> (effort <effort>)`.
 
 ### 7.2 With Orca
 
-For the `orca` executor the decision carries the exact argument array:
-
-```text
-orca orchestration worker-start --worktree current --agent <orca_agent> --model <model> [--effort <client effort>] --spec <brief>
-```
-
-`<orca_agent>` comes from the client descriptor (`claude` for `claude-code`, `codex` for `codex`); `--effort` is
-omitted when the client effort is `null`; the brief defaults to
-`memory-bank/bolts/<bolt-id>/models/briefs/<stage-key>.md` and is replaced with `--spec <path>`. Every value must match
-the model id pattern and must not start with `-`. Without `--dry-run`, `delegate` runs the array itself (600 s
-timeout); a failed start exits with code `1` and the first line of the Orca error. With `--dry-run` nothing is started.
-The bolt of the example in section 9, in an Orca worktree (repository root shortened to `/repo`):
-
-```sh
-$ aidlc-models delegate --stage construction.simple.implement --bolt indexer-core-chunking-87d7fac1 --dry-run
-executor orca
-argv ["orca","orchestration","worker-start","--worktree","current","--agent","claude","--model","sonnet","--effort","medium","--spec","/repo/memory-bank/bolts/indexer-core-chunking-87d7fac1/models/briefs/construction.simple.implement.md"]
-note fallback: fast -> standard
-```
-
-A stage of a client that has no native delegation (for example `codex`) or a model value that the native delegation
-does not accept (a full provider model id where only aliases are accepted) can run only through Orca.
+With the backend `orca` the worker is an Orca worker in the worktree of the bolt, started with the client, the model
+and the effort of the frozen entry `construction.worker`. Orca is reachable when `status --json` of the resolved Orca
+binary reports a reachable runtime and the caller is not an Orca worker itself. A forced `orca` with Orca unreachable
+is refused with exit `3`. A client that has no native delegation (for example `codex`) or a model value that the native
+delegation does not accept (a full provider model id where only aliases are accepted) can run only through Orca.
 
 ### 7.3 Without Orca
 
-For the `subagent` executor `delegate` starts nothing; the orchestrating session spawns the native delegated run with
-the printed model and effort. The same bolt outside an Orca worktree:
-
-```sh
-$ aidlc-models delegate --stage construction.simple.implement --bolt indexer-core-chunking-87d7fac1 --dry-run
-executor subagent
-spawn model sonnet effort medium
-note fallback: fast -> standard
-note orca unreachable: orca worktree current exited 1
-```
+With the backend `subagent` the coordinator session spawns the native delegated run with the resolved model and effort
+of `construction.worker`; the run uses the worktree of the bolt and the agent type `aidlc-bolt-worker`.
 
 For the verification roles the model is enforced by the `pre-tool-use` hook on the `Agent` tool of `claude-code`
 (hook matcher `Agent` in `.claude/settings.json`). For a call with `subagent_type` `aidlc-<role>` while a verified bolt
@@ -443,20 +431,17 @@ the recommendations, run every stage in the session as before and print
 - Checkpoint 3 (`inception/review`): lists the level and rationale of each bolt and offers option 3, an override of a
   level with a reason (`complexity --set <level> --reason <text>`).
 - Bolt start (`construction/bolt-start`): step 6 runs `aidlc-models freeze --bolt <id>` before stage 1 (a resumed bolt
-  keeps its file). Step 7 writes the stage brief `memory-bank/bolts/<id>/models/briefs/<stage-key>.md`, runs
-  `delegate --stage <key> --bolt <id> --session-model <model> --dry-run --json`, then runs the stage in the session,
-  spawns one native delegated run with `spawn.model` and `spawn.effort`, or runs the Orca array `argv` and waits for
-  the worker; after each executor run it appends a record with `aidlc-models record`. For
-  `tdd-verified-construction-bolt` only Plan (`construction.tdd.plan`) and Report (`construction.tdd.report`) are
-  delegated this way; Test, Implement and Verify run in the session and spawn their roles. Checkpoints always run in
-  the main session. A non-zero exit of `freeze` or `delegate` stops the bolt with the message; no stage runs on
-  another model without the human. Step 10 runs `aidlc-models summary --bolt <id>` before `bolt-complete.cjs`, so the
-  completion commit holds the model usage table.
+  keeps its file). Step 7 runs `aidlc-run start <bolt-id>`, which selects the backend, launches the worker on the
+  model of `construction.worker` and prints the backend and the rule; after the run `aidlc-run finish` appends the
+  record (`executor` is the backend, with the note `backend-rule:<rule>`). The stages of a bolt run inside the
+  worker; the checkpoints are raised to the coordinator as questions. A non-zero exit of `freeze` or `start` stops the
+  bolt with the message; no stage runs on another model without the developer. Step 10 runs `aidlc-models summary
+  --bolt <id>` before `bolt-complete.cjs`, so the completion commit holds the model usage table.
 - `tdd-verified-construction-bolt` (section "Role Models"): before each spawn the session runs
   `resolve --stage verify.<role> --bolt <id> --json` and passes `model` and, when `client_effort` is not null,
-  `effort`; the `Agent` guard of section 7.3 enforces it. Roles run as native delegated runs even when Orca is
-  reachable, unless the personal `executor` is `orca`; then they are started with `delegate` and recorded with
-  `record --executor orca --orca-dispatch <id>`. Native role runs are recorded by `aidlc-hook subagent-stop`. The
+  `effort`; the `Agent` guard of section 7.3 enforces it. Roles run as native delegated runs of the worker; Orca role runs
+  are recorded with `record --executor orca --orca-dispatch <id>`. Native role runs are recorded by
+  `aidlc-hook subagent-stop`. The
   `model:` frontmatter of the role definitions stays as the fallback before discovery.
 - Project initialization (`master/project-init` step 8) and the skill `master/model-setup`: the discovery step of
   section 6. The master flow lists `model-setup` among its skills.
@@ -614,8 +599,8 @@ source         frozen
 note           fallback: fast -> standard
 ```
 
-`delegate` then chooses the executor (section 7), the stage runs on it, the run is recorded, and at completion
-`summary` writes the usage table into `bolt.md`.
+`aidlc-run start` then selects the backend (section 7), the worker runs on `construction.worker`, the run is recorded,
+and at completion `summary` writes the usage table into `bolt.md`.
 
 ## 10. Troubleshooting
 
@@ -632,8 +617,6 @@ note           fallback: fast -> standard
 | `the bolt assignment is already frozen; use force to replace it` | `freeze` on a started bolt | Keep the frozen assignment, or run `freeze --force` to re-resolve deliberately |
 | `bolt <id> has a frozen assignment; the level of a started bolt is not changed` | `complexity` on a frozen bolt | Set the level before bolt start; a deliberate change of a started bolt needs the removal of `models/assignment.json`, then `complexity` and `freeze` |
 | `--set requires a non-empty --reason` | Override without a reason | Pass `--reason <text>` |
-| `stage <key> cannot be delegated on model <model>: ...; an Orca runtime is needed` | The client has no native delegation for this model and Orca is not used | Start the Orca runtime in an Orca worktree, or change the rules so that the stage resolves to a model the client accepts natively |
-| `executor orca is chosen for stage <key>, but it cannot run: ...` | Personal `executor: orca` while Orca is unreachable | Start Orca, or set `executor: auto` |
 | Deny of an `Agent` call: `<type> must run on model <model> (bolt <id>, stage <key>); got <value>` | The `Agent` call of a verification role requests another model or effort | Spawn the role without `model` and `effort` or with the assigned values |
 | `personal availability needs --probe or an explicit --available list` | `discover --personal` without a source of availability | Add `--probe` or `--available <ids>` |
 | `no candidates for client <client>: the client has no list command and no candidate file was given; run the model-setup skill` | `discover` without a candidate file for a client without a list command | Prepare the candidate file and pass `--candidates` |
@@ -669,6 +652,7 @@ deciding layers of every stage at every complexity level for the current person 
 
 - [Configuration reference](configuration.md)
 - [Cost and quality measurement](measurement.md)
+- [Parallel bolt execution](../execution/guide.md)
 - [Verified construction loop](../verification/loop.md)
 - [Verifier and worker roles](../verification/roles.md)
 - [AI-DLC methodology](../aidlc/methodology.md)

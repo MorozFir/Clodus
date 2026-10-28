@@ -459,3 +459,4 @@ aidlc-git publish --hotfix memory-ttl --confirm
 - [Правила защиты и хуки репозитория](hooks.md): защищенные ветки, отклоненные коммиты и push, установка хуков.
 - [Методология AI-DLC](../aidlc/methodology.md): фазы, bolts, типы bolt, идентификаторы.
 - [Цикл проверяемой разработки](../verification/loop.md) и [Конфигурация проверки](../verification/configuration.md).
+- [Параллельное выполнение bolt](../execution/guide.md): бэкенды, цикл координатора, интеграция завершенных bolt командой `aidlc-run finish`, очистка.

@@ -113,8 +113,9 @@ integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt 
 1. В каждом worktree запустите bolt из запланированного состояния потоком разработки измеряемой ревизии:
    `/specsmd-construction-agent --unit=<unit> --bolt-id=<bolt>`. Запуск bolt замораживает назначение
    (`models/assignment.json`); каждая делегированная стадия и каждый запуск роли добавляют запись в
-   `memory-bank/bolts/<bolt>/model-runs.jsonl`. Сессия не передает `--session-model` в `delegate`, чтобы ни одна стадия
-   не выполнялась в сессии в одном назначении и на исполнителе в другом.
+   `memory-bank/bolts/<bolt>/model-runs.jsonl`. Повторный прогон запускает bolt на одном и том же бэкенде исполнения в обоих назначениях
+   (`aidlc-run start --backend <backend>`), чтобы ни одна стадия не выполнялась в сессии в одном назначении и на другом
+   исполнителе в другом.
 2. Пропустите git-шаги навыков bolt (`aidlc-git bolt start`, коммиты стадий, `integrate`): повторный прогон остается в
    своем отсоединенном worktree.
 3. Подтверждайте каждую контрольную точку рекомендованным вариантом, одинаково в обоих назначениях; не редактируйте
