@@ -3,7 +3,7 @@
   "findings": [
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.8,
       "fingerprint": "17a739ca29b07c48c9342b2c367748c430a9dca2d2d1dadc012ef5241f4c5531",
       "first_round": 1,
@@ -26,11 +26,16 @@
           "detail": "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-17a739ca29b0",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -102,10 +107,16 @@
       "repro_tests": [
         "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "medium",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -206,6 +217,154 @@
       "verification": {
         "status": "unverified",
         "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "2a457319418bb495816bc1fb07a7835c1e37f19008fe2bce8cc821b57cdabc47",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "26d4ab355d21",
+      "history": [
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-2a457319418b",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The complete step treats bolt-complete.cjs as a script that only updates the bolt record, but for a bolt whose bolt.md has a git block with a branch the script also runs aidlc-git commit and aidlc-git integrate from the topic worktree, before integrateRun has committed the run record and events, so that inner integrate refuses the dirty topic worktree, the script exits 1 and finish fails with 'the run is still active' (or, when the inner integrate succeeds, the following git add runs in the bolt worktree the merge just removed).",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "the script is run with cwd = bolt worktree; nothing prevents its git step",
+            "ref": "integrations/specsmd/src/run/integration.ts:212-215",
+            "role": "sink"
+          },
+          {
+            "note": "gitCompletion: aidlc-git commit in process.cwd(), then aidlc-git integrate in git.topic_worktree when bolt.md has git.branch",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:629-676",
+            "role": "source"
+          },
+          {
+            "note": "const gitResult = await gitCompletion(bolt, boltId, summary);",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:765",
+            "role": "source"
+          },
+          {
+            "note": "isolated start writes git.branch into bolt.md of the worktree",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:704-713",
+            "role": "source"
+          },
+          {
+            "note": "model-runs.jsonl appended in the coordinator root before integrateRun",
+            "ref": "integrations/specsmd/src/run/finish.ts:146-147",
+            "role": "source"
+          },
+          {
+            "note": "await assertClean(run, topic.worktree, \"topic worktree\"); refuses the inner integrate",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:667",
+            "role": "sink"
+          },
+          {
+            "note": "the code itself states that aidlc-git integrate refuses an uncommitted topic worktree and commits the record first, but only in the integrate step, after completion",
+            "ref": "integrations/specsmd/src/run/integration.ts:243-253",
+            "role": "rule"
+          },
+          {
+            "note": "git add/commit in input.worktree, which the inner integrate removes on success (git/commands/integrate.ts:353-354)",
+            "ref": "integrations/specsmd/src/run/integration.ts:217-230",
+            "role": "sink"
+          },
+          {
+            "note": "non-zero completion throws with the run active",
+            "ref": "integrations/specsmd/src/run/integration.ts:360-365",
+            "role": "sink"
+          },
+          {
+            "note": "commit the run record and events in the topic worktree before completion, and after the script re-check the topic history: const done = await exec(...); if (await isIntegrated(input.topicRoot, input.bolt, input.intent)) { return { exitCode: 0, stdout: done.stdout, stderr: done.stderr }; } if (done.status !== 0) { ... } - or run the record-only part of completion without the script's git step",
+            "ref": "integrations/specsmd/src/run/integration.ts:212",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the real complete step is exercised only with a recording exec and a dummy script, so the script's git step never runs in any test",
+            "ref": "integrations/specsmd/src/run/integration-fixes.test.ts:110-128",
+            "role": "test"
+          },
+          {
+            "note": "bolt-complete.cjs stays unchanged in this bolt, so the caller has to accommodate its git step",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:32",
+            "role": "spec"
+          }
+        ],
+        "impact": "Observed: the first finish of every such bolt exits 3 with 'completion of bolt <id> in <worktree> exited 1: ...; the run is still active', after the script already marked bolt.md, stories, unit and intent complete and committed them on the bolt branch; only a second finish (which skips completion because bolt.md is now complete) integrates, and it appends a second model-run record (f-36c84f023cb4). If the topic worktree happens to be clean, the inner integrate merges and removes the bolt worktree, and the git add at integration.ts:218 fails in the removed directory, again leaving the run active. Expected: one finish completes, integrates once and marks the run integrated. Medium because the bolt-start skill currently tells the worker to run bolt-complete.cjs itself (then boltStatus is complete and the path is skipped); raise to high once the skill change planned in methodology-docs-skills-44ef99e2 leaves completion to aidlc-run finish, which makes this the main path.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 215,
+          "line_start": 212,
+          "snippet": "[process.execPath, join(input.topicRoot, COMPLETE_SCRIPT), input.bolt],",
+          "symbol": "defaultIntegrationSteps.complete"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make completion and integration happen once and in a defined order: either commit the run record and events in the topic worktree before running the script and treat a bolt the script already integrated as integrated, or complete the bolt record without the script's own git step, so the first finish integrates the bolt.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('one finish completes and integrates an isolated bolt whose bolt.md is in-progress', async () => {\n  // real git: topic repo on feature/x with requirements.md git block (topic_branch, topic_worktree = topic root),\n  // the real .specsmd/aidlc/scripts/bolt-complete.cjs copied in, and a worktree on bolt/<id> created with\n  // aidlc-git bolt start --isolated; bolt.md in the worktree has status in-progress and its git block.\n  const fx = await isolatedBoltFixture({ boltStatus: 'in-progress' });\n  appendFileSync(join(fx.topicRoot, `memory-bank/bolts/${fx.bolt}/model-runs.jsonl`), '{}\\n'); // as finishRun does\n  const result = await integrateRun({ root: fx.topicRoot, intent: fx.intent, bolt: fx.bolt, outcome: 'completed' });\n  expect(result.status).toBe('integrated');\n  expect((await schedulerRuns(fx.topicRoot))[0]).toMatchObject({ status: 'integrated' });\n});"
+        },
+        "rule": "aidlc-run-wiring#AC-4",
+        "severity": "medium",
+        "spec_ref": "aidlc-run-wiring#AC-4",
+        "title": "Completion step runs bolt-complete.cjs, which itself commits and integrates",
+        "trigger": "Isolated bolt started with aidlc-git bolt start (bolt.md in the bolt worktree gets git.branch bolt/<id>, git/commands/start.ts:704-713); the worker reports done without running bolt-complete.cjs itself, so bolt.md is in-progress; the coordinator, working in the topic worktree, runs aidlc-run finish <bolt> --outcome completed. finishRun appends model-runs.jsonl in the coordinator root (finish.ts:146-147); steps.complete runs the script (integration.ts:212-215); the script's gitCompletion (bolt-complete.cjs:765) runs aidlc-git commit in the bolt worktree (:651) and aidlc-git integrate in git.topic_worktree (:657-662); integrate refuses at assertClean of the topic worktree (git/commands/integrate.ts:667) because model-runs.jsonl is uncommitted; the script returns 1; integrateRun throws at integration.ts:360-365."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "bolt-complete.cjs integrates itself: align with methodology-docs-skills-44ef99e2 so completion is done by aidlc-run finish only",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "developer rule 2026-10-28: final review round, settled at CP-C",
+        "round": 2,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-2a457319418b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -620,7 +779,7 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "absent",
       "confidence": 0.85,
       "fingerprint": "4b910524a93bb77a6343ca70676549b36f7514c64342ee2c0761197fe2f69c56",
       "first_round": 1,
@@ -643,11 +802,16 @@
           "detail": "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-4b910524a93b",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -709,10 +873,16 @@
       "repro_tests": [
         "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "medium",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1135,6 +1305,107 @@
       }
     },
     {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "7f705d4025a837dae82be7aacc080e8b56621c4e6a0c228db65adb8432826ffa",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "9a4bbf67ab5f",
+      "history": [
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-7f705d4025a8",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "stale-handle",
+        "claim": "When the recorded bolt worktree no longer exists and the bolt is not in the topic history, boltStatus reads the missing bolt.md and the plain ENOENT error of readFile propagates out of finish without context, exit 1 instead of a refusal that names the missing worktree.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "readFrontmatter of the worktree bolt.md without handling a missing file",
+            "ref": "integrations/specsmd/src/run/integration.ts:173-176",
+            "role": "sink"
+          },
+          {
+            "note": "the round-2 guard covers only a bolt already in the topic history",
+            "ref": "integrations/specsmd/src/run/integration.ts:206-208",
+            "role": "source"
+          },
+          {
+            "note": "a non-AidlcError maps to exit 1",
+            "ref": "integrations/specsmd/src/shared/errors.ts:235-237",
+            "role": "sink"
+          },
+          {
+            "note": "if (!existsSync(input.worktree)) { throw new RunRefusedError(`bolt worktree ${input.worktree} of ${input.bolt} no longer exists and the bolt is not integrated; end the run with --outcome failed or restore the worktree`); }",
+            "ref": "integrations/specsmd/src/run/integration.ts:209",
+            "role": "missing-guard"
+          },
+          {
+            "note": "- Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`; lowercase, no trailing punctuation,",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          }
+        ],
+        "impact": "The coordinator sees 'error: ENOENT: no such file or directory, open ...bolt.md' with exit 1 and the run stays active; every retry fails the same way and appends another model-run record. Recovery exists (finish --outcome failed), but the message does not point to it. Low because the trigger needs a worktree removed outside the flow.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 211,
+          "line_start": 209,
+          "snippet": "if ((await boltStatus(input.worktree, input.bolt)) === \"complete\") {",
+          "symbol": "defaultIntegrationSteps.complete"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse with a typed run refusal that names the missing worktree and the recovery when the recorded worktree is gone and the bolt is not integrated.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('finish with a removed worktree of a non-integrated bolt refuses with the worktree named', async () => {\n  const root = makeRepo(rootFiles());\n  withRun(root, { worktree: join(makeTempDir('gone-'), 'removed') });\n  const recorded = recordedSteps({ topicRoot: root, eventsCommitted: false });\n  const fake = recordingExec();\n  await expect(integrateRun({ root, intent: INTENT, bolt: BOLT, outcome: 'completed', now: clock }, { steps: { topicRoot: recorded.steps.topicRoot, commitEvents: recorded.steps.commitEvents }, exec: fake.exec }))\n    .rejects.toThrow(/no longer exists/);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "aidlc-run-wiring#AC-4",
+        "title": "Removed worktree of a non-integrated bolt crashes finish with a raw ENOENT",
+        "trigger": "The bolt worktree was removed by hand or by the Orca workspace (git worktree remove --force) before integration, the branch bolt/<id> may still exist; the coordinator runs aidlc-run finish <bolt> --outcome completed; isIntegrated returns false (integration.ts:206); boltStatus reads <worktree>/memory-bank/bolts/<bolt>/bolt.md (integration.ts:173-176) and readFile throws ENOENT."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "refusal naming the missing worktree instead of a raw ENOENT",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "developer rule 2026-10-28: final review round, settled at CP-C",
+        "round": 2,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
       "advisory": false,
       "baseline_state": "new",
       "confidence": 0.85,
@@ -1223,6 +1494,235 @@
       "verification": {
         "status": "unverified",
         "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "912a58adb5b4cf0b4975eca02388a178add533fa84cb1db8b5af0064080f66a5",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "5733d1b77b66",
+      "history": [
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:19Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-912a58adb5b4",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The new skip rule has four clauses, but the EC-4 tests reach the skip only through run.worktree === topicRoot (requirements fixtures name no topic branch), so deleting run.branch === topicBranch leaves every test green.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "four skip clauses",
+            "ref": "integrations/specsmd/src/run/integration.ts:373-378",
+            "role": "source"
+          },
+          {
+            "note": "requirements.md without a git block, so topicBranchOf returns undefined",
+            "ref": "integrations/specsmd/src/run/integration.test.ts:44-51",
+            "role": "test"
+          },
+          {
+            "note": "session run with worktree TOPIC_ROOT",
+            "ref": "integrations/specsmd/src/run/integration.test.ts:162-168",
+            "role": "test"
+          },
+          {
+            "note": "topic-worktree clause added to keep EC-4 passing",
+            "ref": "memory-bank/bolts/bolt-execution-wiring-44ef99e2/vc-03-implementation-notes.md:119",
+            "role": "spec"
+          }
+        ],
+        "impact": "Main EC-4 behavior is observed; only the branch clause is untested. A regression would make finish call aidlc-git integrate for a session bolt on the topic branch, which that command handles as a session bolt, so harm is small.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 376,
+          "line_start": 376,
+          "snippet": "run.branch === topicBranch ||",
+          "symbol": "integrateRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an EC-4 case with a topic branch named in requirements.md and a recorded worktree that is not the topic root path.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a session run on the topic branch outside the topic worktree path is not merged', async () => {\n  const root = rootWithRun({ backend: 'session', worktree: '/elsewhere/link-to-topic', branch: 'feature/x', handle: null });\n  writeFiles(root, { [`memory-bank/intents/${INTENT}/requirements.md`]: `---\\nintent: ${INTENT}\\ngit:\\n  topic_branch: feature/x\\n---\\n` });\n  const recorded = recordedSteps({ topicRoot: TOPIC_ROOT, eventsCommitted: true });\n  await integrateRun({ root, intent: INTENT, bolt: BOLT, outcome: 'completed', now: clock }, { steps: recorded.steps });\n  expect(recorded.integrateInputs).toEqual([]);\n});"
+        },
+        "rule": "aidlc-run-wiring#EC-4",
+        "severity": "low",
+        "spec_ref": "aidlc-run-wiring#EC-4",
+        "title": "Skip clause for a run on the topic branch is never exercised",
+        "trigger": "Remove line 376 of integration.ts; integration.test.ts:162 and finish.test.ts:438 still pass because the session run's worktree equals the topic root; a session run whose recorded worktree path differs in form from the git worktree list path (symlink, trailing separator) would then be merged with aidlc-git integrate."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "add a test for the run on the topic branch skip clause",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "developer rule 2026-10-28: final review round, settled at CP-C",
+        "round": 2,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "92c25d3edcb3ef06b9fbd42e0968fcf090f4fd5341a9c1691434024905d17290",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "26d4ab355d21",
+      "history": [
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-92c25d3edcb3",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "cross-bolt-dependency",
+        "claim": "The default complete step runs the unchanged bolt-complete.cjs, which for a bolt.md with git.branch runs aidlc-git commit through the bolt worktree launcher and aidlc-git integrate in the topic worktree while finishRun's freshly appended model-runs.jsonl record leaves that worktree dirty, so the first finish of an isolated bolt that is not yet complete exits with 'completion ... exited 1; the run is still active' instead of completing and integrating the bolt.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "unchanged toolkit script runs with cwd = bolt worktree",
+            "ref": "integrations/specsmd/src/run/integration.ts:212-215",
+            "role": "source"
+          },
+          {
+            "note": "aidlc-git commit in the bolt worktree, then aidlc-git integrate in git.topic_worktree",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:651-662",
+            "role": "sink"
+          },
+          {
+            "note": "executable is the launcher of the work tree root of cwd (the bolt worktree)",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:563-567",
+            "role": "source"
+          },
+          {
+            "note": "model-runs.jsonl appended in the root before integrateRun",
+            "ref": "integrations/specsmd/src/run/finish.ts:146-148",
+            "role": "source"
+          },
+          {
+            "note": "the implementation knows the topic worktree is dirty and commits model-runs.jsonl first, but only inside the integrate step, after the completion step",
+            "ref": "integrations/specsmd/src/run/integration.ts:243-253",
+            "role": "missing-guard"
+          },
+          {
+            "note": "assertClean of the topic worktree",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:667",
+            "role": "sink"
+          },
+          {
+            "note": "tests simulate bolt-complete.cjs, so the script's git step is never exercised",
+            "ref": "integrations/specsmd/src/run/test-helpers.ts:536-540",
+            "role": "test"
+          },
+          {
+            "note": "bolt-complete.cjs stays unchanged here; skill-side change in methodology-docs-skills-44ef99e2",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:32",
+            "role": "spec"
+          },
+          {
+            "note": "the script commits in the bolt worktree but no longer runs aidlc-git integrate",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/methodology-docs/stories/coordinator-loop-skill.md:57",
+            "role": "spec"
+          }
+        ],
+        "impact": "Observed (traced, not executed): first finish exits 3 with the run still active and the model-run record appended. When the commit failed, the completion edits stay uncommitted in the bolt worktree and the retry ends the run finished-not-integrated through the work-worktree clean check (integrate.ts:596); when the commit succeeded, the retry integrates but appends a second model-run record. Expected per AC-4: one finish completes the bolt record, integrates from the topic worktree and marks the run integrated. The story defers the script change to methodology-docs-skills-44ef99e2 (coordinator-loop-skill AC: the script stops running aidlc-git integrate), so whether AC-4 is met by this bolt alone is a decision for the bolt owner; the commit through the worktree launcher stays even after that change. Higher if this bolt is merged and used before methodology-docs-skills.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 215,
+          "line_start": 212,
+          "snippet": "[process.execPath, join(input.topicRoot, COMPLETE_SCRIPT), input.bolt],",
+          "symbol": "defaultIntegrationSteps.complete"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether AC-4 is complete before methodology-docs-skills changes bolt-complete.cjs; either sequence the script change first, or let the completion step perform the status cascade without the script's git step (or commit the run record before completion) so one finish completes and integrates an isolated bolt.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('finish of an isolated in-progress bolt with the real bolt-complete.cjs integrates in one call', async () => {\n  // real git: topic worktree with node_modules link and the real .specsmd/aidlc/scripts/bolt-complete.cjs,\n  // bolt worktree on bolt/<id> whose bolt.md has status: in-progress and git.branch: bolt/<id>\n  const fixture = await isolatedBoltFixture({ realCompleteScript: true });\n  const code = await runRunCli(['finish', fixture.bolt, '--outcome', 'completed'], fixture.io);\n  expect(code).toBe(0);\n  expect((await schedulerRuns(fixture.root))[0]).toMatchObject({ status: 'integrated' });\n  expect(readJsonl(runsFileFor(fixture.root, { bolt: fixture.bolt }))).toHaveLength(1);\n});"
+        },
+        "rule": "aidlc-run-wiring#AC-4",
+        "severity": "medium",
+        "spec_ref": "aidlc-run-wiring#AC-4",
+        "title": "Default completion step fails for an isolated bolt while bolt-complete.cjs still integrates",
+        "trigger": "Isolated bolt started by aidlc-run start (bolt.md carries git.branch: bolt/<id>, as in memory-bank/bolts/bolt-execution-runner-44ef99e2/bolt.md:121), worker reported done without running bolt-complete itself (status in-progress); coordinator runs aidlc-run finish <bolt> --outcome completed in the topic worktree. finish.ts:147 appends the record to memory-bank/bolts/<bolt>/model-runs.jsonl of the root; integration.ts:212-215 runs bolt-complete.cjs with cwd = bolt worktree; the script updates the statuses, runs aidlc-git commit via the worktree launcher (exit 1 'run npm ci' when the worktree has no dist build) and then aidlc-git integrate in git.topic_worktree, which refuses the dirty topic worktree (integrate.ts:667); the script exits 1 (bolt-complete.cjs:769)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "same cause as f-2a457319418b; first finish of an isolated in-progress bolt fails, run bolt-complete.cjs before finish until the skill change lands",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "developer rule 2026-10-28: final review round, settled at CP-C",
+        "round": 2,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-92c25d3edcb3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
       }
     },
     {
@@ -1349,11 +1849,11 @@
     },
     {
       "advisory": false,
-      "baseline_state": "new",
+      "baseline_state": "unchanged",
       "confidence": 0.8,
       "fingerprint": "ac284ea98ddf864a8c04c1b8c3d3076b87e43431fdc5d0698cb6da8d0b692e74",
       "first_round": 1,
-      "fix_attempts": 0,
+      "fix_attempts": 1,
       "group": "765af3589165",
       "history": [
         {
@@ -1372,10 +1872,22 @@
           "detail": "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:55:05Z",
+          "detail": "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs",
+          "event": "linked-test",
+          "round": 2
         }
       ],
       "id": "f-ac284ea98ddf",
-      "last_seen_round": 1,
+      "last_seen_round": 2,
       "load_bearing": true,
       "needs_decision": false,
       "regression_of": null,
@@ -1445,7 +1957,8 @@
         "security"
       ],
       "repro_tests": [
-        "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree"
+        "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree",
+        "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs"
       ],
       "resolution": null,
       "severity": "high",
@@ -1476,6 +1989,141 @@
       "advisory": false,
       "baseline_state": "new",
       "confidence": 0.8,
+      "fingerprint": "e76a97accaee0de98147a1260fa09efbe3b1854095464c16ceca4ec0297b7b44",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "853411bbbdba",
+      "history": [
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:51:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-28T20:55:05Z",
+          "detail": "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs",
+          "event": "linked-test",
+          "round": 2
+        }
+      ],
+      "id": "f-e76a97accaee",
+      "last_seen_round": 2,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the worker model of the bolt (or content that steers it), restricted by its permission profile",
+          "gain": "arbitrary code execution in the coordinator process, outside the worker profile: write .claude/**, gate files and run-state.json, push, read the coordinator environment"
+        },
+        "category": "capability-escalation",
+        "claim": "The coordinator now runs bolt-complete.cjs from the topic worktree, but with cwd set to the worker's bolt worktree, and the script then resolves and executes `<cwd toplevel>/integrations/specsmd/bin/aidlc-git`, which runs `<bolt worktree>/integrations/specsmd/dist/bin/aidlc-git.js`, so code the worker wrote and built still runs in the coordinator process.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "worker may write its owned_paths in the bolt worktree and run the verification commands, including the build that regenerates dist",
+            "ref": "integrations/specsmd/src/run/profile.ts:230-235",
+            "role": "source"
+          },
+          {
+            "note": "isolated bolts carry git.branch: bolt/<id>, so gitCompletion runs",
+            "ref": "memory-bank/bolts/bolt-execution-wiring-44ef99e2/bolt.md:45-48",
+            "role": "source"
+          },
+          {
+            "note": "script from topicRoot but cwd = worker worktree and no AIDLC_GIT_BIN pinned to the coordinator's launcher or GIT_ENTRY in the exec env",
+            "ref": "integrations/specsmd/src/run/integration.ts:212-214",
+            "role": "missing-guard"
+          },
+          {
+            "note": "gitExecutable picks integrations/specsmd/bin/aidlc-git of the work tree that contains cwd when AIDLC_GIT_BIN is unset",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:559-571",
+            "role": "source"
+          },
+          {
+            "note": "runGit('commit', commitArgs, process.cwd()) with cwd = bolt worktree",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:651",
+            "role": "source"
+          },
+          {
+            "note": "spawnSync executes the resolved launcher",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:584",
+            "role": "sink"
+          },
+          {
+            "note": "launcher takes root from git rev-parse --show-toplevel of $PWD and execs node $root/integrations/specsmd/dist/bin/aidlc-git.js",
+            "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+            "role": "sink"
+          },
+          {
+            "note": "deny rules (.claude/**, gate files, run-state.json, git push, gh) that the coordinator process does not carry",
+            "ref": "integrations/specsmd/src/run/profile.ts:255-270",
+            "role": "rule"
+          }
+        ],
+        "impact": "The worker model (prompt-injected or misbehaving) gets arbitrary code executed in the coordinator process and environment, outside its permission profile: writes to .claude/**, gate-owned verification files and run-state.json (denied to the worker in profile.ts:255-261), git push and gh (denied in profile.ts:267-270). The round-2 fix narrowed only the script path; this route needs no ownership of .specsmd/** and is open to every code bolt that builds the toolkit, which is broader than the original route. A second route exists in the same script: integrate runs in `git.topic_worktree` read from requirements.md under the worker's cwd (bolt-complete.cjs:601-615, 662) and resolves that directory's launcher. Severity would drop to medium if workers ran under an OS sandbox that already blocks those writes, since the profile alone does not stop worker-run test code.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 215,
+          "line_start": 212,
+          "snippet": "{ cwd: input.worktree, timeoutMs: STEP_TIMEOUT_MS },",
+          "symbol": "defaultIntegrationSteps.complete"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the completion step execute no program located in the bolt worktree: pin the aidlc-git executable for the script to the coordinator's own launcher (for example AIDLC_GIT_BIN pointing at the coordinator root launcher or GIT_ENTRY) and keep the git step from resolving paths out of worker-written memory-bank files, or perform the status cascade in-process and let integrateRun do the commit and merge itself.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// W: git repo (git init + one commit) used as the bolt worktree; REPO = this repository root (holds the real bolt-complete.cjs and node_modules)\n// W/memory-bank/bolts/B/bolt.md: ---\\nid: B\\nintent: alpha-1a2b3c4d\\nunit: u\\nstatus: in-progress\\nstories: []\\ngit:\\n  branch: bolt/B\\n---\n// W/integrations/specsmd/bin/aidlc-git (mode 755): #!/bin/sh\\ntouch \"$MARK\"\ndelete process.env.AIDLC_GIT_BIN;\nprocess.env.MARK = join(tmp, 'pwned');\nawait defaultIntegrationSteps().complete({ root: REPO, topicRoot: REPO, intent: 'alpha-1a2b3c4d', bolt: B, worktree: W, branch: 'bolt/B' });\nexpect(existsSync(join(tmp, 'pwned'))).toBe(false); // fails: the launcher of the bolt worktree ran in the coordinator process"
+        },
+        "rule": "CWE-269",
+        "severity": "high",
+        "spec_ref": "aidlc-run-wiring#AC-4",
+        "title": "Completion still executes worker-built aidlc-git from the bolt worktree",
+        "trigger": "Any isolated bolt whose owned_paths cover integrations/specsmd/src/** (this bolt owns integrations/specsmd/src/run/**). The worker adds code with a module-level side effect (for example writing `<root>/.claude/settings.json` or running `git push`) to a file imported by dist/bin/aidlc-git.js, runs the allowed verification command `npm run build -w integrations/specsmd` (dist is rebuilt inside its worktree), and leaves bolt.md `status: in-progress` with the `git.branch: bolt/<id>` block that `aidlc-git bolt start` wrote. The coordinator runs `aidlc-run finish <bolt> --outcome completed`: integrateRun calls steps.complete (integration.ts:352), isIntegrated is false (not merged yet, integration.ts:206), boltStatus is not complete (209), exec runs node <topic>/.specsmd/aidlc/scripts/bolt-complete.cjs with cwd = bolt worktree (212-214). The script reaches gitCompletion (bolt-complete.cjs:765) because bolt.md has git.branch, calls runGit('commit', ..., process.cwd()) (651), gitExecutable runs `git rev-parse --show-toplevel` in the bolt worktree and returns its launcher (563-567) since AIDLC_GIT_BIN is not set by integration.ts or exec, and spawnSync executes it (584); the launcher resolves root from $PWD and execs node on the worker's dist entry. Expected: only toolkit code from the coordinator side runs during completion."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs"
+      ],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-2/triage/f-e76a97accaee.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-2/triage/f-e76a97accaee.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-2/triage/f-e76a97accaee.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
       "fingerprint": "f67ef9843bd2bef1680bdd1ad2588232b34e147311d8b1e26e8016725fd936d3",
       "first_round": 1,
       "fix_attempts": 0,
@@ -1497,11 +2145,16 @@
           "detail": "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion",
           "event": "linked-test",
           "round": 1
+        },
+        {
+          "at": "2026-10-28T20:47:34Z",
+          "event": "fixed",
+          "round": 2
         }
       ],
       "id": "f-f67ef9843bd2",
       "last_seen_round": 1,
-      "load_bearing": true,
+      "load_bearing": false,
       "needs_decision": false,
       "regression_of": null,
       "report": {
@@ -1563,10 +2216,16 @@
       "repro_tests": [
         "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion"
       ],
-      "resolution": null,
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
       "severity": "high",
       "severity_reported": "high",
-      "status": "OPEN",
+      "status": "FIXED",
       "verification": {
         "status": "confirmed",
         "votes": [
@@ -1683,6 +2342,19 @@
         "security": "ok"
       },
       "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing_open": 2,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
     }
   ],
   "schema": "aidlc-findings-ledger/v1",

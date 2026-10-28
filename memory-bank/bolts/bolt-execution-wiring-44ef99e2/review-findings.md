@@ -5,23 +5,23 @@
 ## Summary
 
 - **Bolt:** `bolt-execution-wiring-44ef99e2`
-- **Rounds:** 1
+- **Rounds:** 2
 - **Last decision:** escalate (decision-needed)
-- **Open load-bearing:** 4
+- **Open load-bearing:** 2
 
 | Status | Count |
 |---|---|
-| OPEN | 16 |
-| FIXED | 0 |
+| OPEN | 6 |
+| FIXED | 3 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 12 |
 
 | Severity | Count |
 |---|---|
 | critical | 0 |
-| high | 2 |
-| medium | 8 |
-| low | 6 |
+| high | 3 |
+| medium | 10 |
+| low | 8 |
 | info | 0 |
 
 ### Rounds
@@ -29,6 +29,7 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 4 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 2 | none |
 
 ## Open load-bearing
 
@@ -41,196 +42,110 @@
 - **Location:** `integrations/specsmd/src/run/integration.ts:186 (defaultIntegrationSteps.complete)`
 - **Title:** Coordinator runs bolt-complete.cjs taken from the worker-controlled bolt worktree
 - **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree`
+- **Resolution:** none
+
+### f-e76a97accaee
+
+- **Status:** OPEN
+- **Severity:** high -> high
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
+- **Title:** Completion still executes worker-built aidlc-git from the bolt worktree
+- **Spec:** `aidlc-run-wiring#AC-4`
 - **Tests:** none
 - **Resolution:** none
 
-### f-f67ef9843bd2
+## Needs decision
+
+### f-92c25d3edcb3
 
 - **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
+- **Title:** Default completion step fails for an isolated bolt while bolt-complete.cjs still integrates
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+## Open advisory
+
+### f-2a457319418b
+
+- **Status:** OPEN
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:212 (defaultIntegrationSteps.complete)`
+- **Title:** Completion step runs bolt-complete.cjs, which itself commits and integrates
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+### f-7f705d4025a8
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:209 (defaultIntegrationSteps.complete)`
+- **Title:** Removed worktree of a non-integrated bolt crashes finish with a raw ENOENT
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** none
+
+### f-912a58adb5b4
+
+- **Status:** OPEN
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/integration.ts:376 (integrateRun)`
+- **Title:** Skip clause for a run on the topic branch is never exercised
+- **Spec:** `aidlc-run-wiring#EC-4`
+- **Tests:** none
+- **Resolution:** none
+
+## Fixed
+
+### f-f67ef9843bd2
+
+- **Status:** FIXED
 - **Severity:** high -> high
 - **Confidence:** 0.8
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/run/integration.ts:325 (integrateRun)`
 - **Title:** finish crashes when the bolt worktree was already removed by integration
 - **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion`
+- **Resolution:** fixed by gate in round 2
 
 ### f-17a739ca29b0
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** medium -> medium
 - **Confidence:** 0.8
 - **Roles:** functional
 - **Location:** `integrations/specsmd/src/run/integration.ts:342 (integrateRun)`
 - **Title:** finish skips aidlc-git integrate for every session run, also one with a bolt branch
 - **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-364f17fbb2f5
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/start.ts:216 (validate)`
-- **Title:** Unmet dependency is refused by the runner check, not with the scheduler message
-- **Spec:** `aidlc-run-wiring#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-## Needs decision
-
-### f-73cc62097fa7
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:361 (integrateRun)`
-- **Title:** bolt\_integration: pr exit 0 is taken as a merge and the run marked integrated
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9e3f5ee8b893
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/integration.ts:228 (defaultIntegrationSteps.integrate)`
-- **Title:** Worker-allowed \`aidlc-run finish\` now merges its own bolt into the topic branch
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-fd0c90407ed0
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/scheduler/state.ts:145 (parseRun)`
-- **Title:** Run states written by the previous runner no longer parse
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-## Open advisory
-
-### f-3525e85cfeae
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/commands/finish.ts:37 (commitPendingEvents)`
-- **Title:** intent finish hides a failed commit of events.jsonl
-- **Spec:** `aidlc-run-wiring#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-36c84f023cb4
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/finish.ts:146 (finishRun)`
-- **Title:** Retry of a failed finish appends a second model-run record
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
+- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate`
+- **Resolution:** fixed by gate in round 2
 
 ### f-4b910524a93b
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** high -> medium
 - **Confidence:** 0.85
 - **Roles:** edge-case
 - **Location:** `integrations/specsmd/src/run/integration.ts:342 (integrateRun)`
 - **Title:** Session backend with a bolt branch is marked integrated without a merge
 - **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-597880414246
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.7
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/start.ts:613 (runStart)`
-- **Title:** Admission decision is not re-checked under the run-state lock
-- **Spec:** `aidlc-run-wiring#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7465aeea0ea4
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:347 (integrateRun)`
-- **Title:** Any non-zero integrate exit is handled as a conflict and ends the run
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-268ad253bb4d
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:192 (defaultIntegrationSteps)`
-- **Title:** Completion step stages all of memory-bank and commits the whole index
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-3221f77da662
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:361 (integrateRun)`
-- **Title:** Events commit failure after markIntegrated exits non-zero with no retry
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-7392304439b9
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.65
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/integration.ts:221 (defaultIntegrationSteps)`
-- **Title:** Concurrent finishes run git and aidlc-git integrate in one topic worktree
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-880d1c77ea38
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/integration.ts:227 (defaultIntegrationSteps)`
-- **Title:** Notes and conflict tests claim no events are committed on a failed integrate
-- **Spec:** `aidlc-run-wiring#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-## Fixed
-
-none
+- **Tests:** `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate`
+- **Resolution:** fixed by gate in round 2
 
 ## Refuted
 
@@ -238,7 +153,149 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-3525e85cfeae
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/commands/finish.ts:37 (commitPendingEvents)`
+- **Title:** intent finish hides a failed commit of events.jsonl
+- **Spec:** `aidlc-run-wiring#AC-5`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: report a failed events commit in intent finish instead of ignoring it)
+
+### f-36c84f023cb4
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/finish.ts:146 (finishRun)`
+- **Title:** Retry of a failed finish appends a second model-run record
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: make the model-run record append idempotent per run on a repeated finish)
+
+### f-597880414246
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.7
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/start.ts:613 (runStart)`
+- **Title:** Admission decision is not re-checked under the run-state lock
+- **Spec:** `aidlc-run-wiring#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: repeat admission under the run-state lock inside recordRun)
+
+### f-73cc62097fa7
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:361 (integrateRun)`
+- **Title:** bolt\_integration: pr exit 0 is taken as a merge and the run marked integrated
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: treat bolt\_integration: pr exit 0 as not merged: keep the run finished and print the MR/PR text)
+
+### f-7465aeea0ea4
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:347 (integrateRun)`
+- **Title:** Any non-zero integrate exit is handled as a conflict and ends the run
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: separate conflict (exit 6) from other integrate refusals in finish)
+
+### f-9e3f5ee8b893
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/integration.ts:228 (defaultIntegrationSteps.integrate)`
+- **Title:** Worker-allowed \`aidlc-run finish\` now merges its own bolt into the topic branch
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: decide whether workers may run aidlc-run finish; refuse the merge for AIDLC\_ROLE workers)
+
+### f-268ad253bb4d
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:192 (defaultIntegrationSteps)`
+- **Title:** Completion step stages all of memory-bank and commits the whole index
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: stage only the files written by bolt-complete.cjs)
+
+### f-3221f77da662
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:361 (integrateRun)`
+- **Title:** Events commit failure after markIntegrated exits non-zero with no retry
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: make finish repeatable when the events commit fails after markIntegrated)
+
+### f-364f17fbb2f5
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/start.ts:216 (validate)`
+- **Title:** Unmet dependency is refused by the runner check, not with the scheduler message
+- **Spec:** `aidlc-run-wiring#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds; exit code 3 is right; only the message text differs, the runner check runs first
+
+### f-7392304439b9
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/integration.ts:221 (defaultIntegrationSteps)`
+- **Title:** Concurrent finishes run git and aidlc-git integrate in one topic worktree
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: lock the topic worktree across concurrent finishes)
+
+### f-880d1c77ea38
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/integration.ts:227 (defaultIntegrationSteps)`
+- **Title:** Notes and conflict tests claim no events are committed on a failed integrate
+- **Spec:** `aidlc-run-wiring#AC-4`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds; documentation wording of implementation notes, no behavior
+
+### f-fd0c90407ed0
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/scheduler/state.ts:145 (parseRun)`
+- **Title:** Run states written by the previous runner no longer parse
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: developer rule 2026-10-28: review after bolt end, no fix rounds (follow-up: one-time migration or clear message for run-state.json files of the previous runner)
 
 ## Pre-existing
 

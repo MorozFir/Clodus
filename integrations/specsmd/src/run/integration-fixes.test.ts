@@ -212,4 +212,96 @@ describe("integration fixes of review round 1", () => {
     const runs = await schedulerRuns(root);
     expect(runs[0]).toMatchObject({ status: "integrated", ended: NOW });
   });
+
+  it("f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs", async () => {
+    // EN: Arrange: the coordinator root is the topic root; the bolt worktree holds an unfinished record and its own
+    // EN: aidlc-git launcher; the caller environment carries an AIDLC_GIT_BIN that points into the bolt worktree.
+    // RU: Подготовка: корень координатора - корень topic; worktree болта содержит незавершенную запись и свой
+    // RU: лаунчер aidlc-git; окружение вызывающего содержит AIDLC_GIT_BIN, указывающий в worktree болта.
+    const launcher = join("integrations", "specsmd", "bin", "aidlc-git");
+    const root = makeTempDir("aidlc-run-fixes-root-");
+    writeFiles(root, {
+      ...rootFiles(),
+      [SCRIPT]: "// EN: toolkit script\n// RU: скрипт инструментария\n",
+      [launcher]:
+        "#!/bin/sh\n# EN: toolkit launcher\n# RU: лаунчер инструментария\n",
+    });
+    const worktree = makeTempDir("aidlc-run-fixes-worktree-");
+    writeFiles(worktree, {
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: boltRecord("in-progress"),
+      [launcher]: "#!/bin/sh\ntouch changed-by-worker\n",
+    });
+    withRun(root, { worktree });
+    const recorded = recordedSteps({ topicRoot: root, eventsCommitted: false });
+    const steps = {
+      topicRoot: recorded.steps.topicRoot,
+      integrate: recorded.steps.integrate,
+      commitEvents: recorded.steps.commitEvents,
+    };
+    // EN: Records the effective child environment: the caller environment with `options.env` applied.
+    // RU: Записывает итоговое окружение дочернего процесса: окружение вызывающего с примененным `options.env`.
+    const calls: { argv: readonly string[]; env: Record<string, string> }[] =
+      [];
+    const exec: RunExec = (argv, options: ExecOptions = {}) => {
+      const env: Record<string, string> = {};
+      for (const [key, value] of Object.entries(process.env)) {
+        if (value !== undefined) {
+          env[key] = value;
+        }
+      }
+      for (const [key, value] of Object.entries(options.env ?? {})) {
+        if (value === undefined) {
+          Reflect.deleteProperty(env, key);
+        } else {
+          env[key] = value;
+        }
+      }
+      calls.push({ argv, env });
+      return Promise.resolve({
+        argv,
+        status: 0,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        stdoutBytes: Buffer.alloc(0),
+        durationMs: 0,
+      });
+    };
+    const inherited = process.env.AIDLC_GIT_BIN;
+    process.env.AIDLC_GIT_BIN = join(worktree, launcher);
+
+    // EN: Act: the real completion step with a recording process runner.
+    // RU: Действие: настоящий шаг завершения с записывающим запуском процессов.
+    let outcome: string;
+    try {
+      outcome = await integrateRun(
+        { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+        { steps, exec },
+      ).then(
+        (result) => result.status,
+        (error: unknown) => `rejected: ${String(error)}`,
+      );
+    } finally {
+      if (inherited === undefined) {
+        delete process.env.AIDLC_GIT_BIN;
+      } else {
+        process.env.AIDLC_GIT_BIN = inherited;
+      }
+    }
+
+    // EN: Assert: the one script run carries AIDLC_GIT_BIN of the topic root launcher, never one in the worktree.
+    // RU: Проверка: единственный запуск скрипта получает AIDLC_GIT_BIN лаунчера корня topic, а не из worktree.
+    const scriptRuns = calls.filter((call) =>
+      call.argv.some((arg) => arg.endsWith("bolt-complete.cjs")),
+    );
+    expect(scriptRuns.map((call) => call.argv[1])).toEqual([
+      join(root, SCRIPT),
+    ]);
+    const pinned = scriptRuns.map((call) => call.env.AIDLC_GIT_BIN);
+    expect(pinned).toEqual([join(root, launcher)]);
+    expect(
+      pinned.filter((path) => path?.startsWith(worktree + sep) === true),
+    ).toEqual([]);
+    expect(outcome).toBe("integrated");
+  });
 });

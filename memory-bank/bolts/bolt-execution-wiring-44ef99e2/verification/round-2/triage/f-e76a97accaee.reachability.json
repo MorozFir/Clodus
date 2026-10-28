@@ -1,0 +1,65 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 2,
+  "finding": "f-e76a97accaee",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:226-230",
+      "note": "the coordinator ends the worker run with aidlc-run finish <bolt-id> --outcome completed"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:148-160",
+      "note": "finishRun calls integrateRun with the coordinator root and the default exec"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:351-359",
+      "note": "a run with a recorded worktree always reaches steps.complete"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:206-215",
+      "note": "when the bolt is not yet integrated and bolt.md in the worker worktree is not complete, the script runs with cwd: input.worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-65",
+      "note": "the child env is a copy of process.env; no AIDLC_GIT_BIN is added, and rg finds no AIDLC_GIT_BIN in integrations/specsmd/src"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:166-168",
+      "note": "memory-bank paths are relative, so bolt.md (with its git.branch block) is read from the worker worktree"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:629-651",
+      "note": "a git.branch block leads to runGit('commit', ..., process.cwd()), the worker worktree"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:559-584",
+      "note": "without AIDLC_GIT_BIN the launcher of the toplevel of cwd is chosen and spawned"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "the launcher resolves root from $PWD and execs node on <worktree>/integrations/specsmd/dist/bin/aidlc-git.js"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-235",
+      "note": "the worker may write its owned paths and run the verification commands of the profile"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:59",
+      "note": "the verification build command npm run build -w integrations/specsmd regenerates dist in the worktree"
+    },
+    {
+      "ref": ".gitignore:6",
+      "note": "integrations/specsmd/dist/ is untracked, so each worktree runs its own locally built dist"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-wiring-44ef99e2/bolt.md:27-30",
+      "note": "owned_paths include integrations/specsmd/src/run/**, code compiled into dist/bin/aidlc-git.js's import graph"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether worker-built code in the bolt worktree can be executed by the coordinator's aidlc-run finish. The coordinator runs finish per bolt-start.md:226-230, which reaches integration.ts:212-214 running bolt-complete.cjs with cwd set to the worker worktree and an inherited env that sets no AIDLC_GIT_BIN (exec.ts:58-65), and the script then picks the worktree launcher (bolt-complete.cjs:559-584) that execs the worktree dist (bin/aidlc-git:10-23), which the worker rebuilds from its owned src through the allowed build command (profile.ts:230-235, verification.yaml:59). The path from worker-controlled input to the sink in the coordinator process exists and was introduced by this bolt, since integration.ts is absent at base_commit 89740686."
+}

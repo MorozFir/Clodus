@@ -96,6 +96,10 @@ const COMPLETE_SCRIPT = join(
   "bolt-complete.cjs",
 );
 
+// EN: Launcher of `aidlc-git` in a work tree root.
+// RU: Лаунчер `aidlc-git` в корне рабочего дерева.
+const GIT_LAUNCHER = join("integrations", "specsmd", "bin", "aidlc-git");
+
 const firstLine = (text: string): string =>
   text
     .split("\n")
@@ -211,7 +215,16 @@ export function defaultIntegrationSteps(
       }
       const done = await exec(
         [process.execPath, join(input.topicRoot, COMPLETE_SCRIPT), input.bolt],
-        { cwd: input.worktree, timeoutMs: STEP_TIMEOUT_MS },
+        {
+          cwd: input.worktree,
+          // EN: The launcher of the topic root runs the script's git steps, never the one built in the bolt worktree.
+          // RU: Git-шаги скрипта выполняет лаунчер корня topic, а не лаунчер, собранный в worktree болта.
+          env: {
+            ...process.env,
+            AIDLC_GIT_BIN: join(input.topicRoot, GIT_LAUNCHER),
+          },
+          timeoutMs: STEP_TIMEOUT_MS,
+        },
       );
       const exitCode = done.status ?? 1;
       if (exitCode === 0) {

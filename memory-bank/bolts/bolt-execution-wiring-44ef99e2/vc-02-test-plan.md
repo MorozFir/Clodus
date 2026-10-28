@@ -128,10 +128,11 @@ criteria:
 properties:
   - { ref: "aidlc-run-wiring#AC-2", test: "integrations/specsmd/src/run/start.test.ts::aidlc-run start admission property > aidlc-run-wiring#AC-2 property: start records a run iff admitStart admits the bolt, and a refused start changes no run state, work tree or branch" }
 extensions:
-  "f-ac284ea98ddf": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree"], epoch: 4 }
+  "f-ac284ea98ddf": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs from the coordinator root, never the copy in the bolt worktree", "integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs"], epoch: 5 }
   "f-17a739ca29b0": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate"], epoch: 4 }
   "f-4b910524a93b": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate"], epoch: 4 }
   "f-f67ef9843bd2": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion"], epoch: 4 }
+  "f-e76a97accaee": { tests: ["integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs"], epoch: 5 }
 ```
 
 ## Properties
@@ -156,3 +157,9 @@ current code.
 - `f-17a739ca29b0` (epoch 4): finish skips aidlc-git integrate for every session run, also one with a bolt branch - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate`
 - `f-4b910524a93b` (epoch 4): duplicate of `f-17a739ca29b0` (session run on its own bolt branch not integrated) - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate`
 - `f-f67ef9843bd2` (epoch 4): finish crashes when the bolt worktree was already removed by integration - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-f67ef9843bd2 aidlc-run-wiring#AC-4 finish of a bolt already integrated by hand, with its worktree removed, marks the run integrated without running completion`
+
+Round 2, same file; the test fails by assertion against the current code (the child environment of bolt-complete.cjs
+carries the inherited AIDLC_GIT_BIN of the bolt worktree instead of the topic root launcher).
+
+- `f-ac284ea98ddf` (epoch 5): Coordinator runs bolt-complete.cjs taken from the worker-controlled bolt worktree (still present in round 2) - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs`
+- `f-e76a97accaee` (epoch 5): Completion still executes worker-built aidlc-git from the bolt worktree - `integrations/specsmd/src/run/integration-fixes.test.ts::integration fixes of review round 1 > f-ac284ea98ddf f-e76a97accaee aidlc-run-wiring#AC-4 finish runs bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic root launcher, overriding an inherited value, so no aidlc-git launcher of the bolt worktree runs`
