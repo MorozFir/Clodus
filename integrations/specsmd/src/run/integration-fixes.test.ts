@@ -242,14 +242,14 @@ describe("integration fixes of review round 1", () => {
     // RU: Записывает итоговое окружение дочернего процесса: окружение вызывающего с примененным `options.env`.
     const calls: { argv: readonly string[]; env: Record<string, string> }[] =
       [];
-    const exec: RunExec = (argv, options: ExecOptions = {}) => {
+    const exec: RunExec = (argv, options?: ExecOptions) => {
       const env: Record<string, string> = {};
       for (const [key, value] of Object.entries(process.env)) {
         if (value !== undefined) {
           env[key] = value;
         }
       }
-      for (const [key, value] of Object.entries(options.env ?? {})) {
+      for (const [key, value] of Object.entries(options?.env ?? {})) {
         if (value === undefined) {
           Reflect.deleteProperty(env, key);
         } else {
