@@ -2,11 +2,11 @@
 id: stage-delegation-reconcile
 unit: bolt-execution
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: should
-created: 2026-10-19T18:15:00Z
+created: 2026-10-19T18:15:00.000Z
 assigned_bolt: bolt-execution-runner-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: stage-delegation-reconcile

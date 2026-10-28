@@ -3,26 +3,26 @@ id: bolt-execution-runner-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bolt-runner-contract
   - backend-selection
   - orca-binary-resolution
   - worker-permission-profile
   - stage-delegation-reconcile
-created: 2026-10-19T18:30:00Z
-started: 2026-10-20T13:24:16Z
-completed: null
-current_stage: verify
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-20T13:24:16.000Z
+completed: "2026-10-28T18:44:30Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-20T13:31:53Z
+    completed: 2026-10-20T13:31:53.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-20T14:09:12Z
+    completed: 2026-10-20T14:09:12.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-20T23:01:34Z
+    completed: 2026-10-20T23:01:34.000Z
     artifact: vc-03-implementation-notes.md
 requires_bolts:
   - bolt-execution-spike-44ef99e2
