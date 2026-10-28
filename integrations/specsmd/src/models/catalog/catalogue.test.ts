@@ -39,9 +39,7 @@ describe("built-in catalogue", () => {
       standard: "medium",
       deep: "high",
     });
-    expect(Object.keys(catalogue.stages).sort()).toEqual(
-      [...ALL_KEYS, "construction.worker"].sort(),
-    );
+    expect(Object.keys(catalogue.stages).sort()).toEqual([...ALL_KEYS].sort());
     for (const [key, entry] of Object.entries(catalogue.stages)) {
       const hasTier = entry.tier !== undefined;
       const hasMap = entry.by_complexity !== undefined;

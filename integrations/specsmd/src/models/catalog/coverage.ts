@@ -104,11 +104,9 @@ export const NON_STAGE_SKILLS: readonly string[] = [
   `${SKILLS}/operations/navigator.md`,
 ];
 
-// EN: Catalogue keys without a definition source that the orphan check accepts. `construction.worker` is the
-// EN: whole-bolt worker; the entry is removed at integration with the runner bolt that adds its definition.
-// RU: Ключи каталога без источника-определения, которые проверка лишних ключей допускает. `construction.worker` -
-// RU: исполнитель всего болта; запись удаляется при интеграции с болтом исполнителя, добавляющим его определение.
-export const ORPHAN_EXEMPT_KEYS: readonly string[] = ["construction.worker"];
+// EN: Catalogue keys without a definition source that the orphan check accepts (none: every key is mapped).
+// RU: Ключи каталога без источника-определения, которые проверка лишних ключей допускает (нет: все ключи сопоставлены).
+export const ORPHAN_EXEMPT_KEYS: readonly string[] = [];
 
 // EN: Repository-relative paths (forward slashes) of the Markdown files under `dir`, recursively.
 // RU: Пути Markdown-файлов под `dir` относительно корня (прямые слеши), рекурсивно.

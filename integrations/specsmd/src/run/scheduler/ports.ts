@@ -12,6 +12,7 @@ import {
 import { RefusalError } from "../../git/errors.js";
 import { exec } from "../../shared/exec.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
+import { resolveOrcaBinary } from "../orca-binary.js";
 import { readMemAvailableMb } from "./limits.js";
 
 /**
@@ -283,7 +284,14 @@ async function orcaProbe(handle: string): Promise<OrcaWorkerState> {
   let result: Awaited<ReturnType<typeof exec>>;
   try {
     result = await exec(
-      ["orca", "orchestration", "worker-show", "--dispatch", handle, "--json"],
+      [
+        resolveOrcaBinary(process.env),
+        "orchestration",
+        "worker-show",
+        "--dispatch",
+        handle,
+        "--json",
+      ],
       { timeoutMs: ORCA_TIMEOUT_MS },
     );
   } catch {
@@ -388,7 +396,7 @@ export function defaultPorts(): SchedulerPorts {
       }
       const result = await exec(
         [
-          "orca",
+          resolveOrcaBinary(process.env),
           "orchestration",
           "worker-stop",
           "--dispatch",

@@ -4,9 +4,9 @@
 // RU: `exec` с массивами аргументов, тайм-аутами и защитным разбором JSON-ответа.
 import { ExecError, ExecTimeoutError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
+import { resolveOrcaBinary } from "../orca-binary.js";
 import {
   asRecord,
-  envValue,
   oneLine,
   parseJsonText,
   stringField,
@@ -14,28 +14,9 @@ import {
 } from "./context.js";
 import { TransportError } from "./types.js";
 
-/**
- * EN: Orca executable: `ORCA_CLI_COMMAND`, else `orca-dev` with `ORCA_DEV_REPO_ROOT`, else `orca-ide` on Linux outside
- * EN: an Orca terminal (bare `orca` is the screen reader there), else `orca`. No fallback to another binary.
- * RU: Исполняемый файл Orca: `ORCA_CLI_COMMAND`, иначе `orca-dev` при `ORCA_DEV_REPO_ROOT`, иначе `orca-ide` в Linux вне
- * RU: терминала Orca (там `orca` - экранный диктор), иначе `orca`. Перехода на другой файл нет.
- */
-export function resolveOrcaBinary(
-  env: Env,
-  platform: NodeJS.Platform = process.platform,
-): string {
-  const command = envValue(env, "ORCA_CLI_COMMAND");
-  if (command !== null) {
-    return command;
-  }
-  if (envValue(env, "ORCA_DEV_REPO_ROOT") !== null) {
-    return "orca-dev";
-  }
-  if (platform === "linux" && envValue(env, "ORCA_TERMINAL_HANDLE") === null) {
-    return "orca-ide";
-  }
-  return "orca";
-}
+// EN: Orca executable of the session: the shared resolver of `src/run/orca-binary.ts`.
+// RU: Программа Orca для сессии: общий резолвер из `src/run/orca-binary.ts`.
+export { resolveOrcaBinary };
 
 // EN: Parsed reply of one Orca call.
 // RU: Разобранный ответ одного вызова Orca.
