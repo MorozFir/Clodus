@@ -12,6 +12,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - bolt-execution-wiring-44ef99e2
   - process-metrics-baseline-44ef99e2
   - methodology-docs-guide-44ef99e2
 enables_bolts: []
