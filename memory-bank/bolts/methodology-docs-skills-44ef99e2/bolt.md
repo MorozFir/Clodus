@@ -3,14 +3,14 @@ id: methodology-docs-skills-44ef99e2
 unit: methodology-docs
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - coordinator-loop-skill
   - fix-round-severity-policy
   - tool-level-enforcement
-created: 2026-10-19T18:30:00Z
-started: 2026-10-28T19:00:00Z
-completed: null
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-28T19:00:00.000Z
+completed: "2026-10-28T19:10:43Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
