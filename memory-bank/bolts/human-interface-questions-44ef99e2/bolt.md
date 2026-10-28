@@ -3,26 +3,26 @@ id: human-interface-questions-44ef99e2
 unit: human-interface
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - question-event-log
   - coordinator-inbox
   - orca-question-bridge
   - subagent-needs-decision
   - pending-question-notification
-created: 2026-10-19T18:30:00Z
-started: 2026-10-20T14:08:23Z
-completed: null
-current_stage: verify
+created: 2026-10-19T18:30:00.000Z
+started: 2026-10-20T14:08:23.000Z
+completed: "2026-10-28T18:42:29Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-10-20T14:22:30Z
+    completed: 2026-10-20T14:22:30.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-10-20T19:18:17Z
+    completed: 2026-10-20T19:18:17.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-10-20T23:45:15Z
+    completed: 2026-10-20T23:45:15.000Z
     artifact: vc-03-implementation-notes.md
 requires_bolts:
   - bolt-execution-spike-44ef99e2
