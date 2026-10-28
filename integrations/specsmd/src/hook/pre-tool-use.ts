@@ -2,6 +2,7 @@
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
 import { checkBash, checkDecisions } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
+import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkWritePath, type Caller } from "./path-rules.js";
 import {
@@ -47,6 +48,9 @@ export async function preToolUse(
   input: HookInput,
   env: HookEnv,
 ): Promise<HookDecision> {
+  if (input.toolName === "AskUserQuestion") {
+    return checkAskUserQuestion(input, env.vars ?? {});
+  }
   if (input.toolName === "Agent") {
     const agentRoot =
       input.cwd === undefined ? null : findWorktreeRoot(input.cwd);

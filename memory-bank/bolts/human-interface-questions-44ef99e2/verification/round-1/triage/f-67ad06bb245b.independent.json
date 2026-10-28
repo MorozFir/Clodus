@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-67ad06bb245b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/pending.ts:21-29",
+      "note": "options are joined with ' | ' and rendered on the same line before '; recommendation: ${recommendation}'"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/test-helpers.ts:158-159",
+      "note": "q-0000000a takes the default options ['approve', 'reject'] with recommendation 'approve'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session-questions.test.ts:44-56",
+      "note": "q-0000000b has options ['accept', 'fix'] with recommendation 'fix'; q-0000000c has kind 'push-mr' and options ['push', 'wait'] with recommendation 'push'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session-questions.test.ts:83-99",
+      "note": "recommendation is checked only by bare toContain of 'approve', 'fix' and 'push'"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/coordinator-inbox.md:44-48",
+      "note": "AC-7 requires the injected block to carry the recommendation of each pending question"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the bare toContain checks for 'approve', 'fix' and 'push' can only be satisfied by the rendered recommendation. pending.ts:29 renders the options on the same line, and every recommendation in the seeded log is also one of its options (test-helpers.ts:158-159, session-questions.test.ts:44-56), and 'push' is also part of the kind 'push-mr'. So removing the recommendation clause from pending.ts:29 leaves every assertion at session-questions.test.ts:83-99 passing; the recommendation clause of coordinator-inbox AC-7 is unobserved while its main behavior is observed, which fits the reported severity low."
+}

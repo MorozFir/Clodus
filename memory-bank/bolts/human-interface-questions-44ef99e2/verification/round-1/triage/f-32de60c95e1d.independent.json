@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-32de60c95e1d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:175-189",
+      "note": "askThroughOrca awaits the blocking `orchestration ask` and only then calls finishAsk; nothing is persisted before the call"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:139-146",
+      "note": "the q-id -> message_id state file is written only in finishAsk, after the Orca call returned"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/ask.ts:118-124",
+      "note": "the q-id is generated in memory and handed straight to askThroughOrca; no earlier write"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:205-210",
+      "note": "resume without the state file throws UsageError (exit 2)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:239",
+      "note": "the wake line tells the worker to run `aidlc-run ask --resume <id>`"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:31",
+      "note": "default ask timeout 600000 ms"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/commands.ts:142",
+      "note": "default applies when --timeout-ms is absent"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/ask-user-question.ts:8-10",
+      "note": "the command workers are told to run has no --timeout-ms, so the 600 s default blocks"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/orca-question-bridge.md:29-32",
+      "note": "AC-2 requires resume to wait on the same message id with no second question"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker ask killed before the blocking Orca call returns leaves a resumable q-id to message-id map. askThroughOrca (bridge-orca.ts:175-189) awaits the 600 s default call (bridge-orca.ts:31, commands.ts:142, and the briefed command in ask-user-question.ts:8-10 passes no --timeout-ms) and the state file is written only afterwards in finishAsk (bridge-orca.ts:139-146), so any kill first (Ctrl-C, a tool timeout) leaves no file and the woken worker's `ask --resume` (bridge-orca.ts:239) throws UsageError at bridge-orca.ts:205-210. The answer cannot then be fetched through the documented resume path and a re-ask posts a second question, which defeats the no-duplicate intent of AC-2 even though its literal Given covers only an ask that returned on its timeout; medium fits because the trigger needs a kill before the timeout."
+}

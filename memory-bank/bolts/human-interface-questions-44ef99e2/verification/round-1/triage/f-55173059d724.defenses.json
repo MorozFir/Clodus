@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-55173059d724",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:80-82",
+      "note": "source.terminal takes the body field terminal first and the Orca from_handle only as fallback; parsed is used even when the body is not aidlc-question/v1"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/fields.ts:97-137",
+      "note": "questionFieldsOf validates id, intent, kind, bolt, stage, options and recommendation but never the terminal field"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/log.ts:120",
+      "note": "the log reader passes source through unchanged, so no check on terminal at replay"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:101-109",
+      "note": "the only coordinator guard requires option === recommendation, which the asking worker sets itself"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:310-331",
+      "note": "fallback to the body terminal when reply carries no question.asker_handle; isIdle only checks idleness, then terminal send --enter to that handle"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/context.ts:77-96",
+      "note": "escapeControl escapes only control and direction characters, leaving ';', '|' and '#' in the wake text"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/probes/question-bridge.log:163-167",
+      "note": "Orca returns question.asker_handle only for ask rows; the escalation at line 480 was never replied to, so no observed Orca behaviour covers that path"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any check between the worker-written body field terminal and the terminal send sink restricts the handle to the terminal Orca attributes to the asker. No such check exists: orca-import.ts:80-82 prefers the body field over the authenticated from_handle, questionFieldsOf and the log reader never validate it, answer.ts:101-109 only binds the option to the worker's own recommendation, and bridge-orca.ts:310-331 falls back to it and sends the wake with --enter after an idleness check only, while escapeControl leaves shell metacharacters intact. The only mechanism that could stop the path is Orca returning asker_handle on reply, which the probe shows for ask rows only, so in the repository code the fallback is undefended."
+}

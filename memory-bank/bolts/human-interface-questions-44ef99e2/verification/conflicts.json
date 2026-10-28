@@ -1,0 +1,86 @@
+{
+  "bolt": "human-interface-questions-44ef99e2",
+  "conflicts": [
+    {
+      "created": "2026-10-20T18:47:52Z",
+      "id": "c-3f28fb482d2a",
+      "reason": "Oracle gap approved at CP-B (decision D7, coordinator brief evidence): no locked test covers a plain inbox call that surfaces worker_done as a notice with an orca-message line and acknowledges heartbeats silently; additive test in inbox.test.ts needed through extending-tests",
+      "ref": "coordinator-inbox#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-20T18:47:57Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/run/questions/inbox.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.disposition"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/run/questions/inbox.test.ts::inbox wait > returns within 5 s with a question imported from Orca after heartbeat batches"
+    },
+    {
+      "created": "2026-10-20T23:15:48Z",
+      "id": "c-566f1b5c34be",
+      "reason": "Pre-existing locked test pins the old matchers of .claude/settings.json (PreToolUse without AskUserQuestion, SessionStart resume|compact|clear). question-event-log#AC-7 requires AskUserQuestion in the PreToolUse matcher and coordinator-inbox#AC-7 (technical note) requires startup in the SessionStart matcher; the expected matcher strings of the test must be updated to Edit|Write|MultiEdit|NotebookEdit|Bash|Agent|AskUserQuestion and startup|resume|compact|clear, nothing else",
+      "ref": "question-event-log#AC-7",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-20T23:16:17Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/test/e2e/settings.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.disposition"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/settings.test.ts::settings file (AC-1, AC-4) > matches design 6.1: events, matchers, commands through $CLAUDE_PROJECT_DIR, timeouts"
+    },
+    {
+      "created": "2026-10-21T12:05:28Z",
+      "id": "c-e09219df455b",
+      "reason": "Round 2 correction (coordinator-approved): Orca 1.4.230 accepts only a UUID as --retry-request; the test expects the q-id as the key (lines 388-390). Amend only the retry-key expectations to a UUID that is stored in the state file and reused on resume",
+      "ref": "orca-question-bridge#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-21T12:05:55Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.disposition"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::worker ask state before the blocking Orca call > resumes a question whose blocking ask died with an idempotent Orca call keyed by the question id"
+    },
+    {
+      "created": "2026-10-21T12:12:49Z",
+      "id": "c-b7ad9282d224",
+      "reason": "Round 2 correction (coordinator-approved, f-ce741d937740): a worker supplies --from itself, so the sender of a message row is not authenticated; the wake goes only to the asker_handle of the reply result. The test expects the escalation sender to be woken; amend it to expect no terminal call and a failed delivery when the reply names no asker",
+      "ref": "orca-question-bridge#AC-6",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-21T12:12:49Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.disposition"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/run/questions/questions-findings-r1.test.ts::wake target of an Orca answer > never wakes the terminal named in the worker body and wakes only the escalation sender"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

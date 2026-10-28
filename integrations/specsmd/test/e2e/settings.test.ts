@@ -24,7 +24,7 @@ const DESIGN_6_1 = {
   hooks: {
     PreToolUse: [
       {
-        matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent",
+        matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent|AskUserQuestion",
         hooks: [
           { type: "command", command: launcher("pre-tool-use"), timeout: 15 },
         ],
@@ -44,7 +44,7 @@ const DESIGN_6_1 = {
     ],
     SessionStart: [
       {
-        matcher: "resume|compact|clear",
+        matcher: "startup|resume|compact|clear",
         hooks: [
           { type: "command", command: launcher("session-start"), timeout: 15 },
         ],
