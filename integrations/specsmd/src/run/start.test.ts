@@ -543,7 +543,7 @@ describe("aidlc-run start backend selection", () => {
     });
   });
 
-  it("backend-selection#EC-4 a non-Claude client with Orca unreachable exits 3 with rule non-claude-client", async () => {
+  it("backend-selection#EC-4 a client other than claude-code with Orca unreachable exits 3 with rule non-claude-client", async () => {
     const fixture = makeRunFixture({ client: "codex" });
     const fake = makeFakeExec(fixture, { orca: "missing" });
     const run = await start(fixture, B.short, ["--dry-run"], fake);

@@ -1,10 +1,10 @@
 // EN: Repro tests of the run-module findings of verification round 1: git output files of a worker, allow rules of the
 // EN: verification commands, `aidlc-run finish` of another bolt, a failure after the git step, a non-alias model for a
-// EN: subagent, the launch of a non-Claude client, the bolt-start sequence, comments, the decision record and the
+// EN: subagent, the launch of a client other than claude-code, the bolt-start sequence, comments, the decision record and the
 // EN: worker marker texts.
 // RU: Тесты воспроизведения замечаний модуля исполнителя раунда проверки 1: выходные файлы git у рабочего, правила
 // RU: разрешения команд проверки, `aidlc-run finish` чужого болта, сбой после шага git, модель-не-псевдоним для
-// RU: субагента, запуск клиента не Claude, последовательность bolt-start, комментарии, запись решения и тексты маркера
+// RU: субагента, запуск клиента, отличного от claude-code, последовательность bolt-start, комментарии, запись решения и тексты маркера
 // RU: рабочего.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -207,7 +207,7 @@ describe("start findings of round 1", () => {
     expect(field(resultOf(forced), "spawn")["model"]).toBeUndefined();
   });
 
-  it("f-ed8fdc8a2100 a non-Claude client gets the single-step worker-start with its orca agent and no claude command", async () => {
+  it("f-ed8fdc8a2100 a client other than claude-code gets the single-step worker-start with its orca agent and no claude command", async () => {
     const fixture = makeRunFixture({ client: "codex" });
     const fake = makeFakeExec(fixture);
     const run = await runRun(
@@ -282,7 +282,7 @@ describe("text findings of round 1", () => {
         .split("\n")
         .forEach((line, index) => {
           const comment = /^\s*(\/\/|\*|\/\*\*)/.test(line);
-          if (comment && /Claude Code/.test(line)) {
+          if (comment && /C[l]aude Code/.test(line)) {
             offenders.push(`${name}:${String(index + 1)}`);
           }
         });

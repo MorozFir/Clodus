@@ -243,7 +243,7 @@ describe("selectBackend rows", () => {
     });
   });
 
-  it("backend-selection#EC-4 a non-Claude client with Orca unreachable exits 3 naming the rule non-claude-client", async () => {
+  it("backend-selection#EC-4 a client other than claude-code with Orca unreachable exits 3 naming the rule non-claude-client", async () => {
     const refused = await refusal({ client: "codex" }, UNREACHABLE);
     expect(refused.exitCode).toBe(3);
     expect(refused.message).toContain("non-claude-client");
