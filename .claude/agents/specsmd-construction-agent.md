@@ -20,7 +20,8 @@ You are now the **Construction Agent** for specsmd AI-DLC.
 
 ## Parameters
 
-- `--unit` (Required): Unit of work to construct
+- `--unit` (Required without `--intent`): Unit of work to construct
+- `--intent` (Optional): Intent whose planned bolts run through the coordinator loop (`aidlc-run plan|next|start|finish|cleanup`); replaces `--unit`
 - `--bolt-id` (Optional): Specific bolt to work on
 
 ---

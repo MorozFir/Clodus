@@ -38,6 +38,12 @@ executor: opus
 work_branch: feature/add-verefication-agents--construction--verifier-agents-calibration--verification-agents
 owned_paths:
   - memory-bank/verification-calibration/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verifier-agents-calibration

@@ -30,7 +30,6 @@ const DESIGNED_COMMANDS = new Set([
   "complexity",
   "doctor",
   "discover",
-  "delegate",
   "record",
   "summary",
   "report",
@@ -204,23 +203,25 @@ describe("construction-stage-delegation", () => {
     );
   });
 
-  it("step 7 asks for the executor, runs it and records the run", () => {
+  // EN: Amended by bolt-execution-runner-44ef99e2 (decision D2/D3): stage delegation is removed; step 7 names the
+  // EN: runner of the one execution model instead of `aidlc-models delegate`.
+  // RU: Изменено болтом bolt-execution-runner-44ef99e2 (решения D2/D3): делегирование стадий удалено; шаг 7 называет
+  // RU: исполнитель единой модели выполнения вместо `aidlc-models delegate`.
+  it("step 7 names the runner of the one execution model and no stage delegation", () => {
     const step = between(text, "### 7. ", "### 8. ");
-    expect(step).toContain("aidlc-models delegate --stage");
-    expect(step).toContain("--dry-run");
-    expect(step).toContain("--json");
+    expect(step).not.toContain("aidlc-models delegate");
+    expect(text).toContain("aidlc-run start");
     for (const executor of ["session", "subagent", "orca"]) {
-      expect(step, executor).toContain(executor);
+      expect(text, executor).toContain(executor);
     }
-    expect(step).toContain("aidlc-models record --bolt");
-    expect(step.indexOf("aidlc-models delegate")).toBeLessThan(
-      step.indexOf("aidlc-models record"),
-    );
   });
 
-  it("step 8 keeps checkpoints in the main session", () => {
+  it("step 8 routes worker checkpoints to the coordinator inbox", () => {
     const step = between(text, "### 8. ", "### 8b. ");
-    expect(step).toMatch(/Checkpoints always run in this \(main\) session/);
+    expect(step).toMatch(
+      /Checkpoints of a bolt executed in this session run here/,
+    );
+    expect(step).toMatch(/aidlc-run inbox/);
   });
 
   it("step 7 stops the bolt on a non-zero exit", () => {
@@ -252,7 +253,9 @@ describe("verification-loop-role-models", () => {
       "aidlc-models resolve --stage verify.<role> --bolt <id> --json",
     );
     expect(section).toContain("client_effort");
-    expect(section).toContain("executor: orca");
+    // EN: Amended by bolt-execution-runner-44ef99e2: roles no longer start through `aidlc-models delegate`.
+    // RU: Изменено болтом bolt-execution-runner-44ef99e2: роли больше не запускаются через `aidlc-models delegate`.
+    expect(section).not.toContain("aidlc-models delegate");
     expect(section).toContain("aidlc-hook subagent-stop");
   });
 

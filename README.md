@@ -56,7 +56,7 @@ npm run check
 
 3. Start a verified bolt. A bolt planned for a unit that produces source code has
    `type: tdd-verified-construction-bolt` in its `bolt.md` (or inherits it from `default_bolt_type` in
-   `unit-brief.md`); start it in its work branch and follow the stages and checkpoints:
+   `unit-brief.md`); start it and follow the stages and checkpoints:
 
 ```text
 /specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking
@@ -101,8 +101,8 @@ AI-DLC base:
 
 Git workflow:
 
-- [Git workflow](docs/en/git/workflow.md): lifecycle of an intent, ids and branch names, worktree providers, integration,
-  release, hotfix, publish.
+- [Git workflow](docs/en/git/workflow.md): lifecycle of an intent, ids and branch names, worktree providers, integration, sync,
+  conversion of old git blocks, release, hotfix, publish.
 - [Command reference](docs/en/git/cli.md): `aidlc-git` commands, options and exit codes.
 - [Configuration](docs/en/git/configuration.md): `memory-bank/git.yaml`, commit rules, `config init`.
 - [Guard rules and repository hooks](docs/en/git/hooks.md): Bash guard, git hooks, installation, troubleshooting, conflicts.
@@ -130,15 +130,29 @@ Model selection:
 - [Cost and quality measurement](docs/en/model-selection/measurement.md): reference bolts, all-`deep` and default
   assignments, worktree setup, report, thresholds.
 
+Parallel execution:
+
+- [Parallel bolt execution](docs/en/execution/guide.md): backends `orca`, `subagent`, `session`, selection order,
+  coordinator loop, limits, permission profile, resume.
+- [Human interface and autonomy levels](docs/en/execution/human-interface.md): questions in the coordinator terminal,
+  delivery of answers, event log, levels `supervised`, `assisted`, `autonomous`, decision record.
+- [Execution configuration](docs/en/execution/configuration.md): `memory-bank/execution.yaml`,
+  `memory-bank/autonomy.yaml`, intent and personal keys, `aidlc-run` options and exit codes.
+- [Process metrics](docs/en/metrics/guide.md): `aidlc-metrics intent`, `range`, `report`, metric list, baseline report.
+
 ## Git workflow
 
 Every git operation of the AI-DLC lifecycle runs through the `aidlc-git` command and stays within the Gitflow rules of the
-project: `main` and `dev` change only through an MR/PR, topic branches `<type>/<name>` start from `dev`, and each stage and
-bolt works in its own branch and worktree. Push and MR/PR creation happen only with `aidlc-git publish --confirm`.
+project: `main` and `dev` change only through an MR/PR, and a topic branch `<type>/<name>` holds one intent. The topic
+branch is the branch checked out in the terminal of the developer (`aidlc-git intent start` adopts it or creates it from a
+protected branch) and is delivered to the target branch (`target_branch`, default `dev`). Inception, operations and session
+bolts are committed on the topic branch; an isolated bolt works on `bolt/<bolt-id>` in its own worktree and returns with one
+`--no-ff` merge commit that carries the trailers `Bolt:` and `Intent:`. `aidlc-git sync` merges the target branch into the
+topic branch while no verify loop of the intent is active. Push and MR/PR creation happen only with
+`aidlc-git publish --confirm`.
 
 Id format: an intent id is `<intent-slug>-<hash>` with 8 lowercase hex characters (`rag-indexing-87d7fac1`), a bolt id is
-`<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories are plain slugs. Work branches are named
-`<topic>--<stage>[--<bolt-segment>]--<intent-id>`; the hash appears once, at the end.
+`<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories are plain slugs. A bolt branch is named `bolt/<bolt-id>`.
 
 Worktrees are created through Orca when its runtime is reachable (the branch is renamed to the required name after the create)
 and through `git worktree add` otherwise. Repository git hooks that apply the same rules are installed explicitly with
@@ -146,12 +160,14 @@ and through `git worktree add` otherwise. Repository git hooks that apply the sa
 
 ```sh
 integrations/specsmd/bin/aidlc-git id new --kind intent --slug rag-indexing
-integrations/specsmd/bin/aidlc-git topic start --type feature --name rag-indexer --intent rag-indexing-87d7fac1
+integrations/specsmd/bin/aidlc-git intent start --intent rag-indexing-87d7fac1 --type feature --name rag-indexer
+integrations/specsmd/bin/aidlc-git bolt start indexer-core-chunking-87d7fac1 --isolated
 integrations/specsmd/bin/aidlc-git status --intent rag-indexing-87d7fac1
 ```
 
 Guides: [Git workflow](docs/en/git/workflow.md), [Command reference](docs/en/git/cli.md),
-[Configuration](docs/en/git/configuration.md), [Guard rules and repository hooks](docs/en/git/hooks.md).
+[Configuration](docs/en/git/configuration.md), [Guard rules and repository hooks](docs/en/git/hooks.md). Conversion of old git blocks:
+[Git workflow](docs/en/git/workflow.md), section 8.
 
 ## Model selection
 
@@ -179,7 +195,7 @@ Guides: [Model selection](docs/en/model-selection/guide.md),
 
 ## Contributing
 
-- Git workflow: Gitflow with topic branches from `dev` and work branches per AI-DLC stage, as described in
+- Git workflow: Gitflow with topic branches from `dev` and `bolt/<bolt-id>` branches for isolated bolts, as described in
   [Git workflow](docs/en/git/workflow.md) and [AI-DLC methodology](docs/en/aidlc/methodology.md).
 - Commits follow Conventional Commits in English.
 - Documentation is bilingual: every page under `docs/en/` has a page with the same name and content under `docs/ru/`.

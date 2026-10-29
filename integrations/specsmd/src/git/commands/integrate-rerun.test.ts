@@ -1,9 +1,9 @@
 // EN: Tests of the rerun of `aidlc-git integrate` after a completed integration (orca-provider-live-smoke EC-2, EC-3): the
-// EN: record is committed in the topic branch and the work branch and worktree are gone, so the command reports the
+// EN: integration merge with the trailer `Bolt:` is in the topic branch and the work branch and worktree are gone, so the command reports the
 // EN: target as already integrated and exits 0; without a record a missing work branch is still refused. Temporary
 // EN: repositories with real git; the Orca double removes worktrees asynchronously like the live runtime.
 // RU: Тесты повторного запуска `aidlc-git integrate` после завершенной интеграции (orca-provider-live-smoke EC-2, EC-3):
-// RU: запись закоммичена в ветке topic, рабочая ветка и worktree удалены, поэтому команда сообщает, что цель уже
+// RU: слияние интеграции с трейлером `Bolt:` есть в ветке topic, рабочая ветка и worktree удалены, поэтому команда сообщает, что цель уже
 // RU: интегрирована, и завершается с кодом 0; без записи отсутствующая рабочая ветка по-прежнему отклоняется.
 // RU: Временные репозитории с настоящим git; двойник Orca удаляет worktree асинхронно, как настоящая среда.
 import { existsSync } from "node:fs";
@@ -13,9 +13,7 @@ import { cleanupTempDirs, gitSync } from "../../shared/test-helpers.js";
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
-  REQUIREMENTS_PATH,
   WORK_BRANCH,
   gitBlockOf,
   hasBranch,
@@ -36,7 +34,7 @@ import type { GitCliDeps } from "../cli.js";
 
 afterEach(cleanupTempDirs);
 
-type Target = "bolt" | "inception";
+type Target = "bolt";
 
 function runIntegrate(
   env: WorkEnv,
@@ -46,13 +44,7 @@ function runIntegrate(
 ): Promise<CliRun> {
   return runGitCli(
     env.topicDir,
-    [
-      "integrate",
-      "--intent",
-      INTENT_ID,
-      ...(target === "bolt" ? ["--bolt", BOLT_ID] : ["--stage", "inception"]),
-      ...extra,
-    ],
+    ["integrate", "--intent", INTENT_ID, "--" + target, BOLT_ID, ...extra],
     {},
     deps,
   );
@@ -91,11 +83,12 @@ async function expectRerun(target: Target, branch: string): Promise<void> {
   expect(second.code, second.err).toBe(0);
   expect(parseSingleJson(second.out)).toMatchObject({ ok: true });
   expect(resultOf(second)).toMatchObject({
-    integrated_commit: merge,
-    record_commit: null,
+    merge_commit: merge,
     removed: true,
     paths: [],
   });
+  expect(resultOf(second)).not.toHaveProperty("record_commit");
+  expect(resultOf(second)).not.toHaveProperty("integrated_commit");
   expect(shapeOf(env)).toEqual(before);
   expect(porcelain(env.topicDir)).toBe("");
 
@@ -110,32 +103,17 @@ describe("the rerun after a completed integration", () => {
     await expectRerun("bolt", WORK_BRANCH);
   });
 
-  it("orca-provider-live-smoke#EC-2 rerun of a completed stage integration exits 0 as already integrated", async () => {
-    await expectRerun("inception", INCEPTION_BRANCH);
-  });
-
-  it("orca-provider-live-smoke#EC-2 rerun of a completed bolt integration keeps the record of the first run", async () => {
+  it("orca-provider-live-smoke#EC-2 rerun of a completed bolt integration keeps the bolt record and the topic HEAD of the first run", async () => {
     const env = makeWorkEnv();
     const first = await runIntegrate(env, "bolt", ["--json"]);
     expect(first.code, first.err).toBe(0);
     const record = gitBlockOf(join(env.topicDir, BOLT_PATH));
+    const head = headOf(env.topicDir);
     const second = await runIntegrate(env, "bolt", ["--json"]);
     expect(second.code, second.err).toBe(0);
     expect(gitBlockOf(join(env.topicDir, BOLT_PATH))).toEqual(record);
-    expect(record["integrated_commit"]).toBe(resultOf(first)["merge_commit"]);
-  });
-
-  it("orca-provider-live-smoke#EC-2 rerun of a completed stage integration keeps the stage record", async () => {
-    const env = makeWorkEnv();
-    const first = await runIntegrate(env, "inception", ["--json"]);
-    expect(first.code, first.err).toBe(0);
-    const second = await runIntegrate(env, "inception", ["--json"]);
-    expect(second.code, second.err).toBe(0);
-    expect(
-      gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
-        "inception_integrated_commit"
-      ],
-    ).toBe(resultOf(first)["merge_commit"]);
+    expect(headOf(env.topicDir)).toBe(head);
+    expect(head).toBe(resultOf(first)["merge_commit"]);
   });
 });
 
@@ -160,9 +138,7 @@ describe("integrate with an asynchronous Orca removal", () => {
     expect(hasBranch(env.repo, WORK_BRANCH)).toBe(false);
     await orca.settled();
     expect(resultOf(result)).toMatchObject({ removed: true });
-    expect(gitBlockOf(join(env.topicDir, BOLT_PATH))["integrated_commit"]).toBe(
-      resultOf(result)["merge_commit"],
-    );
+    expect(headOf(env.topicDir)).toBe(resultOf(result)["merge_commit"]);
   }
 
   it("orca-provider-live-smoke#EC-2 integrate with an asynchronous Orca removal completes with exit 0", async () => {

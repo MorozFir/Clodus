@@ -43,6 +43,12 @@ owned_paths:
   - internal/research/tools/fetchguard.go
 verification:
   profile: go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-guard-leak-hardening

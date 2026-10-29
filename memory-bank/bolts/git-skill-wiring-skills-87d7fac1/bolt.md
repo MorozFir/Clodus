@@ -59,6 +59,12 @@ owned_paths:
   - .specsmd/aidlc/**
   - integrations/specsmd/test/vendored-git-wiring*.test.ts
   - CLAUDE.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-skill-wiring-skills-87d7fac1

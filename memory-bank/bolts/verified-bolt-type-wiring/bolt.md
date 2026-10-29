@@ -45,6 +45,12 @@ extra_paths:
   - integrations/specsmd/src/gate/loop/complete-check.ts (+ tests)
   - integrations/specsmd/src/gate/tests/test-scan.ts (+ tests)
   - memory-bank/intents/verification-agents/design.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verified-bolt-type-wiring

@@ -1,0 +1,280 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
+  "reviewed_tree": "4086aab7087eb707e32bbb766d2b69b9a266d49d",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "reviewed", "note": "intent start, bolt start (session and isolated), removed forms; all paths walked. Session bolts never satisfying requires_bolts (notIntegrated reads only integrated_commit) is deferred to git-model-integration by vc-01-plan.md (remove-stage-branches#AC-6 note, session-bolt-on-topic#EC-3) and not reported. Uncommitted changes on adoption (intent-start-on-current-branch#EC-1) and at session start (session-bolt-on-topic#EC-1) are allowed by the stories." },
+    { "file": "integrations/specsmd/src/git/commands/start-context.ts", "verdict": "reviewed", "note": "target_branch validation in openEnvironment, stageBranchesRemoved guidance." },
+    { "file": "integrations/specsmd/src/git/commands/commit.ts", "verdict": "reviewed", "note": "inception/operations resolve to topic_branch (old <stage>_branch keys ignored as remove-stage-branches#EC-3 asks); completion trailers rendered before assertValidMessage." },
+    { "file": "integrations/specsmd/src/git/commands/commit-files.ts", "verdict": "reviewed", "note": "status field of BoltRecord; listIntentBolts fail-open reuse noted as a finding in start.ts." },
+    { "file": "integrations/specsmd/src/git/commands/config-init.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "alias, conflict, empty and invalid values of target_branch/base_branch and bolt_branches all reach issues (exit 7)." },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.ts", "verdict": "reviewed", "note": "bolt/ prefix classified before work names; bolt/, bolt/a/b, bolt/a--b, bolt/Bad_Id are invalid via IDENTIFIER." },
+    { "file": "integrations/specsmd/src/git/state/git-state.ts", "verdict": "reviewed", "note": "replace option and exported assertNotSymlink." },
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/shared/cli.ts", "verdict": "reviewed", "note": "hidden commands/options filtered from help and from the sub-command list; still parsed." },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "reviewed", "note": "--stage refused before any other check." },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "reviewed", "note": "bolt/<id> accepted as recorded branch and as fallback; a session bolt (branch = topic) is refused by the existing topic/protected guard, which the plan defers to git-model-integration." },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "reviewed", "note": "intentTarget falls back to the project target when the block has no target_branch, as configurable-target-branch#AC-6 asks." },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "reviewed", "note": "checkStages removal is the retirement remove-stage-branches#EC-3 asks for; bolt/<id> branches not covered by checkWorkBranches reported." },
+    { "file": "integrations/specsmd/src/git/ids/check.ts", "verdict": "reviewed", "note": "bolt/<id> built from the id, remote short names stripped before matching." },
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "reviewed", "note": "rename base_branch -> target_branch only; behavior unchanged." },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "reviewed", "note": "rename only." },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "reviewed", "note": "stage entries removed; bolt/<id> tips built from ids." },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "reviewed", "note": "EXPECTED_NAMES text only; the branch rule already allows every kind other than protected/invalid." },
+    { "file": "integrations/specsmd/src/schema/git-config.schema.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "skipped", "note": "test fixture code; used only to shape repro sketches." },
+    { "file": "integrations/specsmd/src/git/cli-git-model.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/git/cli.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/commit-inception.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/commit-topic.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/commit.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/config-init-target.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/config-init.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/integrate-delivery-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/integrate-extra-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/integrate-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/integrate-rerun.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/integrate.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/provider-record-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start-bolt-branches.test.ts", "verdict": "skipped", "note": "test file; read for helper names." },
+    { "file": "integrations/specsmd/src/git/commands/start-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start-intent.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start-lifecycle.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start-session-bolt.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start-signal-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start-target-delivery.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/start.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/status-findings-sources.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/status-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/status-merge-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/status-sources.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/commands/status.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/config/config-target.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/config/config.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/ids/check-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/ids/check-parse-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/ids/check-worktrees-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/ids/check.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/rules/branch-names-bolt.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/rules/branch-names-findings.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/src/hook/git-rules-bolt-branches.test.ts", "verdict": "skipped", "note": "test file." },
+    { "file": "integrations/specsmd/test/vendored-git-wiring-inception.test.ts", "verdict": "skipped", "note": "test file." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "bolt start no longer refuses a bolt already started on its old work branch",
+      "claim": "assertNotStarted checks only the recorded branches and bolt/<bolt-id>, so the old work branch <topic>--construction--<segment>--<intent> that the previous bolt start checked is no longer a 'started' signal, and a bolt in flight under the old model can be started a second time.",
+      "trigger": "Bolt core-naming-1a2b3c4d of intent alpha-1a2b3c4d was started by the previous aidlc-git: branch feature/x--construction--core-naming--alpha-1a2b3c4d exists and its git block lives only in that worktree (not at the topic tip, not in the topic tree). In the topic worktree, `aidlc-git bolt start core-naming-1a2b3c4d --isolated` creates bolt/core-naming-1a2b3c4d and a second worktree; without --isolated it writes a session block into the topic bolt.md. Before the change both runs exited 3 'already started'.",
+      "impact": "During the migration (vc-01-plan.md, Constraints: bolts of this intent still run on old work branches) a coordinator that restarts an in-flight bolt gets two branches/worktrees or a session record for the same bolt; work diverges and one of them has to be discarded by hand. Raised to high if the coordinator restarts bolts automatically after the upgrade; lowered to low if no old-form bolt is in flight when the build is integrated.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/start.ts",
+        "line_start": 519,
+        "line_end": 531,
+        "symbol": "assertNotStarted",
+        "snippet": "  const isolated = `bolt/${bolt.id}`;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:500-503", "role": "source", "note": "records come only from the topic tip and the current tree; an old-model bolt's block is in its own worktree" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:519-522", "role": "missing-guard", "note": "add the old name next to bolt/<id>: `try { const legacy = buildBranchName({ topic: bolt.topic, stage: \"construction\", intent: bolt.intent, bolt: bolt.id }, environment.config); if (!candidates.has(legacy)) { candidates.set(legacy, undefined); } } catch { /* topic not buildable or name too long: no old branch can exist */ }`" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:304-315", "role": "spec", "note": "the old work branch name stays a live form for integrate (buildBranchName fallback), so the bolt is still considered owned by that branch" },
+        { "ref": "integrations/specsmd/src/git/ids/check.ts:195-210", "role": "spec", "note": "id check still treats the old work branch as taking the bolt id; bolt start no longer does" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "short-bolt-branches#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"bolt start refuses a bolt whose old work branch exists\", async () => {\n  const env = makeTopicEnv();\n  const legacy = `${TOPIC_X}--construction--core-naming--${INTENT_ID}`;\n  gitSync(env.repo, \"branch\", legacy, TOPIC_X);\n  const before = headsAndWorktrees(env.repo);\n  for (const args of [[\"--isolated\"], []]) {\n    const run = await runGitCli(env.topicDir, [\"bolt\", \"start\", PLANNED_BOLT, ...args], {}, env.deps);\n    expect(run.code, run.err).toBe(3);\n    expect(run.err).toMatch(/already started/i);\n    expect(run.err).toContain(legacy);\n  }\n  expect(headsAndWorktrees(env.repo)).toEqual(before);\n  expect(porcelain(env.topicDir)).toBe(\"\");\n});"
+      },
+      "recommendation": "Keep the old work branch name of the bolt among the 'already started' candidates while old-model branches are supported, built from the ids as integrate-resolve and id check already do.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": null,
+      "title": "Session-bolt exclusivity check skips unreadable bolt records",
+      "claim": "assertSessionPossible enumerates other bolts through listIntentBolts, which swallows every read error (frontmatter parse error, non-kebab unit, owned_paths not a list, EACCES), so an active session bolt whose bolt.md became invalid is silently ignored and a second session bolt starts on the same topic branch.",
+      "trigger": "Session bolt core-other-1a2b3c4d is active (git.branch = feature/x, status in-progress) and its bolt.md is edited during the bolt so that `owned_paths: src/**` is a scalar; `aidlc-git bolt start core-naming-1a2b3c4d` without --isolated in the topic worktree exits 0 instead of 3.",
+      "impact": "Two session bolts share one work tree and one base, so their stage commits and gate change sets mix (session-bolt-on-topic#AC-5 is bypassed). Needs a malformed record, so the trigger is uncommon; raised to medium if bolt.md is routinely edited by agents mid-bolt.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/start.ts",
+        "line_start": 555,
+        "line_end": 569,
+        "symbol": "assertSessionPossible",
+        "snippet": "  for (const other of await listIntentBolts(root, bolt.intent)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/commit-files.ts:199-206", "role": "source", "note": "catch {} drops any record readBoltRecord refuses; designed for commit path selection, where failing open is harmless" },
+        { "ref": "integrations/specsmd/src/git/commands/commit-files.ts:159-166", "role": "source", "note": "owned_paths that is not a list of strings makes readBoltRecord throw" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:555-569", "role": "missing-guard", "note": "guard: scan memory-bank/bolts/* directly and treat a record that cannot be read as blocking: `try { record = await readBoltRecord(root, other); } catch (error) { throw new RefusalError(`bolt ${other}: cannot decide whether it is an active session bolt (${formatError(error)}); start ${bolt.id} with --isolated or fix the record`, { cause: error }); }`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "session-bolt-on-topic#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a malformed active session record still blocks a second session bolt\", async () => {\n  const env = makeTopicEnv();\n  const first = await runGitCli(env.topicDir, [\"bolt\", \"start\", OTHER_BOLT], {}, env.deps);\n  expect(first.code, first.err).toBe(0);\n  const file = join(env.topicDir, boltFileOf(OTHER_BOLT));\n  writeFileSync(file, readFileSync(file, \"utf8\").replace(/^status: .*$/m, \"status: in-progress\\nowned_paths: src/**\"));\n  const second = await runGitCli(env.topicDir, [\"bolt\", \"start\", PLANNED_BOLT], {}, env.deps);\n  expect(second.code).toBe(3);\n});"
+      },
+      "recommendation": "Make the exclusivity check fail closed: a bolt record of the intent that cannot be read must refuse the session start (or name the record) instead of being skipped.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": null,
+      "title": "intent start on a started intent ignores --target and reports success",
+      "claim": "When requirements.md already records topic_branch equal to the current branch, intentStart returns already_started with exit 0 before --target is looked at, so a requested target that differs from the recorded target_branch is dropped without a warning or refusal.",
+      "trigger": "Intent x-1234abcd started on feature/x with target_branch dev; `aidlc-git intent start --intent x-1234abcd --target main` on feature/x exits 0 with text 'intent x-1234abcd already started on topic branch feature/x'; the block keeps target_branch dev and pr prepare later targets dev.",
+      "impact": "A coordinator that uses a repeated intent start to set or correct the delivery target believes it succeeded; the MR/PR is later prepared against the old target. Low because the JSON result does carry target_branch; raised if callers read only the exit code.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/start.ts",
+        "line_start": 196,
+        "line_end": 214,
+        "symbol": "intentStart",
+        "snippet": "  if (recordedTopic !== undefined) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:196-214", "role": "missing-guard", "note": "guard: `if (args.target !== undefined && args.target !== filled(recorded?.[\"target_branch\"])) { throw new RefusalError(`intent ${intent} is already started with target ${filled(recorded?.[\"target_branch\"]) ?? \"(project default)\"}; --target ${args.target} is not applied`); }`" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:294-296", "role": "source", "note": "--target is validated and then not used on the already-started path" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "intent-start-on-current-branch#AC-7",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a repeated intent start with a different --target is not reported as plain success\", async () => {\n  const env = makeTopicEnv();\n  const file = join(env.topicDir, \"memory-bank/intents\", INTENT_ID, \"requirements.md\");\n  const before = readFileSync(file);\n  const run = await runGitCli(env.topicDir, [\"intent\", \"start\", \"--intent\", INTENT_ID, \"--target\", \"main\"], {}, env.deps);\n  expect(readFileSync(file)).toEqual(before);\n  expect(run.code).toBe(3); // or: a warning naming the ignored --target, per decision\n});"
+      },
+      "recommendation": "Decide whether a differing --target on a started intent is refused (exit 3 naming the recorded target) or applied; in either case do not report a silent exit-0 success.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "intent start leaves the new topic branch checked out when the block write fails",
+      "claim": "The topic branch is created and checked out with `git switch -c` before writeGitBlock; if the write then fails, the command errors with the branch already created and HEAD moved, and the same command line cannot be rerun.",
+      "trigger": "On dev, `aidlc-git intent start --intent x-1234abcd --type feature --name y` where memory-bank/intents/x-1234abcd is not writable (EACCES) or the disk is full: feature/y exists and is checked out, no block is written; rerunning the identical command exits 2 ('--type and --name apply only on a protected branch').",
+      "impact": "The operator is left on a half-started topic branch and has to know to rerun without --type/--name; the refused-invocation property in vc-01-plan.md (refs unchanged) does not hold for this failure. Low because the trigger is an I/O failure.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/start.ts",
+        "line_start": 244,
+        "line_end": 262,
+        "symbol": "intentStart",
+        "snippet": "    const switched = await defaultGitRun([\"switch\", \"-c\", topic], {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:244-252", "role": "source", "note": "branch creation and checkout happen first" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:253-262", "role": "missing-guard", "note": "guard: write the block before `git switch -c` (the switch carries the modified work tree), or on a write error run `git switch <previous>` and `git branch -D <topic>` before rethrowing: `try { await writeGitBlock(...); } catch (error) { await defaultGitRun([\"switch\", current], { cwd: root }); await defaultGitRun([\"branch\", \"-D\", topic], { cwd: root }); throw error; }`" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:180-184", "role": "source", "note": "the rerun with the same options is refused with exit 2 on the now-current topic branch" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "intent-start-on-current-branch#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a failed block write after branch creation leaves refs unchanged\", async () => {\n  // repo on dev; make memory-bank/intents/<id> a read-only directory\n  chmodSync(intentDir, 0o500);\n  const before = headsAndWorktrees(repo);\n  const run = await runGitCli(repo, [\"intent\", \"start\", \"--intent\", INTENT_ID, \"--type\", \"feature\", \"--name\", \"y\"], {}, deps);\n  expect(run.code).not.toBe(0);\n  expect(headsAndWorktrees(repo)).toEqual(before);\n  expect(gitSync(repo, \"symbolic-ref\", \"--short\", \"HEAD\")).toBe(\"dev\");\n});"
+      },
+      "recommendation": "Make branch creation and the block write one step from the caller's view: either write first and switch after, or undo the switch and branch when the write fails.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "intent finish does not report unmerged bolt/<bolt-id> branches",
+      "claim": "checkWorkBranches reports only branches classified as kind work; the new kind bolt is an implicit branch that is skipped, so an unmerged bolt/<bolt-id> branch of the intent passes intent finish while the same state on an old work branch fails it.",
+      "trigger": "Isolated bolt core-naming-1a2b3c4d is integrated (integrated_commit recorded and contained in HEAD, status complete), then a follow-up commit lands on bolt/core-naming-1a2b3c4d or origin/bolt/core-naming-1a2b3c4d and is never merged; `aidlc-git intent finish alpha-1a2b3c4d --no-fetch` reports no branch failure.",
+      "impact": "Work committed on a bolt branch after integration is silently left out of the MR/PR. Low because integrate normally deletes the branch; raised if bolt_integration: pr leaves remote bolt branches in place.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/checks.ts",
+        "line_start": 249,
+        "line_end": 252,
+        "symbol": "checkWorkBranches",
+        "snippet": "    if (ref === \"\" || found.kind !== \"work\" || found.intent !== input.intent) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/rules/branch-names.ts:130-138", "role": "source", "note": "new kind bolt carries no intent, so the intent filter can never match it" },
+        { "ref": "integrations/specsmd/src/git/finish/checks.ts:249-252", "role": "missing-guard", "note": "guard (ids built, not parsed): collect the bolt ids of the intent in checkBoltRecords and also flag `short === `bolt/${id}`` for each of them in the --no-merged listing" },
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:282-289", "role": "spec", "note": "status already builds bolt/<id> from known ids; finish does not" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"intent finish reports an unmerged bolt/<id> branch of the intent\", async () => {\n  // topic env with PLANNED_BOLT complete and integrated at HEAD\n  gitSync(env.repo, \"branch\", `bolt/${PLANNED_BOLT}`, TOPIC_X);\n  // add one commit on bolt/<id> through a temporary worktree\n  const run = await runGitCli(env.topicDir, [\"intent\", \"finish\", INTENT_ID, \"--no-fetch\"], {}, env.deps);\n  expect(run.code).toBe(3);\n  expect(run.err).toContain(`bolt/${PLANNED_BOLT}`);\n});"
+      },
+      "recommendation": "Cover bolt/<bolt-id> branches of the intent's bolts in the unmerged-branch check, building the names from the bolt ids.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "status ignores the recorded base_branch of v1 intent blocks",
+      "claim": "topicEntry used to compare the topic branch with `<remote>/<block.base_branch>` and now reads only `target_branch`, so an intent started by the old topic start (which recorded base_branch: main for hotfix topics) is compared with the project target instead.",
+      "trigger": "An intent started before the change on hotfix/z has the v1 block `base_branch: main`; after hotfix/z is merged into origin/main, `aidlc-git status` compares it with origin/dev and reports the topic as unmerged.",
+      "impact": "Status shows a wrong merge state for in-flight hotfix intents created by the previous build; nothing is written or delivered from it. Low; topic-file (pr prepare / intent finish) used the project base before the change as well, so only status regresses.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/status.ts",
+        "line_start": 253,
+        "line_end": 253,
+        "symbol": "topicEntry",
+        "snippet": "  const base = `${collected.config.remote}/${value(block, \"target_branch\") ?? collected.config.target_branch}`;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:253", "role": "missing-guard", "note": "guard: `value(block, \"target_branch\") ?? value(block, \"base_branch\") ?? collected.config.target_branch`, matching the base_branch alias the config already accepts" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:237-247", "role": "spec", "note": "base_branch is kept as an alias of target_branch at the config level, but not at the block level" },
+        { "ref": "integrations/specsmd/src/git/commands/topic-file.ts:96-103", "role": "source", "note": "intentTarget has the same block-level gap; before the change topic-file used the project base, so this part predates the change" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "configurable-target-branch#AC-6",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"status reads the v1 base_branch of an old intent block\", async () => {\n  // intent block {topic_branch: hotfix/z, base_branch: main, topic_worktree: <repo>}; hotfix/z merged into origin/main with a merge commit\n  const run = await runGitCli(repo, [\"status\", \"--json\"], {}, deps);\n  expect(topicOf(run, INTENT_ID).state).toBe(\"integrated\");\n});"
+      },
+      "recommendation": "Read the v1 block key base_branch as the fallback for target_branch wherever the block's target is resolved (status and intentTarget).",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should intent start refuse to adopt a topic branch that is already the topic_branch of another intent in the same tree?",
+      "why_unresolved": "start.ts:195-237 checks only the requirements.md of the given intent; no story states whether two intents may share a topic branch. If they may not, two intents could also run one session bolt each on the same topic worktree, because assertSessionPossible (start.ts:555) looks only at bolts of its own intent."
+    },
+    {
+      "question": "Does the inception flow write requirements.md after intent start with a tool that preserves the frontmatter git block?",
+      "why_unresolved": "intent start now writes the block into the work tree before requirements exist (writeGitBlock creates a frontmatter-only file, git-state.ts:88-93). Whether inception later overwrites the file is decided by skill text under .specsmd/, which this bolt does not change (methodology-docs-skills owns it)."
+    },
+    {
+      "question": "Are session bolts expected to be startable dependencies and finishable before git-model-integration lands?",
+      "why_unresolved": "notIntegrated (start.ts:378-402), checkBoltRecords (finish/checks.ts:156-169) and status boltEntry (status.ts:348-360) recognise integration only through integrated_commit, which a session bolt never gets; vc-01-plan.md defers this to integration-state-from-git, so it is not reported here, but until then any bolt with requires_bolts on a session bolt and any intent finish with a session bolt exits 3."
+    }
+  ]
+}

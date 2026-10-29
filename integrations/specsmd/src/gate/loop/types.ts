@@ -1,5 +1,7 @@
 // EN: Types of the loop state of `aidlc-gate` (design 4.3, 4.8, 6.4, 7.2).
 // RU: Типы состояния цикла `aidlc-gate` (дизайн 4.3, 4.8, 6.4, 7.2).
+import type { RecordedLevel } from "../../autonomy/decisions.js";
+import type { Decider } from "../../autonomy/rules.js";
 import type { EffectiveConfig } from "../tests/types.js";
 
 export const LOOP_STATE_SCHEMA = "aidlc-loop-state/v1";
@@ -30,7 +32,21 @@ export const FINAL_PHASES: readonly Phase[] = ["complete", "aborted"];
 export const CHECKPOINT_NAMES = ["plan", "tests", "report"] as const;
 export type CheckpointName = (typeof CHECKPOINT_NAMES)[number];
 
-export interface Approval {
+// EN: Who decided (`decided_by`), under which autonomy level and by which rule (story decision-record). The keys are
+// EN: optional: records written before the change lack them and are read as `human`, `unknown`, `human`.
+// RU: Кто принял решение (`decided_by`), при каком уровне автономности и по какому правилу (история decision-record).
+// RU: Ключи необязательны: в записях, сделанных до изменения, их нет, и они читаются как `human`, `unknown`, `human`.
+export type DecisionMark = {
+  decided_by?: Decider;
+  level?: RecordedLevel;
+  rule?: string;
+};
+
+// EN: Keys of `DecisionMark`, in the order they are written.
+// RU: Ключи `DecisionMark` в порядке записи.
+export const DECISION_MARK_KEYS = ["decided_by", "level", "rule"] as const;
+
+export interface Approval extends DecisionMark {
   approved_by: string;
   at: string;
 }
@@ -103,7 +119,9 @@ export interface RoundStat {
   reasons?: string[];
 }
 
-export interface HistoryEntry {
+// EN: The decision keys are set on the history entries of `checkpoint --reject`, `resume` and `lock --upstream`.
+// RU: Ключи решения ставятся в записях истории `checkpoint --reject`, `resume` и `lock --upstream`.
+export interface HistoryEntry extends DecisionMark {
   at: string;
   event: string;
   from?: Phase;
@@ -111,7 +129,7 @@ export interface HistoryEntry {
   detail?: string;
 }
 
-export interface AbortRecord {
+export interface AbortRecord extends DecisionMark {
   reason: string;
   approved_by: string;
   at: string;
@@ -119,7 +137,7 @@ export interface AbortRecord {
 
 // EN: One raise of the round limits made by a human with `aidlc-gate budget`.
 // RU: Одно увеличение лимитов раундов, выполненное человеком командой `aidlc-gate budget`.
-export interface BudgetChange {
+export interface BudgetChange extends DecisionMark {
   at: string;
   approved_by: string;
   reason: string;
@@ -175,6 +193,16 @@ export const CONFLICT_RESOLUTIONS = [
 ] as const;
 export type ConflictResolution = (typeof CONFLICT_RESOLUTIONS)[number];
 
+export type ConflictResolutionRecord = DecisionMark & {
+  as: ConflictResolution;
+  approved_by: string;
+  at: string;
+  // EN: Test files covered by the amendment right (only `test-wrong`).
+  // RU: Тестовые файлы, на которые дано право поправки (только `test-wrong`).
+  files: string[];
+  amendment_consumed: boolean;
+};
+
 export interface ConflictRecord {
   id: string;
   test: string;
@@ -182,15 +210,7 @@ export interface ConflictRecord {
   reason: string;
   status: "open" | "resolved";
   created: string;
-  resolution: {
-    as: ConflictResolution;
-    approved_by: string;
-    at: string;
-    // EN: Test files covered by the amendment right (only `test-wrong`).
-    // RU: Тестовые файлы, на которые дано право поправки (только `test-wrong`).
-    files: string[];
-    amendment_consumed: boolean;
-  } | null;
+  resolution: ConflictResolutionRecord | null;
 }
 
 // EN: `verification/conflicts.json` (`aidlc-conflicts/v1`).

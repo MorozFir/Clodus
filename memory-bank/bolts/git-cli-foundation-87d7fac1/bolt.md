@@ -56,6 +56,12 @@ owned_paths:
   - integrations/specsmd/package.json
   - memory-bank/git.yaml
   - integrations/specsmd/testdata/git-cli-foundation-87d7fac1/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-cli-foundation-87d7fac1

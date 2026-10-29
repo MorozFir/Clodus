@@ -29,11 +29,11 @@ owned_paths:
   - docs/en/verification/loop.md
   - docs/ru/verification/loop.md
 git:
+  schema: aidlc-git-state/v2
   provider: orca
   branch: fix/gate-round-budget--construction--round-budget-docs--gate-round-budget-0d16ae8f
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget-construction-round-budget-docs-gate-round-budget-0d16ae8f
   base_commit: 1002614a6567b5848409647a4bbcfc6e878e6e38
-  integrated_commit: 2609151cc12e1df2efa65584586787a059a50186
 ---
 
 # Bolt: round-budget-docs-0d16ae8f

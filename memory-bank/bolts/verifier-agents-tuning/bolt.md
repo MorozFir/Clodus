@@ -50,6 +50,12 @@ owned_paths:
   - memory-bank/bolts/verification-docs-loop/checks/docs.test.mjs
   - docs/en/verification/configuration.md
   - docs/ru/verification/configuration.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verifier-agents-tuning

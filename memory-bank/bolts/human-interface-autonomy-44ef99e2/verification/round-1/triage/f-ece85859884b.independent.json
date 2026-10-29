@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-ece85859884b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/autonomy/level.ts:418-442", "note": "coordinatorRoot reads git.topic_worktree from requirements.md under the current root, falls back to root when the key is absent, and accepts any existing directory as the authority root" },
+    { "ref": "integrations/specsmd/src/gate/loop/context.ts:450-455", "note": "authorizeGateDecision takes the level and the event log root from that coordinatorRoot result" },
+    { "ref": "integrations/specsmd/src/hook/path-rules.ts:107-129", "note": "a role-null caller writing a non-test, non-verification file such as memory-bank/intents/<intent>/requirements.md reaches ALLOW; no hook rule covers requirements.md" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-record.md:84-87", "note": "EC-2 makes the gate re-resolution the authority; EC-5 requires the decision line never to go into the bolt worktree copy" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-record.md:65", "note": "the gate is expected to run with cwd in a bolt worktree and to locate the coordinator tree from git worktree data" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the authority root and level used by the gate for a coordinator decision run in a bolt work tree are taken from content of that tree which its worker can edit. coordinatorRoot (level.ts:418-442) derives the root solely from git.topic_worktree of the current tree's requirements.md, returning the current tree when the key is removed and any existing directory otherwise, authorizeGateDecision (context.ts:450-455) resolves the level and event log there, and checkWritePath (path-rules.ts:107-129) lets a role-null worker edit that file. A worker that deletes topic_worktree and sets autonomy: autonomous in its copy makes a coordinator checkpoint pass at a level the human did not set and diverts the decision line into the bolt tree, against EC-2 re-resolution and EC-5 (decision-record.md:84-87), and medium fits because it needs the coordinator to issue such a decision from that tree."
+}

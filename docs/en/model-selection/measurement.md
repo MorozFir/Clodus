@@ -115,8 +115,9 @@ integrations/specsmd/bin/aidlc-models resolve --stage verify.implementer --bolt 
 1. In each worktree, start the bolt from its planned state with the construction flow of the measured revision:
    `/specsmd-construction-agent --unit=<unit> --bolt-id=<bolt>`. Bolt start freezes the assignment
    (`models/assignment.json`); every delegated stage and every role run appends a record to
-   `memory-bank/bolts/<bolt>/model-runs.jsonl`. The session passes no `--session-model` to `delegate`, so that no
-   stage runs in the session in one assignment and on an executor in the other.
+   `memory-bank/bolts/<bolt>/model-runs.jsonl`. The replay runs the bolt on the same backend in both assignments
+   (`aidlc-run start --backend <backend>`), so that no stage runs in the session in one assignment and on another
+   executor in the other.
 2. Skip the git steps of the bolt skills (`aidlc-git bolt start`, stage commits, `integrate`): the replay stays in its
    detached worktree.
 3. Approve every checkpoint by the recommended option, in the same way in both assignments; do not edit the rules,

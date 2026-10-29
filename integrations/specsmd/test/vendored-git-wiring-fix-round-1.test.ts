@@ -126,7 +126,9 @@ function run(root: string): {
 }
 
 describe("bolt-complete working directories of the aidlc-git calls", () => {
-  test("f-28143bc2e40a f-bb2cc428cc01 commit runs in the bolt directory and integrate in the recorded topic worktree", () => {
+  // EN: The script commits in the bolt directory and never integrates; `aidlc-run finish` integrates.
+  // RU: Скрипт коммитит в каталоге болта и не интегрирует; интеграцию выполняет `aidlc-run finish`.
+  test("commit runs in the bolt directory and integrate is never called", () => {
     const root = makeProject("");
     const topic = makeTempDir("aidlc-fix1-topic-");
     put(
@@ -138,38 +140,23 @@ describe("bolt-complete working directories of the aidlc-git calls", () => {
 
     expect(result.status).toBe(0);
     const commit = result.calls.find((call) => call.argv[0] === "commit");
-    const integrate = result.calls.find((call) => call.argv[0] === "integrate");
     expect(commit, "commit call").toBeDefined();
-    expect(integrate, "integrate call").toBeDefined();
     expect(realpathSync(commit?.cwd ?? "")).toBe(realpathSync(root));
-    expect(realpathSync(integrate?.cwd ?? "")).toBe(realpathSync(topic));
-    expect(integrate?.cwd).not.toBe(commit?.cwd);
+    expect(result.calls.some((call) => call.argv[0] === "integrate")).toBe(
+      false,
+    );
   });
 
-  test("f-28143bc2e40a f-bb2cc428cc01 integrate is not called and the run fails when git.topic_worktree is not recorded", () => {
+  test("a bolt without a recorded topic worktree completes with exit 0 and no integrate call", () => {
     const root = makeProject(null);
     const result = run(root);
 
     expect(result.calls.some((call) => call.argv[0] === "integrate")).toBe(
       false,
     );
-    expect(result.status).toBe(1);
-    expect(result.output).toContain("topic_worktree");
+    expect(result.status).toBe(0);
     expect(
       readFileSync(join(root, `memory-bank/bolts/${BOLT}/bolt.md`), "utf8"),
     ).toMatch(/^status: complete$/m);
-  });
-
-  test("f-28143bc2e40a f-bb2cc428cc01 integrate is not called and the run fails when git.topic_worktree is not a directory", () => {
-    const root = makeProject(
-      `  topic_worktree: ${JSON.stringify(join(makeTempDir("aidlc-fix1-gone-"), "absent"))}\n`,
-    );
-    const result = run(root);
-
-    expect(result.calls.some((call) => call.argv[0] === "integrate")).toBe(
-      false,
-    );
-    expect(result.status).toBe(1);
-    expect(result.output).toContain("topic_worktree");
   });
 });

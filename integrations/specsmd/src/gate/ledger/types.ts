@@ -1,5 +1,7 @@
 // EN: Types of the findings ledger library (design 8.1-8.4).
 // RU: Типы библиотеки журнала замечаний (дизайн 8.1-8.4).
+import type { RecordedLevel } from "../../autonomy/decisions.js";
+import type { Decider } from "../../autonomy/rules.js";
 
 export const FINDINGS_SCHEMA = "aidlc-findings/v1";
 export const VERDICT_SCHEMA = "aidlc-verdict/v1";
@@ -240,12 +242,19 @@ export interface Vote {
   ref: string;
 }
 
+// EN: The decision keys `decided_by`, `level`, `rule` are set by `aidlc-gate finding accept` (story decision-record);
+// EN: resolutions written before the change and those of the gate (`fixed`, `refuted`) lack them.
+// RU: Ключи решения `decided_by`, `level`, `rule` ставит `aidlc-gate finding accept` (история decision-record);
+// RU: в резолюциях, записанных до изменения, и в резолюциях ворот (`fixed`, `refuted`) их нет.
 export interface Resolution {
   kind: ResolutionKind;
   round: number;
   by: string;
   rationale: string;
   follow_up: string;
+  decided_by?: Decider;
+  level?: RecordedLevel;
+  rule?: string;
 }
 
 export interface HistoryEntry {

@@ -40,6 +40,12 @@ owned_paths:
   - integrations/specsmd/src/hook/**
   - integrations/specsmd/src/bin/aidlc-hook.ts
   - integrations/specsmd/testdata/verification-gates-hooks/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-gates-hooks

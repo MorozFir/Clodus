@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 4,
+  "finding": "f-be8eb5d37d4d",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:91-97",
+      "note": "every worker Bash command outside a work tree goes to checkDecisions"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2418-2424",
+      "note": "inside a work tree checkBash runs decisionGuard on the same parse before any other rule"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:944-953",
+      "note": "an unquoted '(' in the middle of a word calls endCommand and opens a subshell level; nothing marks it unparsable"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:628-629",
+      "note": "endCommand ends the current word, so 'aidlc-gate checkpoin(t)' becomes the commands 'aidlc-gate checkpoin' and 't'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1048-1051",
+      "note": "the only unparsable check for parentheses is an unclosed subshell; a closed group passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:198-219",
+      "note": "humanOnlyCommand matches whole argument words only, so 'checkpoin' matches no entry"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1304-1316",
+      "note": "expandedArgument checks only $ ` * ? [ {; the split word holds none of them"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1349",
+      "note": "workerGateProblem returns null for the split invocation"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1665-1728",
+      "note": "each simple command is judged alone; 't' is a literal program word, so workerProgramProblem also passes and the line is allowed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker-controlled Bash line can carry a zsh glob group inside an aidlc-gate argument past the guard. Both hook entry points pass worker Bash lines to decisionGuard (pre-tool-use.ts:91-97, bash-rules.ts:2418-2421), and the parser splits a word at a mid-word '(' (shell.ts:944-953, 628-629), so humanOnlyCommand, the approval check and expandedArgument see only 'checkpoin' and return null (bash-rules.ts:198-219, 1304-1316, 1323-1349); in this session the Bash tool runs /usr/bin/zsh with NO_BARE_GLOB_QUAL and 'ls -d /usr/bin/(cat)' printed '/usr/bin/cat', and the read-only hook allowed that line. A worker that can create a file named after a human-only subcommand in its working directory therefore reaches the gate with that subcommand while the guard allows the line, which AC-1 of worker-human-only-guard asks the hook to deny."
+}

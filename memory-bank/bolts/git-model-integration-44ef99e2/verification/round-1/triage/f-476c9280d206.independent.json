@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-476c9280d206",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:377-384",
+      "note": "readMergeHead takes the single id printed by git rev-parse -q --verify MERGE_HEAD; it never reads the MERGE_HEAD file or counts its lines"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:404-420",
+      "note": "the only MERGE_HEAD check in continueMerge compares that one id with the bolt tip"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:456-475",
+      "note": "git commit of the staged merge, then finishIntegration, which checks only that the bolt branch is contained in the topic (lines 342-348), not the parent count"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/integration-conflict-on-topic.md:34-36",
+      "note": "AC-4 requires exit 3 when MERGE_HEAD differs from the tip of bolt/<bolt-id>"
+    }
+  ],
+  "rationale": "The claim turns on whether git rev-parse resolves a multi-line MERGE_HEAD (left by an octopus git merge --no-commit) to its first id without error, so the one-id comparison passes for a merge that has more than one head. The code itself has no other guard: continueMerge compares only the id from readMergeHead with the tip (integrate.ts:377-384, 416-420), commits with git commit (456-469), and finishIntegration checks only that the bolt branch is an ancestor of the topic (342-348). Whether the trigger reaches the commit therefore depends only on how git resolves the pseudo-ref and whether git commit records every MERGE_HEAD line as a parent, which is git behavior outside the repository and cannot be read here. Repro: in a conflict-free fixture run git merge --no-ff --no-commit bolt/<bolt-id> other in the topic worktree, then integrate --continue; the claim holds if it exits 0 and the new HEAD has three parents, and is refuted if it exits 3 with HEAD unchanged."
+}

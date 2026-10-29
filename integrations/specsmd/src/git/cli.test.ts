@@ -241,12 +241,12 @@ describe("aidlc-git commit and integrate registration", () => {
     }
   });
 
-  it("registration integrate --help lists --stage, --bolt, --summary and the repeatable --breaking and --verification", async () => {
+  it("registration integrate --help lists --intent, --bolt, --summary and the repeatable --breaking and --verification", async () => {
     const { repo } = makeRepoWithRemote();
     const result = await runGitCli(repo, ["integrate", "--help"]);
     expect(result.code).toBe(0);
     expect(result.out).toContain("Usage: aidlc-git integrate");
-    for (const option of ["--intent", "--stage", "--bolt", "--summary"]) {
+    for (const option of ["--intent", "--bolt", "--summary"]) {
       expect(result.out).toContain(option);
     }
     expect(result.out).toMatch(/--breaking .*\(repeatable\)/);

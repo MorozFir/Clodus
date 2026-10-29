@@ -5,16 +5,11 @@ status: complete
 created: 2026-10-11T13:30:00.000Z
 updated: 2026-10-11T13:30:00.000Z
 git:
+  schema: aidlc-git-state/v2
   topic_branch: fix/git-workflow-followups
-  base_branch: dev
+  target_branch: dev
   topic_worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups
-  inception_branch: fix/git-workflow-followups--inception--git-workflow-followups-ba4ddd98
-  inception_worktree: /home/morozfir/orca/workspaces/Clodus/fix-git-workflow-followups-inception-git-workflow-followups-ba4ddd98
-  operations_branch: null
-  operations_worktree: null
   provider: orca
-  inception_provider: orca
-  inception_integrated_commit: 5bf102030a93fc226b7ea3f262e8318db34a9c32
 ---
 
 # Requirements: git-workflow-followups-ba4ddd98

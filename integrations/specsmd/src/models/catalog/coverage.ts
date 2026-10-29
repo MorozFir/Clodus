@@ -77,6 +77,7 @@ export const STAGE_MAPPING: Readonly<Record<string, string>> =
       `${AGENTS}/${ROLE_PREFIX}${role}.md`,
       roleStageKey(`${ROLE_PREFIX}${role}`),
     ]),
+    [`${AGENTS}/${ROLE_PREFIX}bolt-worker.md`, "construction.worker"],
   ]);
 
 // EN: Skill files that carry no stage (menus, listings, setup).
@@ -102,6 +103,10 @@ export const NON_STAGE_SKILLS: readonly string[] = [
   ].map((name) => `${SKILLS}/master/${name}.md`),
   `${SKILLS}/operations/navigator.md`,
 ];
+
+// EN: Catalogue keys without a definition source that the orphan check accepts (none: every key is mapped).
+// RU: Ключи каталога без источника-определения, которые проверка лишних ключей допускает (нет: все ключи сопоставлены).
+export const ORPHAN_EXEMPT_KEYS: readonly string[] = [];
 
 // EN: Repository-relative paths (forward slashes) of the Markdown files under `dir`, recursively.
 // RU: Пути Markdown-файлов под `dir` относительно корня (прямые слеши), рекурсивно.
@@ -165,7 +170,9 @@ export function checkCoverage(options: {
   const known = new Set(Object.keys(options.catalogue.stages));
   return {
     missing: [...mapped].filter((key) => !known.has(key)).sort(),
-    orphans: [...known].filter((key) => !mapped.has(key)).sort(),
+    orphans: [...known]
+      .filter((key) => !mapped.has(key) && !ORPHAN_EXEMPT_KEYS.includes(key))
+      .sort(),
     unmapped: unmapped.sort(),
   };
 }

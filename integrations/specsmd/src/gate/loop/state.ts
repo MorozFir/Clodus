@@ -2,6 +2,8 @@
 // RU: Создание, проверка и хранение `verification/state.json`.
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { RECORDED_LEVELS } from "../../autonomy/decisions.js";
+import { DECIDERS } from "../../autonomy/rules.js";
 import { AidlcError } from "../../shared/errors.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { canonicalJson } from "../tests/canonical-json.js";
@@ -10,12 +12,14 @@ import { isRecord, Shape } from "../tests/shape.js";
 import type { EffectiveConfig } from "../tests/types.js";
 import {
   CHECKPOINT_NAMES,
+  DECISION_MARK_KEYS,
   ESCALATION_KINDS,
   LOOP_STATE_SCHEMA,
   OUTPUT_ROLES,
   OUTPUT_STATUSES,
   PHASES,
   type BudgetChange,
+  type DecisionMark,
   type FixSelection,
   type LoopState,
   type Phase,
@@ -107,12 +111,36 @@ const GATE_REF_KEYS = [
 ];
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+// EN: Checks the optional decision keys of a record: all three or none, `decided_by` and `level` from their lists.
+// RU: Проверяет необязательные ключи решения записи: все три или ни одного, `decided_by` и `level` из своих списков.
+export function checkDecisionMark(
+  shape: Shape,
+  record: Readonly<Record<string, unknown>>,
+  path: string,
+): void {
+  const present = DECISION_MARK_KEYS.filter((key) => record[key] !== undefined);
+  if (present.length === 0) {
+    return;
+  }
+  if (present.length !== DECISION_MARK_KEYS.length) {
+    shape.fail(path, `needs all of ${DECISION_MARK_KEYS.join(", ")} or none`);
+    return;
+  }
+  shape.oneOf(record["decided_by"], `${path}.decided_by`, DECIDERS);
+  shape.oneOf(record["level"], `${path}.level`, RECORDED_LEVELS);
+  shape.string(record["rule"], `${path}.rule`);
+}
+
 function approval(shape: Shape, value: unknown, path: string): void {
-  const record = shape.object(value, path, APPROVAL_KEYS);
+  const record = shape.object(value, path, [
+    ...APPROVAL_KEYS,
+    ...DECISION_MARK_KEYS,
+  ]);
   if (record !== null) {
     shape.required(record, APPROVAL_KEYS, path);
     shape.string(record["approved_by"], `${path}.approved_by`);
     shape.string(record["at"], `${path}.at`);
+    checkDecisionMark(shape, record, path);
   }
 }
 
@@ -148,11 +176,15 @@ function limitChange(shape: Shape, value: unknown, path: string): void {
 }
 
 function budgetChange(shape: Shape, value: unknown, path: string): void {
-  const record = shape.object(value, path, BUDGET_KEYS);
+  const record = shape.object(value, path, [
+    ...BUDGET_KEYS,
+    ...DECISION_MARK_KEYS,
+  ]);
   if (record === null) {
     return;
   }
   shape.required(record, BUDGET_KEYS, path);
+  checkDecisionMark(shape, record, path);
   shape.string(record["at"], `${path}.at`);
   shape.string(record["approved_by"], `${path}.approved_by`);
   shape.string(record["reason"], `${path}.reason`);
@@ -259,12 +291,13 @@ function roundStat(shape: Shape, value: unknown, path: string): void {
 }
 
 function historyEntry(shape: Shape, value: unknown, path: string): void {
-  const keys = ["at", "event", "from", "to", "detail"];
+  const keys = ["at", "event", "from", "to", "detail", ...DECISION_MARK_KEYS];
   const record = shape.object(value, path, keys);
   if (record === null) {
     return;
   }
   shape.required(record, ["at", "event"], path);
+  checkDecisionMark(shape, record, path);
   shape.string(record["at"], `${path}.at`);
   shape.string(record["event"], `${path}.event`);
   for (const key of ["from", "to"]) {
@@ -362,12 +395,16 @@ export function validateLoopState(value: unknown): string[] {
   escalation(shape, state["escalation"], "escalation");
   if (state["abort"] !== null) {
     const keys = ["reason", "approved_by", "at"];
-    const abort = shape.object(state["abort"], "abort", keys);
+    const abort = shape.object(state["abort"], "abort", [
+      ...keys,
+      ...DECISION_MARK_KEYS,
+    ]);
     if (abort !== null) {
       shape.required(abort, keys, "abort");
       for (const key of keys) {
         shape.string(abort[key], `abort.${key}`);
       }
+      checkDecisionMark(shape, abort, "abort");
     }
   }
   shape.array(state["history"], "history", (item, path) => {
@@ -432,14 +469,15 @@ export async function writeLoopState(
   await writeAtomic(path, canonicalJson(state));
 }
 
-// EN: Returns a copy with the new phase, a history entry and a fresh `updated`.
-// RU: Возвращает копию с новой фазой, записью в истории и обновленным `updated`.
+// EN: Returns a copy with the new phase, a history entry and a fresh `updated`; `mark` adds the decision keys.
+// RU: Возвращает копию с новой фазой, записью в истории и обновленным `updated`; `mark` добавляет ключи решения.
 export function moveTo(
   state: LoopState,
   to: Phase,
   at: string,
   event: string,
   detail?: string,
+  mark?: DecisionMark,
 ): LoopState {
   return {
     ...state,
@@ -453,25 +491,32 @@ export function moveTo(
         from: state.phase,
         to,
         ...(detail === undefined ? {} : { detail }),
+        ...(mark ?? {}),
       },
     ],
   };
 }
 
-// EN: Returns a copy with one history entry appended.
-// RU: Возвращает копию с одной дописанной записью истории.
+// EN: Returns a copy with one history entry appended; `mark` adds the decision keys.
+// RU: Возвращает копию с одной дописанной записью истории; `mark` добавляет ключи решения.
 export function logEvent(
   state: LoopState,
   at: string,
   event: string,
   detail?: string,
+  mark?: DecisionMark,
 ): LoopState {
   return {
     ...state,
     updated: at,
     history: [
       ...state.history,
-      { at, event, ...(detail === undefined ? {} : { detail }) },
+      {
+        at,
+        event,
+        ...(detail === undefined ? {} : { detail }),
+        ...(mark ?? {}),
+      },
     ],
   };
 }

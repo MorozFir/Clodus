@@ -37,6 +37,12 @@ owned_paths:
   - vendor/specsmd/aidlc/**
   - vendor/specsmd/UPSTREAM.yaml (initial)
   - .gitattributes
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: specsmd-vendoring-pristine-import

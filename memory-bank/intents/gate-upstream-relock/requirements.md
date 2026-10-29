@@ -4,6 +4,11 @@ phase: inception
 status: complete
 created: 2026-10-11T19:43:09Z
 updated: 2026-10-11T19:43:09Z
+git:
+  schema: aidlc-git-state/v2
+  topic_branch: null
+  target_branch: dev
+  topic_worktree: null
 ---
 
 # Requirements: gate-upstream-relock

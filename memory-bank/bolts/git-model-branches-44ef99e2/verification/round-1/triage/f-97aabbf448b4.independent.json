@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-97aabbf448b4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:244-251",
+      "note": "git switch -c creates and checks out the topic branch before the block is written; only a failed switch is handled"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:253-262",
+      "note": "writeGitBlock runs after the switch with no try/catch and no rollback of the branch or HEAD"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/git-state.ts:87-101",
+      "note": "writeGitBlock does mkdir, readFrontmatter and writeFrontmatter, each of which can throw on an I/O error (EACCES, ENOSPC)"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/common.ts:34-49",
+      "note": "refusing only maps RefusalError to exit 3 and rethrows other errors; it performs no cleanup"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:178-184",
+      "note": "on rerun the current branch is now feature/y (kind topic), so the same --type/--name invocation exits 2"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a failure of the block write after `git switch -c` leaves the new branch created and checked out. intentStart runs the switch at start.ts:244-251 and then calls writeGitBlock at start.ts:253-262 with no catch or rollback, the refusing wrapper at common.ts:34-49 does no cleanup, and a rerun with the same options hits the adopted-branch usage error at start.ts:180-184. The defect is real as stated and introduced by this bolt (intentStart and the switch are absent at base_commit); low severity fits because the trigger is an I/O failure on the intent directory."
+}

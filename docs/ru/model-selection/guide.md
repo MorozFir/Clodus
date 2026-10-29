@@ -4,15 +4,15 @@
 
 ## 1. Назначение
 
-Выбор моделей назначает модель и уровень усилия каждой встроенной стадии AI-DLC и каждой роли проверки и запускает
-делегированные стадии bolt на назначенной модели. Назначение вычисляется из абстрактных уровней и уровней усилия, из
+Выбор моделей назначает модель и уровень усилия каждой встроенной стадии AI-DLC и каждой роли проверки и применяет
+назначение к рабочему bolt и его ролям. Назначение вычисляется из абстрактных уровней и уровней усилия, из
 уровня сложности bolt и из трех слоев конфигурации: встроенного каталога из состава инструментария, правил проекта,
 закоммиченных в `memory-bank/`, и персональных настроек разработчика в файле, исключенном из git. Конкретные модели не входят
 в инструментарий: они обнаруживаются для каждого клиента при инициализации AI-DLC. Каждое делегирование записывается
 вместе с расходом, чтобы стоимость и качество можно было сравнить с базовым вариантом.
 
-Руководство объясняет понятия, слои и их приоритет, рубрику сложности, обнаружение моделей, делегирование с Orca и без
-нее, записи запусков и диагностику. Каждый ключ файлов конфигурации и каждая опция и код завершения команды
+Руководство объясняет понятия, слои и их приоритет, рубрику сложности, обнаружение моделей, выбор бэкенда исполнения с Orca
+и без нее, записи запусков и диагностику. Каждый ключ файлов конфигурации и каждая опция и код завершения команды
 `aidlc-models` перечислены в [Справочник по конфигурации](configuration.md); процедура проверки целей по стоимости и
 качеству описана в [Измерение стоимости и качества](measurement.md). Цикл проверяемой разработки, роли которого здесь
 назначаются, описан в [Цикл проверяемой разработки](../verification/loop.md).
@@ -24,7 +24,7 @@
 | Встроенный каталог | `.specsmd/aidlc/model-catalog.yaml` | Ключи стадий с уровнем и усилием по умолчанию и описания возможностей поддерживаемых клиентов; не содержит id моделей; overlay-файл вендорного flow |
 | Правила проекта | `memory-bank/model-selection.yaml` | Коммитится: обнаруженные профили клиентов, переопределения стадий, ограничения, политика недоступной модели, срок давности обнаружения, таблица цен |
 | Персональные настройки | `memory-bank/model-selection.local.yaml` | Исключен из git: клиент, выбор исполнителя, доступность моделей, персональные переопределения |
-| Команда | `integrations/specsmd/bin/aidlc-models` | `resolve`, `freeze`, `complexity`, `doctor`, `discover`, `delegate`, `record`, `summary`, `report` |
+| Команда | `integrations/specsmd/bin/aidlc-models` | `resolve`, `freeze`, `complexity`, `doctor`, `discover`, `record`, `summary`, `report` |
 | Команда хука | `integrations/specsmd/bin/aidlc-hook` | `pre-tool-use`: защита модели для вызова `Agent` с ролями `aidlc-*`, отказ в `git add` персонального файла; `subagent-stop`: фиксация расхода ролей `aidlc-*` |
 | Хук репозитория | `integrations/specsmd/githooks/pre-commit` | Отклоняет коммит, в индексе которого есть персональный файл |
 | Определения ролей | `.claude/agents/aidlc-*.md` | Значение `model:` во frontmatter — резервное значение роли `verify.*` до обнаружения |
@@ -32,7 +32,7 @@
 | Схемы | `integrations/specsmd/src/schema/` | `models-project.schema.json`, `models-local.schema.json`, `model-run.schema.json` |
 | Подключение к AI-DLC | `third_party/specsmd/patches/model-selection.patch`, overlay `.specsmd/aidlc/skills/master/model-setup.md` и `tdd-verified-construction-bolt.md` | Шаг сложности при планировании bolt, заморозка, делегирование и записи запусков при старте bolt, модели ролей проверяемого типа bolt, обнаружение моделей при инициализации проекта, рекомендация модели при активации |
 | Подключение хуков | `.claude/settings.json` | Запись `PreToolUse` для `aidlc-hook` срабатывает на `Edit\|Write\|MultiEdit\|NotebookEdit\|Bash\|Agent` |
-| Исходники | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `delegate`, `runs`, `report` |
+| Исходники | `integrations/specsmd/src/models/` | `config`, `catalog`, `complexity`, `resolve`, `cli`, `discover`, `runs`, `report` |
 
 Поток одного bolt:
 
@@ -40,8 +40,8 @@
 project init / model-setup -> aidlc-models discover            (clients.<client> in the project rules)
 bolt planning              -> aidlc-models complexity          (models.complexity in bolt.md)
 bolt start                 -> aidlc-models freeze              (models/assignment.json)
-each delegated stage       -> aidlc-models delegate            (executor: orca | subagent | session)
-                              run the stage on that executor
+bolt run                   -> aidlc-run start                  (backend: orca | subagent | session)
+                              the worker runs on the model of construction.worker
                               aidlc-models record / aidlc-hook subagent-stop   (model-runs.jsonl)
 bolt completion            -> aidlc-models summary             (model usage table in bolt.md)
 any time                   -> aidlc-models report, aidlc-models doctor
@@ -63,6 +63,12 @@ any time                   -> aidlc-models report, aidlc-models doctor
 | Сложность | `low`, `medium`, `high` | Уровень bolt, вычисленный по рубрике (раздел 5); выбирает столбец отображения стадии |
 
 Значения — точные слова в нижнем регистре; любое другое значение является ошибкой конфигурации.
+
+Усилие выбирается по сложности bolt так же, как уровень: обычные стадии по умолчанию получают `medium` при уровнях
+сложности `low` и `medium` и `high` при `high`; стадия, которой по своей природе нужно больше (проверка безопасности,
+опровержение, исследование spike, требования), сама задает `high`. Отображение `effort_by_complexity` каталога равно
+`{ low: medium, medium: medium, high: high }`; `tier_effort` применяется только когда отображение не задано. Разрешение
+сообщает, откуда взято усилие (раздел 4.2).
 
 ### 3.2 Профили клиентов
 
@@ -87,8 +93,7 @@ any time                   -> aidlc-models report, aidlc-models doctor
 Ключ стадии имеет вид `<phase>.<stage>` или `<phase>.<scope>.<stage>` из сегментов kebab-case в нижнем регистре.
 Каталог покрывает только встроенные стадии AI-DLC: маршрутизацию master, навыки inception, стадии каждого типа bolt
 construction, шесть ролей проверки и operations. Запись каталога — фиксированный уровень или отображение
-`by_complexity` с уровня bolt на уровень; усилие по умолчанию берется из `tier_effort` каталога (`fast: low`,
-`standard: medium`, `deep: high`), если запись не задает его сама. Интерактивная стадия выполняется в основной сессии
+`by_complexity` с уровня bolt на уровень; усилие по умолчанию берется из `effort_by_complexity` каталога для уровня bolt, если запись не задает его сама. Интерактивная стадия выполняется в основной сессии
 и только печатает рекомендацию (раздел 7.4).
 
 | Ключ стадии | Уровень (low / medium / high) | Усилие | Интерактивная | Источник ключа |
@@ -100,30 +105,31 @@ construction, шесть ролей проверки и operations. Запись
 | `inception.stories` | `standard` | `medium` | нет | skill `inception/story-create` |
 | `inception.bolt-plan` | `standard` | `high` | нет | skill `inception/bolt-plan` |
 | `inception.review` | `standard` | `medium` | да | skill `inception/review` |
-| `construction.simple.plan` | `standard` / `standard` / `deep` | уровень | нет | `simple-construction-bolt`, Plan |
-| `construction.simple.implement` | `fast` / `standard` / `deep` | уровень | нет | `simple-construction-bolt`, Implement |
-| `construction.simple.test` | `fast` / `standard` / `standard` | уровень | нет | `simple-construction-bolt`, Test |
-| `construction.ddd.domain-model` | `standard` / `deep` / `deep` | уровень | нет | `ddd-construction-bolt`, Domain Model |
-| `construction.ddd.technical-design` | `standard` / `deep` / `deep` | уровень | нет | `ddd-construction-bolt`, Technical Design |
-| `construction.ddd.adr` | `standard` / `deep` / `deep` | уровень | нет | `ddd-construction-bolt`, ADR Analysis |
-| `construction.ddd.implement` | `fast` / `standard` / `deep` | уровень | нет | `ddd-construction-bolt`, Implement |
-| `construction.ddd.test` | `fast` / `standard` / `standard` | уровень | нет | `ddd-construction-bolt`, Test |
+| `construction.worker` | `standard` | `medium` | нет | рабочий всего bolt, запускаемый `aidlc-run start` |
+| `construction.simple.plan` | `standard` / `standard` / `deep` | отображение | нет | `simple-construction-bolt`, Plan |
+| `construction.simple.implement` | `fast` / `standard` / `deep` | отображение | нет | `simple-construction-bolt`, Implement |
+| `construction.simple.test` | `fast` / `standard` / `standard` | отображение | нет | `simple-construction-bolt`, Test |
+| `construction.ddd.domain-model` | `standard` / `deep` / `deep` | отображение | нет | `ddd-construction-bolt`, Domain Model |
+| `construction.ddd.technical-design` | `standard` / `deep` / `deep` | отображение | нет | `ddd-construction-bolt`, Technical Design |
+| `construction.ddd.adr` | `standard` / `deep` / `deep` | отображение | нет | `ddd-construction-bolt`, ADR Analysis |
+| `construction.ddd.implement` | `fast` / `standard` / `deep` | отображение | нет | `ddd-construction-bolt`, Implement |
+| `construction.ddd.test` | `fast` / `standard` / `standard` | отображение | нет | `ddd-construction-bolt`, Test |
 | `construction.spike.explore` | `deep` | `high` | нет | `spike-bolt`, explore |
 | `construction.spike.document` | `standard` | `medium` | нет | `spike-bolt`, document |
-| `construction.tdd.plan` | `standard` / `standard` / `deep` | уровень | нет | `tdd-verified-construction-bolt`, Plan |
+| `construction.tdd.plan` | `standard` / `standard` / `deep` | отображение | нет | `tdd-verified-construction-bolt`, Plan |
 | `construction.tdd.report` | `fast` | `low` | нет | `tdd-verified-construction-bolt`, Report |
-| `verify.test-author` | `standard` / `deep` / `deep` | уровень | нет | роль `aidlc-test-author`, стадия Test |
-| `verify.implementer` | `fast` / `standard` / `deep` | уровень | нет | роль `aidlc-implementer`, стадия Implement |
+| `verify.test-author` | `standard` / `deep` / `deep` | отображение | нет | роль `aidlc-test-author`, стадия Test |
+| `verify.implementer` | `fast` / `standard` / `deep` | отображение | нет | роль `aidlc-implementer`, стадия Implement |
 | `verify.security-verifier` | `deep` | `high` | нет | роль `aidlc-security-verifier` |
-| `verify.functional-verifier` | `standard` / `deep` / `deep` | уровень | нет | роль `aidlc-functional-verifier`, стадия Verify |
-| `verify.edge-case-auditor` | `standard` / `deep` / `deep` | уровень | нет | роль `aidlc-edge-case-auditor` |
+| `verify.functional-verifier` | `standard` / `deep` / `deep` | отображение | нет | роль `aidlc-functional-verifier`, стадия Verify |
+| `verify.edge-case-auditor` | `standard` / `deep` / `deep` | отображение | нет | роль `aidlc-edge-case-auditor` |
 | `verify.finding-refuter` | `deep` | `high` | нет | роль `aidlc-finding-refuter` |
 | `operations.build` | `fast` | `low` | нет | skill `operations/build` |
 | `operations.deploy` | `standard` | `medium` | да | skill `operations/deploy` |
 | `operations.verify` | `standard` | `medium` | нет | skill `operations/verify` |
 | `operations.monitor` | `fast` | `low` | нет | skill `operations/monitor` |
 
-«Уровень» в столбце усилия означает усилие из `tier_effort` для разрешенного уровня. Тест инструментария сканирует
+«Отображение» в столбце усилия означает усилие из `effort_by_complexity` для уровня bolt. Тест инструментария сканирует
 определения типов bolt, skills и определения ролей и падает, если у стадии, skill или роли нет ключа каталога или у
 ключа нет источника. Правила проекта и персональные правила могут задавать только эти ключи; любой другой ключ под `stages`
 является ошибкой.
@@ -132,17 +138,19 @@ construction, шесть ролей проверки и operations. Запись
 `aidlc-implementer` (`model: sonnet`), то шесть ролей `verify.*` при сложности `medium` разрешаются в те же модели, что
 и во frontmatter их определений.
 
-### 3.4 Исполнители и делегированные стадии
+### 3.4 Исполнители и рабочий bolt
 
-| Исполнитель | Где выполняется стадия | Когда выбирается |
-|-------------|------------------------|------------------|
-| `orca` | Рабочий процесс Orca, запущенный с разрешенными клиентом, моделью и усилием | Стадия не интерактивная, сессия работает на другой модели, клиент поддерживает `orca`, Orca доступен, а персональное значение `executor` — `auto` или `orca` |
-| `subagent` | Нативный делегированный запуск текущего клиента, для `claude-code` — вызов инструмента `Agent` с разрешенными `model` и `effort` | Orca не используется, клиент поддерживает `subagent` и принимает значение модели нативно |
-| `session` | Основная сессия | Стадия интерактивная или сессия уже работает на разрешенной модели |
+| Исполнитель | Где выполняется bolt | Когда выбирается |
+|-------------|----------------------|------------------|
+| `orca` | Рабочий процесс Orca, запущенный с разрешенными клиентом, моделью и усилием `construction.worker`, в worktree bolt | `aidlc-run start` выбирает его по таблице решений из [Параллельное выполнение bolt](../execution/guide.md), раздел 3.3 |
+| `subagent` | Нативный делегированный запуск текущего клиента, для `claude-code` — вызов инструмента `Agent` с разрешенными `model` и `effort` | Выбирается той же таблицей; клиент поддерживает `subagent` и принимает значение модели нативно |
+| `session` | Основная сессия | Только по `--backend session` или явной настройке `session`; также исполнитель интерактивных стадий |
 
-Делегированная стадия — это стадия, выполняемая на исполнителе `orca` или `subagent`. Работающая сессия не может
-сменить собственную модель, поэтому на другом уровне выполняются только делегированные стадии; для стадий `session`
-результат разрешения является рекомендацией. Уровень никогда не повышается после неудачной попытки: сбой
+Bolt — единица, передаваемая рабочему. Стадии bolt выполняются внутри рабочего, поэтому `construction.worker` — единственная
+стадия, чьи модель и усилие применяются ко всему bolt: стандартный уровень (`sonnet`) с усилием `medium` при любой
+сложности, поскольку рабочий лишь ведет шаги методологии и записывает состояние. Роли, которые порождает рабочий
+(`verify.*`), сохраняют собственное разрешение. Работающая сессия не может сменить собственную модель, поэтому для стадий
+`session` результат разрешения является рекомендацией. Уровень никогда не повышается после неудачной попытки: сбой
 записывается и сообщается, решение принимает владелец bolt.
 
 ## 4. Слои и приоритет
@@ -176,10 +184,13 @@ catalogue  <  project  <  bolt pin  <  personal
   персональное правило не может задавать оба.
 - `model`: явная модель из правила проекта, пина bolt или персонального правила. Каталог никогда не называет модель. Без
   явной модели модель берется из профиля клиента (источник `profile`).
-- `effort`: последний слой, задающий усилие для стадии; иначе персональное усилие для разрешенного уровня
-  (`tiers.<tier>.effort` персонального файла, источник `personal-tier`); иначе `tier_effort` каталога (источник
-  `tier_effort`). Усилие выбирается после определения итогового уровня, поэтому переход на другой уровень меняет и
-  значение по умолчанию из `tier_effort`.
+- `effort`: последний слой, задающий усилие для стадии (`stages.<key>.effort` слоя или усилие, заданное записью
+  каталога); иначе персональное усилие для разрешенного уровня (`tiers.<tier>.effort` персонального файла, источник
+  `personal-tier`); иначе `effort_by_complexity[level]` правил проекта (источник `project`); иначе
+  `effort_by_complexity[level]` каталога (источник `catalogue`); иначе `tier_effort` каталога (источник `tier_effort`).
+  Отображение проекта может содержать любое подмножество `low`, `medium`, `high`. Усилие выбирается после определения
+  итогового уровня, поэтому переход на другой уровень меняет и значение по умолчанию из `tier_effort`. `resolve` печатает
+  источник уровня, модели и усилия (`resolve --json`: `provenance`).
 
 Пин bolt без `stages` применяется ко всем стадиям; с `stages` — только к перечисленным ключам. Уровень bolt берется из
 `models.complexity.level` в `bolt.md`; без него уровень равен `medium` с источником `defaulted`.
@@ -263,6 +274,12 @@ models:
 - Любая другая стадия завершается с кодом `3`:
   `stage <key>: no discovered models for client <client>; run model discovery (model-setup)`.
 
+### 4.9 Одна модель для всех уровней
+
+Разработчик, которому доступна только одна модель, перечисляет ее единственным кандидатом каждого уровня в персональном
+файле; правила проекта не меняются. Пример приведен в [Справочник по конфигурации](configuration.md), раздел 6. Уровни и
+усилия по-прежнему разрешаются, одинакова только модель, а хук по-прежнему обеспечивает назначение ролей проверки.
+
 ## 5. Рубрика сложности
 
 Уровень bolt вычисляется из блока `complexity` в `bolt.md` из upstream (четыре целых числа в `1..3`) и флагов риска
@@ -340,65 +357,35 @@ AI-DLC запускает обнаружение на шаге «Model discovery
 каждого используемого клиента); при отказе записывается персональный файл из одной строки
 `schema: aidlc-models-local/v1`, и предложение больше не повторяется.
 
-## 7. Делегирование с Orca и без него
+## 7. Выбор бэкенда исполнения с Orca и без него
 
-### 7.1 Выбор исполнителя
+### 7.1 Выбор бэкенда
 
-`aidlc-models delegate --stage <key> --bolt <id> [--session-model <model>] [--dry-run]` разрешает стадию для bolt
-(замороженную запись, если она есть) и выбирает исполнителя:
+Бэкенд исполнения bolt (способ запуска рабочего) выбирает `aidlc-run start <bolt-id>`, а не `aidlc-models`. Команда
+`aidlc-models delegate`, выбиравшая исполнителя для каждой стадии, удалена: bolt — единица, передаваемая рабочему, стадии
+выполняются внутри рабочего, а один зонд, одна функция выбора и один построитель запуска обслуживают каждый старт. Порядок
+строк, настройки (`--backend`, `execution.backend` intent, `executor` персонального файла, `backend` файла
+`memory-bank/execution.yaml`) и правило, записываемое для каждого запуска, описаны в
+[Параллельное выполнение bolt](../execution/guide.md), раздел 3.3. Персональный `executor` (`orca` или `subagent`, `auto`
+оставляет выбор таблице) действует как персональное переопределение этой таблицы и сообщается правилом
+`personal-override`.
 
-1. Интерактивная стадия или стадия, чья разрешенная модель равна `--session-model`, выполняется в `session`; команда
-   печатает рекомендацию `run stage <key> in the main session on model <model> (effort <effort>)`, с добавлением
-   `; switch the session model from <session> to <model>`, когда сессия работает на другой модели.
-2. Иначе, при персональном `executor` равном `auto` (по умолчанию) или `orca`, поддержке `orca` клиентом и доступности Orca,
-   исполнитель — `orca`. Доступность означает, что `orca status --json` сообщает о доступной среде выполнения, а
-   `orca worktree current --json` разрешает текущий каталог (таймаут 5 с на каждую). Если задан `executor: orca`, а
-   Orca использовать нельзя, команда завершается с кодом `3`.
-3. Иначе, если клиент поддерживает `subagent` и принимает модель нативно (для `native_model_kind: alias` модель должна
-   соответствовать `^[a-z]+$`), исполнитель — `subagent` с разрешенной моделью и усилием клиента.
-4. Иначе команда завершается с кодом `3`:
-   `stage <key> cannot be delegated on model <model>: <reason>; an Orca runtime is needed`. Стадия никогда не
-   выполняется на другой модели молча.
-
-Причины недоступности Orca добавляются в примечания (`orca unreachable: ...`).
+Интерактивная стадия или стадия, чья разрешенная модель равна модели сессии, выполняется в основной сессии; skills
+печатают рекомендацию `run stage <key> in the main session on model <model> (effort <effort>)`.
 
 ### 7.2 С Orca
 
-Для исполнителя `orca` решение содержит точный массив аргументов:
-
-```text
-orca orchestration worker-start --worktree current --agent <orca_agent> --model <model> [--effort <client effort>] --spec <brief>
-```
-
-`<orca_agent>` берется из описания клиента (`claude` для `claude-code`, `codex` для `codex`); `--effort` опускается,
-если усилие клиента равно `null`; задание по умолчанию — `memory-bank/bolts/<bolt-id>/models/briefs/<stage-key>.md`, и
-оно заменяется через `--spec <path>`. Каждое значение должно соответствовать шаблону id модели и не должно начинаться
-с `-`. Без `--dry-run` `delegate` сам запускает массив (таймаут 600 с); неудачный старт завершается с кодом `1` и
-первой строкой ошибки Orca. С `--dry-run` ничего не запускается.
-Bolt из примера раздела 9 в worktree Orca (корень репозитория сокращен до `/repo`):
-
-```sh
-$ aidlc-models delegate --stage construction.simple.implement --bolt indexer-core-chunking-87d7fac1 --dry-run
-executor orca
-argv ["orca","orchestration","worker-start","--worktree","current","--agent","claude","--model","sonnet","--effort","medium","--spec","/repo/memory-bank/bolts/indexer-core-chunking-87d7fac1/models/briefs/construction.simple.implement.md"]
-note fallback: fast -> standard
-```
-
-Стадия клиента без нативного делегирования (например `codex`) или с значением модели, которое нативное делегирование
-не принимает (полный id модели провайдера там, где принимаются только алиасы), может выполняться только через Orca.
+С бэкендом `orca` рабочий — это рабочий процесс Orca в worktree bolt, запущенный с клиентом, моделью и усилием замороженной
+записи `construction.worker`. Orca доступен, когда `status --json` найденного бинарного файла Orca сообщает о доступной
+среде выполнения, а вызывающий сам не является рабочим процессом Orca. Принудительный `orca` при недоступном Orca
+отклоняется с кодом завершения `3`. Клиент без нативного делегирования (например `codex`) или значение модели, которое
+нативное делегирование не принимает (полный id модели провайдера там, где принимаются только алиасы), могут выполняться
+только через Orca.
 
 ### 7.3 Без Orca
 
-Для исполнителя `subagent` `delegate` ничего не запускает; оркестрирующая сессия сама порождает нативный
-делегированный запуск с напечатанными моделью и усилием. Тот же bolt вне worktree Orca:
-
-```sh
-$ aidlc-models delegate --stage construction.simple.implement --bolt indexer-core-chunking-87d7fac1 --dry-run
-executor subagent
-spawn model sonnet effort medium
-note fallback: fast -> standard
-note orca unreachable: orca worktree current exited 1
-```
+С бэкендом `subagent` сессия-координатор порождает нативный делегированный запуск с разрешенными моделью и усилием
+`construction.worker`; запуск использует worktree bolt и тип агента `aidlc-bolt-worker`.
 
 Для ролей проверки модель обеспечивается хуком `pre-tool-use` на инструменте `Agent` клиента `claude-code`
 (matcher хука `Agent` в `.claude/settings.json`). Для вызова с `subagent_type` равным `aidlc-<role>`, пока активен
@@ -449,22 +436,17 @@ Recommended model for inception.requirements: opus (effort high); this session r
 - Контрольная точка 3 (`inception/review`): перечисляет уровень и обоснование каждого bolt и предлагает вариант 3 —
   переопределение уровня с причиной (`complexity --set <level> --reason <text>`).
 - Старт bolt (`construction/bolt-start`): шаг 6 запускает `aidlc-models freeze --bolt <id>` перед стадией 1 (bolt,
-  работа над которым возобновляется, сохраняет свой файл). Шаг 7 записывает задание стадии
-  `memory-bank/bolts/<id>/models/briefs/<stage-key>.md`, запускает
-  `delegate --stage <key> --bolt <id> --session-model <model> --dry-run --json`, затем выполняет стадию в сессии,
-  порождает один нативный делегированный запуск с `spawn.model` и `spawn.effort` либо выполняет массив Orca `argv` и
-  ждет рабочий процесс; после каждого запуска исполнителя добавляет запись командой `aidlc-models record`. Для
-  `tdd-verified-construction-bolt` так делегируются только Plan (`construction.tdd.plan`) и Report
-  (`construction.tdd.report`); Test, Implement и Verify выполняются в сессии и порождают свои роли. Контрольные точки
-  всегда выполняются в основной сессии. Ненулевой код завершения `freeze` или `delegate` останавливает bolt с
-  сообщением; ни одна стадия не выполняется на другой модели без человека. Шаг 10 запускает
+  работа над которым возобновляется, сохраняет свой файл). Шаг 7 запускает `aidlc-run start <bolt-id>`, который выбирает
+  бэкенд, запускает рабочего на модели `construction.worker` и печатает бэкенд и правило; после запуска `aidlc-run finish`
+  добавляет запись (`executor` — бэкенд, с примечанием `backend-rule:<rule>`). Стадии bolt выполняются внутри рабочего;
+  контрольные точки поднимаются координатору как вопросы. Ненулевой код завершения `freeze` или `start` останавливает bolt
+  с сообщением; ни одна стадия не выполняется на другой модели без разработчика. Шаг 10 запускает
   `aidlc-models summary --bolt <id>` перед `bolt-complete.cjs`, поэтому коммит завершения содержит таблицу расхода
   моделей.
 - `tdd-verified-construction-bolt` (раздел «Role Models»): перед каждым порождением сессия запускает
   `resolve --stage verify.<role> --bolt <id> --json` и передает `model` и, когда `client_effort` не равен `null`,
-  `effort`; защита `Agent` из раздела 7.3 это обеспечивает. Роли выполняются как нативные делегированные запуски, даже
-  когда Orca доступен, если персональный `executor` не равен `orca`; тогда они запускаются через `delegate` и
-  записываются командой `record --executor orca --orca-dispatch <id>`. Нативные запуски ролей записывает
+  `effort`; защита `Agent` из раздела 7.3 это обеспечивает. Роли выполняются как нативные делегированные запуски рабочего; запуски ролей
+  через Orca записываются командой `record --executor orca --orca-dispatch <id>`. Нативные запуски ролей записывает
   `aidlc-hook subagent-stop`. Значение `model:` во frontmatter определений ролей остается резервным до обнаружения.
 - Инициализация проекта (`master/project-init`, шаг 8) и skill `master/model-setup`: шаг обнаружения из раздела 6.
   Поток master перечисляет `model-setup` среди своих skills.
@@ -625,8 +607,8 @@ source         frozen
 note           fallback: fast -> standard
 ```
 
-Затем `delegate` выбирает исполнителя (раздел 7), стадия выполняется на нем, запуск записывается, а при завершении
-`summary` записывает таблицу расхода в `bolt.md`.
+Затем `aidlc-run start` выбирает бэкенд (раздел 7), рабочий выполняется на `construction.worker`, запуск записывается, а при
+завершении `summary` записывает таблицу расхода в `bolt.md`.
 
 ## 10. Диагностика
 
@@ -643,8 +625,6 @@ note           fallback: fast -> standard
 | `the bolt assignment is already frozen; use force to replace it` | `freeze` для начатого bolt | Оставить замороженное назначение или запустить `freeze --force` для осознанного повторного разрешения |
 | `bolt <id> has a frozen assignment; the level of a started bolt is not changed` | `complexity` для замороженного bolt | Задать уровень до старта bolt; осознанное изменение начатого bolt требует удаления `models/assignment.json`, затем `complexity` и `freeze` |
 | `--set requires a non-empty --reason` | Переопределение без причины | Передать `--reason <text>` |
-| `stage <key> cannot be delegated on model <model>: ...; an Orca runtime is needed` | У клиента нет нативного делегирования для этой модели, а Orca не используется | Запустить среду Orca в worktree Orca или изменить правила так, чтобы стадия разрешалась в модель, которую клиент принимает нативно |
-| `executor orca is chosen for stage <key>, but it cannot run: ...` | Персональный `executor: orca`, а Orca недоступен | Запустить Orca или задать `executor: auto` |
 | Отказ вызова `Agent`: `<type> must run on model <model> (bolt <id>, stage <key>); got <value>` | Вызов `Agent` роли проверки запрашивает другую модель или усилие | Породить роль без `model` и `effort` или с назначенными значениями |
 | `personal availability needs --probe or an explicit --available list` | `discover --personal` без источника доступности | Добавить `--probe` или `--available <ids>` |
 | `no candidates for client <client>: the client has no list command and no candidate file was given; run the model-setup skill` | `discover` без файла кандидатов для клиента без команды списка | Подготовить файл кандидатов и передать `--candidates` |
@@ -680,6 +660,7 @@ note           fallback: fast -> standard
 
 - [Справочник по конфигурации](configuration.md)
 - [Измерение стоимости и качества](measurement.md)
+- [Параллельное выполнение bolt](../execution/guide.md)
 - [Цикл проверяемой разработки](../verification/loop.md)
 - [Роли верификаторов и исполнителей](../verification/roles.md)
 - [Методология AI-DLC](../aidlc/methodology.md)

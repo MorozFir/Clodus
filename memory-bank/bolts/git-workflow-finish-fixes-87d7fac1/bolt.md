@@ -37,6 +37,12 @@ owned_paths:
   - vendor/specsmd/UPSTREAM.yaml
   - .specsmd/aidlc/**
   - memory-bank/intents/git-workflow-87d7fac1/requirements.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-workflow-finish-fixes-87d7fac1

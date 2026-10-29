@@ -71,7 +71,7 @@ export async function startFlow(
     const environment = await openEnvironment(context, deps);
     const { root, config } = environment;
     await assertRefName(branch, `${kind} branch`);
-    const base = kind === "release" ? config.base_branch : MAIN_BRANCH;
+    const base = kind === "release" ? config.target_branch : MAIN_BRANCH;
     const baseRef = `${config.remote}/${base}`;
     const failure = await fetchRemote(root, config.remote);
     if (failure !== undefined) {
@@ -199,7 +199,7 @@ export async function finishFlow(
       source: string;
       body: string;
     }[] = [];
-    for (const target of new Set([MAIN_BRANCH, config.base_branch])) {
+    for (const target of new Set([MAIN_BRANCH, config.target_branch])) {
       const range = `${config.remote}/${target}`;
       if (!(await refExists(root, `refs/remotes/${range}`))) {
         throw new RefusalError(`target branch ${range} does not exist`);

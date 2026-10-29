@@ -15,11 +15,11 @@ describe("definition fallback", () => {
   it("verify roles resolve to their definition model at medium", () => {
     const catalogue = loadBuiltinCatalogue(ROOT);
     const expected: Record<string, [string, string, string]> = {
-      "verify.test-author": ["opus", "deep", "high"],
+      "verify.test-author": ["opus", "deep", "medium"],
       "verify.implementer": ["sonnet", "standard", "medium"],
       "verify.security-verifier": ["opus", "deep", "high"],
-      "verify.functional-verifier": ["opus", "deep", "high"],
-      "verify.edge-case-auditor": ["opus", "deep", "high"],
+      "verify.functional-verifier": ["opus", "deep", "medium"],
+      "verify.edge-case-auditor": ["opus", "deep", "medium"],
       "verify.finding-refuter": ["opus", "deep", "high"],
     };
     expect(Object.keys(expected)).toHaveLength(6);

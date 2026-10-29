@@ -40,6 +40,12 @@ owned_paths:
   - .claude/agents/aidlc-functional-verifier.md
   - .claude/agents/aidlc-edge-case-auditor.md
   - .claude/skills/aidlc-edge-case-taxonomy/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verifier-agents-functional-edge

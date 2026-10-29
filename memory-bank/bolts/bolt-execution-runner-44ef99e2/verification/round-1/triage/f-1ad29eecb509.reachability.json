@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-1ad29eecb509",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".claude/agents/aidlc-bolt-worker.md:4", "note": "the subagent bolt worker definition grants the Agent tool" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:67", "note": "PLAIN_TOOLS of the worker profile include Agent" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:52-56", "note": "an Agent call is not guarded, so the worker's Agent call goes to baseDecision only" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:120-136", "note": "baseDecision hands Agent calls to checkAgentCall" },
+    { "ref": "integrations/specsmd/src/hook/agent-rules.ts:38-45", "note": "a subagent_type without the aidlc- prefix (general-purpose) is allowed" },
+    { "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-hook-input.md:39-42", "note": "measured: a nested subagent carries its own agent_id and agent_type (general-purpose), and the hook env is the coordinator process env" },
+    { "ref": "integrations/specsmd/src/hook/worker-markers.ts:34-38", "note": "the nested call is worker-marked by agent_id, so it enters workerDecision" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:329-357", "note": "no AIDLC_BOLT/AIDLC_COORDINATOR_ROOT in the coordinator env of a subagent run and agentType is not aidlc-bolt-worker, so findWorkerContext returns null" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:766-767", "note": "null context yields profiled: false and no decision" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:94-105", "note": "an unprofiled call gets only baseDecision plus markerProblem; checkWorkerProfile is never applied" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a subagent bolt worker can spawn a nested subagent whose Bash and write calls reach findWorkerContext without a bolt binding. The worker has the Agent tool (aidlc-bolt-worker.md:4, profile.ts:67), its Agent call is unguarded and checkAgentCall allows non-aidlc types (pre-tool-use.ts:52-56, agent-rules.ts:38-45), and the nested call carries agent_type general-purpose with only the coordinator env (subagent-hook-input.md:39-42), so worker-profile.ts:355-357 returns null and pre-tool-use.ts:94-105 applies only the base rules and markerProblem. The path from the worker model, or content steering it, to an unprofiled nested call is therefore reachable, and the code does not exist at base_commit, so the bolt introduced it."
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-5ede7a6da03c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:65-79", "note": "git() maps an AidlcError (spawn failure, timeout) and a non-zero status to ok:false with empty stdout" },
+    { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:85-94", "note": "currentBranch returns null whenever ok is false, so a git failure is indistinguishable from no branch" },
+    { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:100-107", "note": "boltOfWorktree turns that null into 'not a bolt worktree'" },
+    { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:335-338", "note": "resolveTrustedLevel then returns status trusted with resolveLevel(root) read from the worktree's own files" },
+    { "ref": "integrations/specsmd/src/gate/loop/context.ts:457-488", "note": "authorizeGateDecision takes the else branch: coordinatorRoot(ctx.root) and resolveLevel read requirements.md under the bolt worktree" },
+    { "ref": "integrations/specsmd/src/autonomy/level.ts:454-476", "note": "coordinatorRoot reads git.topic_worktree from requirements.md under the given root, which is worker-editable here" },
+    { "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:129-136", "note": "PC-5: in a bolt worktree any inconsistency or unreadable source fails closed; worker edits of requirements.md must not change the level" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a git failure in the branch lookup of a worktree on branch bolt/<id> leads to the fail-closed path or to the untrusted path. trusted-root.ts:65-94 collapses a timeout, a spawn error or a non-zero git status into null, and boltOfWorktree, resolveTrustedLevel (335-338) and authorizeGateDecision (context.ts:457-488) treat null as a non-bolt worktree, so they read the level and topic_worktree from the bolt worktree's own requirements.md. So PC-5's fail-closed guarantee does not hold when git fails, and medium fits because the harm also needs a worker edit of those files; the detached-HEAD sub-case is arguably outside PC-5's 'current branch bolt/<id>' precondition, but the git-failure case alone carries the finding."
+}

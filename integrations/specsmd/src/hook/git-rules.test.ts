@@ -538,14 +538,16 @@ describe("branch names: conforming (branch-name-and-force-push-guard AC-2)", () 
     expect(await summaries(project, commands)).toEqual(all(commands, "allow"));
   });
 
-  it("branch-name-and-force-push-guard AC-2 work branch names are allowed", async () => {
+  it("branch-name-and-force-push-guard AC-2 legacy-path-removal#AC-5 old work branch names are denied by the branch-name rule", async () => {
     const project = makeProject("feature/x");
     const commands = [
       "git checkout -b feature/rag-indexer--inception--rag-indexing",
       "git switch -c feature/rag-indexer--operations--rag-indexing",
       "git worktree add -b feature/rag-indexer--construction--indexer-core-chunking--rag-indexing ../wt",
     ];
-    expect(await summaries(project, commands)).toEqual(all(commands, "allow"));
+    expect(await summaries(project, commands)).toEqual(
+      all(commands, "branch-name"),
+    );
   });
 
   it("branch-name-and-force-push-guard AC-2 listing, deletion and switching to an existing branch are not creation", async () => {
@@ -568,7 +570,7 @@ describe("branch names: conforming (branch-name-and-force-push-guard AC-2)", () 
     expect(await summaries(project, commands)).toEqual(all(commands, "allow"));
   });
 
-  it("branch-name-and-force-push-guard AC-2 property: every name that is not invalid or protected is allowed by every creation form and every invalid name is denied", async () => {
+  it("branch-name-and-force-push-guard AC-2 legacy-path-removal#AC-5 property: every name that is not invalid, protected or an old work name is allowed by every creation form and every invalid or old work name is denied", async () => {
     const project = makeProject("feature/x");
     const forms = [
       (name: string) => `git checkout -b ${name}`,
@@ -602,7 +604,7 @@ describe("branch names: conforming (branch-name-and-force-push-guard AC-2)", () 
         const kind = classifyBranchName(name, DEFAULT_GIT_CONFIG).kind;
         for (const form of forms) {
           const verdict = summary(await decide(project, form(name)));
-          if (kind === "invalid") {
+          if (kind === "invalid" || kind === "work") {
             expect(verdict).toBe("branch-name");
           } else if (kind !== "protected") {
             expect(verdict).toBe("allow");

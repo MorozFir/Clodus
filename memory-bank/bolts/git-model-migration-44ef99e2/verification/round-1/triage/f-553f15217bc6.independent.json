@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-migration-44ef99e2",
+  "round": 1,
+  "finding": "f-553f15217bc6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/legacy-path-removal.md:24-28",
+      "note": "AC-1/AC-2 list `commit` among the commands that must exit 3 for an unconverted intent block, without restricting its form"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:83-88",
+      "note": "only the form without --bolt calls readIntentGit, which carries the v2 schema refusal"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:113-130",
+      "note": "the --bolt form reads only bolt.md via readBoltRecord and checks intent id and git.branch, never the intent block"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:55-68",
+      "note": "openEnvironment (commit.ts:318) loads only root and config, so no intent block is read on the bolt path before resolveTarget"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/git-state.ts:52-68",
+      "note": "parseGitBlock used by readBoltRecord accepts any object without a schema check, so a v1 bolt block with branch passes"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-02-test-plan.md:262-263",
+      "note": "the test plan narrows AC-1/AC-2 for commit to the intent-stage form, which the story text does not do"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `aidlc-git commit --intent X --stage <s> --bolt B` reads the intent block of X before committing. In commit.ts only the branch without --bolt (lines 83-88) calls readIntentGit; the --bolt branch (lines 113-130) reads only bolt.md through readBoltRecord, whose parseGitBlock has no schema check, and openEnvironment reads no intent block, so an unconverted intent with a recorded bolt branch is committed instead of refused. The story's AC-1/AC-2 name `commit` without limiting its form while the test plan limits it to the intent-stage form, so the criterion is ambiguous as reported and the code follows the narrower reading; low severity fits."
+}

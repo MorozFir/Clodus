@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-3eac7346e917",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:262-266",
+      "note": "topicWorktree is null when git.topic_worktree at base_commit is unset or names no existing directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:308-313",
+      "note": "the branch-read trusted level returns coordinatorRoot: topicWorktree, i.e. null in those cases"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:469-475",
+      "note": "a trusted level with coordinatorRoot null leaves log null for the decision in a bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:528-530",
+      "note": "recordGateDecision returns without writing or warning when log is null"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/level.ts:454-486",
+      "note": "base behavior kept in the non-bolt branch: coordinatorRoot falls back to root, so the decision was logged in ctx.root"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:476-480",
+      "note": "the former unconditional path (coordinatorRoot then log = { root, intent }) now runs only outside a bolt worktree, per git diff against base_commit"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a decision taken in a bolt worktree, where the intent has no usable topic_worktree, used to get an events.jsonl decision line through the coordinatorRoot fallback to ctx.root and now gets none. The diff against base_commit replaces that fallback with resolveTrustedLevel, whose branch-read result carries coordinatorRoot null when topic_worktree is unset or missing (trusted-root.ts:262-266, 308-313), so context.ts:471-474 sets log to null and recordGateDecision returns at 528-530 without a line or a warning. The decision is lost from the audit trail when topic_worktree is unset or names a missing path; the third trigger case (topic worktree on another branch) does not apply, because topicWorktree only requires the directory to exist and stays non-null, but that does not change the verdict or the medium severity."
+}

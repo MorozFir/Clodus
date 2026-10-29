@@ -70,34 +70,16 @@ function between(text: string, start: string, end: string): string {
 }
 
 describe("deferred findings of the ordinal cleanup", () => {
-  test("CLAUDE.md section 3 builds work branches with one trailing intent id", () => {
+  test("CLAUDE.md section 3 describes the topic branch, bolt branches and no stage segment", () => {
     const claude = readFileSync(join(REPOSITORY_ROOT, "CLAUDE.md"), "utf8");
     const section = between(claude, "## 3. ", "## 4. ");
     expect(section.length, "section 3").toBeGreaterThan(0);
-    expect(section).toContain(
-      "`<type>/<name>--<stage>[--<bolt-segment>]--<intent-id>`",
+    expect(section).toContain("`bolt/<bolt-id>`");
+    expect(section).toContain("`aidlc-git intent start`");
+    expect(section).not.toMatch(
+      /<stage>|--inception--|--construction--|--operations--/,
     );
-    expect(section).not.toContain("[--<bolt-id>]");
-    expect(section).toMatch(/<bolt-segment>[^\n]*without the intent hash/);
-
-    const examples = section
-      .split("\n")
-      .map((line) =>
-        /^\s*- `((?:feature|fix|hotfix)\/[^`]+--[^`]+)`\s*$/.exec(line),
-      )
-      .filter((match): match is RegExpExecArray => match !== null)
-      .map((match) => match[1] ?? "");
-    expect(examples.length, "example branches").toBeGreaterThanOrEqual(3);
-    for (const example of examples) {
-      // EN: The hash appears once, at the end, as part of the hashed intent id.
-      // RU: Хеш встречается один раз, в конце, в составе intent id с хешем.
-      expect(example, example).toMatch(
-        /--[a-z0-9]+(?:-[a-z0-9]+)*-[0-9a-f]{8}$/,
-      );
-      expect(example.match(/-[0-9a-f]{8}(?![0-9a-z])/g)?.length, example).toBe(
-        1,
-      );
-    }
+    expect(section).not.toContain("--<intent-id>");
   });
 
   test("story-create shows no counter-derived story id", () => {

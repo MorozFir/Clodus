@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 2,
+  "finding": "f-6cf6274b9123",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:59-68",
+      "note": "In the working tree branchesOfScopedMerge returns only the names of 'merge X into Y'; the round 2 diff against HEAD removed the 'integrate (\\S+) with' extraction entirely, not only the placeholder 'topic'."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:172-185",
+      "note": "The topic derived from a work branch by topicOfWorkBranch is passed only to claim() for ownership; it is never added to the declared set."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:91-111",
+      "note": "declaredBranches reads only the git: block, bolt work_branch/git_branch and branch-created events; model-selection has no git: block, and its bolts declare only feature/model-selection--construction--... work branches (e.g. memory-bank/bolts/model-resolution-cli/bolt.md:52)."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:343",
+      "note": "git.branches is the union of declared and mentioned names, so a topic named only in 'integrate <topic> with' subjects is no longer counted."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:44-50",
+      "note": "AC-4 names 'merge(<intent>): integrate <topic> with bolt <id>' as a legacy subject and requires branches to come from work_branch fields and merge subjects."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the round 2 fix drops real topic names from 'integrate <topic> with' subjects, so a legacy intent whose topic appears only there loses it from git.branches. The working tree branchesOfScopedMerge (git-metrics.ts:59-68) no longer extracts any name from 'integrate <x> with', the work-branch topic only claims ownership (175-181) and is not declared, and git log of 74a57a1 contains five 'merge(model-selection): integrate feature/model-selection with ...' merges but no PR or 'Merge branch' subject that names feature/model-selection. AC-4 lists this exact subject as a legacy shape and takes branches from merge subjects, so git.branches is understated for model-selection with --ref before PR #9; the committed baseline at HEAD is unaffected because PR #9 names the branch, which fits the reported medium."
+}

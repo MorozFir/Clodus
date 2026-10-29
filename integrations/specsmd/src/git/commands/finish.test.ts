@@ -12,14 +12,12 @@ import {
   assertProperty,
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
   MERGE_REQUEST_PATH,
-  OPERATIONS_BRANCH,
-  REQUIREMENTS_PATH,
   TOPIC,
   UNIT,
   UNIT_BRIEF_PATH,
+  WORK_BRANCH,
   advanceRemote,
   breakRemote,
   completeTopic,
@@ -29,7 +27,6 @@ import {
   parseSingleJson,
   porcelain,
   pushToRemote,
-  requirementsMd,
   runGitCli,
   unitBriefMd,
   writeAndCommit,
@@ -112,17 +109,22 @@ async function expectRefused(
 
 // EN: A commit that no branch of the fixture contains.
 // RU: Коммит, которого не содержит ни одна ветка фикстуры.
-function foreignCommit(env: DeliveryEnv): string {
+function foreignCommit(env: DeliveryEnv, message = "foreign"): string {
   return gitSync(
     env.repo,
     "commit-tree",
     "-p",
     "origin/dev",
     "-m",
-    "foreign",
+    message,
     "origin/dev^{tree}",
   );
 }
+
+// EN: A second bolt of the intent; the fixture bolt records the old-form work branch `WORK_BRANCH`.
+// RU: Второй болт интента; болт фикстуры записывает рабочую ветку старой формы `WORK_BRANCH`.
+const MORE_BOLT = "core-more-1a2b3c4d";
+const MORE_PATH = `memory-bank/bolts/${MORE_BOLT}/bolt.md`;
 
 const WORK_OF_INTENT = `${TOPIC}--construction--core-more--${INTENT_ID}`;
 const OTHER_INTENT_WORK = `${TOPIC}--construction--core-more--beta-9f8e7d6c`;
@@ -197,7 +199,7 @@ describe("intent finish of a complete intent", () => {
     expect(run.code, run.err).toBe(0);
   });
 
-  it("finish-intent-gate EC-3 a legacy bolt without a git block needs only status complete and is listed in warnings", async () => {
+  it("finish-intent-gate EC-3 legacy-path-removal#AC-3 a complete bolt without a git block exits 3 with a failure of check bolt naming it and the instruction to convert it", async () => {
     const { env } = completeEnv();
     writeAndCommit(env.topicDir, {
       "memory-bank/bolts/core-legacy-1a2b3c4d/bolt.md": deliveryBoltMd(
@@ -206,28 +208,12 @@ describe("intent finish of a complete intent", () => {
       ),
     });
     const run = await runFinish(env, ["--json"]);
-    expect(run.code, run.err).toBe(0);
-    const warnings = resultOf(run)["warnings"] as string[];
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("core-legacy-1a2b3c4d");
-  });
-
-  it("finish-intent-gate EC-4 a recorded stage with its integrated commit passes", async () => {
-    const { env, integrated } = completeEnv();
-    writeAndCommit(env.topicDir, {
-      [REQUIREMENTS_PATH]: requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: join(env.root, "gone"),
-        inception_integrated_commit: integrated,
-        operations_branch: null,
-        provider: "git",
-      }),
-    });
-    const run = await runFinish(env, ["--json"]);
-    expect(run.code, run.err).toBe(0);
+    expect(run.code, run.err).toBe(3);
+    const problems = problemsOf(run);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(
+      "bolt core-legacy-1a2b3c4d has no git block; convert it to schema aidlc-git-state/v2",
+    );
   });
 
   it("finish-intent-gate EC-5 a work branch of the intent that HEAD contains and branches of other intents are ignored", async () => {
@@ -257,32 +243,36 @@ describe("intent finish completeness", () => {
     expect(problemsOf(run)[0]).toContain(BOLT_ID);
   });
 
-  it("finish-intent-gate AC-2 a bolt without an integrated commit exits 3 and is listed as unintegrated", async () => {
+  it("finish-intent-gate AC-2 a bolt without an integration commit exits 3 and is listed as unintegrated", async () => {
     const { env } = completeEnv();
     writeAndCommit(env.topicDir, {
-      [BOLT_PATH]: deliveryBoltMd(BOLT_ID, {
+      [MORE_PATH]: deliveryBoltMd(MORE_BOLT, {
         status: "complete",
         git: { provider: "git", integrated_commit: null },
       }),
     });
     const run = await expectRefused(env);
     expect(failuresOf(run)).toEqual([
-      expect.objectContaining({ check: "integration", bolt: BOLT_ID }),
+      expect.objectContaining({ check: "integration", bolt: MORE_BOLT }),
     ]);
-    expect(problemsOf(run)[0]).toContain(BOLT_ID);
+    expect(problemsOf(run)[0]).toContain(MORE_BOLT);
   });
 
-  it("finish-intent-gate EC-3 a bolt whose integrated commit is not an ancestor of HEAD is listed as unintegrated", async () => {
+  it("finish-intent-gate EC-3 a bolt whose only commit with its trailer Bolt is not an ancestor of HEAD is listed as unintegrated", async () => {
     const { env } = completeEnv();
+    foreignCommit(
+      env,
+      `feat(core): more\n\nBolt: ${MORE_BOLT}\nIntent: ${INTENT_ID}`,
+    );
     writeAndCommit(env.topicDir, {
-      [BOLT_PATH]: deliveryBoltMd(BOLT_ID, {
+      [MORE_PATH]: deliveryBoltMd(MORE_BOLT, {
         status: "complete",
-        git: { provider: "git", integrated_commit: foreignCommit(env) },
+        git: { provider: "git" },
       }),
     });
     const run = await expectRefused(env);
     expect(failuresOf(run)).toEqual([
-      expect.objectContaining({ check: "integration", bolt: BOLT_ID }),
+      expect.objectContaining({ check: "integration", bolt: MORE_BOLT }),
     ]);
   });
 
@@ -297,24 +287,24 @@ describe("intent finish completeness", () => {
     ]);
   });
 
-  it("finish-intent-gate AC-2 an unmerged local work branch of the intent exits 3 and is listed by name", async () => {
+  it("finish-intent-gate AC-2 an unmerged local work branch recorded by a bolt of the intent exits 3 and is listed by name", async () => {
     const { env } = completeEnv();
-    gitSync(env.repo, "branch", WORK_OF_INTENT, foreignCommit(env));
+    gitSync(env.repo, "branch", WORK_BRANCH, foreignCommit(env));
     const run = await expectRefused(env);
     expect(failuresOf(run)).toEqual([
-      expect.objectContaining({ check: "branch", branch: WORK_OF_INTENT }),
+      expect.objectContaining({ check: "branch", branch: WORK_BRANCH }),
     ]);
-    expect(problemsOf(run)[0]).toContain(WORK_OF_INTENT);
+    expect(problemsOf(run)[0]).toContain(WORK_BRANCH);
   });
 
-  it("finish-intent-gate EC-5 an unmerged remote-tracking work branch of the intent is listed by name", async () => {
+  it("finish-intent-gate EC-5 an unmerged remote-tracking work branch recorded by a bolt of the intent is listed by name", async () => {
     const { env } = completeEnv();
-    pushToRemote(env.bare, WORK_OF_INTENT, { "x.txt": "x\n" });
+    pushToRemote(env.bare, WORK_BRANCH, { "x.txt": "x\n" });
     const run = await expectRefused(env);
     expect(failuresOf(run)).toEqual([
       expect.objectContaining({
         check: "branch",
-        branch: expect.stringContaining(WORK_OF_INTENT) as string,
+        branch: expect.stringContaining(WORK_BRANCH) as string,
       }),
     ]);
   });
@@ -344,7 +334,7 @@ describe("intent finish completeness", () => {
     writeAndCommit(env.topicDir, {
       [BOLT_PATH]: deliveryBoltMd(BOLT_ID, {
         status: "in-progress",
-        git: { integrated_commit: integrated },
+        git: { branch: WORK_BRANCH, integrated_commit: integrated },
       }),
       "memory-bank/bolts/core-more-1a2b3c4d/bolt.md": deliveryBoltMd(
         "core-more-1a2b3c4d",
@@ -352,7 +342,7 @@ describe("intent finish completeness", () => {
       ),
       [UNIT_BRIEF_PATH]: unitBriefMd(UNIT, "in-progress"),
     });
-    gitSync(env.repo, "branch", WORK_OF_INTENT, foreignCommit(env));
+    gitSync(env.repo, "branch", WORK_BRANCH, foreignCommit(env));
     const run = await expectRefused(env);
     expect(
       failuresOf(run)
@@ -361,56 +351,9 @@ describe("intent finish completeness", () => {
     ).toEqual(["bolt", "branch", "integration", "unit"]);
     expect(problemsOf(run)).toHaveLength(4);
     const problems = problemsOf(run).join("\n");
-    for (const name of [BOLT_ID, "core-more-1a2b3c4d", UNIT, WORK_OF_INTENT]) {
+    for (const name of [BOLT_ID, "core-more-1a2b3c4d", UNIT, WORK_BRANCH]) {
       expect(problems).toContain(name);
     }
-  });
-
-  it("finish-intent-gate EC-4 a recorded inception branch without an integrated commit is refused as an unintegrated stage", async () => {
-    const { env } = completeEnv();
-    writeAndCommit(env.topicDir, {
-      [REQUIREMENTS_PATH]: requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: join(env.root, "gone"),
-        operations_branch: null,
-        provider: "git",
-      }),
-    });
-    const run = await expectRefused(env);
-    expect(failuresOf(run)).toEqual([
-      expect.objectContaining({
-        check: "integration",
-        branch: INCEPTION_BRANCH,
-      }),
-    ]);
-    expect(problemsOf(run)[0]).toContain("inception");
-  });
-
-  it("finish-intent-gate EC-4 an operations integrated commit that is not an ancestor of HEAD is refused", async () => {
-    const { env } = completeEnv();
-    writeAndCommit(env.topicDir, {
-      [REQUIREMENTS_PATH]: requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        topic_worktree: env.topicDir,
-        inception_branch: null,
-        operations_branch: OPERATIONS_BRANCH,
-        operations_worktree: join(env.root, "gone"),
-        operations_integrated_commit: foreignCommit(env),
-        provider: "git",
-      }),
-    });
-    const run = await expectRefused(env);
-    expect(failuresOf(run)).toEqual([
-      expect.objectContaining({
-        check: "integration",
-        branch: OPERATIONS_BRANCH,
-      }),
-    ]);
-    expect(problemsOf(run)[0]).toContain("operations");
   });
 
   it("finish-intent-gate EC-2 property: every failing condition is reported, a failure never hides another and no file is written", async () => {
@@ -431,7 +374,7 @@ describe("intent finish completeness", () => {
         if (fault.bolt) {
           files[BOLT_PATH] = deliveryBoltMd(BOLT_ID, {
             status: "in-progress",
-            git: { integrated_commit: integrated },
+            git: { branch: WORK_BRANCH, integrated_commit: integrated },
           });
         }
         if (fault.integration) {
@@ -454,7 +397,7 @@ describe("intent finish completeness", () => {
           writeAndCommit(env.topicDir, files);
         }
         if (fault.branch) {
-          gitSync(env.repo, "branch", WORK_OF_INTENT, foreignCommit(env));
+          gitSync(env.repo, "branch", WORK_BRANCH, foreignCommit(env));
         }
         const run = await expectRefused(env);
         const expected = [
@@ -653,7 +596,7 @@ describe("intent finish repository and branch checks", () => {
     expect(porcelain(env.topicDir)).toBe("");
   });
 
-  it("finish-intent-gate EC-7 a legacy intent without a git block exits 3 naming the cause", async () => {
+  it("finish-intent-gate EC-7 legacy-path-removal#AC-1 an intent without a git block exits 3 with the instruction to convert its git block", async () => {
     const { env } = completeEnv({
       files: {
         "memory-bank/intents/old-intent/requirements.md":
@@ -662,7 +605,9 @@ describe("intent finish repository and branch checks", () => {
     });
     const run = await runFinish(env, ["--json"], { intent: "old-intent" });
     expect(run.code, run.err).toBe(3);
-    expect(run.err).toMatch(/legacy/i);
+    expect(run.err).toContain(
+      "intent old-intent has no git block of schema aidlc-git-state/v2; convert its git block to schema aidlc-git-state/v2",
+    );
     expect(
       existsSync(
         join(env.topicDir, "memory-bank/intents/old-intent/merge-request.md"),

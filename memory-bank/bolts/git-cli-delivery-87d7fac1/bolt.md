@@ -73,6 +73,12 @@ verification:
     - integrations/specsmd/src/git/commands/config-init.ts
     - integrations/specsmd/src/git/config/config.ts
     - integrations/specsmd/src/git/cli.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-cli-delivery-87d7fac1

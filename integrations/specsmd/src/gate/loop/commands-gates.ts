@@ -38,7 +38,9 @@ import {
 } from "./conflicts.js";
 import { workSets } from "./decide.js";
 import {
+  authorizeGateDecision,
   ConditionError,
+  decisionRequest,
   escalated,
   highestNumbered,
   loadState,
@@ -47,10 +49,12 @@ import {
   nowOf,
   openContext,
   repoPath,
+  recordGateDecision,
   reply,
   requirePhase,
   saveState,
   type Clock,
+  type DecisionRequest,
   type GateContext,
 } from "./context.js";
 import { logEvent, moveTo, StateInvalidError } from "./state.js";
@@ -395,13 +399,14 @@ async function resolveCommit(
 async function runUpstreamLock(
   cmd: CommandContext,
   clock: Clock,
-  ref: string,
-  approvedBy: string,
+  input: { ref: string; approvedBy: string; request: DecisionRequest },
 ): Promise<CommandOutcome> {
+  const { ref, approvedBy, request } = input;
   const ctx = await openContext(cmd, clock);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     requirePhase(state, ["awaiting-human", "implementing"], "lock --upstream");
+    const decision = await authorizeGateDecision(ctx, request);
     const timeoutMs = await commandTimeout(ctx, cmd);
     const commit = await resolveCommit(ctx.root, ref, timeoutMs);
     const hasFile = await access(ctx.paths.lockPath).then(
@@ -428,20 +433,23 @@ async function runUpstreamLock(
       timeoutMs,
       onWarning: (message) => warnings.push(message),
     });
-    await writeLock(ctx.paths.lockPath, lock);
     const entry = lock.amendments[lock.amendments.length - 1];
     const files = entry?.files ?? [];
+    const now = nowOf(ctx);
     // EN: The epoch is not a phase transition: the event is logged and `updated` keeps its value.
     // RU: Эпоха не является сменой фазы: событие записывается, а `updated` сохраняет прежнее значение.
     const next: LoopState = {
       ...logEvent(
         { ...state, lock_epoch: lock.epoch },
-        nowOf(ctx),
+        now,
         "lock",
         `upstream epoch ${String(lock.epoch)} from ${ref}, ${String(files.length)} file(s)`,
+        decision.fields,
       ),
       updated: state.updated,
     };
+    await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
+    await writeLock(ctx.paths.lockPath, lock);
     await saveState(ctx, next);
     return reply(ctx, next, "lock", {
       artifacts: [
@@ -476,11 +484,16 @@ export async function runLock(
         "--upstream and --approved-by are used together: lock --upstream <ref> --approved-by <name>",
       );
     }
-    return runUpstreamLock(
-      cmd,
-      clock,
-      upstream,
-      nonBlank(approver, "--approved-by"),
+    const approvedBy = nonBlank(approver, "--approved-by");
+    const request = decisionRequest(cmd, "lock --upstream", []);
+    return runUpstreamLock(cmd, clock, { ref: upstream, approvedBy, request });
+  }
+  const decisionOption = ["decided-by", "declared-kind", "question"].find(
+    (name) => cmd.getString(name) !== undefined,
+  );
+  if (decisionOption !== undefined) {
+    throw new UsageError(
+      `--${decisionOption} is valid only with lock --upstream <ref> --approved-by <name>`,
     );
   }
   const ctx = await openContext(cmd, clock);

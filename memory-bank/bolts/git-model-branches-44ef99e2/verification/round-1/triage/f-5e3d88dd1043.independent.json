@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-5e3d88dd1043",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:253",
+      "note": "topicEntry builds the merge target from the block's target_branch or the project target_branch only; the block's base_branch is no longer read"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:82-85",
+      "note": "value() returns block[key] as is, with no alias mapping from base_branch to target_branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/git-state.ts:28-44",
+      "note": "parseGitBlock copies keys verbatim, so no reader normalizes a v1 base_branch into target_branch before status uses the block"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:264",
+      "note": "at base_commit 45337f1 the same line read value(block, \"base_branch\") ?? collected.config.base_branch, so status used the recorded block target"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:98",
+      "note": "at base_commit 45337f1 the old intent start set base = RELEASE_BRANCH for hotfix topics and recorded it as base_branch in the block (start.ts:141)"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/git-block-migration.md:8",
+      "note": "the base_branch -> target_branch block migration belongs to a separate bolt (git-model-migration-44ef99e2), so until then old blocks keep base_branch"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether status still honours the base_branch that the old intent start recorded in a v1 git block (main for hotfix topics). At base_commit status.ts:264 read value(block, \"base_branch\") first, and the old start.ts:98/141 wrote base_branch: main for hotfix topics; the reviewed status.ts:253 reads only value(block, \"target_branch\") with the project fallback, and neither value() nor parseGitBlock maps the old key. Such an intent is therefore compared with <remote>/<project target_branch> until the separate migration bolt rewrites its block, which matches the claim, and the low severity fits a status-only misreport."
+}

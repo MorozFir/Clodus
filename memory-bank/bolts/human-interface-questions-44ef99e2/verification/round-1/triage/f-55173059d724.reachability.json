@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-55173059d724",
+  "lens": "reachability",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/probes/question-bridge.log:480",
+      "note": "a worker terminal with an active Dispatch sends an escalation message whose body it chooses; from_handle is its own term_ handle"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:150-153",
+      "note": "escalation messages go through questionOf like question messages"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:80-82",
+      "note": "source.terminal takes the body field terminal before the Orca from_handle, with no comparison between them"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:97-105",
+      "note": "coordinator answer is allowed when the rule table permits the kind and the option equals the worker-chosen recommendation"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:51",
+      "note": "at level autonomous the kind procedural is coordinator-decidable"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:166-169",
+      "note": "an orca-backed question is delivered through deliverThroughOrca"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:307-331",
+      "note": "after a successful reply, asker falls back to source.terminal when result.question.asker_handle is absent, then terminal send --enter goes to that handle when it is idle"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/probes/question-bridge.log:143-171",
+      "note": "the only probed replies target ask messages and return result.question.asker_handle; no reply to an escalation id was probed"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "Reachability turns on whether the fallback at bridge-orca.ts:310-312 runs for a worker-sent escalation, i.e. whether Orca accepts orchestration reply on an escalation id and returns no result.question.asker_handle. Inside the repository the path is open end to end: a worker-chosen body terminal becomes source.terminal (orca-import.ts:80-82, 150-153), the coordinator may take the worker recommendation for a procedural kind at level autonomous (answer.ts:97-105, rules.ts:51), and deliverThroughOrca sends the wake to source.terminal when Orca omits asker_handle (bridge-orca.ts:310-331). The Orca reply behavior for non-ask messages is not in the repository and the probe only covered replies to ask messages, which do carry asker_handle, so the deciding step cannot be read from code. A repro against a live Orca run would have a dispatched worker send an escalation with an aidlc-question/v1 body naming another terminal, run orchestration reply --id <escalation id> from the coordinator, and show whether the call succeeds without result.question.asker_handle (reachable) or fails or returns the sender's handle (closed)."
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "role": "security",
+  "base_commit": "86e190751b6c0f648c440e350f9501b820452fcb",
+  "reviewed_tree": "17aa024770aff17867a42294bdbe8064d8a891a9",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/cli.ts", "verdict": "no-sink", "note": "registers the sync command only" },
+    { "file": "integrations/specsmd/src/git/commands/finish-git-state.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-record-type.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/hardening-status.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-continue.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-extra-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-recovery.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-rerun.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "no-sink", "note": "recorded branch accepted only when equal to bolt/<id> or the name built by buildBranchName (assertOwnWorkBranch); topic and protected branches refused; all refs passed as refs/heads/<name>; branch-gone path has no side effect; half-done removal path requires an integration merge and merge-base --is-ancestor containment before deletion" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-single-merge.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "no-sink", "note": "merge message via withPrivateFiles and -F; branch -D and worktree removal only after containment in topic (deleteMergedBranch, finishIntegration, rerun path requires merged && contained) and assertClean of the work worktree; --continue checks MERGE_HEAD equals the bolt tip and refuses unstaged/untracked changes; removed record commit and writeGitBlock no longer write files. Active-loop guard depends on verify-loop.ts (finding there)" },
+    { "file": "integrations/specsmd/src/git/commands/start-dependency-git.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/start-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/start-session-unparsable-record.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/start.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "no-sink", "note": "required ids pass assertIdentifier before readAtTip; history read from refs/heads/<topic>; integration derived from commit trailers, forgeable by any committer to the topic history, which is equivalent to the removed integrated_commit field any editor of bolt.md could set (see unknowns)" },
+    { "file": "integrations/specsmd/src/git/commands/status-git-state.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/status-sources.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/status.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "no-sink", "note": "read-only report; recorded branches used only when present in the branch listing and as refs/heads/<name> arguments" },
+    { "file": "integrations/specsmd/src/git/commands/sync.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/sync.ts", "verdict": "candidate", "note": "target_branch passes assertRefName (topic-file.ts:103) and is used as refs/remotes|heads/<target>; message via private file; the active-loop refusal at sync.ts:149 inherits the fail-open enumeration reported in verify-loop.ts" },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "no-sink", "note": "passes topic to runFinishChecks only" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "no-sink", "note": "recorded branches compared for equality with the ref listing only; history read from refs/heads/<topic> or HEAD; failed walk refuses" },
+    { "file": "integrations/specsmd/src/git/ids/check.ts", "verdict": "no-sink", "note": "id uniqueness matcher compares built names; no sink" },
+    { "file": "integrations/specsmd/src/git/messages/templates.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/messages/templates.ts", "verdict": "no-sink", "note": "trailer paragraph built from validated ids; change-list lines from bolt file paths cannot form an exact Bolt trailer value (module lines end with ':', change lines are indented continuations containing the path), control characters quoted by oneLine" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names-bolt.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names-classification.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/rules/branch-names.ts", "verdict": "no-sink", "note": "classification drops id properties; validation regexes unchanged; no hook decision read the removed fields (git-rules.ts diff adds only bolt-merge)" },
+    { "file": "integrations/specsmd/src/git/state/integration.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/state/integration.ts", "verdict": "no-sink", "note": "git log on refs/heads/<topic> or HEAD followed by --; exact trailer key and value match; destructive callers additionally require a merge commit and ancestry containment" },
+    { "file": "integrations/specsmd/src/git/state/verify-loop.ts", "verdict": "candidate", "note": "bolt enumeration skips unreadable or unparsable bolt.md (fail-open) while start.ts fails closed for the same case" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "no-sink", "note": "test helper imported only by tests and other test helpers (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/git-rules-bolt-merge.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/git-rules.ts", "verdict": "no-sink", "note": "new bolt-merge rule only adds denials; its allow paths (detached HEAD, --abort/--quit/--continue, non-bolt branch) guard a workflow policy, not a capability boundary: a merge into a bolt branch gives the session no capability it lacks" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "fail-open",
+      "rule": "CWE-636",
+      "title": "Active verify-loop guard of sync and integrate skips unparsable bolt.md",
+      "claim": "activeVerifyLoops enumerates the bolts of the intent from bolt.md in the topic worktree and silently skips a record that cannot be read or parsed, so the state.json of that bolt is never checked and sync/integrate proceed although its verify loop is active.",
+      "trigger": "Topic worktree holds memory-bank/bolts/<bolt-id>/bolt.md with broken frontmatter (for example `id: [unclosed`) and memory-bank/bolts/<bolt-id>/verification/state.json with phase `red` (or the bolt worktree holds it); run `aidlc-git sync --intent <intent-id> --no-fetch` in the clean topic worktree while the target has new commits. Observed: intentBolts hits the catch at verify-loop.ts:123-125, the bolt is not enumerated, loops is [] and the target is merged into the topic. Expected: exit 3 naming the record, as bolt start does for the same record (start.ts:603-613) and as the story requires for an unreadable state (upstream-sync-policy edge case 'fail closed').",
+      "impact": "The base_commit and test lock of a running verified bolt can move (sync), or the bolt or a session bolt can be integrated during its loop (integrate), which defeats the guarantee the guard exists for. Whoever can make a topic bolt.md unparsable (a session-bolt worker session editing the topic tree, or a hand edit) disables the guard. Kept low because the outcome is a broken or re-locked verify loop rather than a capability or data gain; it may be judged a robustness issue rather than a security one, in which case the edge-case role owns it.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/verify-loop.ts",
+        "line_start": 120,
+        "line_end": 125,
+        "symbol": "intentBolts",
+        "snippet": "document = FrontmatterDocument.parse(text);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:111-119", "role": "source", "note": "bolt.md read failure (any errno) is skipped with continue" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:120-125", "role": "missing-guard", "note": "frontmatter parse failure is skipped with continue instead of refusing" },
+        { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:255-260", "role": "missing-guard", "note": "only enumerated bolts are checked; an empty list returns no active loops" },
+        { "ref": "integrations/specsmd/src/git/commands/sync.ts:149-154", "role": "sink", "note": "sync merges the target when loops is empty" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:247-254", "role": "sink", "note": "integrate guard uses the same enumeration" },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:603-613", "role": "rule", "note": "sibling path fails closed on an unreadable record of a bolt with the intent hash (finding f-a57d6bff14e3)" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "upstream-sync-policy#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const env = makeTopicEnv();\nwriteFiles(env.topicDir, {\n  'memory-bank/bolts/core-broken-<intent-hash>/bolt.md': '---\\nid: [unclosed\\nintent: <intent-id>\\n---\\n',\n  'memory-bank/bolts/core-broken-<intent-hash>/verification/state.json': JSON.stringify({ phase: 'red' }),\n});\n// commit both on the topic, add a commit to the target branch\nconst run = await runGitCli(env.topicDir, ['sync', '--intent', '<intent-id>', '--no-fetch'], {}, env.deps);\nexpect(run.code).toBe(3); // currently 0 and the target is merged"
+      },
+      "recommendation": "Make the enumeration fail closed like assertNoActiveSession: a bolt directory whose bolt.md cannot be read or parsed and whose id carries the intent hash (or which has a verification/state.json) refuses with exit 3 naming the file.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "a session-bolt worker session (or anyone editing a bolt.md on the topic branch)",
+        "gain": "sync or integrate runs during an active verify loop, moving its base_commit and test lock"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the integration state of a bolt meant to be protected against forgery by bolt worker sessions? Any commit reachable from the topic with the trailer `Bolt: <id>` or the subject `merge(<intent>): integrate bolt <id>` (integration.ts:146-152) marks the bolt integrated for bolt start dependencies, intent finish and assertNotStarted; no hook rule refuses such a trailer in a worker's own commit.",
+      "why_unresolved": "The plan Security Surface accepts trailers from commits written by anyone, and the removed integrated_commit field was equally writable by any editor of bolt.md, so no new exposure was found; destructive paths (branch -D, worktree removal) additionally require a merge commit and ancestry containment. Whether this trust model is intended is a design decision outside the code."
+    }
+  ]
+}

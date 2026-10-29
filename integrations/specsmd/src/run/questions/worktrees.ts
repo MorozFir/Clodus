@@ -1,0 +1,115 @@
+// EN: Work trees of the coordinator repository: the coordinator work tree of an intent (from a bolt work tree cwd) and
+// EN: the check that a path given by a worker lies inside a listed work tree.
+// RU: Рабочие деревья репозитория координатора: рабочее дерево координатора намерения (из каталога рабочего дерева
+// RU: болта) и проверка, что путь от рабочего лежит внутри перечисленного рабочего дерева.
+import { realpathSync } from "node:fs";
+import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
+import {
+  coordinatorRoot,
+  intentExists,
+  readRequirements,
+} from "../../autonomy/level.js";
+import { defaultGitRun, gitText } from "../../git/worktree/git-run.js";
+import { listGitWorktrees } from "../../git/worktree/git-provider.js";
+import type { WorktreeEntry } from "../../git/worktree/types.js";
+import { AidlcError } from "../../shared/errors.js";
+import { asRecord, stringField } from "./context.js";
+
+/**
+ * EN: Work trees of the repository of `root` from `git worktree list --porcelain`; empty outside a repository.
+ * RU: Рабочие деревья репозитория `root` из `git worktree list --porcelain`; пусто вне репозитория.
+ */
+export async function listWorktrees(root: string): Promise<WorktreeEntry[]> {
+  try {
+    return await listGitWorktrees(defaultGitRun, root);
+  } catch (error) {
+    if (error instanceof AidlcError) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+async function currentBranch(root: string): Promise<string | null> {
+  try {
+    return await gitText(
+      defaultGitRun,
+      root,
+      ["rev-parse", "--abbrev-ref", "HEAD"],
+      "current branch",
+    );
+  } catch (error) {
+    if (error instanceof AidlcError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function topicBranch(
+  root: string,
+  intent: string,
+): Promise<string | null> {
+  const requirements = await readRequirements(root, intent);
+  return stringField(
+    asRecord(requirements.document?.get("git")),
+    "topic_branch",
+  );
+}
+
+/**
+ * EN: Coordinator work tree of the intent: when `root` is not on the intent's `git.topic_branch`, the work tree of that
+ * EN: branch from `git worktree list`; otherwise `git.topic_worktree` or `root` (`coordinatorRoot`).
+ * RU: Рабочее дерево координатора намерения: если `root` не на ветке `git.topic_branch` намерения - рабочее дерево этой
+ * RU: ветки из `git worktree list`; иначе `git.topic_worktree` или `root` (`coordinatorRoot`).
+ */
+export async function resolveCoordinatorRoot(
+  root: string,
+  intent: string,
+): Promise<string> {
+  if (!(await intentExists(root, intent))) {
+    return root;
+  }
+  const topic = await topicBranch(root, intent);
+  if (topic !== null && (await currentBranch(root)) !== topic) {
+    const entry = (await listWorktrees(root)).find(
+      (item) => item.branch === topic,
+    );
+    if (entry !== undefined) {
+      return entry.path;
+    }
+  }
+  return coordinatorRoot(root, intent);
+}
+
+// EN: Real path of `path`, or of its nearest existing parent joined with the rest, so a missing file still compares.
+// RU: Реальный путь `path` или его ближайшего существующего родителя с остатком, чтобы сравнивать и отсутствующий файл.
+function canonical(path: string): string {
+  const absolute = resolve(path);
+  try {
+    return realpathSync(absolute);
+  } catch {
+    const parent = dirname(absolute);
+    return parent === absolute
+      ? absolute
+      : resolve(canonical(parent), basename(absolute));
+  }
+}
+
+/**
+ * EN: True when `path` (absolute) lies inside one of `worktrees`, compared by real paths.
+ * RU: True, если `path` (абсолютный) лежит внутри одного из `worktrees`, сравнение по реальным путям.
+ */
+export function isInsideWorktree(
+  path: string,
+  worktrees: readonly WorktreeEntry[],
+): boolean {
+  if (!isAbsolute(path)) {
+    return false;
+  }
+  const target = canonical(path);
+  return worktrees.some((entry) => {
+    const inside = relative(canonical(entry.path), target);
+    return inside !== "" && !inside.startsWith("..") && !isAbsolute(inside);
+  });
+}

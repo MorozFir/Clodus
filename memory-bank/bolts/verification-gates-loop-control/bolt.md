@@ -43,6 +43,12 @@ owned_paths:
   - integrations/specsmd/src/bin/aidlc-gate.ts
   - integrations/specsmd/src/schema/loop-state.schema.json
   - integrations/specsmd/testdata/verification-gates-loop-control/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-gates-loop-control

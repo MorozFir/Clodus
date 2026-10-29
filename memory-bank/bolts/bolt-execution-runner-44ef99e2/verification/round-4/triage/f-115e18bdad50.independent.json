@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 4,
+  "finding": "f-115e18bdad50",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211-216",
+      "note": "for b, t, T and : the parser jumps to the next newline, so for 't;w /tmp/x' it reaches the end of the script and the loop returns null at line 255 without inspecting w"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:250-252",
+      "note": "the w/W/e refusal that a command after a label semicolon never reaches"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:317-330",
+      "note": "the first operand of sed -n is the script passed to sedScriptProblem; null passes the call"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:384-388",
+      "note": "readFormProblem returns null for sed when sedReadProblem returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:806-821",
+      "note": "after the deny and allow rule match, readFormProblem is the only check of the sed script before the redirect checks"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:83",
+      "note": "sed -n is an allow rule of the worker profile"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+      "note": "the sed deny forms cover only -i and --in-place"
+    },
+    {
+      "ref": "/usr/share/info/sed.info.gz:1312-1324",
+      "note": "installed GNU sed 4.9 manual: labels of b, t, T and : are read until a semicolon; the example '/1/b x ; s/^/=/ ; :x ; 3d' runs the s after the label"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:79",
+      "note": "worker-permission-profile#AC-2 requires any write outside the worktree to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on sedScriptProblem treating a branch or label command as taking the rest of the line while GNU sed ends the label at a semicolon. Lines 211-216 skip to the next newline, so 't;w /tmp/x' returns null and readFormProblem passes the sed -n call that profile.ts:83 allows and profile.ts:94-98 does not deny, while the installed sed 4.9 manual (sed.info:1312-1324) shows the command after 'b x ;' executing. A worker can therefore write a file outside the worktree or run a program through w, W or e behind an allowed read command, which AC-2 names as denied, and since worker-read-forms.ts first appears in fix-round-3 commit 6707e41 the defect is introduced by the bolt at the reported high severity."
+}

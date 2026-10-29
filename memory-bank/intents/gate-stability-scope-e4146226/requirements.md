@@ -5,16 +5,11 @@ status: complete
 created: 2026-10-14T13:48:21Z
 updated: 2026-10-14T13:48:21Z
 git:
+  schema: aidlc-git-state/v2
   topic_branch: fix/gate-stability-scope
-  base_branch: dev
+  target_branch: dev
   topic_worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-stability-scope
-  inception_branch: fix/gate-stability-scope--inception--gate-stability-scope-e4146226
-  inception_worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-stability-scope-inception-gate-stability-scope-e4146226
-  operations_branch: null
-  operations_worktree: null
   provider: git
-  inception_provider: git
-  inception_integrated_commit: c040a488e881702ec60a4969ae717191c00df90a
 ---
 
 # Requirements: gate-stability-scope-e4146226

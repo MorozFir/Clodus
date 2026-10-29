@@ -47,6 +47,12 @@ owned_paths:
   - docs/ru/git/**
   - README.md
   - README.ru.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-workflow-docs-guides-87d7fac1

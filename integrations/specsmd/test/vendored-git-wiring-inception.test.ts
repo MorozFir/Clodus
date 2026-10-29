@@ -72,26 +72,25 @@ const COMMIT_INCEPTION =
   /aidlc-git commit --intent \S+ --stage inception --summary "[^"\n]+"/;
 
 describe("inception skills call aidlc-git", () => {
-  test("intent-create calls id new, id check and topic start in that order", () => {
+  test("intent-create calls id new, id check and intent start in that order", () => {
     const text = readFlow("skills/inception/intent-create.md");
     const idNew = text.search(/aidlc-git id new --kind intent --slug \S+/);
     const idCheck = text.search(/aidlc-git id check --kind intent --id \S+/);
-    const topicStart = text.search(
-      /aidlc-git topic start --type \S+ --name \S+ --intent \S+/,
-    );
+    const topicStart = text.search(/aidlc-git intent start --intent \S+/);
     expect(idNew, "id new call").toBeGreaterThanOrEqual(0);
     expect(idCheck, "id check call").toBeGreaterThan(idNew);
-    expect(topicStart, "topic start call").toBeGreaterThan(idCheck);
-    // EN: Artifacts are created in the inception worktree that `topic start` prints.
-    // RU: Артефакты создаются в worktree inception, который печатает `topic start`.
+    expect(topicStart, "intent start call").toBeGreaterThan(idCheck);
+    // EN: Artifacts are created in the current checkout; no stage branch or worktree exists.
+    // RU: Артефакты создаются в текущем рабочем дереве; веток и worktree стадий нет.
     const afterTopic = text.slice(topicStart);
-    expect(afterTopic).toMatch(/inception worktree/i);
+    expect(afterTopic).toMatch(/current checkout/i);
     expect(afterTopic).toMatch(/git:/);
+    expect(text).not.toMatch(/topic start|inception (branch|worktree)/i);
     expectAccepted(callsOf(text, "id new"), ["id", "new"], "intent-create");
     expectAccepted(callsOf(text, "id check"), ["id", "check"], "intent-create");
     expectAccepted(
-      callsOf(text, "topic start"),
-      ["topic", "start"],
+      callsOf(text, "intent start"),
+      ["intent", "start"],
       "intent-create",
     );
   });
@@ -154,25 +153,17 @@ describe("inception skills call aidlc-git", () => {
     expectAccepted(callsOf(boltPlan, "id new"), ["id", "new"], "bolt-plan");
   });
 
-  test("review integrates the inception stage after Checkpoint 4", () => {
+  test("review commits the inception stage on the topic branch after Checkpoint 4", () => {
     const text = readFlow("skills/inception/review.md");
     const readyStep = text.indexOf("### Step 7: Ready for Construction");
     expect(readyStep, "review step 7").toBeGreaterThanOrEqual(0);
-    const commitAt = text.search(COMMIT_INCEPTION);
-    const integrate = indexAfter(
-      text,
-      /aidlc-git integrate --intent \S+ --stage inception --summary "[^"\n]+"/,
+    const commitAt = indexAfter(text, COMMIT_INCEPTION, readyStep);
+    expect(commitAt, "inception commit after Checkpoint 4").toBeGreaterThan(
       readyStep,
     );
-    expect(integrate, "integrate call after Checkpoint 4").toBeGreaterThan(
-      readyStep,
-    );
-    expect(
-      commitAt,
-      "inception commit before integrate",
-    ).toBeGreaterThanOrEqual(0);
-    expect(commitAt).toBeLessThan(integrate);
-    expectAccepted(callsOf(text, "integrate"), ["integrate"], "review");
+    // EN: `integrate --stage` was removed with the stage branches.
+    // RU: `integrate --stage` удален вместе с ветками стадий.
+    expect(text).not.toMatch(/aidlc-git integrate/);
     expectAccepted(callsOf(text, "commit"), ["commit"], "review");
   });
 

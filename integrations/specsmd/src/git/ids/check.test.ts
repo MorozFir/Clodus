@@ -27,7 +27,6 @@ afterEach(cleanupTempDirs);
 // RU: Значения по умолчанию заданы явно, чтобы проверка не зависела от таблицы, проверяемой в другом месте.
 const CONFIG: GitConfig = {
   ...DEFAULT_GIT_CONFIG,
-  base_branch: "dev",
   protected_branches: ["main", "dev"],
   remote: "origin",
   name_max_length: 120,
@@ -234,13 +233,22 @@ describe("checkId", () => {
     expect(hasLocation(locations as string[], branch)).toBe(true);
   });
 
-  it("check-id-uniqueness AC-2 a bolt is taken by a work branch whose bolt segment and intent match", async () => {
+  it("check-id-uniqueness AC-2 f-11e061bfe38e a bolt is taken by the work branch recorded in git.branch of its bolt.md, not by the parts of the branch name", async () => {
+    const branch = `feature/a--construction--core-naming--${INTENT_ID}`;
     const { repo } = makeRepoWithRemote({
       [`memory-bank/intents/${INTENT_ID}/requirements.md`]:
         requirementsFor(INTENT_ID),
     });
-    const branch = `feature/a--construction--core-naming--${INTENT_ID}`;
     gitSync(repo, "branch", branch);
+    const unrecorded = await check(repo, {
+      kind: "bolt",
+      id: "core-naming-1a2b3c4d",
+      intent: INTENT_ID,
+    });
+    expect(hasLocation(unrecorded.locations, branch)).toBe(false);
+    commitOnBranch(repo, "holder", {
+      "memory-bank/bolts/core-naming-1a2b3c4d/bolt.md": `---\nid: core-naming-1a2b3c4d\nunit: core\nintent: ${INTENT_ID}\nstatus: complete\ngit:\n  provider: git\n  branch: ${branch}\n  worktree: /gone/a\n  base_commit: abc\n---\n`,
+    });
     const result = await check(repo, {
       kind: "bolt",
       id: "core-naming-1a2b3c4d",

@@ -69,6 +69,12 @@ verification:
     - integrations/specsmd/src/models/cli/main.ts
     - integrations/specsmd/src/hook/types.ts
     - integrations/specsmd/src/hook/input.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-delegation-run-records

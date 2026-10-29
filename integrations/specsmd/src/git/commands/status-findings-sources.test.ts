@@ -12,9 +12,9 @@ import {
 } from "../../shared/test-helpers.js";
 import {
   BOLT_ID,
-  INCEPTION_BRANCH,
   INTENT_ID,
   REQUIREMENTS_PATH,
+  TOPIC,
   WORK_BRANCH,
   commitAll,
   makeWorkEnv,
@@ -25,7 +25,7 @@ import {
 afterEach(cleanupTempDirs);
 
 describe("status of an intent absent from the current tree", () => {
-  it("status-worktree-sources AC-1 f-8cf8aa0f22cb status from the topic worktree lists the inception work branch when the intent directory exists only in the inception worktree", async () => {
+  it("status-worktree-sources AC-1 f-8cf8aa0f22cb status from the topic worktree lists the bolt work branch when the intent directory exists only in the inception worktree", async () => {
     const env = makeWorkEnv({ block: "uncommitted" });
     gitSync(env.topicDir, "rm", "-r", "-q", `memory-bank/intents/${INTENT_ID}`);
     commitAll(env.topicDir, "topic without the intent directory");
@@ -38,15 +38,10 @@ describe("status of an intent absent from the current tree", () => {
     expect(run.code, run.err).toBe(0);
     const result = parseSingleJson(run.out)["result"] as {
       intents: {
-        inception: { branch: string; worktree: string | null } | null;
         bolts: { bolt: string; branch: string; worktree: string | null }[];
       }[];
     };
     const intent = result.intents[0];
-    expect(intent?.inception).toMatchObject({
-      branch: INCEPTION_BRANCH,
-      worktree: env.inceptionDir,
-    });
     expect(intent?.bolts).toContainEqual(
       expect.objectContaining({
         bolt: BOLT_ID,
@@ -80,12 +75,10 @@ describe("status of an intent recorded only uncommitted in the inception worktre
     expect(run.code, run.err).toBe(0);
     const result = parseSingleJson(run.out)["result"] as {
       intents: {
-        inception: { branch: string; worktree: string | null } | null;
+        topic: { branch: string } | null;
       }[];
     };
-    expect(result.intents[0]?.inception).toMatchObject({
-      branch: INCEPTION_BRANCH,
-      worktree: env.inceptionDir,
-    });
+    expect(result.intents[0]).not.toHaveProperty("legacy");
+    expect(result.intents[0]?.topic).toMatchObject({ branch: TOPIC });
   });
 });

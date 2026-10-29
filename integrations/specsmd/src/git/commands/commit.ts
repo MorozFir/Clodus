@@ -35,8 +35,10 @@ import {
   type StartEnvironment,
 } from "./start-context.js";
 
-// EN: Command `commit`: commits the artifacts of a stage on the recorded work branch.
-// RU: Команда `commit`: коммитит артефакты стадии в записанной рабочей ветке.
+// EN: Command `commit`: commits the artifacts of a stage on the recorded branch: the topic branch for inception and
+// EN: operations, `git.branch` of the bolt for a bolt stage.
+// RU: Команда `commit`: коммитит артефакты стадии в записанной ветке: ветке topic для inception и operations,
+// RU: `git.branch` болта для стадии болта.
 
 const INTENT_STAGES: readonly string[] = ["inception", "operations"];
 
@@ -57,6 +59,20 @@ interface Resolved {
 // RU: Индекс историй репозитория; он входит в коммит inception.
 const STORY_INDEX = "memory-bank/story-index.md";
 
+/**
+ * EN: The completion message followed by the trailer paragraph `Bolt: <bolt-id>` and `Intent: <intent-id>`, so that the
+ * EN: completion commit of a bolt can be found from git history (`git interpret-trailers --parse`).
+ * RU: Сообщение завершения, за которым следует абзац трейлеров `Bolt: <bolt-id>` и `Intent: <intent-id>`, чтобы коммит
+ * RU: завершения болта находился по истории git (`git interpret-trailers --parse`).
+ */
+export function withCompletionTrailers(
+  message: string,
+  bolt: string,
+  intent: string,
+): string {
+  return `${message.trimEnd()}\n\nBolt: ${bolt}\nIntent: ${intent}\n`;
+}
+
 // EN: The recorded branch, the stage paths and the template of the target in the current tree.
 // RU: Записанная ветка, пути стадии и шаблон цели в текущем дереве.
 async function resolveTarget(
@@ -65,15 +81,13 @@ async function resolveTarget(
   target: Target,
 ): Promise<Resolved> {
   if (target.bolt === undefined) {
-    const { block } = await readIntentGit(environment, intent);
-    const recorded = block[`${target.stage}_branch`];
-    if (recorded === undefined || recorded === null || recorded === "") {
-      throw new RefusalError(
-        `intent ${intent} has no recorded ${target.stage} branch in requirements.md`,
-      );
-    }
+    // EN: Stage branches no longer exist: inception and operations are committed on the topic branch; a block that
+    // EN: is not of schema `aidlc-git-state/v2` is refused by `readIntentGit` with the instruction to convert it.
+    // RU: Веток стадий больше нет: inception и operations коммитятся в ветку topic; блок не схемы
+    // RU: `aidlc-git-state/v2` отклоняется `readIntentGit` с указанием преобразовать его.
+    const { topic } = await readIntentGit(environment, intent);
     return {
-      recorded,
+      recorded: topic,
       paths: [
         ...stagePaths({
           kind: "stage",
@@ -127,7 +141,11 @@ async function resolveTarget(
     }),
     render: (changes, summary) =>
       target.stage === "complete"
-        ? renderBoltCompletionMessage({ unit, bolt, summary, changes })
+        ? withCompletionTrailers(
+            renderBoltCompletionMessage({ unit, bolt, summary, changes }),
+            bolt,
+            intent,
+          )
         : renderBoltStageMessage({
             unit,
             bolt,
@@ -136,6 +154,24 @@ async function resolveTarget(
             changes,
           }),
   };
+}
+
+// EN: The recorded branch of the target as a suffix of a refusal (`: <branch>`), so that a refusal on a protected
+// EN: branch names where to commit; empty when the target cannot be resolved in the current tree: the refusal of the
+// EN: protected branch is the outcome whatever the reason, the branch name is only a hint.
+// RU: Записанная ветка цели как окончание отказа (`: <ветка>`), чтобы отказ на защищенной ветке называл, где
+// RU: коммитить; пусто, если цель нельзя разрешить в текущем дереве: результатом при любой причине остается отказ
+// RU: защищенной ветки, имя ветки - лишь подсказка.
+async function recordedHint(
+  environment: StartEnvironment,
+  intent: string,
+  target: Target,
+): Promise<string> {
+  try {
+    return `: ${(await resolveTarget(environment, intent, target)).recorded}`;
+  } catch {
+    return "";
+  }
 }
 
 // EN: Path of the index file of the work tree.
@@ -285,15 +321,13 @@ async function runCommit(context: CommandContext): Promise<CommandOutcome> {
     if (branch === undefined) {
       throw new RefusalError(`HEAD of ${root} is detached; nothing committed`);
     }
+    const spec: Target = { stage, ...(bolt === undefined ? {} : { bolt }) };
     if (config.protected_branches.includes(branch)) {
       throw new RefusalError(
-        `branch ${branch} is protected; commit on the work branch recorded for the stage`,
+        `branch ${branch} is protected; commit on the branch recorded for the stage${await recordedHint(environment, intent, spec)}; nothing committed`,
       );
     }
-    const target = await resolveTarget(environment, intent, {
-      stage,
-      ...(bolt === undefined ? {} : { bolt }),
-    });
+    const target = await resolveTarget(environment, intent, spec);
     if (branch !== target.recorded) {
       throw new RefusalError(
         `the checked-out branch ${branch} is not the recorded branch ${target.recorded}; nothing committed`,

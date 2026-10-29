@@ -42,6 +42,12 @@ verification:
   profile: ts
   stub_files:
     - integrations/specsmd/src/gate/tests/go-subtests.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: lock-test-names-go-subtests

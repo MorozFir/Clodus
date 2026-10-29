@@ -38,6 +38,12 @@ owned_paths:
   - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md
   - .specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**
   - CLAUDE.md (bolt type rule only)
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verified-bolt-type-definition

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 3,
+  "finding": "f-b3e28a7427d3",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:216-227",
+      "note": "complete spawns bolt-complete.cjs with cwd = input.worktree and AIDLC_GIT_BIN = <topicRoot>/integrations/specsmd/bin/aidlc-git"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:582-584",
+      "note": "runGit spawns the AIDLC_GIT_BIN launcher with cwd = process.cwd() (the bolt worktree) for the commit step at line 651"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "the launcher takes root from git rev-parse --show-toplevel of $PWD and execs <root>/integrations/specsmd/dist/bin/aidlc-git.js, so the bolt worktree dist runs despite the pin"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-238",
+      "note": "the worker profile already allows the verification commands and the launcher form <worktree>/integrations/specsmd/bin/aidlc-git, which run worker-built code directly"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:59-64",
+      "note": "verification commands are npm run build and npx vitest run, which execute worker-written src modules imported by the tests"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:254-281",
+      "note": "the deny rules are tool-call permission rules only; no OS sandbox is configured under src/run (grep -i sandbox returns nothing), so code run by an allowed command is not bound by them"
+    }
+  ],
+  "severity_adjustment": "lower-two",
+  "rationale": "The claim turns on whether running the worker-built dist from the completion step gives the worker more than it already has. The launcher does resolve its root from the bolt worktree cwd (bin/aidlc-git:10-23, integration.ts:219, bolt-complete.cjs:584), so the pin does not stop worktree code from running and the comment at integration.ts:220-221 is wrong; but the worker profile already allows npm run build, npx vitest run and the worktree aidlc-git launcher (profile.ts:230-238, verification.yaml:59-64), and the deny rules at profile.ts:254-281 bind only tool calls with no OS sandbox, so worker code already runs unrestricted under the same user. The defect is real as an incomplete hardening of the completion path, but the claimed capability gain over the worker's existing reach is close to nil, so high overstates it and low fits."
+}

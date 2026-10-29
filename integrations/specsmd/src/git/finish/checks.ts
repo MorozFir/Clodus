@@ -3,11 +3,10 @@ import { join } from "node:path";
 import { formatError } from "../../shared/errors.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
-import { RefusalError } from "../errors.js";
 import type { Change } from "../messages/changes.js";
 import { branchChanges } from "../messages/diff.js";
-import { classifyBranchName } from "../rules/branch-names.js";
-import { parseGitBlock, readGitBlock } from "../state/git-state.js";
+import { parseGitBlock, unconvertedBoltMessage } from "../state/git-state.js";
+import { IntegrationHistory, referenceRef } from "../state/integration.js";
 import { defaultGitRun, gitText } from "../worktree/git-run.js";
 
 // EN: Completion checks of `intent finish`: a pure collection of failures.
@@ -30,18 +29,16 @@ export interface FinishInput {
   readonly config: GitConfig;
   readonly intent: string;
   readonly base: string;
+  /** EN: Topic branch of the intent; the history of `HEAD` is read when it is absent. RU: Ветка topic интента; если ее нет, читается история `HEAD`. */
+  readonly topic?: string;
 }
 
 export interface FinishReport {
   readonly failures: readonly FinishFailure[];
   readonly warnings: readonly string[];
+  /** EN: Branches recorded in `git.branch` of the bolts of the intent. RU: Ветки, записанные в `git.branch` болтов интента. */
+  readonly branches?: readonly string[];
 }
-
-const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
-const STAGES: readonly ("inception" | "operations")[] = [
-  "inception",
-  "operations",
-];
 
 /**
  * EN: Paths that the pattern scan never reads: directories end with `/`, files are exact root names.
@@ -55,21 +52,24 @@ export const ALLOWED_PATHS: readonly string[] = [
   "CLAUDE.local.md",
 ];
 
+/**
+ * EN: Pathspec of the pattern diff: the whole tree without `ALLOWED_PATHS`, so the diff never carries the agent-only
+ * EN: files (gate reports in `memory-bank/` alone exceed the output limit of `exec` on a large intent).
+ * RU: Pathspec диффа шаблонов: все дерево без `ALLOWED_PATHS`, поэтому дифф не несет файлы только для агентов
+ * RU: (одни отчеты ворот в `memory-bank/` превышают предел вывода `exec` на большом намерении).
+ */
+export const ALLOWED_PATHSPEC: readonly string[] = [
+  "--",
+  ".",
+  ...ALLOWED_PATHS.map((entry) =>
+    entry.endsWith("/")
+      ? `:(exclude,top)${entry.slice(0, -1)}`
+      : `:(exclude,top,literal)${entry}`,
+  ),
+];
+
 const filled = (value: string | null | undefined): string | undefined =>
   value === undefined || value === null || value === "" ? undefined : value;
-
-// EN: True when `commit` is a commit that `HEAD` contains.
-// RU: Истина, если `commit` - коммит, который содержит `HEAD`.
-async function containedInHead(root: string, commit: string): Promise<boolean> {
-  if (!HEX_COMMIT.test(commit)) {
-    return false;
-  }
-  const result = await defaultGitRun(
-    ["merge-base", "--is-ancestor", commit, "HEAD"],
-    { cwd: root },
-  );
-  return result.status === 0;
-}
 
 // EN: Names of the subdirectories of `directory`; a missing directory has none.
 // RU: Имена подкаталогов `directory`; у отсутствующего каталога их нет.
@@ -103,12 +103,31 @@ async function readOptional(
   }
 }
 
+// EN: The integration of every bolt with a `git:` block is read from the history of the topic branch: a reachable
+// EN: commit with its `Bolt` trailer or its historical subject. A complete bolt without a block is a failure of check
+// EN: `bolt` that asks to convert its record. A failed history walk is refused (exit 3). The branches recorded in the
+// EN: blocks are collected for the branch check.
+// RU: Интеграция каждого болта с блоком `git:` читается из истории ветки topic: достижимый коммит с его трейлером
+// RU: `Bolt` или его историческим заголовком. Завершенный болт без блока - нарушение проверки `bolt` с указанием
+// RU: преобразовать его запись. Неудачный обход истории - отказ (код 3). Ветки, записанные в блоках, собираются
+// RU: для проверки веток.
 async function checkBoltRecords(
   input: FinishInput,
   failures: FinishFailure[],
   warnings: string[],
+  branches: string[],
 ): Promise<void> {
   const directory = join(input.root, "memory-bank", "bolts");
+  let history: IntegrationHistory | undefined;
+  const historyOf = async (): Promise<IntegrationHistory> => {
+    history ??= await IntegrationHistory.read(
+      input.root,
+      input.topic === undefined
+        ? "HEAD"
+        : await referenceRef(input.root, input.topic),
+    );
+    return history;
+  };
   let found = 0;
   const hash = /-([0-9a-f]{8})$/.exec(input.intent)?.[1];
   for (const id of await subdirectories(directory)) {
@@ -151,25 +170,28 @@ async function checkBoltRecords(
     }
     const git = parseGitBlock(document.get("git"));
     if (git === undefined) {
+      // EN: A bolt that is not complete is already reported above; a complete bolt without a block is a record that
+      // EN: was not converted, so its integration cannot be verified.
+      // RU: Незавершенный болт уже указан выше; завершенный болт без блока - непреобразованная запись, поэтому его
+      // RU: интеграцию нельзя проверить.
       if (complete) {
-        warnings.push(
-          `bolt ${id} has no git block (legacy bolt): integration is not verified`,
-        );
+        failures.push({
+          check: "bolt",
+          bolt: id,
+          message: unconvertedBoltMessage(id),
+        });
       }
       continue;
     }
-    const integrated = filled(git["integrated_commit"]);
-    if (integrated === undefined) {
+    const branch = filled(git["branch"]);
+    if (branch !== undefined && branch !== input.topic) {
+      branches.push(branch);
+    }
+    if ((await historyOf()).find(id, input.intent) === null) {
       failures.push({
         check: "integration",
         bolt: id,
-        message: `bolt ${id} is not integrated: git.integrated_commit is not recorded`,
-      });
-    } else if (!(await containedInHead(input.root, integrated))) {
-      failures.push({
-        check: "integration",
-        bolt: id,
-        message: `bolt ${id} is not integrated: integrated_commit ${integrated} is not contained in HEAD`,
+        message: `bolt ${id} is not integrated: no commit with the trailer Bolt: ${id} or the subject merge(${input.intent}): integrate bolt ${id} is reachable from ${input.topic ?? "HEAD"}`,
       });
     }
   }
@@ -212,62 +234,34 @@ async function checkUnits(
   }
 }
 
-async function checkStages(
-  input: FinishInput,
-  failures: FinishFailure[],
-): Promise<void> {
-  const file = join(
-    input.root,
-    "memory-bank",
-    "intents",
-    input.intent,
-    "requirements.md",
-  );
-  let block: Awaited<ReturnType<typeof readGitBlock>>;
-  try {
-    block = await readGitBlock(file);
-  } catch (error) {
-    throw new RefusalError(`intent ${input.intent}: cannot read ${file}`, {
-      cause: error,
-    });
-  }
-  for (const stage of STAGES) {
-    const branch = filled(block?.[`${stage}_branch`]);
-    if (branch === undefined) {
-      continue;
-    }
-    const commit = filled(block?.[`${stage}_integrated_commit`]);
-    if (commit === undefined || !(await containedInHead(input.root, commit))) {
-      failures.push({
-        check: "integration",
-        branch,
-        message: `${stage} stage ${branch} of intent ${input.intent} is not integrated: ${stage}_integrated_commit ${commit === undefined ? "is not recorded" : `${commit} is not contained in HEAD`}`,
-      });
-    }
-  }
-}
-
 /**
- * EN: Bolts and units of the intent and the integration records of its stages.
- * RU: Болты и модули интента и записи интеграции его стадий.
+ * EN: Bolts and units of the intent; stage branches no longer exist, so old stage keys of the block are not checked.
+ * RU: Болты и модули интента; веток стадий больше нет, поэтому старые ключи стадий блока не проверяются.
  */
 export async function checkBolts(input: FinishInput): Promise<FinishReport> {
   const failures: FinishFailure[] = [];
   const warnings: string[] = [];
-  await checkBoltRecords(input, failures, warnings);
+  const branches: string[] = [];
+  await checkBoltRecords(input, failures, warnings, branches);
   await checkUnits(input, failures);
-  await checkStages(input, failures);
-  return { failures, warnings };
+  return { failures, warnings, branches };
 }
 
 /**
- * EN: Work branches of the intent that `HEAD` does not contain.
- * RU: Рабочие ветки интента, которых `HEAD` не содержит.
+ * EN: Branches recorded in `git.branch` of the bolts of the intent, local or remote-tracking, that `HEAD` does not
+ * EN: contain; no other branch is read, and no id is read out of a branch name.
+ * RU: Ветки, записанные в `git.branch` болтов интента, локальные или удаленного отслеживания, которых `HEAD` не
+ * RU: содержит; другие ветки не читаются, и id из имени ветки не извлекается.
  */
 export async function checkWorkBranches(
   input: FinishInput,
+  recorded: readonly string[],
 ): Promise<FinishFailure[]> {
   const { remote } = input.config;
+  const wanted = new Set(recorded);
+  if (wanted.size === 0) {
+    return [];
+  }
   const listing = await gitText(
     defaultGitRun,
     input.root,
@@ -287,8 +281,7 @@ export async function checkWorkBranches(
       ? ref.slice("refs/heads/".length)
       : ref.slice(`refs/remotes/`.length);
     const short = local ? name : name.slice(remote.length + 1);
-    const found = classifyBranchName(short, input.config);
-    if (ref === "" || found.kind !== "work" || found.intent !== input.intent) {
+    if (ref === "" || !wanted.has(short)) {
       continue;
     }
     failures.push({
@@ -492,7 +485,7 @@ export async function runFinishChecks(
 ): Promise<FinishReport> {
   const range = `${input.config.remote}/${input.base}`;
   const bolts = await checkBolts(input);
-  const branches = await checkWorkBranches(input);
+  const branches = await checkWorkBranches(input, bolts.branches ?? []);
   const changes = await branchChanges(defaultGitRun, input.root, range, "HEAD");
   const diff = await gitText(
     defaultGitRun,
@@ -506,6 +499,7 @@ export async function runFinishChecks(
       "--src-prefix=a/",
       "--dst-prefix=b/",
       `${range}...HEAD`,
+      ...ALLOWED_PATHSPEC,
     ],
     `read the diff against ${range}`,
   );

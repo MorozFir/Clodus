@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 2,
+  "finding": "f-31f7b36aa38f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/types.ts:22",
+      "note": "QUESTION_ID = /^q-[0-9a-f]{8}$/, so the q-id is never a UUID"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:122-134",
+      "note": "sendingAsk puts the q-id after --retry-request"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:206-211",
+      "note": "every first worker ask uses sendingAsk(fields.id, ...)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:247-249",
+      "note": "resume without a message id re-issues sendingAsk(id, ...)"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/cli/handlers/orchestration/question-handler.js:27",
+      "note": "orchestration ask goes through callOrchestrationMutation(client, flags, 'orchestration.ask', ...)"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/cli/handlers/orchestration/mutation-request.js:11",
+      "note": "readRetryRequestFlag(flags) runs first, before any request is sent"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/cli/retry-request-flag.js:18-19",
+      "note": "a value that is not a retry request id throws RuntimeClientError('invalid_argument', ...)"
+    },
+    {
+      "ref": "/home/morozfir/.cache/orca/appimage/32e126eb8bab10f9b66eb4ed/a661a7066abe809b75eeb8fe/resources/app.asar.unpacked/out/shared/orchestration-retry-request-id.js:5",
+      "note": "RETRY_REQUEST_ID_PATTERN is the UUID pattern"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca.ts:107-113",
+      "note": "a non-ok response becomes TransportError (exit 1)"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/probes/question-bridge.log:1",
+      "note": "the Orca CLI in use is version 1.4.230"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/orca-question-bridge.md:23-28",
+      "note": "AC-1 requires the worker ask to block until the reply and exit 0 with the answer"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether Orca 1.4.230 accepts the q-id (q-xxxxxxxx) that sendingAsk passes as --retry-request on every first ask and on a resume that has no message id. The installed Orca CLI sends orchestration ask through callOrchestrationMutation, which first calls readRetryRequestFlag, and that function throws invalid_argument for any value that does not match the UUID pattern, so no question is posted and orcaResult turns the failure into a TransportError with exit 1. As a result no Orca worker question reaches the coordinator and orca-question-bridge AC-1 cannot be met, so the critical severity fits."
+}

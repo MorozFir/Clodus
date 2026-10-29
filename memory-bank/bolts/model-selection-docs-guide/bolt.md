@@ -47,6 +47,12 @@ models:
     override_reason: null
   pin: null
 work_branch: feature/model-selection--construction--model-selection-docs-guide--model-selection
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-selection-docs-guide

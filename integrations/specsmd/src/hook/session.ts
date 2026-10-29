@@ -7,7 +7,9 @@ import { loadOrCreateLedger } from "../gate/ledger/ledger-file.js";
 import { nextCommand } from "../gate/loop/phases.js";
 import { logEvent } from "../gate/loop/state.js";
 import type { LoopState } from "../gate/loop/types.js";
+import { pendingQuestionsContext } from "../run/questions/pending.js";
 import { discoverActive } from "./active.js";
+import { isWorker } from "./bash-rules.js";
 import type { HookEnv } from "./pre-tool-use.js";
 import { mutateState } from "./state-update.js";
 import type { StopDecision } from "./subagent-stop.js";
@@ -133,5 +135,31 @@ export async function sessionStart(
     );
     blocks.push(lines.join("\n"));
   }
+  const questions = await coordinatorQuestions(input, env, root);
+  if (questions !== null) {
+    blocks.push(questions);
+  }
   return blocks.length === 0 ? null : blocks.join("\n\n");
+}
+
+// EN: Pending questions for the coordinator session (read-only); nothing for a worker (`AIDLC_ROLE`) or a role run
+// EN: (`agent_id`); a read error is reported and skipped.
+// RU: Ожидающие вопросы для сессии координатора (только чтение); ничего для рабочего (`AIDLC_ROLE`) или запуска роли
+// RU: (`agent_id`); ошибка чтения сообщается и пропускается.
+async function coordinatorQuestions(
+  input: HookInput,
+  env: HookEnv,
+  root: string,
+): Promise<string | null> {
+  if (isWorker({ agentId: input.agentId, role: null }, env.vars)) {
+    return null;
+  }
+  try {
+    return await pendingQuestionsContext(root);
+  } catch (error) {
+    env.stderr(
+      `aidlc-hook: cannot read the pending questions (${error instanceof Error ? error.message : String(error)})\n`,
+    );
+    return null;
+  }
 }

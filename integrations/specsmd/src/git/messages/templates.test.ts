@@ -13,7 +13,6 @@ import {
   renderBoltCompletionMessage,
   renderBoltStageMessage,
   renderIntegrationMessage,
-  renderIntegrationRecordMessage,
   renderIntentStageMessage,
   renderPullRequest,
 } from "./templates.js";
@@ -211,33 +210,6 @@ describe("renderIntegrationMessage", () => {
     expect(subjectOf(text)).toBe(`merge(${INTENT}): integrate stage inception`);
     expect(text).toContain(LIST);
   });
-
-  it("render-message-templates EC-4 the integration record has the subject docs(<unit>): record integration of bolt <bolt-id>", () => {
-    const text = renderIntegrationRecordMessage({
-      intent: INTENT,
-      unit: "git-cli",
-      target: { kind: "bolt", id: BOLT },
-      changes: [
-        change("M", "memory-bank/bolts/x/bolt.md"),
-        change("M", "memory-bank/intents/a/units/git-cli/construction-log.md"),
-      ],
-    });
-    expect(subjectOf(text)).toBe(
-      `docs(git-cli): record integration of bolt ${BOLT}`,
-    );
-    expect(text.split("\n")).toContain("  M memory-bank/bolts/x/bolt.md");
-  });
-
-  it("render-message-templates EC-4 the integration record of a stage has the subject docs(<intent-id>): record integration of stage <stage>", () => {
-    const text = renderIntegrationRecordMessage({
-      intent: INTENT,
-      target: { kind: "stage", id: "operations" },
-      changes: [change("M", "memory-bank/intents/a/requirements.md")],
-    });
-    expect(subjectOf(text)).toBe(
-      `docs(${INTENT}): record integration of stage operations`,
-    );
-  });
 });
 
 describe("renderPullRequest", () => {
@@ -343,19 +315,6 @@ describe("validation of rendered messages", () => {
       target: { kind: "stage", id: "operations" },
       topic: TOPIC,
       branch: `${TOPIC}--operations--${INTENT}`,
-      summary,
-      changes,
-    }),
-    renderIntegrationRecordMessage({
-      intent: INTENT,
-      unit: "git-cli",
-      target: { kind: "bolt", id: BOLT },
-      summary,
-      changes,
-    }),
-    renderIntegrationRecordMessage({
-      intent: INTENT,
-      target: { kind: "stage", id: "inception" },
       summary,
       changes,
     }),

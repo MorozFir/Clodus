@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-f3e20a34969a",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:638-641",
+      "note": "the worker guard returns ALLOW when the quote-stripped text lacks the literal aidlc-gate/aidlc-run, so `integrations/specsmd/bin/aidlc-g?te checkpoint ...` is allowed before any parsing"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:330-340",
+      "note": "a first word that is neither GATE_WORD/RUN_WORD nor in LAUNCHERS (`$G`, `script`, `sh file`) returns without an invocation and without setting hidden"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:213-233",
+      "note": "LAUNCHERS does not contain `script` or any expansion form"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:691",
+      "note": "decisionGuard returns ALLOW when no invocation was collected"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1384-1392",
+      "note": "checkBash relies on decisionGuard for the worker check; with no active bolt only git rules follow"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:55-56",
+      "note": "the gate takes --approved-by as a plain required string; no AIDLC_ROLE, TTY or caller check exists in src/gate (grep for process.env/isTTY found none in the decision commands)"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:300-301",
+      "note": "plan states the hook is the only enforcement point between a worker and the human-decision commands"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker that reaches the guard with a glob- or variable-built program word can actually record a human-only gate decision. The prefilter at bash-rules.ts:638-641 and the non-launcher return at bash-rules.ts:338-340 let such lines through to ALLOW at line 691, and the gate itself takes --approved-by as a plain string with no role or caller check, so the plan's sole enforcement point is bypassed. The harm is the one claimed (checkpoint approvals, finding accepts, budget, resume, abort recorded under a human name by a misbehaving or steered worker, the exact threat the story exists for), and the documented best-effort limits in vc-03 are not a mitigation, so high fits."
+}

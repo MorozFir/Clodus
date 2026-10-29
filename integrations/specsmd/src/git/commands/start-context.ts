@@ -5,11 +5,15 @@ import { formatError } from "../../shared/errors.js";
 import type { Logger } from "../../shared/log.js";
 import { type GitConfig, loadGitConfig } from "../config/config.js";
 import { RefusalError } from "../errors.js";
-import { readGitBlock, type GitBlock } from "../state/git-state.js";
+import {
+  isStateV2,
+  readGitBlock,
+  unconvertedIntentMessage,
+  type GitBlock,
+} from "../state/git-state.js";
 import { createOrcaClient, OrcaCreateError } from "../worktree/orca-client.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { gitWorktreePath } from "../worktree/git-provider.js";
-import { assertConfigRefName } from "../worktree/refs.js";
 import {
   gitWorktreeRoot,
   providerFor,
@@ -43,10 +47,10 @@ export interface StartEnvironment {
 }
 
 /**
- * EN: Repository root and validated configuration; a base branch or remote that git refuses is a configuration error
- * EN: (exit 7) raised before any git side effect.
- * RU: Корень репозитория и проверенная конфигурация; имя базовой ветки или remote, отвергнутое git, - ошибка
- * RU: конфигурации (код 7), вызываемая до любого побочного эффекта git.
+ * EN: Repository root and validated configuration; a target branch or remote that git refuses is a configuration error
+ * EN: (exit 7) raised by `loadGitConfig` before any git side effect.
+ * RU: Корень репозитория и проверенная конфигурация; имя целевой ветки или remote, отвергнутое git, - ошибка
+ * RU: конфигурации (код 7), вызываемая `loadGitConfig` до любого побочного эффекта git.
  */
 export async function openEnvironment(
   context: CommandContext,
@@ -54,8 +58,6 @@ export async function openEnvironment(
 ): Promise<StartEnvironment> {
   const root = await repositoryRoot(context);
   const config = await loadGitConfig(root);
-  await assertConfigRefName(config.base_branch, "base_branch");
-  await assertConfigRefName(config.remote, "remote");
   return {
     root,
     config,
@@ -63,6 +65,20 @@ export async function openEnvironment(
     now: deps.now ?? ((): Date => new Date()),
     logger: context.logger,
   };
+}
+
+/**
+ * EN: Guidance of the removed stage forms (`stage start`, `integrate --stage`): inception and operations are committed
+ * EN: on the topic branch; `intent` is named when it is a valid id, otherwise a placeholder.
+ * RU: Подсказка удаленных форм стадий (`stage start`, `integrate --stage`): inception и operations коммитятся в ветку
+ * RU: topic; `intent` называется, если это допустимый id, иначе заполнитель.
+ */
+export function stageBranchesRemoved(intent: string | undefined): string {
+  const id =
+    intent !== undefined && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(intent)
+      ? intent
+      : "<intent-id>";
+  return `stage branches no longer exist: commit the stage on the topic branch of the intent with aidlc-git commit --intent ${id} --stage inception|operations --summary <text>`;
 }
 
 /**
@@ -108,8 +124,10 @@ export async function branchTaken(
 }
 
 /**
- * EN: The git block of `requirements.md` of an intent in the work tree; an unknown or legacy intent is refused (exit 3).
- * RU: Блок git файла `requirements.md` интента в рабочем дереве; неизвестный или устаревший интент отклоняется (код 3).
+ * EN: The git block of `requirements.md` of an intent in the work tree; an unknown intent, and an intent without a block
+ * EN: of schema `aidlc-git-state/v2`, are refused (exit 3), the latter with the instruction to convert its git block.
+ * RU: Блок git файла `requirements.md` интента в рабочем дереве; неизвестный интент и интент без блока схемы
+ * RU: `aidlc-git-state/v2` отклоняются (код 3), последний - с указанием преобразовать его блок git.
  */
 export async function readIntentGit(
   environment: StartEnvironment,
@@ -134,10 +152,8 @@ export async function readIntentGit(
     }
     throw error;
   }
-  if (block === undefined) {
-    throw new RefusalError(
-      `intent ${intent} is a legacy intent: requirements.md has no git block`,
-    );
+  if (!isStateV2(block)) {
+    throw new RefusalError(unconvertedIntentMessage(intent));
   }
   const topic = block["topic_branch"];
   if (topic === undefined || topic === null || topic === "") {

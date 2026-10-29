@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aidlc-event-log/v1",
+  "title": "aidlc-event-log/v1: one line of memory-bank/intents/<intent>/events.jsonl",
+  "$comment": "The log is append-only; each line is one JSON object. Readers skip unparsable lines with a warning and ignore unknown types. Times use the seconds format YYYY-MM-DDTHH:MM:SSZ.",
+  "oneOf": [
+    { "$ref": "#/$defs/question" },
+    { "$ref": "#/$defs/shown" },
+    { "$ref": "#/$defs/answered" },
+    { "$ref": "#/$defs/delivery" },
+    { "$ref": "#/$defs/notified" },
+    { "$ref": "#/$defs/orcaMessage" },
+    { "$ref": "#/$defs/orcaBind" },
+    { "$ref": "#/$defs/decision" },
+    { "$ref": "#/$defs/autonomyChange" },
+    { "$ref": "#/$defs/escalation" }
+  ],
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "questionId": { "type": "string", "pattern": "^q-[0-9a-f]{8}$" },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "checkpoint",
+        "disposition",
+        "procedural",
+        "push-mr",
+        "spec-wrong",
+        "abort",
+        "scope"
+      ]
+    },
+    "level": {
+      "type": "string",
+      "enum": ["supervised", "assisted", "autonomous", "unknown"]
+    },
+    "nullableString": { "type": ["string", "null"] },
+    "source": {
+      "type": "object",
+      "required": ["backend"],
+      "oneOf": [
+        {
+          "properties": {
+            "backend": { "const": "session" },
+            "ref": { "$ref": "#/$defs/nullableString" }
+          }
+        },
+        {
+          "required": ["message_id"],
+          "properties": {
+            "backend": { "const": "orca" },
+            "message_id": { "type": "string" },
+            "terminal": { "$ref": "#/$defs/nullableString" },
+            "run": { "$ref": "#/$defs/nullableString" },
+            "dispatch": { "$ref": "#/$defs/nullableString" }
+          }
+        },
+        {
+          "required": ["agent_id", "handoff"],
+          "properties": {
+            "backend": { "const": "subagent" },
+            "agent_id": { "type": "string" },
+            "handoff": { "type": "string" }
+          }
+        },
+        {
+          "required": ["event"],
+          "properties": {
+            "backend": { "const": "hook" },
+            "event": { "type": "string", "pattern": "^[0-9a-f]{16}$" }
+          }
+        }
+      ]
+    },
+    "question": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "id",
+        "intent",
+        "kind",
+        "bolt",
+        "stage",
+        "question",
+        "options",
+        "recommendation",
+        "asked_at",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "question" },
+        "id": { "$ref": "#/$defs/questionId" },
+        "intent": { "type": "string" },
+        "kind": {
+          "oneOf": [{ "$ref": "#/$defs/kind" }, { "type": "null" }]
+        },
+        "bolt": { "$ref": "#/$defs/nullableString" },
+        "stage": { "$ref": "#/$defs/nullableString" },
+        "question": { "type": "string", "maxLength": 8192 },
+        "details": { "type": "string" },
+        "options": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "recommendation": { "$ref": "#/$defs/nullableString" },
+        "asked_at": { "$ref": "#/$defs/time" },
+        "source": { "$ref": "#/$defs/source" }
+      }
+    },
+    "shown": {
+      "type": "object",
+      "required": ["v", "type", "id", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "shown" },
+        "id": { "$ref": "#/$defs/questionId" },
+        "at": { "$ref": "#/$defs/time" }
+      }
+    },
+    "answered": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "id",
+        "at",
+        "option",
+        "text",
+        "decided_by",
+        "level",
+        "rule",
+        "approver"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "answered" },
+        "id": { "$ref": "#/$defs/questionId" },
+        "at": { "$ref": "#/$defs/time" },
+        "option": { "type": "string", "minLength": 1 },
+        "text": { "$ref": "#/$defs/nullableString" },
+        "decided_by": { "enum": ["human", "coordinator"] },
+        "level": { "$ref": "#/$defs/level" },
+        "rule": { "type": "string" },
+        "approver": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "required": ["v", "type", "id", "status", "method", "at", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "delivery" },
+        "id": { "$ref": "#/$defs/questionId" },
+        "status": { "enum": ["delivered", "failed", "pending"] },
+        "method": {
+          "enum": [
+            "session",
+            "none",
+            "reply",
+            "reply+wake",
+            "resume",
+            "handoff"
+          ]
+        },
+        "at": { "$ref": "#/$defs/time" },
+        "error": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "notified": {
+      "type": "object",
+      "required": ["v", "type", "id", "at", "channel", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "notified" },
+        "id": { "$ref": "#/$defs/questionId" },
+        "at": { "$ref": "#/$defs/time" },
+        "channel": { "enum": ["command", "notify-send", "bell"] },
+        "status": { "enum": ["ok", "failed"] },
+        "error": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "orcaMessage": {
+      "type": "object",
+      "required": ["v", "type", "message_id", "msg_type"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "orca-message" },
+        "message_id": { "type": "string" },
+        "msg_type": { "type": "string" },
+        "from": { "$ref": "#/$defs/nullableString" },
+        "subject": { "$ref": "#/$defs/nullableString" },
+        "body": { "type": "string" },
+        "at": { "$ref": "#/$defs/nullableString" },
+        "run": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "orcaBind": {
+      "type": "object",
+      "required": ["v", "type", "run", "handle", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "orca-bind" },
+        "run": { "type": "string" },
+        "handle": { "type": "string" },
+        "at": { "$ref": "#/$defs/time" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "id",
+        "intent",
+        "bolt",
+        "kind",
+        "command",
+        "decided_by",
+        "level",
+        "rule",
+        "approver",
+        "question",
+        "at"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "decision" },
+        "id": { "type": "string", "pattern": "^d-[0-9a-f]{8}$" },
+        "intent": { "type": "string" },
+        "bolt": { "type": "string" },
+        "kind": { "$ref": "#/$defs/kind" },
+        "command": { "type": "string" },
+        "decided_by": { "enum": ["human", "coordinator"] },
+        "level": { "$ref": "#/$defs/level" },
+        "rule": { "type": "string" },
+        "approver": { "type": "string" },
+        "question": { "$ref": "#/$defs/nullableString" },
+        "at": { "type": "string" }
+      }
+    },
+    "autonomyChange": {
+      "type": "object",
+      "required": ["v", "type", "from", "to"],
+      "properties": {
+        "v": { "const": 1 },
+        "type": { "const": "autonomy-change" },
+        "intent": { "type": "string" },
+        "scope": { "enum": ["intent", "project"] },
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "set_by": { "type": "string" },
+        "reason": { "$ref": "#/$defs/nullableString" },
+        "at": { "type": "string" }
+      }
+    },
+    "escalation": {
+      "$comment": "Hook escalation line of the runner (no type); inbox imports each once as a question with backend hook.",
+      "type": "object",
+      "required": ["v", "kind", "action", "reason"],
+      "not": { "required": ["type"] },
+      "properties": {
+        "v": { "const": 1 },
+        "kind": { "const": "escalation" },
+        "bolt": { "$ref": "#/$defs/nullableString" },
+        "stage": { "$ref": "#/$defs/nullableString" },
+        "action": { "type": "string" },
+        "reason": { "type": "string" },
+        "ts": { "type": "string" }
+      }
+    }
+  }
+}

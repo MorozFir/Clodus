@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-2c8f42812353",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/shell.ts:41-56", "note": "RESERVED contains time, command and exec" },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:631-638", "note": "endCommand strips only leading reserved words, so `time -p aidlc-gate ...` leaves words [-p, aidlc-gate, ...]" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:409-424", "note": "toolAt/runTimeAt at position 0 fail for `-p` (RUN_TIME_NAME at line 239 has no `-`), `-p` is neither a filling launcher nor in LAUNCHERS, so the function returns with no invocation" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:838-875", "note": "decisionGuard denies only through scan.invocations or scan.hidden; with both empty it reaches `return ALLOW`" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:20-27", "note": "AC-1/AC-2 require a worker's aidlc-gate checkpoint/resume/abort and any --approved-by use to be denied" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a reserved word with an option (`time -p`, `command -p`, `exec -a x`) in front of a literal aidlc-gate call hides it from the worker guard. The parser drops `time`/`command`/`exec` but keeps `-p`, and collectInvocations returns at bash-rules.ts:422 because `-p` is not a tool, a run-time word or a launcher, so decisionGuard finds no invocation, sets no hidden flag and returns ALLOW at line 875. A worker can therefore run `time -p aidlc-gate checkpoint ... --approved-by h`, which AC-1 and AC-2 require to be denied; the AIDLC_ROLE worker path and the launcher scan are new in this bolt, so the gap is introduced, and medium fits a bypass that needs an unusual but ordinary prefix."
+}

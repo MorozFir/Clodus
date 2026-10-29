@@ -1,6 +1,12 @@
 // EN: Command specification of `aidlc-gate` for the shared command line framework (design 7.1).
 // RU: Описание команд `aidlc-gate` для общего каркаса командной строки (дизайн 7.1).
-import type { CliSpec, CommandSpec, OptionSpec } from "../../shared/cli.js";
+import { DECIDERS } from "../../autonomy/rules.js";
+import type {
+  CliSpec,
+  CommandContext,
+  CommandSpec,
+  OptionSpec,
+} from "../../shared/cli.js";
 import { LENSES, ROLES } from "../ledger/types.js";
 import { runBudget } from "./commands-budget.js";
 import { runConflict, runConflictResolve } from "./commands-conflict.js";
@@ -25,7 +31,7 @@ import {
   runTally,
   runTriagePlan,
 } from "./commands-rounds.js";
-import type { Clock } from "./context.js";
+import { DECLARED_KINDS, type Clock } from "./context.js";
 import {
   CHECKPOINT_NAMES,
   CONFLICT_RESOLUTIONS,
@@ -33,6 +39,7 @@ import {
   PHASES,
   RESULT_SCHEMA,
 } from "./types.js";
+import { workerRefusal, WorkerRoleError } from "./worker-role.js";
 
 export interface GateCliOptions {
   // EN: Clock injected by tests; defaults to the system clock.
@@ -52,12 +59,49 @@ const approvedBy: OptionSpec = {
   valueName: "name",
   required: true,
 };
+// EN: Options of the human-decision commands: who decided, a declared procedural kind and the question answered.
+// RU: Опции команд, требующих решения человека: кто решил, объявленный процедурный вид и вопрос, на который дан ответ.
+const decisionOptions: Record<string, OptionSpec> = {
+  "decided-by": {
+    type: "string",
+    description:
+      "Who decides: the human (default) or the coordinator within the autonomy level of the intent",
+    choices: DECIDERS,
+  },
+  "declared-kind": {
+    type: "string",
+    description:
+      "Declare a coordinator decision procedural (resume, conflict resolve test-wrong|implementation-wrong)",
+    choices: DECLARED_KINDS,
+  },
+  question: {
+    type: "string",
+    description: "Id of the question this decision answers",
+    valueName: "q-id",
+  },
+};
+
 const round: OptionSpec = {
   type: "string",
   description: "Verify round number",
   valueName: "n",
   required: true,
 };
+
+/**
+ * EN: Refuses a human-decision command under the worker role before the handler reads or writes anything (exit 3).
+ * RU: Отклоняет команду решения человека под ролью рабочего до того, как обработчик что-либо прочитает или запишет (код 3).
+ */
+function refuseWorker(context: CommandContext): void {
+  const reason = workerRefusal(
+    context.command,
+    (name) => context.getString(name) !== undefined || context.getFlag(name),
+    context.env,
+  );
+  if (reason !== null) {
+    throw new WorkerRoleError(reason);
+  }
+}
 
 export function createGateCli(options: GateCliOptions = {}): CliSpec {
   const clock: Clock = options.now ?? (() => new Date());
@@ -73,7 +117,10 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
     name,
     summary,
     options: { bolt, ...extra },
-    run: (context) => run(context, clock),
+    run: (context) => {
+      refuseWorker(context);
+      return run(context, clock);
+    },
   });
   return {
     name: "aidlc-gate",
@@ -128,6 +175,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             choices: CHECKPOINT_NAMES,
           },
           "approved-by": approvedBy,
+          ...decisionOptions,
         },
       ),
       command(
@@ -153,6 +201,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             valueName: "ref",
           },
           "approved-by": { ...approvedBy, required: false },
+          ...decisionOptions,
         },
       ),
       command("green", "Run the green gate", runGreen),
@@ -180,7 +229,10 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             required: true,
           },
         },
-        run: (context) => runConflict(context, clock),
+        run: (context) => {
+          refuseWorker(context);
+          return runConflict(context, clock);
+        },
         subcommands: [
           command(
             "resolve",
@@ -200,6 +252,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
                 choices: CONFLICT_RESOLUTIONS,
               },
               "approved-by": approvedBy,
+              ...decisionOptions,
             },
           ),
         ],
@@ -279,6 +332,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             required: true,
           },
           "approved-by": approvedBy,
+          ...decisionOptions,
         },
       ),
       command("decide", "Decide: done, fix or escalate", runDecide),
@@ -303,6 +357,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             "Open finding ids (comma-separated) to fix in the extra round (with --extra-round)",
           valueName: "f-ids",
         },
+        ...decisionOptions,
       }),
       {
         name: "finding",
@@ -341,6 +396,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
                 type: "boolean",
                 description: "Allow accepting a critical finding",
               },
+              ...decisionOptions,
             },
           ),
         ],
@@ -360,6 +416,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           required: true,
         },
         "approved-by": approvedBy,
+        ...decisionOptions,
       }),
     ],
   };

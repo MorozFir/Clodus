@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-f67ef9843bd2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:324-339",
+      "note": "integrateRun calls steps.complete with the recorded run.worktree whenever it is non-null, before any integration-history check"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:182-185",
+      "note": "the real complete step first calls boltStatus on the worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:152-155",
+      "note": "boltStatus reads <worktree>/memory-bank/bolts/<bolt>/bolt.md with no existence check"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.ts:214-222",
+      "note": "readFrontmatter awaits readFile directly, so a missing file rejects with ENOENT"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:208-216",
+      "note": "the already-integrated guard lives only in the integrate step, which runs after complete"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:353-354",
+      "note": "a successful aidlc-git integrate removes the bolt worktree"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:226-231",
+      "note": "the coordinator skill in the reviewed tree runs aidlc-run finish after the bolt is integrated"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:147-160",
+      "note": "finishRun appends the run record and then calls integrateRun without catching the error"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether finish reaches the bolt.md read in a worktree that a prior aidlc-git integrate has already removed, before anything checks whether the bolt is already integrated. integrateRun runs steps.complete for any non-null run.worktree (integration.ts:325-332), complete calls boltStatus, and readFrontmatter awaits readFile with no ENOENT handling (frontmatter.ts:218), while the history check that would skip an integrated bolt sits only inside the later integrate step (integration.ts:209-216). So the flow in bolt-start.md:226-231 (integrate, then finish), or a retry after markFinished failed past a successful merge, rejects with ENOENT every time and leaves the run active, which goes against AC-4."
+}

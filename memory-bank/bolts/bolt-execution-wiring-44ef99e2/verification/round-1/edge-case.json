@@ -1,0 +1,345 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "89740686162d188b8d2e54ef6966cebc688d0cc2",
+  "reviewed_tree": "d5a5f64b939485d795ed2e292201b79032126234",
+  "coverage": [
+    { "file": "integrations/specsmd/src/autonomy/decide-allowed-runner.test.ts", "verdict": "reviewed", "note": "test fixture change only" },
+    { "file": "integrations/specsmd/src/git/commands/finish-events.test.ts", "verdict": "reviewed", "note": "no test for a failing events commit on the topic branch" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "reviewed", "note": "commitPendingEvents swallows every RefusalError, including a failed git commit" },
+    { "file": "integrations/specsmd/src/hook/test-helpers.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/admission.test.ts", "verdict": "reviewed", "note": "sequential cases only" },
+    { "file": "integrations/specsmd/src/run/admission.ts", "verdict": "reviewed", "note": "read-only decision; memory read only when threshold > 0, undefined memory is a note in computeNext" },
+    { "file": "integrations/specsmd/src/run/cli.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/cli.ts", "verdict": "reviewed", "note": "routing to command modules; worker-side finish path (finishRoot) now reaches integrateRun" },
+    { "file": "integrations/specsmd/src/run/execution-config.ts", "verdict": "reviewed", "note": "deleted scheduler parser checks (integer minimums, unknown keys, tests mapping) are present in the KEYS table; schema key becomes optional and min_free_memory_mb default 1024 applies to the scheduler by AC-6" },
+    { "file": "integrations/specsmd/src/run/findings-r2.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/finish.test.ts", "verdict": "reviewed", "note": "no retry, pr-mode, bolt_branches: always or already-integrated case" },
+    { "file": "integrations/specsmd/src/run/finish.ts", "verdict": "reviewed", "note": "run record appended before the integration that can fail" },
+    { "file": "integrations/specsmd/src/run/integration.test.ts", "verdict": "reviewed", "note": "steps injected; conflict test uses exit 6 only" },
+    { "file": "integrations/specsmd/src/run/integration.ts", "verdict": "reviewed", "note": "main source of findings" },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/questions/commands.stub.ts", "verdict": "reviewed", "note": "deleted; no remaining import found" },
+    { "file": "integrations/specsmd/src/run/questions/commands.ts", "verdict": "reviewed", "note": "only QUESTION_COMMANDS export added" },
+    { "file": "integrations/specsmd/src/run/run-state.ts", "verdict": "reviewed", "note": "runner writer and validator removed; findRunOfWorktree skips unreadable states" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup.ts", "verdict": "reviewed", "note": "git not asked without runs; unmerged branches are kept, so the integrated-but-unmerged findings do not lose work through cleanup" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.stub.ts", "verdict": "reviewed", "note": "deleted; no remaining import found" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.ts", "verdict": "reviewed", "note": "SCHEDULER_COMMANDS and integratedSet exported" },
+    { "file": "integrations/specsmd/src/run/scheduler/index.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.ts", "verdict": "reviewed", "note": "delegates to loadExecutionSettings" },
+    { "file": "integrations/specsmd/src/run/scheduler/next.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/scheduler/ports.ts", "verdict": "reviewed", "note": "parseWorktrees exported" },
+    { "file": "integrations/specsmd/src/run/scheduler/state.ts", "verdict": "reviewed", "note": "markIntegrated, setPlace, removeStartingRun under the lock; lock dir renamed to .run-lock" },
+    { "file": "integrations/specsmd/src/run/start.test.ts", "verdict": "reviewed", "note": "no concurrent start case" },
+    { "file": "integrations/specsmd/src/run/start.ts", "verdict": "reviewed", "note": "admission outside the state lock; rollback of the starting run matches by started time and status" },
+    { "file": "integrations/specsmd/src/run/test-helpers.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/wiring-routing.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-wiring-44ef99e2/events.jsonl", "verdict": "skipped", "note": "test fixture data, no code path" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "aidlc-run-wiring#AC-4",
+      "title": "Session backend with a bolt branch is marked integrated without a merge",
+      "claim": "integrateRun treats every run with backend session as a bolt without a bolt branch and skips aidlc-git integrate, although with bolt_branches: always aidlc-git bolt start gives a session bolt its own bolt/<id> branch and worktree, so the run is marked integrated while its branch is never merged.",
+      "trigger": "memory-bank/git.yaml sets bolt_branches: always; aidlc-run start <bolt> --backend session runs aidlc-git bolt start without --isolated, which isolates anyway (git/commands/start.ts:750) and returns bolt/<bolt> in its own worktree; start records that place with setPlace (start.ts:640-645); aidlc-run finish <bolt> --outcome completed then sees run.backend === \"session\" and calls markIntegrated without steps.integrate.",
+      "impact": "The coordinator gets exit 0 and status integrated for a bolt whose work stays on bolt/<bolt>; dependents stay blocked by the git-based integrated set and the topic branch misses the bolt's work until someone notices. No data loss because cleanup keeps unmerged branches. Lower if bolt_branches: always is never combined with the session backend.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 342, "line_end": 346, "symbol": "integrateRun", "snippet": "run.backend === \"session\" || run.branch === null || run.worktree === null;" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:750", "role": "source", "note": "const isolated = requested || environment.config.bolt_branches === \"always\"; a session start is isolated too" },
+        { "ref": "integrations/specsmd/src/run/start.ts:640-645", "role": "source", "note": "the place returned by aidlc-git (bolt/<id> and its worktree) is written into the session run" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:342-346", "role": "missing-guard", "note": "decide session by the recorded branch, not by the backend: const session = run.branch === null || run.worktree === null || run.branch === await topicBranchOf(root, intent); or always call steps.integrate and let aidlc-git integrate detect the session bolt (integrateSession in git/commands/integrate.ts:534-540)" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:534-540", "role": "rule", "note": "aidlc-git integrate already decides session by git.branch === topic branch of the bolt record" },
+        { "ref": "integrations/specsmd/src/run/integration.test.ts:162-188", "role": "test", "note": "EC-4 covers only a session run whose branch is the topic branch" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a session run on its own bolt branch is integrated with aidlc-git integrate\", async () => {\n  const root = rootWithRun({ backend: \"session\", worktree: WORKTREE, branch: BRANCH, handle: null });\n  const recorded = recordedSteps({ topicRoot: TOPIC_ROOT, eventsCommitted: true });\n  const result = await integrateRun(\n    { root, intent: INTENT, bolt: BOLT, outcome: \"completed\", now: clock },\n    { steps: recorded.steps },\n  );\n  expect(recorded.integrateInputs).toEqual([{ topicRoot: TOPIC_ROOT, intent: INTENT, bolt: BOLT }]);\n  expect(result.status).toBe(\"integrated\");\n});"
+      },
+      "recommendation": "Skip the merge only when the recorded branch is the topic branch (or no branch is recorded), or delegate the session decision to aidlc-git integrate, which already returns exit 0 for a complete session bolt.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "aidlc-run-wiring#AC-4",
+      "title": "bolt_integration: pr exit 0 is taken as a merge and the run marked integrated",
+      "claim": "With bolt_integration: pr, aidlc-git integrate merges nothing and exits 0 after printing the MR/PR text, and integrateRun treats every exit 0 as a completed merge, marks the run integrated and drops the printed MR/PR text.",
+      "trigger": "memory-bank/git.yaml sets bolt_integration: pr; aidlc-run finish <bolt> --outcome completed for an isolated bolt; aidlc-git integrate returns the pr result (git/commands/integrate.ts:602-641) with exit 0; integrateRun reaches markIntegrated.",
+      "impact": "The run-state reports integrated and finish exits 0 although the bolt branch is only proposed for an MR/PR; finishOutcome prints neither integrate.stdout nor the MR/PR title and body, so the coordinator has no text to open the MR/PR with. Raise if dashboards or the coordinator skill rely on the run status integrated.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 361, "line_end": 361, "symbol": "integrateRun", "snippet": "const integrated = await markIntegrated(root, intent, bolt, clock);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:602-641", "role": "source", "note": "pr mode returns mode: pr with title and body, no merge commit, exit 0" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:348-361", "role": "missing-guard", "note": "check that the bolt is in the topic history before marking it: const history = await IntegrationHistory.read(topicRoot, \"HEAD\"); if (integrate !== null && history.find(bolt, intent) === null) { return { status: \"finished\", ..., procedure: integrate.stdout.trim() }; }" },
+        { "ref": "integrations/specsmd/src/run/finish.ts:180-188", "role": "sink", "note": "only the conflict branch prints integrate output; stdout of a successful integrate is never shown" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"pr mode leaves the run finished and returns the MR/PR text\", async () => {\n  // real git fixture with bolt_integration: pr in memory-bank/git.yaml, bolt branch with one commit\n  const fixture = await integrationFixture({ boltIntegration: \"pr\" });\n  const result = await integrateRun({ root: fixture.root, intent: INTENT, bolt: BOLT, outcome: \"completed\", now: clock });\n  expect(result.status).not.toBe(\"integrated\");\n  expect((await schedulerRuns(fixture.root))[0]?.status).toBe(\"finished\");\n});"
+      },
+      "recommendation": "Mark the run integrated only when the integration merge of the bolt is reachable from the topic branch; in pr mode keep it finished and surface the MR/PR text in the finish output.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": "aidlc-run-wiring#AC-4",
+      "title": "finish crashes when the bolt worktree was already removed by integration",
+      "claim": "integrateRun runs the completion step in the recorded bolt worktree before the already-integrated check of the integrate step, so when aidlc-git integrate has already merged the bolt and removed its worktree, readFrontmatter of the missing bolt.md throws ENOENT and finish fails with the run still active, on every retry.",
+      "trigger": "Coordinator follows .specsmd/aidlc/skills/construction/bolt-start.md:226-230 (integrate the bolt, then aidlc-run finish): aidlc-git integrate merges and removes the bolt worktree (finishIntegration -> removeIntegrated); aidlc-run finish <bolt> --outcome completed calls steps.complete with run.worktree pointing to the removed directory; boltStatus reads <worktree>/memory-bank/bolts/<bolt>/bolt.md and readFile throws ENOENT. Same state after a successful integrate followed by a failure of markFinished (lock timeout) and a retry.",
+      "impact": "The documented coordinator flow can never end the run: each attempt appends another model-run record (see the non-idempotent-retry finding), the run stays open and holds a parallel slot and its owned_paths in admission until it is resumed or edited by hand. Lower once the skill stops integrating before finish, but the retry path stays.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 325, "line_end": 339, "symbol": "integrateRun", "snippet": "if (run.worktree !== null) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:152-155", "role": "sink", "note": "boltStatus reads bolt.md of the worktree without handling a missing file" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:209-216", "role": "missing-guard", "note": "the already-integrated check exists only inside the integrate step; move it before completion: const history = await IntegrationHistory.read(topicRoot, \"HEAD\"); const already = history.find(bolt, intent) !== null; if (run.worktree !== null && !already) { await steps.complete(...) }" },
+        { "ref": "integrations/specsmd/src/shared/frontmatter.ts:214-222", "role": "sink", "note": "readFrontmatter calls readFile directly; ENOENT propagates as a plain Node error" },
+        { "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:226-230", "role": "spec", "note": "after the worker reported the end of the bolt and the bolt is integrated, end the run with aidlc-run finish" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:353-354", "role": "source", "note": "a successful integration removes the bolt worktree" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"finish of a bolt already integrated by hand marks the run integrated without completion\", async () => {\n  const root = rootWithRun({ worktree: \"/does/not/exist/bolt-core-short\" });\n  const recorded = recordedSteps({ topicRoot: TOPIC_ROOT, eventsCommitted: false, alreadyIntegrated: true });\n  // use the real complete step: delete recorded.steps.complete\n  const { complete: _c, ...steps } = recorded.steps;\n  const result = await integrateRun({ root, intent: INTENT, bolt: BOLT, outcome: \"completed\", now: clock }, { steps });\n  expect(result.status).toBe(\"integrated\");\n});"
+      },
+      "recommendation": "Decide whether the bolt is already integrated in the topic history before the completion step, and skip completion (and the merge) for an integrated bolt or a recorded worktree that no longer exists.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "aidlc-run-wiring#AC-4",
+      "title": "Any non-zero integrate exit is handled as a conflict and ends the run",
+      "claim": "integrateRun ends the run as finished for every non-zero exit of aidlc-git integrate, so refusals that merge nothing and leave nothing to continue (dirty bolt worktree, active verify loop, missing topic worktree, lock contention) end the run like a conflict, without the --continue procedure and with finish refusing a retry.",
+      "trigger": "The worker leaves an uncommitted file outside memory-bank in its worktree (the completion step commits only memory-bank); aidlc-git integrate refuses with exit 3 'work worktree ... has uncommitted changes; nothing merged' (git/commands/integrate.ts:595-596); integrateRun calls markFinished(finished) and returns exit 3; a second aidlc-run finish refuses with 'no active run'.",
+      "impact": "A transient refusal turns into a finished-not-integrated run that admission treats as awaiting-integration (holds a parallel slot and its owned_paths) and that finish can no longer retry; recovery needs start --resume, which the output does not mention (procedure is null). Lower if the coordinator skill documents resume after any integrate failure.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 347, "line_end": 360, "symbol": "integrateRun", "snippet": "if (integrate !== null && integrate.exitCode !== 0) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:347", "role": "sink", "note": "markFinished runs before the exit code is inspected" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:594-596", "role": "source", "note": "refusals with exit 3 that merge nothing" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:263-276", "role": "rule", "note": "only the conflict text carries the --continue procedure (exit 6)" },
+        { "ref": "integrations/specsmd/src/run/scheduler/admit.ts:61-70", "role": "sink", "note": "a finished latest run is refused as awaiting-integration" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:347-348", "role": "missing-guard", "note": "const CONFLICT_EXIT = 6; if (integrate !== null && integrate.exitCode !== 0 && integrate.exitCode !== CONFLICT_EXIT) { throw new RunRefusedError(`aidlc-git integrate exited ${integrate.exitCode}: ${firstLine(integrate.stderr)}; the run is still active`); } const finished = await markFinished(...);" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"an integrate refusal other than a conflict keeps the run active\", async () => {\n  const root = rootWithRun();\n  const recorded = recordedSteps({ topicRoot: TOPIC_ROOT, integrateExit: 3, integrateStderr: \"error: work worktree /w has uncommitted changes (a.ts); nothing merged\\n\" });\n  await expect(integrateRun({ root, intent: INTENT, bolt: BOLT, outcome: \"completed\", now: clock }, { steps: recorded.steps })).rejects.toThrow(/nothing merged/);\n  expect((await schedulerRuns(root))[0]).toMatchObject({ ended: null });\n});"
+      },
+      "recommendation": "End the run as finished-not-integrated only for the conflict exit of aidlc-git integrate; keep the run active and report the refusal for every other non-zero exit.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "non-idempotent-retry",
+      "rule": null,
+      "title": "Retry of a failed finish appends a second model-run record",
+      "claim": "finishRun appends the run record before integrateRun, and integrateRun can fail while leaving the run active (and says so), so each retry appends another record for the same run, which the integrate step then commits.",
+      "trigger": "aidlc-run finish <bolt> --outcome completed while the topic branch is not checked out in any worktree (topicRoot step refuses, integration.ts:176-178) or bolt-complete.cjs exits non-zero (integration.ts:333-337 '... the run is still active'); the record is already in model-runs.jsonl; the coordinator fixes the cause and runs finish again; a second record with the same stage and target is appended and commitPath commits both.",
+      "impact": "Cost and usage reports of the bolt count the worker run twice (or more); the duplicate is committed on the topic branch. Raise if the model-runs records feed budget limits.",
+      "location": { "file": "integrations/specsmd/src/run/finish.ts", "line_start": 146, "line_end": 160, "symbol": "finishRun", "snippet": "const record = await appendRunRecord(file, composed);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:333-337", "role": "source", "note": "completion failure throws and keeps the run active" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:221-226", "role": "sink", "note": "model-runs.jsonl is committed with every record in it" },
+        { "ref": "integrations/specsmd/src/run/finish.ts:146-148", "role": "missing-guard", "note": "append only after the integration settled the run, or skip when the file already holds a record with target.bolt and ts >= run.started: if (!(await hasRecordSince(file, bolt, run.started))) { record = await appendRunRecord(file, composed); }" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a retried finish after a failed completion writes one run record\", async () => {\n  const fixture = await startedBoltFixture();\n  const failing = { ...recordedSteps({ topicRoot: fixture.root }).steps, complete: async () => ({ exitCode: 1, stdout: \"\", stderr: \"boom\" }) };\n  await expect(finishRun(fixture.options, { integration: failing })).rejects.toThrow(/still active/);\n  await finishRun(fixture.options, { integration: recordedSteps({ topicRoot: fixture.root }).steps });\n  expect(readJsonl(runsFileFor(fixture.root, { bolt: fixture.bolt }))).toHaveLength(1);\n});"
+      },
+      "recommendation": "Make finish idempotent for the run record: write it once per run, either after the integration settled the run or guarded by a check for an existing record of the same run.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "intent finish hides a failed commit of events.jsonl",
+      "claim": "commitPendingEvents swallows every RefusalError to keep the old refusal of a wrong branch, but commitCoordinatorEvents reports git failures as RefusalError too, so a failed status, add or commit of events.jsonl on the topic branch is lost and intent finish continues without the events (hidden error types: commit rejected by a pre-commit or commit-msg hook, index.lock held by another process, merge in progress, unreadable index).",
+      "trigger": "aidlc-git intent finish <intent> on the topic branch while .git/index.lock exists (another git process in the topic worktree) or a hook rejects the commit; gitText throws RefusalError('commit the event log: git commit ... exited with 128'); the catch drops it and runTopicFile runs the finish checks with events.jsonl uncommitted.",
+      "impact": "The finish completes and writes the MR/PR file while the coordinator events stay uncommitted, so the AC-5 guarantee fails silently; the events are missing from the MR/PR. Lower if the finish checks refuse a dirty topic worktree (they do not check it in git/commands/topic-file.ts).",
+      "location": { "file": "integrations/specsmd/src/git/commands/finish.ts", "line_start": 37, "line_end": 41, "symbol": "commitPendingEvents", "snippet": "if (!(error instanceof RefusalError || error instanceof UsageError)) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/worktree/git-run.ts:42-48", "role": "source", "note": "gitText turns any git failure into RefusalError" },
+        { "ref": "integrations/specsmd/src/run/questions/commit-events.ts:37-61", "role": "source", "note": "status, add, commit and rev-parse all go through gitText" },
+        { "ref": "integrations/specsmd/src/git/commands/finish.ts:30-36", "role": "missing-guard", "note": "keep the try only around the branch lookup: let onTopic = false; try { ...; onTopic = (await currentBranch(environment.root)) === topic; } catch (error) { if (!(error instanceof RefusalError || error instanceof UsageError)) throw error; } if (onTopic) { await commitCoordinatorEvents(environment.root, intent); }" },
+        { "ref": "memory-bank/standards/coding-standards.md:134", "role": "rule", "note": "- TS: `try/catch` only at boundaries." }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"intent finish on the topic branch fails when the events commit fails\", async () => {\n  const repo = await topicRepoWithUncommittedEvents();\n  writeFileSync(join(repo.root, \".git\", \"index.lock\"), \"\");\n  const run = await gitCli(repo.root, [\"intent\", \"finish\", INTENT, \"--no-fetch\"]);\n  expect(run.exitCode).not.toBe(0);\n  expect(run.stderr).toMatch(/event log/);\n});"
+      },
+      "recommendation": "Limit the swallowed refusals to deciding whether the current branch is the topic branch; let a failure of the events commit itself stop intent finish with its message.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": "aidlc-run-wiring#AC-2",
+      "title": "Admission decision is not re-checked under the run-state lock",
+      "claim": "runStart reads the run state for validate and admitRun without the lock and recordRun appends under the lock without repeating the decision, so two concurrent starts both pass admission and exceed max_parallel_bolts, overlap owned_paths or start the same bolt twice.",
+      "trigger": "max_parallel_bolts: 1 (or two bolts with overlapping owned_paths); the coordinator issues aidlc-run start A and aidlc-run start B in parallel tool calls; both read a run state without A or B, both admitStart calls admit, both recordRun calls append a starting run.",
+      "impact": "The limits and the owned_paths overlap rule that AC-2 enforces can be bypassed by parallel starts, leading to two workers editing the same paths or memory pressure the threshold should prevent. Same bolt started twice gives two open runs; activeRun and openRunIndex then pick different entries. Lower if the coordinator never runs starts in parallel.",
+      "location": { "file": "integrations/specsmd/src/run/start.ts", "line_start": 613, "line_end": 628, "symbol": "runStart", "snippet": "await recordRun(" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/start.ts:599-603", "role": "source", "note": "validate and admitRun read the state outside any lock" },
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:307-334", "role": "missing-guard", "note": "recordRun appends without a check; pass the decision into the locked update: update(root, intent, options, async (state) => { const decision = admitStart({ ...input, state }); if (!decision.admitted) throw new RefusalError(decision.message); ... })" },
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:251-272", "role": "rule", "note": "update holds the lock only around one read-modify-write" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "fc.assert(fc.asyncProperty(fc.integer({ min: 2, max: 5 }), async (n) => {\n  const root = await rootWithPlannedBolts(n, { max_parallel_bolts: 1, min_free_memory_mb: 0 });\n  const results = await Promise.allSettled(boltIds(n).map((bolt) => runStart({ ...startOptions(root), bolt }, fakeDeps(root))));\n  const open = (await readRunState(root, INTENT)).runs.filter((run) => run.ended === null);\n  return open.length <= 1 && results.filter((r) => r.status === \"fulfilled\").length <= 1;\n}));"
+      },
+      "recommendation": "Repeat the admission decision inside the locked update that records the run, or hold the run-state lock from admission to recordRun.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": null,
+      "title": "Concurrent finishes run git and aidlc-git integrate in one topic worktree",
+      "claim": "Each finish commits model-runs.jsonl and events.jsonl and runs aidlc-git integrate in the shared topic worktree without serialization, so two parallel finishes contend for the index lock and one fails inside commitPath or inside aidlc-git integrate.",
+      "trigger": "Two workers of parallel bolts (allowed to run aidlc-run finish of their own bolt by the permission profile) or the coordinator in parallel tool calls run finish for bolts A and B at the same time; git add/commit of A and the merge of B both need .git/index.lock of the topic worktree.",
+      "impact": "A failure in commitPath throws with the run still active (retry appends a duplicate record); a failure inside aidlc-git integrate is a non-zero exit and ends the run as finished-not-integrated. Lower if finishes are always issued one at a time.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 221, "line_end": 239, "symbol": "defaultIntegrationSteps", "snippet": "await commitCoordinatorEvents(input.topicRoot, input.intent);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:221-239", "role": "sink", "note": "three git writers in the topic worktree without a lock" },
+        { "ref": "integrations/specsmd/src/run/cli.ts:209-232", "role": "source", "note": "a worker may run finish of its own bolt" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:208", "role": "missing-guard", "note": "wrap the step in withLock(join(input.topicRoot, \".git\", \"aidlc-integrate.lock\"), async () => { ... }) or the intent run lock" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Serialize the integration of runs of one intent (one lock around commit, integrate and the status change).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "overbroad-commit",
+      "rule": null,
+      "title": "Completion step stages all of memory-bank and commits the whole index",
+      "claim": "The completion step runs git add -A -- memory-bank and then git commit without a pathspec, so every uncommitted memory-bank change of the worktree and every file staged earlier is committed as 'complete bolt <bolt>'.",
+      "trigger": "A session bolt (run.worktree is the coordinator root): the coordinator root holds uncommitted memory-bank edits of other bolts or of the intent (for example events.jsonl lines or another bolt's plan); finish of the session bolt runs bolt-complete.cjs in the root and commits all of them under chore(<intent>): complete bolt <bolt>. For an isolated bolt, files the worker staged outside memory-bank are committed too.",
+      "impact": "Unrelated changes end up in a commit with a misleading message on the topic branch; the events commit of the same finish reports nothing to commit. Small harm, history clarity only.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 192, "line_end": 204, "symbol": "defaultIntegrationSteps", "snippet": "await git(exec, input.worktree, [\"add\", \"-A\", \"--\", \"memory-bank\"]);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:192-204", "role": "sink", "note": "add -A of the whole memory-bank, commit of the whole index" },
+        { "ref": "integrations/specsmd/src/run/start.ts:247-249", "role": "source", "note": "a session run's worktree is the coordinator root" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:192", "role": "missing-guard", "note": "stage and commit only memory-bank/bolts/<bolt> (and the files bolt-complete.cjs names): git add -- memory-bank/bolts/<bolt>; git commit --only -m ... -- memory-bank/bolts/<bolt>" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Commit only the files of the bolt record that the completion script changed, with --only and a pathspec.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "Run states written by the previous runner no longer parse",
+      "claim": "The runner's own validator, which accepted entries with client and outcome and without handle, limits and notes, was removed; the scheduler parser rejects those entries, so a run-state.json written by the previous runner makes start, finish, next and state exit 5 and makes findRunOfWorktree skip the intent.",
+      "trigger": "A run started with the previous aidlc-run (entry {bolt, backend, rule, status: running, worktree, branch, model, effort, client, started, ended: null, outcome: null}) is still open when the coordinator updates to this build; aidlc-run finish <bolt> reads the state and parseRun throws ConfigError 'runs[0].handle must be a string or null'; a worker's finish refuses 'no active run has the worktree'.",
+      "impact": "Open runs of the old format cannot be ended until run-state.json is edited or deleted by hand; the file is git-ignored local state, so only in-flight coordinators are affected.",
+      "location": { "file": "integrations/specsmd/src/run/scheduler/state.ts", "line_start": 145, "line_end": 147, "symbol": "parseRun", "snippet": "if (!stringOrNull(handle)) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:145-165", "role": "sink", "note": "handle, limits and notes are required" },
+        { "ref": "integrations/specsmd/src/run/run-state.ts:77-83", "role": "sink", "note": "unreadable states are skipped silently in findRunOfWorktree" },
+        { "ref": "integrations/specsmd/src/run/scheduler/state.ts:145", "role": "missing-guard", "note": "read a legacy runner entry with defaults: handle ?? null, limits ?? DEFAULT_LIMITS snapshot, notes ?? [], and map outcome to status" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Accept the previous runner entry shape on read (with defaults) or document a one-time removal of run-state.json in the upgrade notes.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Events commit failure after markIntegrated exits non-zero with no retry",
+      "claim": "integrateRun marks the run integrated before committing the events, so a failing events commit makes finish exit non-zero while the run is already integrated and a second finish refuses with no active run.",
+      "trigger": "Integration succeeds; commitCoordinatorEvents in the topic worktree fails (index.lock held, hook rejection); the RefusalError propagates out of finishRun with run-state already integrated.",
+      "impact": "The coordinator sees an error for an integrated bolt and has no finish to repeat; the events stay uncommitted until intent finish commits them.",
+      "location": { "file": "integrations/specsmd/src/run/integration.ts", "line_start": 361, "line_end": 362, "symbol": "integrateRun", "snippet": "const events = await steps.commitEvents(topicRoot, intent);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:361-362", "role": "sink", "note": "status written before the last effect" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:362", "role": "missing-guard", "note": "catch the events error and return it in the result (events: null, a warning line) instead of throwing after the state change" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Report an events commit failure after integration as a warning in the finish result, or commit the events before the status change.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is a worker allowed to trigger the integration? The permission profile allows `aidlc-run finish <own bolt>` (run/profile.ts:239) and finishRoot accepts it for workers (run/cli.ts:209-232); finish now runs bolt-complete.cjs, merges into the topic branch and removes the bolt worktree, which is the worker's own working directory.",
+      "why_unresolved": "The brief (run/brief.ts:155-156) says the coordinator runs finish, but the profile was not narrowed; whether a worker-run integration is acceptable is a design decision and an authorization question for the security role."
+    },
+    {
+      "question": "Should the complete step run bolt-complete.cjs from the bolt worktree (integration.ts:187), i.e. a script version the worker could have modified, with the coordinator's privileges?",
+      "why_unresolved": "Trust in worker-controlled content of the bolt worktree is a security question; noted for the security role."
+    },
+    {
+      "question": "How does a run left finished after a resolved conflict become integrated? aidlc-git integrate --continue removes the bolt worktree, so start --resume refuses and finish refuses (no active run); the run stays finished in run-state.json.",
+      "why_unresolved": "AC-4 only requires finished-not-integrated after a conflict; no command or plan item promotes it later, and the scheduler uses git history for the integrated set, so the impact is reporting only."
+    },
+    {
+      "question": "The plan (decision 1) keeps `client` as an optional field of the scheduler run entry; parseRun and recordRun neither write nor keep it.",
+      "why_unresolved": "Conformance to the plan belongs to the functional role; no code path read in this review consumes run.client."
+    },
+    {
+      "question": "When the coordinator root differs from the topic worktree, finish appends model-runs.jsonl in the root (finish.ts:146) but commitPath commits it in the topic worktree (integration.ts:221-226).",
+      "why_unresolved": "Could not confirm whether the coordinator root is ever a worktree other than the topic worktree in supported setups."
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+# Human interface and autonomy levels
+
+[Русский](../../ru/execution/human-interface.md)
+
+## 1. Purpose
+
+This guide describes how the developer takes part in parallel execution: where questions are asked and answered, how an
+answer reaches a worker, what is recorded, and which decisions the coordinator may take on its own at each of the three
+autonomy levels. The backends and the loop are described in [Parallel bolt execution](guide.md); the keys of the
+settings files in [Configuration](configuration.md).
+
+## 2. Components
+
+| Component | Location | Role |
+|-----------|----------|------|
+| Question commands | `aidlc-run ask`, `aidlc-run inbox`, `aidlc-run answer` | Raise a question (worker), list and wait for questions (coordinator), answer and deliver |
+| Autonomy commands | `aidlc-run autonomy get\|set`, `aidlc-run decide-allowed` | Read and set the level; ask who may take a decision |
+| Event log | `memory-bank/intents/<intent-id>/events.jsonl` | Append-only log of questions, answers, deliveries, notifications and decisions |
+| Project level | `memory-bank/autonomy.yaml` | `default_level`, `history`, `notify` |
+| Intent level | key `autonomy:` in the front matter of `memory-bank/intents/<intent-id>/requirements.md` | Level of one intent; wins over the project level |
+| Worker markers | environment `AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT` | Set by the runner; mark a process as a worker |
+| Guards | `aidlc-gate`, `aidlc-run`, `aidlc-hook pre-tool-use` | Refuse human-only commands for workers |
+
+## 3. Concepts
+
+### 3.1 One place for questions
+
+The coordinator terminal is the only place where questions are shown and answered. A worker never opens a local prompt:
+a checkpoint, a finding disposition, a conflict, a denied action or any other question goes to the coordinator with
+`aidlc-run ask`. The coordinator reads it with `aidlc-run inbox`, decides who answers (section 4) and answers with
+`aidlc-run answer`.
+
+```sh
+aidlc-run ask --intent <intent-id> --bolt <bolt-id> --stage <stage> --kind <kind> \
+  --question "<text>" --option "<option>" --option "<option>" --recommendation "<option>" [--details "<text>"]
+aidlc-run inbox --intent <intent-id> [--wait] [--undelivered]
+aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text "<note>"] --approved-by "<name>"
+```
+
+`--kind` is one of the decision kinds of section 4 and is optional for a question that is not a decision. `inbox` lists
+the pending questions oldest first, each with the kind, the stage, who must decide (`needs human` or
+`needs coordinator`) and the rule that says so. `inbox --wait` blocks until a new question arrives or the wait of
+15 minutes ends. `inbox --undelivered` lists answers whose delivery did not finish.
+
+### 3.2 Delivery of an answer
+
+| Backend of the worker | Question | Answer |
+|-----------------------|----------|--------|
+| `orca` | `ask` sends an `aidlc-question/v1` message through the Orca mailbox and blocks until the reply (10 minutes by default; on a timeout `ask` exits `3` with the pending message id and `ask --resume <question-id>` waits again without creating a second question) | `answer` sends the reply and, when the terminal of the worker is idle, wakes it with a one-line text that names the question id |
+| `subagent` | `ask` writes a handoff file `memory-bank/intents/<intent-id>/runs/<bolt-id>/needs-decision-<question-id>.json` and the worker ends its turn with a result block `aidlc-needs-decision`; the coordinator imports it with `inbox --import-result <file> --agent-id <id>` | `answer` prints the message that continues the same run with its context (`subagent_resume: true`), or writes the answer into the handoff file and prints the preamble of a new run |
+| `session` | The coordinator appends the question to the log itself | The coordinator answers in the same session |
+
+A delivery is recorded as `pending`, `delivered` or `failed`. An answer delivered by reply to a worker that went idle
+afterwards can be repeated with `answer <question-id> --redeliver`; `--confirm-delivery` finishes a delivery that was
+completed by hand.
+
+### 3.3 Event log
+
+Each line of `events.jsonl` is a JSON object with `v: 1` and a `type`:
+
+| Type | Written by | Content |
+|------|------------|---------|
+| `question` | `ask` | `id`, `intent`, `kind`, `bolt`, `stage`, `question`, `options`, `recommendation`, `asked_at`, `source.backend` |
+| `shown` | `inbox` | The question was shown to the coordinator for the first time |
+| `answered` | `answer` | `option`, `text`, `decided_by`, `level`, `rule`, `approver` |
+| `delivery` | `answer` | `status`, `method`, `at`, `error` |
+| `notified` | `inbox` | A notification of a pending human question was sent |
+| `decision` | the decision commands of `aidlc-gate` | `bolt`, `kind`, `command`, `decided_by`, `level`, `rule`, `approver`, `at` |
+
+The log is committed on the topic branch by `aidlc-run finish` and by `aidlc-git intent finish`. After a restart of the
+coordinator, `inbox` reads the log again: questions that were not answered stay pending, and answers whose delivery is
+not final are listed by `inbox --undelivered`. Lines that cannot be read are skipped and counted by the metric
+`questions.skipped_lines`.
+
+### 3.4 Notification of a pending answer
+
+When `inbox` shows a question that needs the developer, it sends a notification: the `notify-send` program when it is on
+`PATH`, otherwise the terminal bell. The `notify` block of `memory-bank/autonomy.yaml` changes this (section 6 of
+[Configuration](configuration.md)). A question that stays pending is notified again after `repeat_after_s` seconds
+(default 1800); at most 5 notifications and one summary line `N more pending` are sent per call, and a failed
+notification never changes the exit code of `inbox`.
+
+## 4. Autonomy levels
+
+A decision is one of seven kinds:
+
+| Kind | Meaning |
+|------|---------|
+| `checkpoint` | Approval of CP-A, CP-B or CP-C of a bolt |
+| `disposition` | Settlement of a finding (fix, accept, defer) and a raise of the loop budget |
+| `procedural` | Lint, test-structure and consequent conflicts, gate resume and similar decisions without a change of scope |
+| `push-mr` | Push of a branch and creation of a MR/PR |
+| `spec-wrong` | A conflict that shows an error in the specification |
+| `abort` | Stopping a bolt |
+| `scope` | A change of the scope, the stories or the `owned_paths` of a bolt |
+
+| Level | `checkpoint` | `disposition` | `procedural` | `push-mr` | `spec-wrong` | `abort` | `scope` |
+|-------|--------------|---------------|--------------|-----------|--------------|---------|---------|
+| `supervised` | human | human | human | human | human | human | human |
+| `assisted` | human | human | coordinator | human | human | human | human |
+| `autonomous` | coordinator | coordinator | coordinator | human | human | human | human |
+
+`push-mr`, `spec-wrong`, `abort` and `scope` belong to the developer at every level (rule `always-human.<kind>`). The
+matrix is the answer of `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`: `allow` (the coordinator decides
+by the recommendation of the worker) or `ask-human` (the developer decides), with the rule (`<level>.<kind>`). The
+same table is printed by `aidlc-run autonomy get`.
+
+Exceptions that always go to the developer:
+
+- A raise of the loop budget (`aidlc-gate budget`, `resume --extra-round`) when no round is left and a load-bearing
+  finding is open (rule `always-human.budget-exhausted-load-bearing`); a budget raise is a coordinator decision only at
+  `autonomous`.
+- Any decision whose level cannot be read from a trusted source (rule `always-human.level-untrusted`): the level is read
+  from the coordinator worktree, never from a file that a worker can change.
+
+### 4.1 Where the level is set
+
+| Where | Key | Command |
+|-------|-----|---------|
+| Project | `default_level` of `memory-bank/autonomy.yaml` (shipped value `assisted`; without the file `supervised`) | `aidlc-run autonomy set --project --level <level> --set-by <name>` |
+| Intent | `autonomy:` in the front matter of `requirements.md`, chosen at the start of the intent | `aidlc-run autonomy set --intent <intent-id> --level <level> --set-by <name>` |
+
+The level in effect is the intent value, else the project value, else `supervised`. `aidlc-run autonomy get --intent
+<intent-id>` (or `--project`) prints the level, where it comes from and the table. Each `set` appends an entry to
+`history` of the project file. Raising the level is a decision of the developer: run the command from the terminal
+with the `!` prefix; the hook refuses a raise from a session. The recommended project level is `assisted`; a run that
+should proceed without checkpoints sets `autonomous` for that intent only.
+
+### 4.2 Decision record
+
+Every decision command of `aidlc-gate` (`checkpoint`, `resume`, `abort`, `budget`, `finding accept`,
+`conflict resolve`, `lock --upstream`) writes the fields `decided_by` (`human` or `coordinator`), `level` (one of the
+levels or `unknown`) and `rule` (`human` for a human decision, else the rule of the table) into its record and a
+`decision` line into `events.jsonl`. `--approved-by <name>` names the person on whose behalf the decision is recorded.
+With the level `autonomous` the coordinator records a delegated decision with the rule `autonomous.<kind>` after
+`decide-allowed` returned `allow`.
+
+### 4.3 Review once at the end of a bolt
+
+A verified bolt may set `review: end-of-bolt` in `bolt.md`. The worker then decides checkpoints, conflicts and
+dispositions by its recommendation during the bolt, the coordinator records them with the reason `review after bolt
+end`, and the only question of the bolt is CP-C with the full summary. See [Verified construction
+loop](../verification/loop.md), section 12.
+
+## 5. Workers and the human-only guard
+
+The runner marks every worker process with `AIDLC_ROLE` (a worker role), `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT` and
+`AIDLC_BACKEND` (`orca` or `subagent`); a subagent carries its own `agent_id` in the hook input. For a marked caller:
+
+- `aidlc-gate` refuses the human-only commands listed in section 4.2 (exit `3`); the refusal is made by the program that
+  performs the action, so it does not depend on the text of a command line.
+- `aidlc-run` refuses `answer`, `inbox` and `autonomy set` (exit `3`); `finish` is allowed only for the bolt of the
+  worker; `start`, `cleanup` and the other scheduling commands are denied by the permission profile.
+- `aidlc-hook pre-tool-use` denies the same commands in subagents as defense in depth.
+
+A worker therefore records nothing on behalf of the developer: it raises the question, ends its turn or waits, and the
+coordinator runs the decision command in the bolt worktree after the answer.
+
+## 6. Example
+
+A worker of the bolt `indexer-core-chunking-87d7fac1` reaches CP-B and runs `aidlc-run ask --kind checkpoint ...` with
+the options `approve` and `need changes` and the recommendation `approve`. The coordinator, at the level `assisted`, sees
+`needs human (assisted.checkpoint)` in `inbox`, shows the summary to the developer, and records the answer with
+`aidlc-run answer <question-id> --option approve --approved-by "<name>"`. The reply reaches the worker, which is woken
+if idle, and the coordinator runs `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name tests
+--approved-by "<name>"` in the bolt worktree. At the level `autonomous` the same question is answered by the
+coordinator with the recommendation, and the decision line carries `decided_by: coordinator` and
+`rule: autonomous.checkpoint`.
+
+## 7. Operational notes
+
+- Run `aidlc-run inbox` before any `start` after a restart.
+- A question without a kind is classified as human; hook escalations imported by `inbox` appear this way.
+- The level is read at every call; changing the file takes effect immediately.
+- An invalid `autonomy.yaml` exits `5` with the file and the key.
+
+## 8. Troubleshooting
+
+| Symptom | Cause | Action |
+|---------|-------|--------|
+| `ask` exits `3` with a message id | The answer did not arrive within the timeout | `ask --resume <question-id>` |
+| `inbox --undelivered` lists a question | The reply reached a worker that went idle, or the delivery failed | `answer <question-id> --redeliver` |
+| `decide-allowed` returns `always-human.level-untrusted` | The gate state of the bolt cannot be read or validated | Check `verification/state.json` of the bolt; decide as the developer |
+| A worker is refused `answer` or `autonomy set` | Human-only guard | Raise the question to the coordinator |
+
+## 9. Related documents
+
+- [Parallel bolt execution](guide.md)
+- [Configuration](configuration.md)
+- [Verified construction loop](../verification/loop.md)
+- [Git workflow](../git/workflow.md)
+- [Process metrics](../metrics/guide.md)

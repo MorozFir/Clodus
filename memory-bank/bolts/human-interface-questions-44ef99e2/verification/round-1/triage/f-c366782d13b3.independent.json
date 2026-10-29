@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-c366782d13b3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:97-107",
+      "note": "an Orca message body (or subject) becomes the stored question text verbatim apart from truncation"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-subagent.ts:168-175",
+      "note": "subagent result fields, including the question text, are appended to the log as a question event"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/pending.ts:26-30",
+      "note": "lineOf emits the question text through oneLine only, with no delimiter or untrusted-data marking"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/context.ts:91-106",
+      "note": "oneLine/escapeControl only escape control and direction characters and truncate; instruction text passes unchanged"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/pending.ts:45-48",
+      "note": "the block header tells the session to answer the questions with aidlc-run answer, directly above the worker text"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:138-142",
+      "note": "the pending block is appended to the session-start context for every non-worker session"
+    },
+    {
+      "ref": ".claude/settings.json:39",
+      "note": "SessionStart matcher now includes startup, so every fresh coordinator session receives the block"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:85-90",
+      "note": "a human answer only requires a non-empty --approved-by string, so the coordinator model can record decided_by human with any name"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether worker-supplied question text reaches the coordinator session-start context without any marking that it is untrusted data. orca-import.ts:97-107 and bridge-subagent.ts:168-175 store worker text as the question, pending.ts:28 emits it after only control-character escaping (context.ts:91-106) under a header instructing the session to answer (pending.ts:45-48), and session.ts:138-142 appends it to the context of every coordinator start including startup (settings.json:39); none of this exists at base_commit. The spec AC-7 requires injecting the question text but does not prevent framing it as data, so the unmarked injection is a real introduced hardening gap, and medium fits because exploitation needs a misbehaving worker and the model still decides, while answer.ts:85-90 accepts any approver name."
+}

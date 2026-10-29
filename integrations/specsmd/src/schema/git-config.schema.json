@@ -7,10 +7,17 @@
   "additionalProperties": false,
   "properties": {
     "schema": { "const": "aidlc-git/v1" },
-    "base_branch": {
+    "target_branch": {
       "type": "string",
+      "description": "Branch that intents are delivered to (MR/PR target and range base); an intent may override it.",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
       "default": "dev"
+    },
+    "base_branch": {
+      "type": "string",
+      "description": "Old name of target_branch, read as its alias; both keys must hold the same value.",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "deprecated": true
     },
     "protected_branches": {
       "type": "array",
@@ -31,6 +38,11 @@
     "bolt_integration": {
       "enum": ["local-merge", "pr"],
       "default": "local-merge"
+    },
+    "bolt_branches": {
+      "enum": ["when-isolated", "always"],
+      "description": "when-isolated: a bolt gets the branch bolt/<bolt-id> only with --isolated; always: every bolt.",
+      "default": "when-isolated"
     },
     "merge_strategy": { "const": "no-ff", "default": "no-ff" },
     "pr_tool": { "type": "string", "minLength": 1, "default": "gh" },

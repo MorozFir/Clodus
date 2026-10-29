@@ -15,9 +15,7 @@ import {
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
-  REQUIREMENTS_PATH,
   TOPIC,
   WORK_BRANCH,
   boltMd,
@@ -26,7 +24,6 @@ import {
   headOf,
   makeWorkEnv,
   porcelain,
-  requirementsMd,
   runGitCli,
   worktreeOf,
   writeAndCommit,
@@ -60,36 +57,10 @@ function recordBoltBranch(env: WorkEnv, branch: string): void {
   commitAll(env.inceptionDir, "record the bolt branch");
 }
 
-// EN: The requirements of the bolt worktree name `branch` as the inception branch, committed there.
-// RU: Требования в worktree болта называют `branch` веткой inception; закоммичены там.
-function recordInceptionBranch(env: WorkEnv, branch: string): void {
-  writeFiles(env.workDir, {
-    [REQUIREMENTS_PATH]: requirementsMd({
-      topic_branch: TOPIC,
-      base_branch: "dev",
-      topic_worktree: env.topicDir,
-      inception_branch: branch,
-      inception_worktree: join(env.root, branch.replaceAll("/", "-")),
-      operations_branch: null,
-      provider: "git",
-    }),
-  });
-  commitAll(env.workDir, "record the inception branch");
-}
-
 function integrateBolt(env: WorkEnv, cwd: string): Promise<CliRun> {
   return runGitCli(
     cwd,
     ["integrate", "--intent", INTENT_ID, "--bolt", BOLT_ID, "--json"],
-    {},
-    env.deps,
-  );
-}
-
-function integrateStage(env: WorkEnv, cwd: string): Promise<CliRun> {
-  return runGitCli(
-    cwd,
-    ["integrate", "--intent", INTENT_ID, "--stage", "inception", "--json"],
     {},
     env.deps,
   );
@@ -145,38 +116,6 @@ describe("integrate of a bolt refuses a recorded branch that is not the work bra
       recordBoltBranch(env, branch);
       const run = await integrateBolt(env, env.inceptionDir);
       expectGuarded(env, run, branch, WORK_BRANCH, dir);
-    },
-  );
-});
-
-describe("integrate of a stage refuses a recorded branch that is not the work branch of the stage", () => {
-  it.each([
-    {
-      label: "the work branch of another topic",
-      branch: `feature/other--inception--${INTENT_ID}`,
-    },
-    { label: "a release branch", branch: "release/1.2.0" },
-    {
-      label: "a work branch of another stage",
-      branch: `${TOPIC}--operations--${INTENT_ID}`,
-    },
-    {
-      label: "a work branch of another intent",
-      branch: `${TOPIC}--inception--beta-9f8e7d6c`,
-    },
-    {
-      label: "a construction branch of a bolt",
-      branch: `${TOPIC}--construction--other-work--${INTENT_ID}`,
-    },
-    { label: "a branch with an invalid name", branch: "scratch-branch" },
-  ])(
-    "follow-up-integrate-guard AC-1 a requirements.md inception_branch that is $label exits 3 naming both branches and nothing is merged or removed",
-    async ({ branch }) => {
-      const env = makeWorkEnv();
-      const dir = addForeign(env, branch);
-      recordInceptionBranch(env, branch);
-      const run = await integrateStage(env, env.workDir);
-      expectGuarded(env, run, branch, INCEPTION_BRANCH, dir);
     },
   );
 });

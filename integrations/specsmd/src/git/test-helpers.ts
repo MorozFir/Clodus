@@ -5,8 +5,11 @@
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
+  readlinkSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -25,8 +28,9 @@ import {
   makeTempDir,
   writeFiles,
 } from "../shared/test-helpers.js";
+import { createGateCli } from "../gate/loop/gate-cli.js";
 import { createGitCli, type GitCliDeps } from "./cli.js";
-import { FakeOrca } from "./worktree/test-helpers.js";
+import { FakeOrca, type FakeOrcaOptions } from "./worktree/test-helpers.js";
 
 export const INTENT_ID = "alpha-1a2b3c4d";
 
@@ -490,12 +494,10 @@ export function makeWorkEnv(options: WorkEnvOptions = {}): WorkEnv {
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: requirementsMd({
+      schema: "aidlc-git-state/v2",
       topic_branch: TOPIC,
-      base_branch: "dev",
+      target_branch: "dev",
       topic_worktree: topicDir,
-      inception_branch: INCEPTION_BRANCH,
-      inception_worktree: inceptionDir,
-      operations_branch: null,
       provider,
     }),
     [BOLT_PATH]: boltMd(),
@@ -661,12 +663,10 @@ export function makeDeliveryEnv(options: DeliveryOptions = {}): DeliveryEnv {
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: requirementsMd({
+      schema: "aidlc-git-state/v2",
       topic_branch: TOPIC,
-      base_branch: "dev",
+      target_branch: "dev",
       topic_worktree: topicDir,
-      inception_branch: null,
-      inception_worktree: null,
-      operations_branch: null,
       provider,
     }),
     "shared.txt": "base\n",
@@ -728,21 +728,38 @@ export function unitBriefMd(unit: string, status: string): string {
 }
 
 /**
- * EN: Makes the topic worktree a complete intent: one commit of work with mirrored docs, then a complete unit and a
- * EN: complete bolt whose `integrated_commit` is the work commit. Returns that commit.
- * RU: Делает worktree topic завершенным интентом: один коммит работы с зеркальными docs, затем завершенный модуль и
- * RU: завершенный болт, чей `integrated_commit` - коммит работы. Возвращает этот коммит.
+ * EN: Trailer paragraph that names a bolt and its intent, as the integration merge and the completion commit carry it.
+ * RU: Абзац трейлеров с болтом и его интентом, как его несут слияние интеграции и коммит завершения.
+ */
+export function boltTrailers(bolt: string, intent: string = INTENT_ID): string {
+  return `Bolt: ${bolt}\nIntent: ${intent}`;
+}
+
+/**
+ * EN: Makes the topic worktree a complete intent: one commit of work with mirrored docs that carries the trailers
+ * EN: `Bolt:`/`Intent:` of the fixture bolt (its integration commit), then a complete unit and the complete bolt with
+ * EN: its recorded old-form branch. Returns the integration commit.
+ * RU: Делает worktree topic завершенным интентом: один коммит работы с зеркальными docs, несущий трейлеры
+ * RU: `Bolt:`/`Intent:` болта фикстуры (его коммит интеграции), затем завершенный модуль и завершенный болт с записанной
+ * RU: веткой старой формы. Возвращает коммит интеграции.
  */
 export function completeTopic(env: DeliveryEnv): string {
-  const integrated = writeAndCommit(
+  writeFiles(env.topicDir, {
+    "src/feature.ts": "export const feature = 1;\n",
+    "docs/en/feature.md": "# Feature\n",
+    "docs/ru/feature.md": "# Функция\n",
+  });
+  gitSync(env.topicDir, "add", "-A");
+  gitSync(
     env.topicDir,
-    {
-      "src/feature.ts": "export const feature = 1;\n",
-      "docs/en/feature.md": "# Feature\n",
-      "docs/ru/feature.md": "# Функция\n",
-    },
+    "commit",
+    "-q",
+    "-m",
     "feature work",
+    "-m",
+    boltTrailers(BOLT_ID),
   );
+  const integrated = headOf(env.topicDir);
   writeAndCommit(
     env.topicDir,
     {
@@ -754,7 +771,6 @@ export function completeTopic(env: DeliveryEnv): string {
           branch: WORK_BRANCH,
           worktree: join(env.root, "gone"),
           base_commit: env.base,
-          integrated_commit: integrated,
         },
       }),
     },
@@ -919,4 +935,760 @@ export async function assertProperty(
       { cause: error },
     );
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the tests of the branch model: the topic branch `feature/x` checked out in the main work tree of the
+// EN: repository (the terminal of the developer), an intent with a `git:` block of schema `aidlc-git-state/v2` and two
+// EN: planned bolts committed on the topic tip.
+// RU: Фикстура тестов модели веток: ветка topic `feature/x`, выбранная в основном рабочем дереве репозитория (терминал
+// RU: разработчика), интент с блоком `git:` схемы `aidlc-git-state/v2` и два запланированных болта, закоммиченных на
+// RU: вершине topic.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const STATE_V2 = "aidlc-git-state/v2";
+export const TOPIC_X = "feature/x";
+export const PLANNED_BOLT = "core-naming-1a2b3c4d";
+export const OTHER_BOLT = "core-other-1a2b3c4d";
+
+/**
+ * EN: Repository-relative path of the `bolt.md` of a bolt.
+ * RU: Путь `bolt.md` болта относительно корня репозитория.
+ */
+export function boltFileOf(id: string): string {
+  return `memory-bank/bolts/${id}/bolt.md`;
+}
+
+/**
+ * EN: Text of a `bolt.md` of the branch model fixture: status, `requires_bolts`, `owned_paths` and an optional block.
+ * RU: Текст `bolt.md` фикстуры модели веток: статус, `requires_bolts`, `owned_paths` и необязательный блок.
+ */
+export function plannedBoltMd(
+  id: string,
+  options: {
+    intent?: string;
+    status?: string;
+    requires?: readonly string[];
+    ownedPaths?: readonly string[];
+    git?: Record<string, string | null>;
+  } = {},
+): string {
+  const requires = options.requires ?? [];
+  return [
+    "---",
+    `id: ${id}`,
+    `unit: ${UNIT}`,
+    `intent: ${options.intent ?? INTENT_ID}`,
+    "type: tdd-verified-construction-bolt",
+    `status: ${options.status ?? "planned"}`,
+    ...(requires.length === 0
+      ? ["requires_bolts: []"]
+      : ["requires_bolts:", ...requires.map((item) => `  - ${item}`)]),
+    "owned_paths:",
+    ...(options.ownedPaths ?? ["src/**"]).map(
+      (entry) => `  - ${JSON.stringify(entry)}`,
+    ),
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Bolt ${id}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: Text of a `requirements.md` of an intent with an optional `git:` block.
+ * RU: Текст `requirements.md` интента с необязательным блоком `git:`.
+ */
+export function intentRequirementsMd(
+  git?: Record<string, string | null>,
+  intent: string = INTENT_ID,
+): string {
+  return [
+    "---",
+    `intent: ${intent}`,
+    "phase: inception",
+    "status: draft",
+    ...(git === undefined ? [] : blockLines(git)),
+    "---",
+    "",
+    `# Requirements: ${intent}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: The `git:` block of a started intent in schema `aidlc-git-state/v2`.
+ * RU: Блок `git:` начатого интента в схеме `aidlc-git-state/v2`.
+ */
+export function v2IntentBlock(
+  topicWorktree: string,
+  overrides: Record<string, string | null> = {},
+): Record<string, string | null> {
+  return {
+    schema: STATE_V2,
+    topic_branch: TOPIC_X,
+    target_branch: "dev",
+    topic_worktree: topicWorktree,
+    ...overrides,
+  };
+}
+
+/**
+ * EN: Configuration of the verification loop for `aidlc-gate init` in a fixture work tree.
+ * RU: Конфигурация цикла проверки для `aidlc-gate init` в рабочем дереве фикстуры.
+ */
+export const VERIFICATION_YAML = [
+  "schema: aidlc-verification/v1",
+  "default_profile: ts",
+  "profiles:",
+  "  ts:",
+  "    detect: [package.json]",
+  '    production_globs: ["src/**/*.ts"]',
+  '    test_globs: ["**/*.test.ts"]',
+  "    commands:",
+  "      build: null",
+  "      typecheck: null",
+  "      lint: null",
+  '      test: [node, "tools/fake-test.mjs", "{out}"]',
+  "      test_selected: null",
+  "      coverage: null",
+  "      mutation: null",
+  "    report_format: vitest-json",
+  "    coverage_format: lcov",
+  "    sentinel: NotImplementedError",
+  "thresholds:",
+  "  stability_runs: 1",
+  "mutation:",
+  "  mode: off",
+  "loop: {}",
+  "checkpoints:",
+  "  implement: auto",
+  "",
+].join("\n");
+
+export interface TopicEnvOptions {
+  /** EN: Provider of `worktree_provider`; `git` by default. RU: Провайдер `worktree_provider`; по умолчанию `git`. */
+  readonly provider?: "git" | "orca";
+  /** EN: Lines appended to `memory-bank/git.yaml`. RU: Строки, добавляемые в `memory-bank/git.yaml`. */
+  readonly configExtra?: readonly string[];
+  /** EN: The `git:` block of the intent; `null` writes none; the v2 block by default. RU: Блок `git:` интента; `null` - без блока; по умолчанию блок v2. */
+  readonly intentBlock?: Record<string, string | null> | null;
+  /** EN: Files committed on the topic tip in addition to the defaults. RU: Файлы, коммитимые на вершине topic сверх стандартных. */
+  readonly files?: Record<string, string>;
+  /** EN: Add `package.json` and `memory-bank/verification.yaml` for the gate. RU: Добавить `package.json` и `memory-bank/verification.yaml` для gate. */
+  readonly gate?: boolean;
+  /** EN: Options of the Orca double. RU: Параметры двойника Orca. */
+  readonly orca?: Omit<FakeOrcaOptions, "repo" | "root">;
+}
+
+export interface TopicEnv {
+  /** EN: Main work tree, checked out on the topic branch. RU: Основное рабочее дерево, выбранное на ветке topic. */
+  readonly repo: string;
+  readonly bare: string;
+  /** EN: `worktree_root` of the git provider. RU: `worktree_root` провайдера git. */
+  readonly root: string;
+  /** EN: The topic worktree (the main work tree). RU: Worktree topic (основное рабочее дерево). */
+  readonly topicDir: string;
+  /** EN: Tip of the topic branch with the committed artifacts. RU: Вершина ветки topic с закоммиченными артефактами. */
+  readonly tip: string;
+  readonly orca: FakeOrca;
+  readonly deps: GitCliDeps;
+}
+
+/**
+ * EN: Builds the branch model fixture; the main work tree is on `feature/x` from `origin/dev` and clean.
+ * RU: Строит фикстуру модели веток; основное рабочее дерево на `feature/x` от `origin/dev` и чистое.
+ */
+export function makeTopicEnv(options: TopicEnvOptions = {}): TopicEnv {
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const made = makeRepoWithRemote();
+  const repo = realpathSync(made.repo);
+  gitSync(repo, "config", "user.name", "Test");
+  gitSync(repo, "config", "user.email", "test@example.invalid");
+  gitSync(repo, "checkout", "-q", "-b", TOPIC_X, "origin/dev");
+  writeFiles(repo, {
+    "memory-bank/git.yaml": [
+      "schema: aidlc-git/v1",
+      `worktree_provider: ${options.provider ?? "git"}`,
+      `worktree_root: ${JSON.stringify(root)}`,
+      ...(options.configExtra ?? []),
+      "",
+    ].join("\n"),
+    [REQUIREMENTS_PATH]: intentRequirementsMd(
+      options.intentBlock === null
+        ? undefined
+        : (options.intentBlock ?? v2IntentBlock(repo)),
+    ),
+    [LOG_PATH]: "# Construction Log\n",
+    [boltFileOf(PLANNED_BOLT)]: plannedBoltMd(PLANNED_BOLT),
+    [boltFileOf(OTHER_BOLT)]: plannedBoltMd(OTHER_BOLT),
+    ...(options.gate === true
+      ? {
+          "package.json": '{"name":"fixture"}\n',
+          "memory-bank/verification.yaml": VERIFICATION_YAML,
+        }
+      : {}),
+    ...options.files,
+  });
+  const tip = commitAll(repo, "record artifacts");
+  const orca = new FakeOrca({
+    repo,
+    root: makeRealTempDir("aidlc-orca-"),
+    ...options.orca,
+  });
+  return {
+    repo,
+    bare: made.bare,
+    root,
+    topicDir: repo,
+    tip,
+    orca,
+    deps: { orca, now: fixedClock },
+  };
+}
+
+/**
+ * EN: Every file of a work tree outside `.git` with its content (a symbolic link as `-> <target>`), sorted by path.
+ * RU: Каждый файл рабочего дерева вне `.git` с содержимым (символическая ссылка как `-> <цель>`), по порядку путей.
+ */
+export function workTreeFiles(dir: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  const walk = (relative: string): void => {
+    const absolute = join(dir, relative);
+    for (const name of readdirSync(absolute).sort()) {
+      if (relative === "" && name === ".git") {
+        continue;
+      }
+      const path = relative === "" ? name : `${relative}/${name}`;
+      const stat = lstatSync(join(dir, path));
+      if (stat.isSymbolicLink()) {
+        files[path] = `-> ${readlinkSync(join(dir, path))}`;
+      } else if (stat.isDirectory()) {
+        walk(path);
+      } else {
+        files[path] = readFileSync(join(dir, path), "utf8");
+      }
+    }
+  };
+  walk("");
+  return files;
+}
+
+/**
+ * EN: Output of `git for-each-ref refs/heads` and `git worktree list --porcelain` of a repository.
+ * RU: Вывод `git for-each-ref refs/heads` и `git worktree list --porcelain` репозитория.
+ */
+export function headsAndWorktrees(repo: string): {
+  heads: string;
+  worktrees: string;
+} {
+  return {
+    heads: gitSync(repo, "for-each-ref", "refs/heads"),
+    worktrees: gitSync(repo, "worktree", "list", "--porcelain"),
+  };
+}
+
+/**
+ * EN: Runs `aidlc-gate` in process with `cwd` and the fixed clock of the fixtures.
+ * RU: Запускает `aidlc-gate` в процессе с `cwd` и фиксированными часами фикстур.
+ */
+export async function runGateCli(
+  cwd: string,
+  argv: readonly string[],
+): Promise<CliRun> {
+  let out = "";
+  let err = "";
+  const code = await runCli(createGateCli({ now: fixedClock }), argv, {
+    stdout: (text) => {
+      out += text;
+    },
+    stderr: (text) => {
+      err += text;
+    },
+    env: { ...gitTestEnv(), AIDLC_GATE_LOCK_TIMEOUT_MS: "400" },
+    cwd,
+  });
+  return { code, out, err };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the integration tests of the git model: bolts of the branch model fixture started with
+// EN: `aidlc-git bolt start`, completed on their own branch or on the topic branch, and readers of the history that the
+// EN: integration leaves (parents, first-parent counts, trailers, merge in progress, verify loop state files).
+// RU: Фикстура тестов интеграции модели git: болты фикстуры модели веток, запущенные через `aidlc-git bolt start` и
+// RU: завершенные в своей ветке или в ветке topic, и чтение истории, которую оставляет интеграция (родители, число
+// RU: коммитов первой линии, трейлеры, незавершенное слияние, файлы состояния цикла проверки).
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * EN: Repository-relative path of the verify loop state file of a bolt.
+ * RU: Путь файла состояния цикла проверки болта относительно корня репозитория.
+ */
+export function verifyStatePath(bolt: string): string {
+  return `memory-bank/bolts/${bolt}/verification/state.json`;
+}
+
+/**
+ * EN: Text of a verify loop state file of `bolt` in `phase`.
+ * RU: Текст файла состояния цикла проверки болта `bolt` в фазе `phase`.
+ */
+export function verifyStateJson(bolt: string, phase: string): string {
+  return `${JSON.stringify(
+    {
+      schema: "aidlc-loop-state/v1",
+      bolt,
+      phase,
+      round: 0,
+      lock_epoch: 0,
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+/**
+ * EN: Default work of a bolt: one source file and a mirrored documentation page, all named after the bolt.
+ * RU: Работа болта по умолчанию: один исходный файл и зеркальная страница документации, названные по болту.
+ */
+export function boltWorkFiles(id: string): Record<string, string> {
+  return {
+    [`src/${id}.ts`]: `export const value = ${JSON.stringify(id)};\n`,
+    [`docs/en/${id}.md`]: `# ${id}\n`,
+    [`docs/ru/${id}.md`]: `# ${id} (ru)\n`,
+  };
+}
+
+/**
+ * EN: Replaces the `status` key of the frontmatter of a `bolt.md`.
+ * RU: Заменяет ключ `status` во frontmatter файла `bolt.md`.
+ */
+export function setBoltStatus(file: string, status: string): void {
+  writeFileSync(
+    file,
+    readFileSync(file, "utf8").replace(/^status: .*$/m, `status: ${status}`),
+  );
+}
+
+export interface IsolatedBolt {
+  readonly id: string;
+  /** EN: `bolt/<bolt-id>`. RU: `bolt/<bolt-id>`. */
+  readonly branch: string;
+  /** EN: Worktree of the bolt branch. RU: Worktree ветки болта. */
+  readonly dir: string;
+  /** EN: Tip of the bolt branch after the completion commit. RU: Вершина ветки болта после коммита завершения. */
+  readonly tip: string;
+}
+
+export interface IsolatedBoltOptions {
+  /** EN: Work committed on the bolt branch; `boltWorkFiles(id)` by default. RU: Работа, коммитимая в ветке болта; по умолчанию `boltWorkFiles(id)`. */
+  readonly files?: Record<string, string>;
+  /** EN: Phase of a verify loop state file committed with the work; none by default. RU: Фаза файла состояния цикла проверки, коммитимого с работой; по умолчанию нет. */
+  readonly phase?: string;
+  /** EN: Where the bolt record lives: only in the bolt worktree (default) or also committed on the topic branch. RU: Где находится запись болта: только в worktree болта (по умолчанию) или еще и закоммичена в ветке topic. */
+  readonly record?: "worktree" | "topic";
+  /** EN: Keep the `branch-created` row of the construction log; true by default. RU: Сохранить строку `branch-created` журнала construction; по умолчанию true. */
+  readonly keepLog?: boolean;
+  /** EN: Dependencies of the CLI; those of the fixture by default. RU: Зависимости CLI; по умолчанию зависимости фикстуры. */
+  readonly deps?: GitCliDeps;
+}
+
+/**
+ * EN: Starts `id` with `bolt start --isolated` in the topic worktree, writes its work, sets `status: complete` and
+ * EN: commits everything on the bolt branch as the completion commit with the trailers `Bolt:`/`Intent:`.
+ * RU: Запускает `id` через `bolt start --isolated` в worktree topic, записывает его работу, ставит `status: complete` и
+ * RU: коммитит все в ветке болта как коммит завершения с трейлерами `Bolt:`/`Intent:`.
+ */
+export async function completeIsolatedBolt(
+  env: TopicEnv,
+  id: string,
+  options: IsolatedBoltOptions = {},
+): Promise<IsolatedBolt> {
+  const started = await runGitCli(
+    env.topicDir,
+    ["bolt", "start", id, "--isolated"],
+    {},
+    options.deps ?? env.deps,
+  );
+  if (started.code !== 0) {
+    throw new Error(`bolt start ${id} --isolated failed: ${started.err}`);
+  }
+  const branch = `bolt/${id}`;
+  const dir = worktreeOf(env.repo, branch);
+  if (dir === undefined) {
+    throw new Error(`no worktree has ${branch} checked out`);
+  }
+  if (options.keepLog === false) {
+    gitSync(dir, "checkout", "--", LOG_PATH);
+  }
+  writeFiles(dir, options.files ?? boltWorkFiles(id));
+  if (options.phase !== undefined) {
+    writeFiles(dir, {
+      [verifyStatePath(id)]: verifyStateJson(id, options.phase),
+    });
+  }
+  setBoltStatus(join(dir, boltFileOf(id)), "complete");
+  gitSync(dir, "add", "-A");
+  gitSync(
+    dir,
+    "commit",
+    "-q",
+    "-m",
+    `docs(${UNIT}): complete bolt ${id}`,
+    "-m",
+    boltTrailers(id),
+  );
+  if (options.record === "topic") {
+    writeFiles(env.topicDir, {
+      [boltFileOf(id)]: readFileSync(join(dir, boltFileOf(id)), "utf8"),
+    });
+    commitAll(env.topicDir, `docs(${UNIT}): record bolt ${id}`);
+  }
+  return { id, branch, dir, tip: headOf(dir) };
+}
+
+export interface SessionBoltOptions {
+  /** EN: Status written before the commit; `complete` by default. RU: Статус, записываемый перед коммитом; по умолчанию `complete`. */
+  readonly status?: string;
+  /** EN: Phase of a verify loop state file committed on the topic branch; none by default. RU: Фаза файла состояния цикла проверки, коммитимого в ветке topic; по умолчанию нет. */
+  readonly phase?: string;
+}
+
+/**
+ * EN: Starts `id` as a session bolt in the topic worktree and commits its record on the topic branch: with
+ * EN: `status: complete` as the completion commit with the trailers `Bolt:`/`Intent:`, otherwise as a stage record
+ * EN: without trailers. Returns that commit.
+ * RU: Запускает `id` как болт сессии в worktree topic и коммитит его запись в ветке topic: при `status: complete` как
+ * RU: коммит завершения с трейлерами `Bolt:`/`Intent:`, иначе как запись стадии без трейлеров. Возвращает этот коммит.
+ */
+export async function commitSessionBolt(
+  env: TopicEnv,
+  id: string,
+  options: SessionBoltOptions = {},
+): Promise<string> {
+  const started = await runGitCli(
+    env.topicDir,
+    ["bolt", "start", id],
+    {},
+    env.deps,
+  );
+  if (started.code !== 0) {
+    throw new Error(`bolt start ${id} failed: ${started.err}`);
+  }
+  const status = options.status ?? "complete";
+  setBoltStatus(join(env.topicDir, boltFileOf(id)), status);
+  writeFiles(env.topicDir, { [`src/${id}.ts`]: "export const session = 1;\n" });
+  if (options.phase !== undefined) {
+    writeFiles(env.topicDir, {
+      [verifyStatePath(id)]: verifyStateJson(id, options.phase),
+    });
+  }
+  gitSync(env.topicDir, "add", "-A");
+  if (status === "complete") {
+    gitSync(
+      env.topicDir,
+      "commit",
+      "-q",
+      "-m",
+      `docs(${UNIT}): complete bolt ${id}`,
+      "-m",
+      boltTrailers(id),
+    );
+  } else {
+    gitSync(
+      env.topicDir,
+      "commit",
+      "-q",
+      "-m",
+      `docs(${UNIT}): record stage implement of bolt ${id}`,
+    );
+  }
+  return headOf(env.topicDir);
+}
+
+/**
+ * EN: Merges `branch` into the current branch of `dir` with `--no-ff` and the message of an integration with the
+ * EN: trailers, as the integration writes it; returns the merge commit.
+ * RU: Сливает `branch` в текущую ветку `dir` с `--no-ff` и сообщением интеграции с трейлерами, как его пишет
+ * RU: интеграция; возвращает коммит слияния.
+ */
+export function trailerMerge(
+  dir: string,
+  branch: string,
+  bolt: string,
+  intent: string = INTENT_ID,
+): string {
+  gitSync(
+    dir,
+    "merge",
+    "-q",
+    "--no-ff",
+    "-m",
+    `merge(${intent}): integrate bolt ${bolt}`,
+    "-m",
+    boltTrailers(bolt, intent),
+    `refs/heads/${branch}`,
+  );
+  return headOf(dir);
+}
+
+/**
+ * EN: Parents of a commit, in order.
+ * RU: Родители коммита по порядку.
+ */
+export function parentsOf(dir: string, commit: string): string[] {
+  return gitSync(dir, "rev-list", "--parents", "-n", "1", commit)
+    .split(" ")
+    .slice(1);
+}
+
+/**
+ * EN: Number of first-parent commits of `to` that `from` does not contain.
+ * RU: Число коммитов первой линии `to`, которых не содержит `from`.
+ */
+export function firstParentCount(
+  dir: string,
+  from: string,
+  to = "HEAD",
+): number {
+  return Number(
+    gitSync(dir, "rev-list", "--first-parent", "--count", `${from}..${to}`),
+  );
+}
+
+/**
+ * EN: Output of `git interpret-trailers --parse` for the message of a commit.
+ * RU: Вывод `git interpret-trailers --parse` для сообщения коммита.
+ */
+export function trailersOf(dir: string, revision = "HEAD"): string {
+  const result = spawnSync("git", ["interpret-trailers", "--parse"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: gitTestEnv(),
+    input: commitMessage(dir, revision),
+  });
+  if (result.status !== 0) {
+    throw new Error(`git interpret-trailers failed: ${result.stderr}`);
+  }
+  return result.stdout.trim();
+}
+
+/**
+ * EN: `MERGE_HEAD` of a work tree; undefined when no merge is in progress.
+ * RU: `MERGE_HEAD` рабочего дерева; undefined, если слияние не выполняется.
+ */
+export function mergeHeadOf(dir: string): string | undefined {
+  const result = spawnSync(
+    "git",
+    ["rev-parse", "-q", "--verify", "MERGE_HEAD"],
+    {
+      cwd: dir,
+      encoding: "utf8",
+      env: gitTestEnv(),
+    },
+  );
+  return result.status === 0 ? result.stdout.trim() : undefined;
+}
+
+/**
+ * EN: Every `refs/heads/bolt/*` ref with its object id, one per line.
+ * RU: Каждая ссылка `refs/heads/bolt/*` с идентификатором объекта, по одной в строке.
+ */
+export function boltRefs(repo: string): string {
+  return gitSync(
+    repo,
+    "for-each-ref",
+    "--format=%(refname) %(objectname)",
+    "refs/heads/bolt",
+  );
+}
+
+/**
+ * EN: Deletes the loose object of `commit` from the object store of the repository, so that a walk through it fails.
+ * RU: Удаляет свободный объект `commit` из хранилища объектов репозитория, чтобы обход через него завершался ошибкой.
+ */
+export function dropCommitObject(repo: string, commit: string): void {
+  const common = resolve(repo, gitSync(repo, "rev-parse", "--git-common-dir"));
+  rmSync(join(common, "objects", commit.slice(0, 2), commit.slice(2)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Records in the shapes of this project after the conversion of their `git:` blocks to `aidlc-git-state/v2`, and
+// EN: the historical `integrate bolt` merges without trailers that the integration of their bolts is derived from.
+// RU: Записи в формах этого проекта после преобразования их блоков `git:` к `aidlc-git-state/v2` и исторические
+// RU: слияния `integrate bolt` без трейлеров, из которых выводится интеграция их болтов.
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * EN: Topic branch checked out in the history fixture.
+ * RU: Ветка topic, выбранная в фикстуре истории.
+ */
+export const HISTORY_TOPIC = "feature/parallelisation";
+
+/**
+ * EN: The `git:` block of a bolt that completed before bolt blocks were recorded, after its conversion.
+ * RU: Блок `git:` болта, завершенного до записи блоков болтов, после его преобразования.
+ */
+export const CONVERTED_BOLT_BLOCK: Readonly<Record<string, string | null>> = {
+  schema: STATE_V2,
+  provider: null,
+  branch: null,
+  worktree: null,
+  base_commit: null,
+};
+
+/**
+ * EN: The `git:` block of an intent that had no block, after its conversion: no topic branch, the project target.
+ * RU: Блок `git:` интента, у которого не было блока, после его преобразования: без ветки topic, цель проекта.
+ */
+export function convertedIntentBlock(
+  target: string,
+): Record<string, string | null> {
+  return {
+    schema: STATE_V2,
+    topic_branch: null,
+    target_branch: target,
+    topic_worktree: null,
+  };
+}
+
+export interface HistoryRepo {
+  /** EN: Main work tree, checked out on the topic branch. RU: Основное рабочее дерево на ветке topic. */
+  readonly repo: string;
+  readonly bare: string;
+}
+
+/**
+ * EN: A repository with `origin/dev` and `origin/main`, checked out on `HISTORY_TOPIC` from `main`;
+ * EN: `memory-bank/git.yaml` holds the provider `git` and `target_branch` (`main` by default).
+ * RU: Репозиторий с `origin/dev` и `origin/main`, выбранный на `HISTORY_TOPIC` от `main`; `memory-bank/git.yaml`
+ * RU: содержит провайдер `git` и `target_branch` (по умолчанию `main`).
+ */
+export function makeHistoryRepo(
+  options: { target?: string } = {},
+): HistoryRepo {
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const made = makeRepoWithRemote({
+    "memory-bank/git.yaml": [
+      "schema: aidlc-git/v1",
+      "worktree_provider: git",
+      `worktree_root: ${JSON.stringify(root)}`,
+      `target_branch: ${options.target ?? "main"}`,
+      "",
+    ].join("\n"),
+  });
+  const repo = realpathSync(made.repo);
+  gitSync(repo, "config", "user.name", "Test");
+  gitSync(repo, "config", "user.email", "test@example.invalid");
+  gitSync(repo, "push", "-q", "origin", "main");
+  gitSync(repo, "fetch", "-q", "origin");
+  gitSync(repo, "checkout", "-q", "-b", HISTORY_TOPIC);
+  return { repo, bare: made.bare };
+}
+
+/**
+ * EN: Repository-relative path of the `requirements.md` of an intent.
+ * RU: Путь `requirements.md` интента относительно корня репозитория.
+ */
+export function intentFileOf(intent: string): string {
+  return `memory-bank/intents/${intent}/requirements.md`;
+}
+
+/**
+ * EN: Old work branch name of a bolt: `<topic>--construction--<segment>--<intent>`.
+ * RU: Имя старой рабочей ветки болта: `<topic>--construction--<segment>--<intent>`.
+ */
+export function oldWorkBranchName(
+  topic: string,
+  segment: string,
+  intent: string,
+): string {
+  return `${topic}--construction--${segment}--${intent}`;
+}
+
+/**
+ * EN: Commits a file on a new branch from `HEAD`, merges it into the current branch with `--no-ff` and the historical
+ * EN: subject `merge(<intent>): integrate bolt <bolt>` without trailers, deletes the branch and returns the merge.
+ * RU: Коммитит файл в новую ветку от `HEAD`, сливает ее в текущую ветку с `--no-ff` и историческим заголовком
+ * RU: `merge(<intent>): integrate bolt <bolt>` без трейлеров, удаляет ветку и возвращает коммит слияния.
+ */
+export function historicalMerge(
+  repo: string,
+  intent: string,
+  bolt: string,
+  branch: string,
+): string {
+  const current = gitSync(repo, "symbolic-ref", "--short", "HEAD");
+  gitSync(repo, "checkout", "-q", "-b", branch);
+  writeFiles(repo, { [`src/${bolt}.ts`]: `export const bolt = "${bolt}";\n` });
+  commitAll(repo, `feat(${bolt}): work of the bolt`);
+  gitSync(repo, "checkout", "-q", current);
+  gitSync(
+    repo,
+    "merge",
+    "-q",
+    "--no-ff",
+    "-m",
+    `merge(${intent}): integrate bolt ${bolt}`,
+    `refs/heads/${branch}`,
+  );
+  gitSync(repo, "branch", "-D", branch);
+  return headOf(repo);
+}
+
+/**
+ * EN: A `requirements.md` in the shape of the intents of this project with its status and an optional `git:` block.
+ * RU: `requirements.md` в форме интентов этого проекта со статусом и необязательным блоком `git:`.
+ */
+export function historyIntentMd(
+  intent: string,
+  options: { status?: string; git?: Record<string, string | null> } = {},
+): string {
+  return [
+    "---",
+    `intent: ${intent}`,
+    "phase: inception",
+    `status: ${options.status ?? "complete"}`,
+    "created: 2026-10-09T12:38:28.000Z",
+    "updated: 2026-10-09T12:49:38.000Z",
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Intent Requirements: ${intent}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * EN: A complete `bolt.md` in the shape of the bolts of this project: an optional top-level `work_branch` and an
+ * EN: optional `git:` block.
+ * RU: Завершенный `bolt.md` в форме болтов этого проекта: необязательный `work_branch` верхнего уровня и
+ * RU: необязательный блок `git:`.
+ */
+export function historyBoltMd(
+  bolt: string,
+  intent: string,
+  options: { workBranch?: string; git?: Record<string, string | null> } = {},
+): string {
+  return [
+    "---",
+    `id: ${bolt}`,
+    `unit: ${UNIT}`,
+    `intent: ${intent}`,
+    "type: tdd-verified-construction-bolt",
+    "status: complete",
+    "created: 2026-10-12T12:00:00.000Z",
+    'completed: "2026-10-12T23:55:12Z"',
+    "requires_bolts: []",
+    ...(options.workBranch === undefined
+      ? []
+      : [`work_branch: ${options.workBranch}`]),
+    "owned_paths:",
+    `  - src/${bolt}.ts`,
+    ...(options.git === undefined ? [] : blockLines(options.git)),
+    "---",
+    "",
+    `# Bolt: ${bolt}`,
+    "",
+  ].join("\n");
 }

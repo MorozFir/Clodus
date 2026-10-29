@@ -2,7 +2,7 @@
 // EN: repositories with real git, a bare local remote, the git provider and `FakeOrca`; the real `orca` is never started.
 // RU: Тесты истории integrate-work-branch (AC-1..AC-4, EC-1..EC-4, EC-8..EC-10): `aidlc-git integrate` во временных
 // RU: репозиториях с настоящим git, локальным bare-remote, провайдером git и `FakeOrca`; настоящий `orca` не запускается.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
@@ -14,12 +14,7 @@ import {
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
-  INCEPTION_LOG_PATH,
   INTENT_ID,
-  LOG_PATH,
-  NOW,
-  OPERATIONS_BRANCH,
   REQUIREMENTS_PATH,
   TOPIC,
   WORK_BRANCH,
@@ -34,7 +29,6 @@ import {
   requirementsMd,
   runGitCli,
   worktreeOf,
-  eventRows,
   type CliRun,
   type WorkEnv,
   type WorkEnvOptions,
@@ -75,8 +69,6 @@ interface MergeJson {
   readonly topic: string;
   readonly branch: string;
   readonly merge_commit: string;
-  readonly integrated_commit: string;
-  readonly record_commit: string;
   readonly removed: boolean;
   readonly paths: { kind: string; path: string }[];
 }
@@ -105,21 +97,6 @@ function parentsOf(repo: string, commit: string): string[] {
     .slice(1);
 }
 
-function committedPaths(dir: string, commit = "HEAD"): string[] {
-  return gitSync(
-    dir,
-    "diff-tree",
-    "--no-commit-id",
-    "--name-status",
-    "-r",
-    "--no-renames",
-    commit,
-  )
-    .split("\n")
-    .filter((line) => line !== "")
-    .sort();
-}
-
 function isWorkRemoved(env: WorkEnv): boolean {
   return (
     !existsSync(env.workDir) &&
@@ -145,27 +122,6 @@ function hasMergeHead(dir: string): boolean {
   }
 }
 
-// EN: An operations stage branch with its worktree and a committed change, started from the topic branch.
-// RU: Ветка стадии operations с worktree и закоммиченным изменением, начатая от ветки topic.
-function addOperations(env: WorkEnv): string {
-  const dir = join(env.root, `feature-demo--operations--${INTENT_ID}`);
-  gitSync(
-    env.repo,
-    "worktree",
-    "add",
-    "-q",
-    "-b",
-    OPERATIONS_BRANCH,
-    dir,
-    TOPIC,
-  );
-  writeFiles(dir, {
-    [`memory-bank/intents/${INTENT_ID}/operations-log.md`]: "# Operations\n",
-  });
-  commitAll(dir, "operations work");
-  return dir;
-}
-
 // EN: A conflicting change of `shared.txt` and `other.txt` on the topic branch and on the bolt branch.
 // RU: Конфликтующее изменение `shared.txt` и `other.txt` в ветке topic и в ветке болта.
 function conflictEnv(options: WorkEnvOptions = {}): WorkEnv {
@@ -181,7 +137,7 @@ function conflictEnv(options: WorkEnvOptions = {}): WorkEnv {
 }
 
 describe("integrate of a bolt", () => {
-  it("integrate-work-branch AC-1 merges the bolt branch with --no-ff in the topic worktree, records integrated_commit, removes the worktree and deletes the branch", async () => {
+  it("integrate-work-branch AC-1 merges the bolt branch with --no-ff in the topic worktree as the only new commit, removes the worktree and deletes the branch", async () => {
     const env = makeWorkEnv();
     const remote = gitSync(env.repo, "ls-remote", "origin");
     const result = await runIntegrate(env, env.topicDir, {}, ["--json"]);
@@ -202,12 +158,9 @@ describe("integrate of a bolt", () => {
     });
     const merge = json.merge_commit;
     expect(parentsOf(env.topicDir, merge)).toEqual([env.preMerge, env.workTip]);
-    expect(json.integrated_commit).toBe(merge);
-    expect(json.record_commit).toBe(headOf(env.topicDir));
-    expect(parentsOf(env.topicDir, json.record_commit)).toEqual([merge]);
-    expect(gitBlockOf(join(env.topicDir, BOLT_PATH))["integrated_commit"]).toBe(
-      merge,
-    );
+    expect(headOf(env.topicDir)).toBe(merge);
+    expect(json).not.toHaveProperty("integrated_commit");
+    expect(json).not.toHaveProperty("record_commit");
     expect(isWorkRemoved(env)).toBe(true);
     expect(env.orca.removed).toEqual([]);
     expect(porcelain(env.topicDir)).toBe("");
@@ -241,31 +194,8 @@ describe("integrate of a bolt", () => {
     const env = makeWorkEnv();
     const result = await runIntegrate(env, env.topicDir);
     expect(result.code, result.err).toBe(0);
-    expect(result.out).toContain(gitSync(env.topicDir, "rev-parse", "HEAD^"));
+    expect(result.out).toContain(gitSync(env.topicDir, "rev-parse", "HEAD"));
     expect(result.out).toContain(WORK_BRANCH);
-  });
-
-  it("integrate-work-branch EC-9 the bolt record is one commit after the merge with bolt.md and the construction log and a git event", async () => {
-    const env = makeWorkEnv();
-    const result = await runIntegrate(env, env.topicDir, {}, ["--json"]);
-    expect(result.code, result.err).toBe(0);
-    const json = mergeOf(result);
-    expect(committedPaths(env.topicDir)).toEqual([
-      `M\t${BOLT_PATH}`,
-      `M\t${LOG_PATH}`,
-    ]);
-    expect(commitMessage(env.topicDir).split("\n")[0]).toBe(
-      `docs(core): record integration of bolt ${BOLT_ID}`,
-    );
-    const rows = eventRows(readFileSync(join(env.topicDir, LOG_PATH), "utf8"));
-    expect(rows).toContainEqual({
-      timestamp: NOW,
-      event: "bolt-integrated",
-      branch: WORK_BRANCH,
-      worktree: env.workDir,
-      commit: json.merge_commit,
-    });
-    expect(json.integrated_commit).not.toBe(json.record_commit);
   });
 
   it("integrate-work-branch EC-2 a bolt without a recorded git block is found through the branch name built from the ids and removed by the git provider", async () => {
@@ -274,9 +204,7 @@ describe("integrate of a bolt", () => {
     expect(result.code, result.err).toBe(0);
     const json = mergeOf(result);
     expect(json.branch).toBe(WORK_BRANCH);
-    expect(gitBlockOf(join(env.topicDir, BOLT_PATH))["integrated_commit"]).toBe(
-      json.merge_commit,
-    );
+    expect(headOf(env.topicDir)).toBe(json.merge_commit);
     expect(isWorkRemoved(env)).toBe(true);
   });
 
@@ -310,82 +238,6 @@ describe("integrate of a bolt", () => {
   });
 });
 
-describe("integrate of a stage", () => {
-  it("integrate-work-branch EC-9 the inception stage record holds inception_integrated_commit and a stage-integrated event in one commit after the merge", async () => {
-    const env = makeWorkEnv();
-    const result = await runIntegrate(
-      env,
-      env.topicDir,
-      { "--bolt": null, "--stage": "inception" },
-      ["--json"],
-    );
-    expect(result.code, result.err).toBe(0);
-    const json = mergeOf(result);
-    expect(json).toMatchObject({
-      target: { kind: "stage", id: "inception" },
-      mode: "local-merge",
-      branch: INCEPTION_BRANCH,
-      removed: true,
-    });
-    const merge = json.merge_commit;
-    expect(parentsOf(env.topicDir, merge)).toEqual([
-      env.preMerge,
-      env.inceptionTip,
-    ]);
-    expect(commitMessage(env.topicDir, merge).split("\n")[0]).toBe(
-      `merge(${INTENT_ID}): integrate stage inception`,
-    );
-    expect(
-      gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
-        "inception_integrated_commit"
-      ],
-    ).toBe(merge);
-    expect(committedPaths(env.topicDir)).toEqual([
-      `A\t${INCEPTION_LOG_PATH}`,
-      `M\t${REQUIREMENTS_PATH}`,
-    ]);
-    expect(commitMessage(env.topicDir).split("\n")[0]).toBe(
-      `docs(${INTENT_ID}): record integration of stage inception`,
-    );
-    expect(
-      eventRows(readFileSync(join(env.topicDir, INCEPTION_LOG_PATH), "utf8")),
-    ).toContainEqual({
-      timestamp: NOW,
-      event: "stage-integrated",
-      branch: INCEPTION_BRANCH,
-      worktree: env.inceptionDir,
-      commit: merge,
-    });
-    expect(existsSync(env.inceptionDir)).toBe(false);
-    expect(hasBranch(env.repo, INCEPTION_BRANCH)).toBe(false);
-    expect(isIntact(env)).toBe(true);
-  });
-
-  it("integrate-work-branch EC-9 the operations stage is found through the branch name built from the topic, the stage and the intent", async () => {
-    const env = makeWorkEnv();
-    const dir = addOperations(env);
-    const result = await runIntegrate(
-      env,
-      env.topicDir,
-      { "--bolt": null, "--stage": "operations" },
-      ["--json"],
-    );
-    expect(result.code, result.err).toBe(0);
-    const json = mergeOf(result);
-    expect(json.branch).toBe(OPERATIONS_BRANCH);
-    expect(
-      gitBlockOf(join(env.topicDir, REQUIREMENTS_PATH))[
-        "operations_integrated_commit"
-      ],
-    ).toBe(json.merge_commit);
-    expect(commitMessage(env.topicDir, json.merge_commit).split("\n")[0]).toBe(
-      `merge(${INTENT_ID}): integrate stage operations`,
-    );
-    expect(existsSync(dir)).toBe(false);
-    expect(hasBranch(env.repo, OPERATIONS_BRANCH)).toBe(false);
-  });
-});
-
 describe("integrate with an Orca worktree", () => {
   it("integrate-work-branch EC-8 the removal through Orca deletes the branch itself, no branch deletion follows and the run exits 0", async () => {
     const env = makeWorkEnv({ provider: "orca" });
@@ -394,9 +246,7 @@ describe("integrate with an Orca worktree", () => {
     expect(env.orca.removed).toEqual([env.workDir]);
     expect(isWorkRemoved(env)).toBe(true);
     expect(mergeOf(result).removed).toBe(true);
-    expect(gitBlockOf(join(env.topicDir, BOLT_PATH))["integrated_commit"]).toBe(
-      mergeOf(result).merge_commit,
-    );
+    expect(headOf(env.topicDir)).toBe(mergeOf(result).merge_commit);
   });
 
   it("integrate-work-branch AC-1 a worktree recorded with the provider git is removed by git although the configuration says orca", async () => {
@@ -571,15 +421,6 @@ describe("integrate refusals", () => {
       arrange: () => undefined,
       pattern: /ghost-0a0a0a0a/,
     },
-    {
-      label: "an inception branch that does not exist",
-      overrides: { "--bolt": null, "--stage": "inception" },
-      arrange: (env: WorkEnv) => {
-        gitSync(env.repo, "worktree", "remove", "--force", env.inceptionDir);
-        gitSync(env.repo, "branch", "-D", INCEPTION_BRANCH);
-      },
-      pattern: new RegExp(INCEPTION_BRANCH),
-    },
   ])(
     "integrate-work-branch EC-2 $label exits 3 naming the cause and nothing is merged",
     async ({ arrange, overrides, pattern }) => {
@@ -635,7 +476,7 @@ describe("integrate and the topic worktree", () => {
     const result = await runIntegrate(env, env.repo, {}, ["--json"]);
     expect(result.code, result.err).toBe(0);
     const json = mergeOf(result);
-    expect(headOf(env.topicDir)).toBe(json.record_commit);
+    expect(headOf(env.topicDir)).toBe(json.merge_commit);
     expect(parentsOf(env.topicDir, json.merge_commit)).toEqual([
       env.preMerge,
       env.workTip,
@@ -661,12 +502,10 @@ describe("integrate and the topic worktree", () => {
     const env = makeWorkEnv();
     writeFiles(env.repo, {
       [REQUIREMENTS_PATH]: requirementsMd({
+        schema: "aidlc-git-state/v2",
         topic_branch: TOPIC,
-        base_branch: "dev",
+        target_branch: "dev",
         topic_worktree: env.inceptionDir,
-        inception_branch: INCEPTION_BRANCH,
-        inception_worktree: env.inceptionDir,
-        operations_branch: null,
         provider: "git",
       }),
     });

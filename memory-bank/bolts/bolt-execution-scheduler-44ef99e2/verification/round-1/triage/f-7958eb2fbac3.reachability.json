@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-7958eb2fbac3",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/commands.ts:200-216",
+      "note": "the state subcommand reads run-state.json and passes it unchanged to classifyRuns with the default ports"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:191",
+      "note": "the file is read from memory-bank/intents/<intent>/run-state.json, a repository path that .gitignore does not exclude"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:127-129",
+      "note": "worktree is only type-checked as string or null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:582-586",
+      "note": "only existence is checked before lastCommitTime runs in the recorded directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:375-382",
+      "note": "default pathExists is a plain stat, with no containment or worktree-registration check"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:171-178",
+      "note": "git log runs with cwd set to the worktree value"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-74",
+      "note": "spawn uses the given cwd and the inherited environment, so no safe.bareRepository or config override is applied"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/index.ts:6",
+      "note": "runSchedulerCommand is exported for the runner to register as aidlc-run"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worktree string from a committed run-state.json can reach the git log call with no check in between. The state subcommand at commands.ts:200-216 reads the file, parseRun at state.ts:127-129 only checks the type, classifyRuns at state.ts:582-586 only stats the path, and ports.ts:171-178 together with exec.ts:68-74 runs git with that directory as cwd and the inherited environment. So the path from repository content to the sink is real; at this tree the aidlc-run binary is not yet in package.json, but runSchedulerCommand is the exported handler that the runner registers (index.ts:6), so the cited flow is what that command will run."
+}

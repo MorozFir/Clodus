@@ -57,6 +57,12 @@ verification:
   stub_files:
     - integrations/specsmd/src/hook/git-rules.ts
     - integrations/specsmd/src/git/rules/commit-message.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-guards-bash-rules-87d7fac1

@@ -41,6 +41,12 @@ work_branch: fix/gate-test-scan-each--construction--lock-test-names-skip-markers
 verification:
   profile: ts
   stub_files: []
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: lock-test-names-skip-markers

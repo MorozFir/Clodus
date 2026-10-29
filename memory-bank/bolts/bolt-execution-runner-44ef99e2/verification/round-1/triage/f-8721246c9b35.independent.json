@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-8721246c9b35",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:107-127",
+      "note": "step 6, marked DO FIRST, runs `aidlc-git bolt start <bolt-id>` for planned bolts and sets `status: in-progress` before any stage work, with no exception when model selection is set up"
+    },
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:174-186",
+      "note": "step 7 item 2, rewritten by this bolt, then runs `aidlc-run start <bolt-id> --dry-run --json` and `aidlc-run start <bolt-id> --json` once per bolt before its first stage"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:493-497",
+      "note": "runStart reads the bolt and calls validate before the dry-run branch, so the dry run is refused as well"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:183-187",
+      "note": "validate throws RunRefusedError unless bolt.md status is `planned`; after step 6 it is `in-progress`"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:403-429",
+      "note": "the non-dry start runs `aidlc-git bolt start <bolt> [--isolated]` itself and turns a non-zero exit into a rolled-back run"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-session-bolt.test.ts:179-188",
+      "note": "a second `bolt start` of an already started bolt exits 3 `already started`, so even without the status edit the runner's own git step fails"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/stage-delegation-reconcile.md:97",
+      "note": "AC-5 requires the skill to describe the one model and the commands that implement it"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a coordinator following bolt-start in order can reach a successful `aidlc-run start` for a planned bolt. Step 6 (unchanged from base) runs `aidlc-git bolt start` and sets `in-progress` first, and step 7 item 2 (introduced by this bolt) then calls `aidlc-run start`, whose validate at start.ts:183 refuses any non-planned bolt before the dry-run branch and whose own git step would hit `already started` otherwise. The skill therefore documents a command sequence that cannot succeed, so AC-5's requirement that the text describe the commands implementing the one model is not met; medium fits because the failure stops with a refusal rather than corrupting state and the scheduler path calling the runner directly is unaffected."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-bbb655ff5744",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/autonomy-level-setting.md:52-56",
+      "note": "AC-8 requires exit 5 for an intent autonomy value outside the three levels and states that the command never falls back silently to another level, an invariant clause"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/autonomy-level.test.ts:675-761",
+      "note": "AC-8 test iterates a fixed table: v2 schema, key colour, default_level full, intent autonomy full; no generated values"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/autonomy-level.test.ts:776-821",
+      "note": "EC-2 and EC-3 add only the empty value, Autonomous and Assisted as fixed examples"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-02-test-plan.md:231-238",
+      "note": "properties list names autonomy-level-setting#AC-3 but no property for AC-8"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:76-81",
+      "note": "isAutonomyLevel is an exact includes check today, so the gap is in the test oracle, not the code"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-8, whose text says the command never falls back silently to another level, has a property test over values outside the three levels. The AC-8, EC-2 and EC-3 tests use fixed example tables (full, empty, Autonomous, Assisted), and the traceability properties list in the test plan has no entry for AC-8, while isAutonomyLevel in rules.ts is only an exact includes check that a normalising change could loosen without failing these tables. The coverage rule keeps medium for a missing property test of an invariant criterion, so the finding is confirmed at its reported level."
+}

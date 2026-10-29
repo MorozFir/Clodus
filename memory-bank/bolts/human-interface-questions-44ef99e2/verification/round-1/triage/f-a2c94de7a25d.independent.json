@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-a2c94de7a25d",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/pending-question-notification.md:22-25",
+      "note": "AC-1 requires inbox to run the notify.command taken from memory-bank/autonomy.yaml"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/pending-question-notification.md:44-47",
+      "note": "settings live in memory-bank/autonomy.yaml and a push channel is any program; only the no-shell argv launch is required"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/pending-question-notification.md:36-40",
+      "note": "AC-6 (the cited spec_ref) asks for no shell, AC-7 for shape and placeholder checks only; neither asks to restrict the program"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/notify.ts:51-75",
+      "note": "checkCommand validates exactly what AC-7 requires"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/notify.ts:244-249",
+      "note": "configured program is run through runProgram/exec with an argv array, as AC-6 and the technical notes require"
+    },
+    {
+      "ref": ".claude/settings.json:9",
+      "note": "repository content already runs as the developer on every tool call (\"$CLAUDE_PROJECT_DIR\"/integrations/specsmd/bin/aidlc-hook), so a committer of autonomy.yaml gains no capability beyond what committing to the repository already gives"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether running a program named by the repository file memory-bank/autonomy.yaml on inbox is a defect rather than the specified behavior. The story requires exactly this: AC-1 runs notify.command from memory-bank/autonomy.yaml, the technical notes say a push channel is any program, and AC-6/AC-7 (the cited spec_ref and its neighbour) ask only for argv launch without a shell and for shape and placeholder validation, which notify.ts:51-75 and 244-249 implement. Restricting the program or moving it to a per-user file is a design change the spec does not ask for, and in this repository a committer already controls code run as the developer through the hooks in .claude/settings.json:9, so the file adds no new trust boundary."
+}

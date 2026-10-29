@@ -43,6 +43,12 @@ owned_paths:
   - .specsmd/aidlc/** (mapped files only)
   - .claude/commands/specsmd-*.md
   - .claude/agents/specsmd-*.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: specsmd-vendoring-patch-set

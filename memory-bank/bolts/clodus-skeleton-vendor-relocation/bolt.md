@@ -47,6 +47,12 @@ owned_paths:
   - memory-bank/intents/researcher-agent/**
   - memory-bank/bolts/researcher-agent-integration/bolt.md
   - memory-bank/verification-calibration/corpus/go.mod
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: clodus-skeleton-vendor-relocation

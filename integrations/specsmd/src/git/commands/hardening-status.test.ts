@@ -15,6 +15,7 @@ import {
   INTENT_ID,
   TOPIC,
   WORK_BRANCH,
+  boltMd,
   commitAll,
   makeWorkEnv,
   parseSingleJson,
@@ -27,7 +28,6 @@ afterEach(cleanupTempDirs);
 interface StatusResult {
   readonly intents: {
     readonly intent: string;
-    readonly legacy: boolean;
     readonly topic: { branch: string } | null;
   }[];
   readonly warnings: string[];
@@ -38,7 +38,7 @@ function resultOf(run: CliRun): StatusResult {
 }
 
 describe("an intent recorded only on the tip of its topic branch", () => {
-  it("deferred-findings-git-cli#EC-23 the topic is listed from the git block of the tip and the intent is not legacy", async () => {
+  it("deferred-findings-git-cli#EC-23 the topic is listed from the git block of the tip and the intent has no legacy field", async () => {
     const env = makeWorkEnv();
     for (const dir of [env.workDir, env.inceptionDir, env.topicDir]) {
       gitSync(env.repo, "worktree", "remove", "--force", dir);
@@ -69,15 +69,23 @@ describe("an intent recorded only on the tip of its topic branch", () => {
     ]);
     expect(run.code, run.err).toBe(0);
     const intent = resultOf(run).intents[0];
-    expect(intent?.legacy).toBe(false);
+    expect(intent).not.toHaveProperty("legacy");
     expect(intent?.topic?.branch).toBe(TOPIC);
   });
 });
 
 describe("a branch tip that git cannot read", () => {
-  it("deferred-findings-git-cli#EC-24 a work branch whose tip object is missing gives a warning naming the branch", async () => {
+  it("deferred-findings-git-cli#EC-24 a recorded work branch whose tip object is missing gives a warning naming the branch", async () => {
     const env = makeWorkEnv();
     const broken = `${TOPIC}--construction--other-work--${INTENT_ID}`;
+    // EN: Only branches recorded in a bolt record are read (integration-state-from-git#AC-7): the bolt records it.
+    // RU: Читаются только ветки, записанные в записи болта (integration-state-from-git#AC-7): болт ее записывает.
+    writeFiles(env.topicDir, {
+      "memory-bank/bolts/other-work-1a2b3c4d/bolt.md": boltMd(
+        { provider: "git", branch: broken, worktree: join(env.root, "gone") },
+        { id: "other-work-1a2b3c4d" },
+      ),
+    });
     const commit = gitSync(
       env.repo,
       "commit-tree",

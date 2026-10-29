@@ -2,14 +2,10 @@ import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { formatError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
-import { boltSegment } from "../ids/ids.js";
 import type { IntegrationTarget } from "../messages/templates.js";
-import {
-  buildBranchName,
-  classifyBranchName,
-  type Stage,
-} from "../rules/branch-names.js";
+import { buildBranchName, type Stage } from "../rules/branch-names.js";
 import { readGitBlock, type GitBlock } from "../state/git-state.js";
+import { integrationOf } from "../state/integration.js";
 import { listGitWorktrees } from "../worktree/git-provider.js";
 import { branchExists, defaultGitRun } from "../worktree/git-run.js";
 import type { ProviderName } from "../worktree/types.js";
@@ -18,8 +14,6 @@ import { readIntentGit, type StartEnvironment } from "./start-context.js";
 
 // EN: Resolution of the work branch, its worktree and the topic worktree of an integration.
 // RU: Определение рабочей ветки, ее worktree и worktree ветки topic для интеграции.
-
-const HEX_COMMIT = /^[0-9a-f]{7,64}$/i;
 
 export interface ResolvedWork {
   readonly target: IntegrationTarget;
@@ -45,7 +39,7 @@ export interface ResolvedWork {
 export interface IntegratedWork {
   readonly state: "branch-gone";
   readonly branch: string;
-  /** EN: Recorded integration commit. RU: Записанный коммит интеграции. */
+  /** EN: The integration merge found in the topic branch. RU: Слияние интеграции, найденное в ветке topic. */
   readonly integratedCommit: string;
 }
 
@@ -70,10 +64,12 @@ const filled = (value: string | null | undefined): string | undefined =>
 /**
  * EN: The intent git block and topic branch. The current tree is read first; when it has no usable record (topic start
  * EN: leaves the record only in the stage worktree), the other registered worktrees are searched, preferring one that
- * EN: records the branch of the integrated stage. The error of the current tree is raised when no worktree has it.
+ * EN: records the branch of the integrated stage. A candidate passes the same schema check as the current tree (a block
+ * EN: of schema `aidlc-git-state/v2`). The error of the current tree is raised when no worktree has it.
  * RU: Блок git интента и ветка topic. Сначала читается текущее дерево; если в нем нет пригодной записи (topic start
  * RU: оставляет запись только в worktree стадии), просматриваются остальные зарегистрированные worktree, предпочитая
- * RU: тот, где записана ветка integrated стадии. Если записи нет нигде, поднимается ошибка текущего дерева.
+ * RU: тот, где записана ветка integrated стадии. Кандидат проходит ту же проверку схемы, что и текущее дерево (блок
+ * RU: схемы `aidlc-git-state/v2`). Если записи нет нигде, поднимается ошибка текущего дерева.
  */
 export async function readIntegrationIntent(
   environment: StartEnvironment,
@@ -166,39 +162,50 @@ export async function resolveTopicWorktree(
 }
 
 /**
- * EN: The `integrated_commit` (`<stage>_integrated_commit` for a stage) recorded in the topic worktree, when the topic
- * EN: branch contains that commit; null otherwise.
- * RU: Записанный в worktree topic `integrated_commit` (`<stage>_integrated_commit` для стадии), если ветка topic
- * RU: содержит этот коммит; иначе null.
+ * EN: The integration merge of a bolt target in the topic branch: the newest commit reachable from the topic branch
+ * EN: whose `Bolt` trailer names the bolt (or with its historical subject), when it is a merge commit; null otherwise.
+ * EN: A plain commit with the trailer (the completion commit of the bolt reached through a fast-forward or a merge
+ * EN: committed by hand) is no integration merge. A stage target has none.
+ * RU: Слияние интеграции цели-болта в ветке topic: самый новый коммит, достижимый из ветки topic, трейлер `Bolt`
+ * RU: которого называет болт (или с его историческим заголовком), если это merge-коммит; иначе null. Обычный коммит с
+ * RU: трейлером (коммит завершения болта, попавший через fast-forward или слияние, закоммиченное вручную) - не слияние
+ * RU: интеграции. У цели-стадии его нет.
  */
-export async function recordedIntegration(
+export async function integrationMerge(
   intent: string,
   target: IntegrationTarget,
   topic: ResolvedTopic,
 ): Promise<string | null> {
-  let commit: string | undefined;
-  if (target.kind === "bolt") {
-    const record = await readBoltRecord(topic.worktree, target.id);
-    commit = filled(record?.git?.["integrated_commit"]);
-  } else {
-    const block = await readGitBlock(
-      join(topic.worktree, "memory-bank", "intents", intent, "requirements.md"),
-    ).catch((error: unknown) => {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        return undefined;
-      }
-      throw error;
-    });
-    commit = filled(block?.[`${target.id}_integrated_commit`]);
-  }
-  if (commit === undefined || !HEX_COMMIT.test(commit)) {
+  if (target.kind !== "bolt") {
     return null;
   }
+  const found = await integrationOf(
+    topic.worktree,
+    target.id,
+    intent,
+    topic.topic,
+  );
+  return found?.merge === true ? found.commit : null;
+}
+
+/**
+ * EN: True when the tip of `branch` is contained in the topic branch.
+ * RU: Истина, если вершина `branch` содержится в ветке topic.
+ */
+export async function containedInTopic(
+  topic: ResolvedTopic,
+  branch: string,
+): Promise<boolean> {
   const result = await defaultGitRun(
-    ["merge-base", "--is-ancestor", commit, `refs/heads/${topic.topic}`],
+    [
+      "merge-base",
+      "--is-ancestor",
+      `refs/heads/${branch}`,
+      `refs/heads/${topic.topic}`,
+    ],
     { cwd: topic.worktree },
   );
-  return result.status === 0 ? commit : null;
+  return result.status === 0;
 }
 
 function providerOf(...blocks: (GitBlock | undefined)[]): ProviderName {
@@ -217,10 +224,12 @@ function providerOf(...blocks: (GitBlock | undefined)[]): ProviderName {
   return "git";
 }
 
-// EN: Refuses (exit 3) a recorded branch that is not the work branch of this target: the classification must give kind
-// EN: work with the topic branch, the intent, the stage and (for a bolt) the bolt segment of the target.
-// RU: Отказывает (код 3), если записанная ветка не является рабочей веткой этой цели: классификация должна дать вид
-// RU: work с веткой topic, интентом, стадией и (для болта) сегментом болта цели.
+// EN: Refuses (exit 3) a recorded branch that is not the work branch of this target: `bolt/<bolt-id>` built from the id
+// EN: of a bolt target, or the old work branch name built by `buildBranchName` from the topic branch, the stage, the
+// EN: intent and (for a bolt) the bolt id; names are built and compared, never parsed.
+// RU: Отказывает (код 3), если записанная ветка не является рабочей веткой этой цели: `bolt/<bolt-id>`, построенная по
+// RU: id цели-болта, либо старое имя рабочей ветки, построенное `buildBranchName` по ветке topic, стадии, интенту и (для
+// RU: болта) id болта; имена строятся и сравниваются, но не разбираются.
 function assertOwnWorkBranch(
   recorded: string,
   target: IntegrationTarget,
@@ -228,28 +237,42 @@ function assertOwnWorkBranch(
   topic: string,
   environment: StartEnvironment,
 ): void {
-  const stage = target.kind === "bolt" ? "construction" : target.id;
-  const segment =
-    target.kind === "bolt" ? boltSegment(target.id, intent) : undefined;
-  const found = classifyBranchName(recorded, environment.config);
-  if (
-    found.kind === "work" &&
-    found.topic === topic &&
-    found.intent === intent &&
-    found.stage === stage &&
-    found.segment === segment
-  ) {
+  if (target.kind === "bolt" && recorded === `bolt/${target.id}`) {
     return;
   }
-  const expected = [
-    topic,
-    stage,
-    ...(segment === undefined ? [] : [segment]),
-    intent,
-  ].join("--");
+  const expected = oldWorkBranch(target, intent, topic, environment);
+  if (recorded === expected) {
+    return;
+  }
   throw new RefusalError(
-    `recorded branch ${recorded} of ${target.kind} ${target.id} is not the work branch of this ${target.kind}; expected ${expected}; nothing merged or removed`,
+    `recorded branch ${recorded} of ${target.kind} ${target.id} is not the work branch of this ${target.kind}; expected ${target.kind === "bolt" ? `bolt/${target.id} or ` : ""}${expected}; nothing merged or removed`,
   );
+}
+
+// EN: The work branch name of the previous branch model, built without the length limit (it names an existing branch).
+// RU: Имя рабочей ветки прежней модели веток, построенное без ограничения длины (оно называет существующую ветку).
+function oldWorkBranch(
+  target: IntegrationTarget,
+  intent: string,
+  topic: string,
+  environment: StartEnvironment,
+): string {
+  try {
+    return buildBranchName(
+      {
+        topic,
+        stage: target.kind === "bolt" ? "construction" : (target.id as Stage),
+        intent,
+        ...(target.kind === "bolt" ? { bolt: target.id } : {}),
+      },
+      { ...environment.config, name_max_length: Number.MAX_SAFE_INTEGER },
+    );
+  } catch (error) {
+    throw new RefusalError(
+      `the work branch of ${target.kind} ${target.id} cannot be built from topic ${topic} and intent ${intent}: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
 }
 
 /**
@@ -287,8 +310,19 @@ export async function resolveWorkBranch(
   } else {
     recordedBranch = filled(block[`${target.id}_branch`]);
   }
+  // EN: Without a record in the current tree the branch is built from the ids: `bolt/<bolt-id>` of an isolated bolt
+  // EN: when it exists, otherwise the old work branch name.
+  // RU: Без записи в текущем дереве ветка строится по идентификаторам: `bolt/<bolt-id>` изолированного болта, если
+  // RU: она существует, иначе старое имя рабочей ветки.
+  const isolated =
+    target.kind === "bolt" &&
+    recordedBranch === undefined &&
+    (await branchExists(defaultGitRun, root, `bolt/${target.id}`))
+      ? `bolt/${target.id}`
+      : undefined;
   const branch =
     recordedBranch ??
+    isolated ??
     buildBranchName(
       {
         topic: topic.topic,
@@ -313,7 +347,7 @@ export async function resolveWorkBranch(
     );
   }
   if (!(await branchExists(defaultGitRun, root, branch))) {
-    const integrated = await recordedIntegration(intent, target, topic);
+    const integrated = await integrationMerge(intent, target, topic);
     if (integrated === null) {
       throw new RefusalError(
         `work branch ${branch} of ${target.kind} ${target.id} does not exist; nothing merged`,
@@ -325,11 +359,14 @@ export async function resolveWorkBranch(
     (item) => item.branch === branch,
   );
   if (entry === undefined) {
-    // EN: A recorded integration with a present branch and no worktree is the state of a removal that stopped
-    // EN: half way: the caller finishes it by deleting the branch.
-    // RU: Записанная интеграция при существующей ветке и отсутствии worktree - состояние остановленного на половине
-    // RU: удаления: вызывающий код завершает его удалением ветки.
-    if ((await recordedIntegration(intent, target, topic)) !== null) {
+    // EN: An integration merge in the topic branch with a present, contained branch and no worktree is the state of
+    // EN: a removal that stopped half way: the caller finishes it by deleting the branch.
+    // RU: Слияние интеграции в ветке topic при существующей и содержащейся ветке и отсутствии worktree - состояние
+    // RU: остановленного на половине удаления: вызывающий код завершает его удалением ветки.
+    if (
+      (await integrationMerge(intent, target, topic)) !== null &&
+      (await containedInTopic(topic, branch))
+    ) {
       return {
         target,
         intent,

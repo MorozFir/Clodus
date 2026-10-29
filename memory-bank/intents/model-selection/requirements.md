@@ -4,6 +4,11 @@ phase: inception
 status: units-defined
 created: 2026-10-09T12:30:22Z
 updated: 2026-10-09T13:40:00Z
+git:
+  schema: aidlc-git-state/v2
+  topic_branch: null
+  target_branch: dev
+  topic_worktree: null
 ---
 
 # Requirements: model-selection

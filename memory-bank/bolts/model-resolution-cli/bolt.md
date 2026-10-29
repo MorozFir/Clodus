@@ -60,6 +60,12 @@ verification:
   stub_files:
     - integrations/specsmd/src/models/cli/main.ts
     - integrations/specsmd/src/models/resolve/pin.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-resolution-cli

@@ -4,6 +4,11 @@ phase: inception
 status: complete
 created: 2026-10-05T13:50:00.000Z
 updated: 2026-10-08T18:09:41.000Z
+git:
+  schema: aidlc-git-state/v2
+  topic_branch: null
+  target_branch: dev
+  topic_worktree: null
 ---
 
 # Requirements: verification-agents

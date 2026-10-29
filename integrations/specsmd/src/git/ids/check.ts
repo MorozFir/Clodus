@@ -5,7 +5,6 @@ import { GitError, UsageError, formatError } from "../../shared/errors.js";
 import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import type { GitConfig } from "../config/config.js";
 import { fetchRemote, staleRemoteWarning } from "../fetch.js";
-import { classifyBranchName } from "../rules/branch-names.js";
 import { assertIdentifier, parseIntentId } from "./ids.js";
 
 // EN: Uniqueness check of ids against the work tree, the remote base branch, branch names and worktrees.
@@ -170,41 +169,26 @@ interface Matcher {
   matches(branch: string): boolean;
 }
 
-// EN: A branch name matches a plain id when one of its segments equals the id. A hashed bolt matches only its work
-// EN: branch `<topic>--construction--<segment>--<intent>` (segment = bolt id without hash, intent ending with the
-// EN: bolt hash, or equal to `--intent`), or a branch recorded in a `git:` block of the bolt.
-// RU: Имя ветки совпадает с обычным id, если один из ее сегментов равен id. Болт с хешем совпадает только со своей
-// RU: рабочей веткой `<topic>--construction--<segment>--<intent>` (сегмент - id болта без хеша, интент оканчивается
-// RU: хешем болта либо равен `--intent`) или с веткой, записанной в блоке `git:` болта.
+// EN: A branch name matches an id when it is `bolt/<bolt-id>` of a bolt, when it is recorded in `git.branch` of the
+// EN: `bolt.md` of the bolt (work tree or tree of any ref), or, for a plain id (an intent, or a bolt without a hash),
+// EN: when one of its segments equals the id. No part of a branch name is read as an id: an old work branch of a hashed
+// EN: bolt is found only through the branch recorded in its block.
+// RU: Имя ветки совпадает с id, если это `bolt/<bolt-id>` болта, если оно записано в `git.branch` файла `bolt.md`
+// RU: болта (рабочее дерево или дерево любой ссылки) либо, для обычного id (интент или болт без хеша), если один из
+// RU: ее сегментов равен id. Ни одна часть имени ветки не читается как id: старая рабочая ветка болта с хешем
+// RU: находится только через ветку, записанную в его блоке.
 function matcherOf(
   options: CheckIdOptions,
   recorded: ReadonlySet<string>,
 ): Matcher {
-  const { kind, id, config } = options;
-  const hashed = kind === "bolt" ? HASHED_BOLT.exec(id) : null;
-  const slug = hashed?.[1];
-  const hash = hashed?.[2];
+  const { kind, id } = options;
+  const hashed = kind === "bolt" && HASHED_BOLT.test(id);
+  const boltBranch = kind === "bolt" ? `bolt/${id}` : undefined;
   return {
-    matches: (branch) => {
-      if (recorded.has(branch)) {
-        return true;
-      }
-      if (slug === undefined || hash === undefined) {
-        return segmentsOf(branch).includes(id);
-      }
-      const parsed = classifyBranchName(branch, config);
-      if (
-        parsed.kind !== "work" ||
-        parsed.stage !== "construction" ||
-        parsed.segment !== slug ||
-        parsed.intent === undefined
-      ) {
-        return false;
-      }
-      return options.intent === undefined
-        ? parsed.intent.endsWith(`-${hash}`)
-        : parsed.intent === options.intent;
-    },
+    matches: (branch) =>
+      recorded.has(branch) ||
+      branch === boltBranch ||
+      (!hashed && segmentsOf(branch).includes(id)),
   };
 }
 
@@ -340,7 +324,7 @@ export async function checkId(options: CheckIdOptions): Promise<CheckIdResult> {
 
   locations.push(...(await treeLocations(root, target)));
 
-  const baseRef = `${config.remote}/${config.base_branch}`;
+  const baseRef = `${config.remote}/${config.target_branch}`;
   const baseFull = `refs/remotes/${baseRef}`;
   const refs = await listRefs(root);
   if (refs.some((ref) => ref.full === baseFull)) {

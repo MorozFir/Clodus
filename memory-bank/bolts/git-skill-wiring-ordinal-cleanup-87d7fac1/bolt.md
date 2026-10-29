@@ -55,6 +55,12 @@ owned_paths:
   - .specsmd/aidlc/**
   - CLAUDE.md
   - integrations/specsmd/test/vendored-ids*.test.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: git-skill-wiring-ordinal-cleanup-87d7fac1

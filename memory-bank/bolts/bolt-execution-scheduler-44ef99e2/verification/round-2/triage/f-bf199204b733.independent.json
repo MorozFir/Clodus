@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 2,
+  "finding": "f-bf199204b733",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/ports.ts:140-151",
+      "note": "branchDelete checks only isMerged and deletes with update-ref -d bound to the tip; no lookup of worktreeList for a worktree holding the branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:142-148",
+      "note": "a recorded path that differs from the porcelain path by string, or the main work tree (registered[0]), is pushed to absent without setting held"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:164-175",
+      "note": "branch loop guards only exists, merged and held, so a merged branch checked out in an unmatched worktree reaches branchDelete"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:576-588",
+      "note": "classifyRuns compares resolve()d paths, unlike the exact string match in cleanup"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:39-42",
+      "note": "AC-5 deletes each bolt branch with git branch -d"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether cleanup can delete a merged bolt branch that is still checked out in a worktree it did not remove, now that branchDelete no longer calls git branch -d (git log -L shows round 2 replaced `branch -d --` with `update-ref -d`). cleanup.ts:142-148 reports the main work tree or a path that does not match the porcelain string exactly as absent without setting held, and cleanup.ts:164-175 then calls branchDelete, whose body at ports.ts:140-151 checks only that the branch is merged before running the plumbing `update-ref -d`, which has none of the checked-out check that git branch -d applies. The result goes against AC-5, which names git branch -d, and leaves that worktree on a missing ref; medium fits because it needs a non-canonical recorded path or the bolt branch checked out in the main tree, and no merged commit is lost."
+}

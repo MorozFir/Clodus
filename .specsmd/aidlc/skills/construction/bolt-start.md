@@ -110,6 +110,16 @@ Based on bolt state:
 
 First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
 
+- **Model selection set up** (`memory-bank/model-selection.yaml` exists): start the planned bolt with
+  `aidlc-run start <bolt-id>` as described in step 7, item 2, before anything else of this step. The runner accepts only
+  a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
+  change the status before it. The status change, the construction log and the freeze below are then done by the
+  session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
+  A bolt started by the coordinator (`aidlc-run start`, or `aidlc-git bolt start --isolated` before the worker launch)
+  is still `planned` when the worker begins: the worker sets `status: in-progress` and `started` in `bolt.md` as the
+  first change, because `bolt-complete.cjs` refuses a bolt whose status is `planned`.
+- **Model selection not set up**: create them directly:
+
 ```text
 aidlc-git bolt start <bolt-id>
 ```
@@ -171,44 +181,60 @@ For the current stage, follow the bolt type definition:
    {From bolt instance}
    ```
 
-2. **Choose the Executor** (only when model selection is set up, see step 6):
+2. **Choose the Executor** (once per bolt, before its first stage; skip this item when this session already runs
+   the bolt as its worker, that is when it was started with the run brief of the bolt):
 
-   Stage keys of the bolt types:
+   One execution model applies: the bolt is the unit given to a worker, and every stage of the bolt runs in the
+   session that executes the bolt. No stage is handed to another executor; the roles of a bolt type (test author,
+   implementer, verifiers, refuter) run as subagents of the session that executes the bolt.
 
-   - `simple-construction-bolt`: Plan `construction.simple.plan`, Implement `construction.simple.implement`, Test
-     `construction.simple.test`
-   - `ddd-construction-bolt`: Domain Model `construction.ddd.domain-model`, Technical Design
-     `construction.ddd.technical-design`, ADR Analysis `construction.ddd.adr`, Implement `construction.ddd.implement`,
-     Test `construction.ddd.test`
-   - `spike-bolt`: explore `construction.spike.explore`, document `construction.spike.document`
-   - `tdd-verified-construction-bolt`: Plan `construction.tdd.plan`, Report `construction.tdd.report`; stages Test,
-     Implement and Verify run in this session and spawn their roles with the resolved models as the bolt type
-     describes, so they are not delegated here
-
-   Write the stage brief to `memory-bank/bolts/<bolt-id>/models/briefs/<stage-key>.md`: the stage context above, the
-   activities, constraints and expected outputs of the bolt type, the paths of the bolt artifacts and standards to
-   read, and the rule that the executor writes the stage artifacts and code only (no checkpoint, no bolt status
-   change, no commit). Then ask for the decision:
+   Ask the runner for the backend first, then start the bolt:
 
    ```text
-   aidlc-models delegate --stage <stage-key> --bolt <bolt-id> --session-model <session-model> --dry-run --json
+   aidlc-run start <bolt-id> --dry-run --json
+   aidlc-run start <bolt-id> --json [--backend orca|subagent|session] [--coordinator-mode <permission-mode>]
    ```
 
-   Pass `--session-model` in the form the client profile uses (for `claude-code` the alias of the session model, such
-   as `opus` or `sonnet`); omit it when the session model is unknown. The `result` names the `executor`:
+   The backend comes from `--backend`, the intent setting `execution.backend`, the personal `executor` of
+   `memory-bank/model-selection.local.yaml`, `memory-bank/execution.yaml` and the decision table, in this order;
+   `result.rule` names the row that decided. Pass `--coordinator-mode` with the permission mode of this session when it
+   is known. The start creates the bolt worktree, writes the brief `memory-bank/bolts/<bolt-id>/run/brief.md` and the
+   permission profile `run/permissions.json`. The `result` names the `backend`:
 
-   - `session`: run the stage in this session. When `recommendation` is set, show it as one line (the model to switch
-     to); do not switch automatically.
-   - `subagent`: spawn one native subagent with the brief as its prompt, `model` = `spawn.model` and, when
-     `spawn.effort` is not null, `effort` = `spawn.effort`. Wait for it to finish.
-   - `orca`: run the argument array `argv` of the result exactly as given (one shell word per element), which starts
-     an Orca worker with the resolved client, model and effort; note the dispatch id that `worker-start` prints and
-     wait for the worker's completion message (`worker_done`) through Orca orchestration.
+   - `session`: run the stages in this session, in the worktree of the result, as described below.
+   - `subagent`: the coordinator performs the spawn from the printed spawn spec: one background subagent with the
+     `spawn` of the result: agent type `spawn.agent_type`, `model` = `spawn.model`, `effort` = `spawn.effort` when not
+     null, run in background, and a prompt that names the brief `spawn.prompt_file`. A `needs-decision` result of the
+     worker is a question: route it as described under "Questions and decisions", then continue the same agent with
+     the answer. A subagent bolt worker cannot spawn nested subagents: the coordinator spawns the roles of the bolt
+     type (test author, implementer, verifiers, refuters) at the stage boundaries, in the bolt worktree, and passes
+     the outputs on. A bolt that needs the full worker profile (roles spawned by the worker itself, a visible
+     terminal, surviving a coordinator restart) runs on `orca`.
+   - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal, put
+     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that argv as given; note the
+     dispatch id and wait for the worker's completion message (`worker_done`) through Orca orchestration.
 
-   A non-zero exit (3: no executor can run the stage on its model, 5: configuration error) stops the bolt: show the
-   message and wait for the human. Never run the stage on another model or executor without the human.
+   The backend and the rule that selected it are read from the output of `aidlc-run start` and are never chosen by
+   hand. The decision table is in `docs/en/execution/guide.md`.
 
-3. **Perform Activities** (in this session or on the chosen executor):
+   **Questions and decisions** (coordinator side): a question, checkpoint or escalation of a running bolt is shown by
+   `aidlc-run inbox --intent <intent-id>` and answered with `aidlc-run answer <id> ...`. Workers never open a local
+   prompt; the coordinator does not use `orca terminal send`, `orca terminal read`, `orchestration check --all` or a
+   hand-written watcher script to reach a worker. Before each checkpoint, finding disposition, procedural approval,
+   push/MR, spec-wrong, abort or scope decision run `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`
+   (autonomy level per intent): on `ask-human` ask the developer, on `allow` decide by the recommendation and record
+   the decision with `decided-by: coordinator`, the level and the rule. Push and MR/PR stay human at every level.
+   Workers launched by `aidlc-run` cannot record human or coordinator decisions (`--approved-by`, human-only
+   `aidlc-gate` commands): the coordinator runs the decision command in the bolt worktree.
+
+   **Restart of the coordinator**: run `aidlc-run state --intent <intent-id>` and `aidlc-run inbox --intent
+   <intent-id>` before any `start`, show the pending questions again and continue the loop from the recorded state.
+
+   A non-zero exit (3: the bolt cannot start or its backend is unavailable, 5: configuration error) of
+   `aidlc-run start` stops the bolt: show the message and wait for the human. Never start the bolt on another backend
+   or model without the human.
+
+3. **Perform Activities** (in the session that executes the bolt):
    - Follow bolt type's activity instructions exactly
    - Create artifacts as specified
    - Respect constraints (e.g., "no code in this stage")
@@ -217,20 +243,20 @@ For the current stage, follow the bolt type definition:
    - Create specified output artifacts
    - Use templates if specified by bolt type
    - Place in correct paths per schema
-   - When a subagent or worker ran the stage, read its artifacts and check them against the completion criteria of
-     the stage before the checkpoint
+   - When a worker ran the bolt, read its artifacts and check them against the completion criteria of each stage
+     before the checkpoint
 
-5. **Record the Run** (only when step 2 asked for a decision): append one run record per executor run:
+5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt (completed with
+   `bolt-complete.cjs` in its worktree), end the run and integrate it with one command:
 
    ```text
-   aidlc-models record --bolt <bolt-id> --stage <stage-key> --executor <session|subagent|orca> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--input-tokens <n> --output-tokens <n>] [--observed-model <model>]
+   aidlc-run finish <bolt-id> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--observed-model <model>]
    ```
 
-   Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record), token counts only when the
-   executor reported them (a missing figure stays `null`, never estimate it), and `--observed-model` when the
-   executor reported the model it ran on. Use `--outcome failed --failure unknown-model` when the launch failed
-   because the client did not know the model, then suggest the `model-setup` skill. A failed `record` is shown as a
-   warning; the stage result stands.
+   Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record) and `--observed-model` when the
+   worker reported the model it ran on. The record carries the backend as `executor` and the note
+   `backend-rule:<rule>`. For an isolated bolt, `finish` also integrates the bolt branch (see step 10). A failed
+   `finish` is shown as a warning; the bolt result stands.
 
 ### 8. Handle Checkpoints (As Defined by Bolt Type)
 
@@ -240,8 +266,9 @@ The bolt type definition specifies:
 - **What to present at each checkpoint**
 - **What approval means**
 
-Checkpoints always run in this (main) session, also for a stage that ran on a subagent or an Orca worker: the
-executor returns its artifacts, and this session presents the summary and waits for the human.
+Checkpoints of a bolt executed in this session run here. For a stage that ran on a subagent or an Orca worker, the
+worker raises the checkpoint as a question (`aidlc-run ask`); the coordinator receives it with `aidlc-run inbox`,
+applies `aidlc-run decide-allowed`, and presents the summary to the human only when the result is `ask-human`.
 
 If the current stage has a checkpoint:
 
@@ -304,7 +331,7 @@ stages_completed:
 aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage <stage-name> --summary "<summary>"
 ```
 
-For a bolt without a `git:` block in `bolt.md` (legacy, no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
+For a bolt without a `git:` block in `bolt.md` (no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
 
 **If this is the FINAL stage**, proceed to **Step 10** (bolt completion).
 
@@ -343,7 +370,7 @@ warning and does not stop the completion.
 node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
 ```
 
-Optionally pass the summary text of the git commit and the merge: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
+Optionally pass the summary text of the git commit: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
 
 **What this command does (deterministically):**
 
@@ -351,10 +378,13 @@ Optionally pass the summary text of the git commit and the merge: `node .specsmd
 2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
 3. Updates unit status if all bolts for unit are complete
 4. Updates intent status if all units for intent are complete
-5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` and then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`, and prints `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A non-zero exit code of either call makes the script exit 1 after the status updates; show both exit codes to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips both calls.
-6. Where the calls run: `commit` runs in the bolt worktree (the directory where the script was started), `integrate` runs in the topic worktree recorded in `git.topic_worktree` of the intent's `requirements.md`. If that key is missing or is not a directory, `integrate` is not called and the script exits 1; if the completion commit fails, `integrate` is skipped and reported as skipped. The script does not run the git step when story updates had errors.
+5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` in the bolt worktree and prints `aidlc-git commit exit <n>`. A non-zero exit code makes the script exit 1 after the status updates; show it to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips the call. The script does not integrate the bolt branch and does not run the git step when story updates had errors.
 
-**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry commands that the script prints: the failed `aidlc-git commit` call from the bolt worktree, then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"` from the topic worktree.
+**Integration** is a separate step of the coordinator: `aidlc-run finish <bolt-id> --outcome completed` integrates an isolated bolt (`bolt/<bolt-id>`) into the topic branch from the topic worktree, in dependency order, with one `--no-ff` merge commit carrying the trailer `Bolt: <bolt-id>`, marks the run integrated and commits `events.jsonl`. A session bolt that ran on the topic branch (`bolt_branches: when-isolated`) needs no integration. A worker that is not the coordinator does not run `aidlc-run finish`; it reports `ready for bolt-complete` and the arguments of the script, and the coordinator completes and integrates.
+
+**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed commit call, from the bolt worktree.
+
+If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the continue procedure it prints.
 
 **Example output:**
 

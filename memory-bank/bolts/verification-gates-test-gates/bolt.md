@@ -40,6 +40,12 @@ owned_paths:
   - integrations/specsmd/src/gate/tests/**
   - integrations/specsmd/src/schema/{verification-config,test-lock,gate-report}.schema.json
   - integrations/specsmd/testdata/verification-gates-test-gates/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verification-gates-test-gates

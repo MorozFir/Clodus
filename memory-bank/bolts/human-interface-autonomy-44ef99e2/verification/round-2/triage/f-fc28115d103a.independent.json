@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-fc28115d103a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:809",
+      "note": "named is true for a worker only when the unquoted line text matches /aidlc-(?:gate|run)/ (GATE_OR_RUN, line 229); a base64 payload does not"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:820-822",
+      "note": "an unparsable line is denied only when named, otherwise ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:830-844",
+      "note": "hidesScript, runsScriptFile and scan.hidden denials are all conditioned on named"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:469-480",
+      "note": "a shell word with no operands (the `sh` reading from the pipe) makes hidesScript true, but it is never consulted on an unnamed line"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:403-424",
+      "note": "collectInvocations finds no literal or run-time tool word in printf, base64 or sh, so the loop at 845 has nothing to check and line 875 returns ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1568-1576",
+      "note": "checkBash relies on decisionGuard for the worker guard; with no active bolt only checkGit follows, which does not inspect the piped script"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:22-26",
+      "note": "AC-1 requires the hook to refuse human-only gate commands for AIDLC_ROLE=worker"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md:344-348",
+      "note": "the named-line condition was kept to preserve coordinator outcomes; the known limits at 303-308 list python -c and node -e, not a shell fed from a pipe on an unnamed line"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker line that pipes a decoded gate command into a shell, without the literal text aidlc-gate or aidlc-run, is refused by decisionGuard. Every unreadable-command denial at bash-rules.ts:821, 830, 835 and 840 requires named, which is computed at line 809 from the literal tool names, and collectInvocations finds no tool word in printf, base64 or sh, so the function reaches ALLOW at line 875 even though hidesScript would flag the bare sh. A worker can therefore run a human-only gate command such as budget against the intent of AC-1, and the medium level already accounts for the documented python -c limit that grants the same capability."
+}

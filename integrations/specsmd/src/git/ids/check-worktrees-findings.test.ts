@@ -34,14 +34,15 @@ afterEach(() => {
 // RU: Значения по умолчанию заданы явно, чтобы проверка не зависела от таблицы, проверяемой в другом месте.
 const CONFIG: GitConfig = {
   ...DEFAULT_GIT_CONFIG,
-  base_branch: "dev",
   protected_branches: ["main", "dev"],
   remote: "origin",
   name_max_length: 120,
 };
 
 const BOLT_ID = "core-naming-1a2b3c4d";
-const OWN = `feature/a--construction--core-naming--${INTENT_ID}`;
+// EN: The branch of the bolt, built from its id; the old work branch is matched only through a record (f-11e061bfe38e).
+// RU: Ветка болта, построенная по его id; старая рабочая ветка сопоставляется только через запись (f-11e061bfe38e).
+const OWN = `bolt/${BOLT_ID}`;
 const FOREIGN_INTENT = "beta-9f8e7d6c";
 
 function check(

@@ -259,6 +259,41 @@ export function mapEffort(
 }
 
 /**
+ * EN: Effort the client supports that is nearest to `effort` on the effort scale; `effort` itself when the profile
+ * EN: maps it or has no non-empty effort map. On equal distance the higher level wins unless `preferLower` is set.
+ * RU: Поддерживаемое клиентом усилие, ближайшее к `effort` по шкале усилий; сам `effort`, если профиль его отображает
+ * RU: или не имеет непустой карты усилий. При равном расстоянии побеждает более высокий уровень, если не задан
+ * RU: `preferLower`.
+ */
+export function nearestSupportedEffort(
+  profile: { readonly effort?: EffortMap },
+  effort: Effort,
+  preferLower = false,
+): Effort {
+  const map = profile.effort;
+  if (map === undefined) {
+    return effort;
+  }
+  const supported = EFFORTS.filter(
+    (level) => Object.hasOwn(map, level) && typeof map[level] === "string",
+  );
+  if (supported.length === 0 || supported.includes(effort)) {
+    return effort;
+  }
+  const index = EFFORTS.indexOf(effort);
+  const distance = (level: Effort): number =>
+    Math.abs(EFFORTS.indexOf(level) - index);
+  return supported.reduce((best, level) => {
+    const delta = distance(level) - distance(best);
+    if (delta !== 0) {
+      return delta < 0 ? level : best;
+    }
+    const higher = EFFORTS.indexOf(level) > EFFORTS.indexOf(best);
+    return higher !== preferLower ? level : best;
+  });
+}
+
+/**
  * EN: Effective profile: descriptor fields, tiers of the project profile, replaced tier by tier by the personal override.
  * RU: Эффективный профиль: поля описания, уровни профиля проекта, заменяемые по уровням персональным переопределением.
  */

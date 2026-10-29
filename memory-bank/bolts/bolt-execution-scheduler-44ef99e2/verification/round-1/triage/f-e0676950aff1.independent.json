@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-e0676950aff1",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/bolt-dag-plan.md:35-37",
+      "note": "The spec defines an `in-progress` (running) bolt as one with a run without `ended` in the loop state, not as a bolt.md status alone."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/owned-paths-overlap.md:32-34",
+      "note": "AC-4 covers bolt A running (started, not integrated) when `aidlc-run start B` runs; it does not ask a bolt.md status without a run entry to hold paths."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/next.ts:91-105",
+      "note": "`running` and `holders` come from the latest run in run-state.json, which matches the loop-state definition of a running bolt."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/next.ts:138-140",
+      "note": "A bolt whose bolt.md says in-progress without a run is blocked with `status:in-progress`, so it is never started twice."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a bolt.md status of `in-progress` with no run entry should count as a running bolt that holds its owned_paths and uses up a parallel slot. The code bases running and holding on the loop state (next.ts:91-105), and bolt-dag-plan.md:35 defines an `in-progress` bolt as \"a run without `ended` in the loop state\", while owned-paths-overlap AC-4 is about a bolt started through the runner. The behavior described is accurate, but no cited criterion requires a bolt started outside the runner, or a missing state file, to block overlapping bolts, so the finding asks for behavior the spec does not require."
+}

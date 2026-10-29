@@ -73,6 +73,12 @@ verification:
     - internal/research/tools/tools.go
     - internal/research/tools/commands.go
     - internal/mcp/tool_error.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-routing

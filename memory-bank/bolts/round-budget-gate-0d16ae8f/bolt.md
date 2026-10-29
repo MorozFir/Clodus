@@ -45,11 +45,11 @@ verification:
   stub_files:
     - integrations/specsmd/src/gate/loop/commands-budget.ts
 git:
+  schema: aidlc-git-state/v2
   provider: orca
   branch: fix/gate-round-budget--construction--round-budget-gate--gate-round-budget-0d16ae8f
   worktree: /home/morozfir/orca/workspaces/Clodus/fix-gate-round-budget-construction-round-budget-gate-gate-round-budget-0d16ae8f
   base_commit: fb32aa9ce4460fbf46575478cc183ff9022ab1bf
-  integrated_commit: f4d0110252fbe7f36e32e8cad188db09abf35bf5
 ---
 
 # Bolt: round-budget-gate-0d16ae8f

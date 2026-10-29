@@ -38,6 +38,12 @@ work_branch: feature/add-verefication-agents--construction--verifier-agents-secu
 owned_paths:
   - .claude/agents/aidlc-security-verifier.md
   - .claude/skills/aidlc-security-checklist/**
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verifier-agents-security

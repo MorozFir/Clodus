@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-aee53529ba76",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:83",
+      "note": "READ_COMMANDS contains \"sed -n\", turned into the allow rule Bash(sed -n:*) by bashRule (line 129) at line 245"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+      "note": "the only sed deny forms are sed -i*, sed * -i*, sed --in-place*, sed * --in-place*; nothing matches a script word with w/W/e"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-576",
+      "note": "allow :* rule matches text starting with 'sed -n '; deny glob rules compile to ^sed [\\s\\S]* -i so 'sed -n w /tmp/x f' is not denied"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-835",
+      "note": "bashProblem checks only deny/allow rule text, git --output and shell redirects; no inspection of sed script contents"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:192-233",
+      "note": "markerProblem, the other pre-check of checkWorkerProfile (lines 925-933), only looks at marker assignments/unset/env"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:79",
+      "note": "AC-2: writes allowed only inside the bolt worktree for the bolt paths; any write outside the worktree in deny"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-03-implementation-notes.md:108-112",
+      "note": "the bolt records 'a w command inside a sed -n script is not recognised' as a residual; no acceptance found in vc-01-plan.md or delegation-decision.md"
+    }
+  ],
+  "rationale": "The claim turns on whether a worker call such as `sed -n 'w /tmp/x' f` passes the hook and the profile. bashProblem builds the text `sed -n w /tmp/x f`, none of the sed deny forms at profile.ts:94-98 match it (they need `-i` or `--in-place`), and the allow rule Bash(sed -n:*) from profile.ts:83 matches by word prefix at worker-profile.ts:565-569, with no other check of the sed script in bashProblem or markerProblem. The profile therefore allows a sed write command outside the worktree, which AC-2 requires to be denied, the bolt's own notes list it as an unaccepted residual, and the sed -n entry is new relative to base_commit."
+}

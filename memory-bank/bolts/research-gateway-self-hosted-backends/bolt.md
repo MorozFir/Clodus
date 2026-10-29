@@ -37,6 +37,12 @@ verification:
     - internal/research/fetch/backends/searxng.go
     - internal/research/fetch/backends/local_extract.go
     - internal/research/fetch/backends/defaults.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-self-hosted-backends

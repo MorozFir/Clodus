@@ -192,6 +192,11 @@ describe("f-4838a64ecacb CP-B reject before lock", () => {
       from: "locking",
       to: "test-authoring",
       detail: `tests rejected by ${APPROVER}: ${REASON}`,
+      // EN: The fixture bolt has no intent: a human decision records level "unknown" and rule "human".
+      // RU: У болта фикстуры нет интента: решение человека записывает level "unknown" и rule "human".
+      decided_by: "human",
+      level: "unknown",
+      rule: "human",
     });
   });
 });

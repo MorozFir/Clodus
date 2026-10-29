@@ -37,6 +37,12 @@ owned_paths:
   - bench/search/**
   - memory-bank/intents/researcher-agent/research/benchmark/questions/**
   - memory-bank/intents/researcher-agent/research/benchmark/method.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: search-benchmark-harness

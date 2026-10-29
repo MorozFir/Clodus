@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-d62ad006e2f8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/metrics/git-history.ts:60-74", "note": "resolveCommit only runs rev-parse --verify on the revision; HEAD and any endpoint inside the shallow boundary resolve." },
+    { "ref": "integrations/specsmd/src/metrics/git-history.ts:80-96", "note": "readLog runs git log on the expression and refuses only on a non-zero exit; there is no is-shallow-repository or grafted-history check." },
+    { "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:77-79", "note": "The intent command resolves HEAD and measures its whole log with no completeness check." },
+    { "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:119-121", "note": "The range command checks only that both endpoints resolve before reading the log." },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:107", "note": "EC-7: shallow clone missing part of the range -> exit 3, revision named on stderr." },
+    { "ref": "integrations/specsmd/src/metrics/cli/metrics-cli.test.ts:98-107", "note": "The shallow test uses only ranges whose start revision is absent, which resolveCommit already refuses." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any code detects a shallow clone whose history is truncated while the named revisions still resolve. The only refusals on the path are resolveCommit failing to resolve a revision (git-history.ts:68-71) and git log exiting non-zero (git-history.ts:92-95), and a grep of src/metrics and src/bin finds no shallow or grafted check, so an intent run from a resolvable HEAD or a range whose endpoints lie inside the shallow boundary is measured from a truncated log. EC-7 of git-process-metrics asks for exit 3 when a shallow clone misses part of the range, so the case the story names is not covered beyond the missing-endpoint form the test exercises, and medium fits."
+}

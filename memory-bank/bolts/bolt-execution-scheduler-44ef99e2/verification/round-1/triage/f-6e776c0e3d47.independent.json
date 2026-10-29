@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-6e776c0e3d47",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:430-449",
+      "note": "resumeRun appends a new entry with resumes: previous and returns state.runs unchanged otherwise, so the superseded entry keeps ended: null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:264-270",
+      "note": "openRunIndex picks only the latest run of the bolt, so markFinished closes the resumed entry and never the superseded one"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:378-381",
+      "note": "markCleaned sets status cleaned only; ended stays null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:558-563",
+      "note": "any entry with ended null on a non-orca backend is reported lost regardless of its recorded status"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:595-596",
+      "note": "a lost entry gets a resume_hint naming aidlc-run start <id> --resume"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:94",
+      "note": "cleanup checks only latest.ended, so once the resumed run is finished it proceeds and marks all entries of the bolt cleaned via line 171"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/commands.ts:216-217",
+      "note": "aidlc-run state reports every classified run without filtering superseded entries"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:31-35",
+      "note": "lost runs are the ones the coordinator restarts with --resume"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a run superseded by resumeRun is ever closed, so that classifyRuns stops reporting it as lost. resumeRun (state.ts:430-449) leaves the earlier entry with ended null, markFinished closes only the latest entry through openRunIndex (state.ts:264-270), markCleaned changes status alone (state.ts:378-381), and classifyRuns turns every ended-null subagent or session entry into lost with a resume hint (state.ts:558-563, 595-596). So after a resume, a finish and a cleanup, aidlc-run state still reports the old entry as lost and tells the coordinator to resume a bolt that is finished, which contradicts the restart contract of AC-3/AC-4; medium fits, because it only happens after a restart and the later entries can still be read."
+}

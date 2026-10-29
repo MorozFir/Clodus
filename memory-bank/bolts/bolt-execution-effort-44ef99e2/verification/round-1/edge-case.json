@@ -1,0 +1,167 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-effort-44ef99e2",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "6570a12d01662aac6715b1611a25be26fc874679",
+  "reviewed_tree": "3c1cc3774215b83f7b4363eac3cf745fc504bbfd",
+  "coverage": [
+    { "file": ".specsmd/aidlc/model-catalog.yaml", "verdict": "reviewed", "note": "effort_by_complexity complete for low/medium/high; construction.worker declares tier and effort, so it is complexity independent." },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.test.ts", "verdict": "reviewed", "note": "test code; read for intended behavior only." },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.ts", "verdict": "reviewed", "note": "validateEffortByComplexity rejects null, non-mapping, missing and unknown levels; stageDefault fallback chain used only for the model of resolveFromDefinition (its effort is not consumed by resolveStage)." },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "reviewed", "note": "ORPHAN_EXEMPT_KEYS reported as info." },
+    { "file": "integrations/specsmd/src/models/catalog/definition.test.ts", "verdict": "reviewed", "note": "test code." },
+    { "file": "integrations/specsmd/src/models/catalog/effort-by-complexity.test.ts", "verdict": "reviewed", "note": "test code." },
+    { "file": "integrations/specsmd/src/models/catalog/types.ts", "verdict": "reviewed", "note": "optional field; consumers use optional chaining." },
+    { "file": "integrations/specsmd/src/models/cli/doctor.ts", "verdict": "reviewed", "note": "chooseClient is already called in run before rows are built, so the new call in layerRow adds no new throw path; effort substitution without a note in fallback rows reported as low." },
+    { "file": "integrations/specsmd/src/models/config/effort-by-complexity.test.ts", "verdict": "reviewed", "note": "test code." },
+    { "file": "integrations/specsmd/src/models/config/profiles.ts", "verdict": "reviewed", "note": "nearestSupportedEffort: reduce over a non-empty list (guarded by supported.length === 0), tie-break and preferLower traced for every effort; per-model support lists not consulted (finding)." },
+    { "file": "integrations/specsmd/src/models/config/project.ts", "verdict": "reviewed", "note": "partial map validated per present key; null, ~ values and unknown keys rejected; prototype keys covered by scanForbiddenKeys and rejectUnknown." },
+    { "file": "integrations/specsmd/src/models/config/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "reviewed", "note": "test code." },
+    { "file": "integrations/specsmd/src/models/resolve/effort-by-complexity-cli.test.ts", "verdict": "reviewed", "note": "test code." },
+    { "file": "integrations/specsmd/src/models/resolve/effort-by-complexity.test.ts", "verdict": "reviewed", "note": "test code; nearest-effort cases use the default on_unavailable only and a profile without models.<id>.effort lists." },
+    { "file": "integrations/specsmd/src/models/resolve/merge.ts", "verdict": "reviewed", "note": "stageEffort precedence matches the plan; new provenance values project/catalogue are members of LAYERS, so freeze.ts EFFORT_SOURCES accepts them (freeze.ts:44-50)." },
+    { "file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "reviewed", "note": "all three build paths (explicit model, definition fallback, profile selection) route through effortFor and nearestSupportedEffort; frozen path returns stored assignment unchanged." },
+    { "file": "integrations/specsmd/src/models/resolve/test-helpers.ts", "verdict": "reviewed", "note": "test support code." },
+    { "file": "integrations/specsmd/src/schema/models-project.schema.json", "verdict": "reviewed", "note": "matches the validator (subset, additionalProperties false)." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "effort-by-complexity#AC-5",
+      "title": "Nearest-effort check ignores the per-model effort lists of the profile",
+      "claim": "resolveStage decides whether an effort is supported from the client-wide effort map only, which discovery builds as the union of all models' effort levels, while the per-model list models.<id>.effort is dropped by mergeProfiles and never consulted, so a model gets an effort only another model of the client supports.",
+      "trigger": "Discovery writes models.haiku.effort: [low, medium, high] and models.opus.effort: [low, medium, high, max]; buildClientProfile then writes effort: { low, medium, high, max }. A bolt pin { effort: max } (or a project stage rule effort: max) on master.route (fast tier, haiku) resolves to model haiku, effort max, client_effort max, with no effort note; expected effort high with the note 'effort: max -> high (not supported by client claude-code)'.",
+      "impact": "The Agent hook enforces client_effort for the role, so the delegated run starts the model with an effort it does not support: the client either rejects the call or silently ignores the setting, and the assignment reports an effort that did not apply. Affects every client whose models differ in effort support; would be high if a client is known to reject unsupported efforts on a main stage.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+        "line_start": 143,
+        "line_end": 147,
+        "symbol": "resolveStage",
+        "snippet": "const effort = nearestSupportedEffort("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/config/profiles.ts:277-279", "role": "missing-guard", "note": "supported levels come from profile.effort only. Guard: pass the selected model's list, e.g. `const modelLevels = project.clients[client]?.models?.[fields.model]?.effort; const effort = nearestSupportedEffort(profile, fields.effort, preferLower, modelLevels);` and inside nearestSupportedEffort filter `supported` to `modelLevels` when it is defined and non-empty." },
+        { "ref": "integrations/specsmd/src/models/discover/write.ts:314-326", "role": "source", "note": "client-wide effort map is the union of item.effort over all candidates." },
+        { "ref": "integrations/specsmd/src/models/discover/write.ts:335", "role": "source", "note": "per-model effort list written as models.<id>.effort." },
+        { "ref": "integrations/specsmd/src/models/config/profiles.ts:312-317", "role": "missing-guard", "note": "mergeProfiles copies project.effort but not project.models, so the per-model lists never reach resolveStage." },
+        { "ref": "integrations/specsmd/src/models/config/types.ts:15-19", "role": "source", "note": "ModelProvenance.effort: readonly Effort[]." },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:160", "role": "sink", "note": "client_effort: mapEffort(profile, effort) emits the unsupported value." },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/effort-by-complexity.md:26", "role": "spec", "note": "'an effort value the client does not support for the model'." }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "effort-by-complexity#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"an effort the selected model does not support falls back to the nearest one that model supports\", () => {\n  const profile = {\n    ...claudeProfile({ low: \"low\", medium: \"medium\", high: \"high\", max: \"max\" }),\n    models: {\n      haiku: { source: \"docs\", probe: \"ok\", effort: [\"low\", \"medium\", \"high\"] as const },\n      sonnet: { source: \"docs\", probe: \"ok\", effort: [\"low\", \"medium\", \"high\", \"max\"] as const },\n      opus: { source: \"docs\", probe: \"ok\", effort: [\"low\", \"medium\", \"high\", \"max\"] as const },\n    },\n  };\n  const result = atLevel(\"master.route\", \"medium\", {\n    project: claudeProject({ clients: { \"claude-code\": profile } }),\n    bolt: boltWith(\"medium\", { effort: \"max\" }),\n  });\n  expect(result.model).toBe(\"haiku\");\n  expect(result.effort).toBe(\"high\");\n  expect(result.client_effort).toBe(\"high\");\n  expect(result.notes).toContain(\"effort: max -> high (not supported by client claude-code)\");\n});"
+      },
+      "recommendation": "Determine supported efforts per selected model: intersect the client effort map with models.<model>.effort when that list exists, then apply the nearest-value rule and the note; keep the client-wide map as the fallback when no per-model list is recorded.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "effort-by-complexity#AC-5",
+      "title": "on_unavailable: fail is not honoured for an unsupported effort",
+      "claim": "The effort substitution distinguishes only nearest-lower from everything else, so under on_unavailable: fail an unsupported effort is replaced by the nearest one instead of failing, unlike the tier walk, which tries only the requested tier under fail and then throws ResolutionError.",
+      "trigger": "memory-bank/model-selection.yaml sets on_unavailable: fail and the claude-code profile has effort { low, medium, high } (no max); a bolt pin { effort: max } on verify.implementer resolves with effort high and a note, exit 0. Expected by analogy with tiers: ResolutionError (exit 3) naming the unsupported effort.",
+      "impact": "A project that chose fail to forbid silent downgrades still gets a downgraded effort; the change is visible only in the notes. Low because the note is emitted; would be medium if the story intends fail to cover effort explicitly.",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+        "line_start": 143,
+        "line_end": 147,
+        "symbol": "resolveStage",
+        "snippet": "project.on_unavailable === \"nearest-lower\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/resolve/availability.ts:46-48", "role": "rule", "note": "tier walk under fail tries only the start tier, then selectModel throws at line 88." },
+        { "ref": "integrations/specsmd/src/models/config/types.ts:5", "role": "source", "note": "OnUnavailable = nearest-higher | nearest-lower | fail." },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:148-153", "role": "missing-guard", "note": "Guard before building the note: `if (effort !== fields.effort && project.on_unavailable === \"fail\") { throw new ResolutionError(`stage ${stage}: effort ${fields.effort} is not supported by client ${client}`, { stage, tier: fields.tier }); }`" },
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:79-83", "role": "missing-guard", "note": "same two-way policy test in the doctor fallback row." },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/effort-by-complexity.md:26", "role": "spec", "note": "'the nearest supported value is used and reported, as for tiers today'." }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "effort-by-complexity#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"on_unavailable fail rejects an unsupported effort\", () => {\n  const project = claudeProject({\n    on_unavailable: \"fail\",\n    clients: { \"claude-code\": claudeProfile({ low: \"low\", medium: \"medium\", high: \"high\" }) },\n  });\n  expect(() =>\n    atLevel(\"verify.implementer\", \"medium\", { project, bolt: boltWith(\"medium\", { effort: \"max\" }) }),\n  ).toThrow(ResolutionError);\n});"
+      },
+      "recommendation": "Decide whether fail applies to effort; if it does, throw ResolutionError when the requested effort is unsupported under fail, otherwise state in the story and the catalogue comment that effort always falls back to the nearest value.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "effort-by-complexity#AC-5",
+      "title": "Doctor fallback rows substitute the effort without reporting it",
+      "claim": "When resolveStage throws ResolutionError, rowOf builds the row from layerRow, which replaces an unsupported effort by the nearest supported one but returns notes: [], so the substitution is not reported for that row.",
+      "trigger": "Discovered claude-code profile with effort { low, medium } and a stage whose resolution fails (for example a min_tier constraint whose tier has no usable candidates under on_unavailable: fail); the doctor row shows effort medium for a stage that asked for high, with no 'effort: high -> medium' note.",
+      "impact": "Only the doctor table for already failing rows is affected; an operator reading it sees an effort the layers did not request with no explanation. No effect on resolve output or delegation.",
+      "location": {
+        "file": "integrations/specsmd/src/models/cli/doctor.ts",
+        "line_start": 79,
+        "line_end": 83,
+        "symbol": "layerRow",
+        "snippet": "effort: nearestSupportedEffort("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/cli/doctor.ts:123-131", "role": "missing-guard", "note": "fallback row has notes: []. Guard: return the requested effort from layerRow too and push `effort: ${requested} -> ${effort} (not supported by client ${client})` into notes when they differ." },
+        { "ref": "integrations/specsmd/src/models/resolve/resolve.ts:148-153", "role": "rule", "note": "resolve path reports the same substitution as a note." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "effort-by-complexity#AC-5",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Report an effort substitution in the notes of doctor fallback rows the same way resolve does, or show the requested effort there.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "Orphan check permanently exempts construction.worker",
+      "claim": "checkCoverage no longer reports construction.worker as an orphan catalogue key under any condition; the comment says the exemption is removed at integration with the runner bolt, but nothing fails if it stays or if the runner maps the worker under another key.",
+      "trigger": "The runner bolt integrates with a definition mapped to a differently named key (or never adds a definition); construction.worker stays in the catalogue without any source and the coverage test still passes.",
+      "impact": "A stale catalogue entry can go unnoticed; no runtime effect on resolution. Hardening only.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/coverage.ts",
+        "line_start": 110,
+        "line_end": 110,
+        "symbol": "ORPHAN_EXEMPT_KEYS",
+        "snippet": "export const ORPHAN_EXEMPT_KEYS: readonly string[] = [\"construction.worker\"];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/coverage.ts:174-176", "role": "missing-guard", "note": "Guard: report an exempt key that is also mapped (`ORPHAN_EXEMPT_KEYS.filter((key) => mapped.has(key))`) as a stale exemption so the entry is removed once a source exists." },
+        { "ref": "memory-bank/bolts/bolt-execution-effort-44ef99e2/vc-01-plan.md:35-46", "role": "spec", "note": "plan Design does not mention an orphan exemption." }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "bolt-worker-model-default#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make the exemption self-expiring (flag an exempt key that a source already maps) or track its removal in the runner bolt's integration plan.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does any supported client actually reject or ignore an effort that its client-wide map lists but a specific model does not support (finding on per-model effort lists)?",
+      "why_unresolved": "Client behavior is outside the repository; the current memory-bank/model-selection.yaml lists the same four levels for every claude-code model, so the gap is not reachable with today's discovered data."
+    },
+    {
+      "question": "Is provenance 'project' meant to be indistinguishable between a project stage effort and project effort_by_complexity (and 'catalogue' between a declared stage effort and the catalogue map)?",
+      "why_unresolved": "AC-4 lists only the three names project/catalogue/pin; conformance of the provenance granularity belongs to the functional role."
+    }
+  ]
+}

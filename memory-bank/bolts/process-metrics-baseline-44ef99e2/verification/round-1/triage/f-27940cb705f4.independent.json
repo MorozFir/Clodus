@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-27940cb705f4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:36-60",
+      "note": "measureBolts: a complete bolt with both times parsed and completed === started goes to excluded with reason 'zero duration' instead of intervals, so exec.bolts (line 75) drops it"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:33-35",
+      "note": "AC-3 excludes only bolts with started/completed missing or status other than complete, and requires the other bolts to be measured"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:89-96",
+      "note": "edge cases add only 'completed before started' as an exclusion; no zero-duration exclusion"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/exec/waves.ts:88",
+      "note": "analyseWaves already handles sumMs === 0 (speedup 1) and line 98 guards sumTotal === 0, so a zero-length interval would be measured without error"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a complete bolt with equal started and completed times is measured or excluded. measureBolts at exec-metrics.ts:56-57 excludes it with 'zero duration', while AC-3 and the edge-case table name only missing times, non-complete status and completed before started as exclusions, and waves.ts:88 and :98 already handle a zero-length wave. The bolt adds an exclusion the story does not ask for (documented only in vc-03 implementation notes, not the spec), so exec.bolts and the waves differ from the specified behavior in this rare case, which fits the reported low severity."
+}

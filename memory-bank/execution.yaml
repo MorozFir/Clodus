@@ -1,0 +1,28 @@
+# EN: Execution settings of the bolt runner `aidlc-run` (schema aidlc-execution/v1,
+# EN: integrations/specsmd/src/schema/execution.schema.json). Every key is optional; the values below are the defaults.
+# RU: Настройки выполнения исполнителя болтов `aidlc-run` (схема aidlc-execution/v1,
+# RU: integrations/specsmd/src/schema/execution.schema.json). Каждый ключ необязателен; ниже значения по умолчанию.
+schema: aidlc-execution/v1
+# EN: Backend of `aidlc-run start` after the flag, the intent setting and the personal override: auto (decision table),
+# EN: orca, subagent or session.
+# RU: Бэкенд `aidlc-run start` после флага, настройки намерения и персонального переопределения: auto (таблица
+# RU: решений), orca, subagent или session.
+backend: auto
+# EN: Limits of the scheduler.
+# RU: Ограничения планировщика.
+max_parallel_bolts: 5
+verifiers_per_bolt: 3
+max_parallel_refuters: 4
+min_free_memory_mb: 1024
+tests:
+  max_parallel_runs: 1
+  max_workers: 2
+# EN: Bolt id -> requirements that only an Orca worker meets (visible-terminal, survive-restart).
+# RU: Идентификатор болта -> требования, которые выполняет только рабочий Orca (visible-terminal, survive-restart).
+orca_required: {}
+# EN: true lets subagent workers run while the coordinator is in acceptEdits or auto mode, where they may prompt.
+# RU: true разрешает рабочих-субагентов, пока координатор в режиме acceptEdits или auto, где они могут спрашивать.
+accept_coordinator_prompts: false
+# EN: true lets the coordinator continue a subagent bolt worker with the answer to its question (resume).
+# RU: true разрешает координатору продолжать рабочего-субагента болта с ответом на его вопрос (возобновление).
+subagent_resume: true

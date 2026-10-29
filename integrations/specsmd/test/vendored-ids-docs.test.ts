@@ -30,7 +30,7 @@ describe("hashed id rules in project docs", () => {
     expect(body).toMatch(/legacy/i);
     expect(body).toMatch(/verification-agents/);
     expect(body).toMatch(
-      /hash[^\n]*once[^\n]*end[^\n]*branch|branch[^\n]*hash[^\n]*once/i,
+      /hash appears in a branch name only as part of the bolt id/i,
     );
   });
 

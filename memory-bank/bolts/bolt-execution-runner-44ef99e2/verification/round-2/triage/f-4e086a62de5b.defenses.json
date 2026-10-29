@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-4e086a62de5b",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/verification.yaml:64",
+      "note": "coverage argv of the ts profile starts with npx vitest run"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:144-153",
+      "note": "commandPrefixes cuts at the first option, so the prefix npx vitest run leaves every vitest option free"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:202",
+      "note": "each verification prefix becomes a Bash(<prefix>:*) allow rule"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:233-246",
+      "note": "deny list has output-option rules for git diff|log|show only, none for vitest --outputFile or --coverage.reportsDirectory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-569",
+      "note": "allow rule <p>:* matches any text starting with the prefix plus a space"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:743-778",
+      "note": "bashProblem checks allow/deny, gitOutputProblem (git only, line 677) and redirects; no check of program options naming output paths"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:878-889",
+      "note": "the only further check is checkDecisions of human-decision commands; bash-rules.ts has no vitest, outputFile or reportsDirectory handling (grep)"
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:4012-4017",
+      "note": "clean() runs fs.rm(reportsDirectory, recursive, force)"
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:3638-3640",
+      "note": "vitest itself refuses only reportsDirectory equal to root or cwd; any other directory passes"
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/defaults.B7q_naMc.js:44",
+      "note": "coverage clean defaults to true"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:199-201",
+      "note": "worker may write files in its owned paths, and the same allowed npx vitest run executes them, so a hostile worker already reaches arbitrary deletion through test code"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether any guard between the allow rule Bash(npx vitest run:*) and vitest's recursive rm stops an output-path option such as --coverage.reportsDirectory=<dir> or --outputFile=<file>. No such guard exists: the deny list covers only git --out* (profile.ts:235), the hook checks only git --output and redirects as writes (worker-profile.ts:755-778), checkDecisions guards human-decision commands only, and vitest refuses only the root or cwd as reportsDirectory (coverage.DfSpMS-b.js:3640). The defect is real and introduced by the bolt, but the same allowed command executes test files the worker can write in its owned paths (profile.ts:199-202), so for a hostile worker the option adds no capability beyond the existing code-execution path and the remaining harm is a misdirected or steered option, which fits medium rather than high."
+}

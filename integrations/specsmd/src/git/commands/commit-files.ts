@@ -113,6 +113,8 @@ export interface BoltRecord {
   readonly id: string;
   readonly intent: string;
   readonly unit: string;
+  /** EN: The `status` key; undefined when it is absent or not a string. RU: Ключ `status`; undefined, если его нет или это не строка. */
+  readonly status: string | undefined;
   readonly ownedPaths: string[];
   readonly git: GitBlock | undefined;
   readonly file: string;
@@ -144,6 +146,7 @@ export async function readBoltRecord(
   }
   const intent = document.get("intent");
   const unit = document.get("unit");
+  const status = document.get("status");
   const owned = document.get("owned_paths") ?? [];
   if (typeof intent !== "string") {
     throw new RefusalError(`bolt ${bolt}: ${file} has no intent`);
@@ -165,6 +168,7 @@ export async function readBoltRecord(
     id: bolt,
     intent,
     unit,
+    status: typeof status === "string" ? status : undefined,
     ownedPaths: owned,
     git: parseGitBlock(document.get("git")),
     file,

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-migration-44ef99e2",
+  "round": 1,
+  "finding": "f-5a0a9008082e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:199-203",
+      "note": "intentStart throws RefusalError(unconvertedIntentMessage(intent)) for a recorded block that is not of schema v2"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-migration-44ef99e2/vc-01-plan.md:152",
+      "note": "plan interpretation 1: `intent start` refuses a non-v2 block"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-intent.test.ts:118-123",
+      "note": "the only intent start fixtures without a v2 block are a requirements.md with no block and no file, both on the adoption path"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-intent.test.ts:327-337",
+      "note": "the already-started fixture writes schema STATE_V2, so the refusal branch is not taken"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/legacy-intent-refusal.test.ts:100-116",
+      "note": "the AC-1/AC-2 command table covers status, bolt start, integrate, commit, sync, pr prepare and intent finish, not intent start"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/legacy-path-removal.md:24-28",
+      "note": "AC-1/AC-2 do not list intent start, so the gap is a plan clause only"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that no test runs `intent start` on a recorded v1 or unmarked block, so the refusal at start.ts:201-203 is never observed. The intent start tests in start-intent.test.ts only write no block, no file, or a schema STATE_V2 block, and the refusal suite legacy-intent-refusal.test.ts leaves `intent start` out of its COMMANDS table; the other tests that assert the message run status, bolt start, commit or intent finish. The refusal branch is therefore untested, and since only the plan interpretation (not AC-2) names `intent start`, the reported low severity fits."
+}

@@ -153,15 +153,36 @@ Determine the intent category:
 
 Once confirmed, perform these operations:
 
-0. **Create the Topic Branch**: with the checked intent id, create the topic branch, its worktree and the inception branch and worktree:
+0. **Start the Intent**: with the checked intent id, run in the coordinator terminal:
 
    ```text
-   aidlc-git topic start --type <feature|fix|hotfix> --name <topic-name> --intent <intent-id>
+   aidlc-git intent start --intent <intent-id>
    ```
 
-   The command prints the paths of the branches and worktrees. Create all artifacts of the inception stage in the
-   inception worktree that `topic start` prints, not in the current checkout. The command records the branches and
-   worktrees in the `git:` block of the intent's `requirements.md`; keep that block unchanged when the file is edited.
+   The topic branch is the branch checked out in the coordinator terminal; the inception stage has no branch or
+   worktree of its own. Pass `--type <feature|fix|hotfix> --name <topic-name>` only when the checked-out branch is protected
+   (`main`, `dev`): the tool then creates `<type>/<name>` from it and switches to it. Pass `--target <branch>` only to
+   override the project target branch (`target_branch` of `memory-bank/git.yaml`). When the requested target equals the
+   topic branch the tool refuses; show the refusal and ask for another target. When the `git:` block already exists in
+   `requirements.md`, skip this command and keep the block unchanged.
+
+   Create all artifacts in the current checkout. The command records `topic_branch`, `target_branch` and
+   `topic_worktree` in the `git:` block of the intent's `requirements.md`; keep that block unchanged when the file is
+   edited. A `git:` block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema
+   aidlc-git-state/v2`; it is converted once, outside the skill.
+
+0a. **Choose the Autonomy Level**: ask the developer for the autonomy level of this intent. Options: `supervised`,
+   `assisted`, `autonomous`; the recommended option is the project default printed by:
+
+   ```text
+   aidlc-run autonomy get --project
+   ```
+
+   Record the answer before requirements are gathered (`aidlc-run autonomy set --intent` writes into the `requirements.md` that `intent start` created):
+
+   ```text
+   aidlc-run autonomy set --intent <intent-id> --level <level> --set-by "<developer>"
+   ```
 
 1. **Read Schema**: Check `.specsmd/aidlc/memory-bank.yaml` for `intents` path
    *(Default: `memory-bank/intents/{intent-name}/`)*

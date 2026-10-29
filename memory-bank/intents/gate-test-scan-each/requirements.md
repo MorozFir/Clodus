@@ -4,6 +4,11 @@ phase: inception
 status: complete
 created: 2026-10-09T20:03:24Z
 updated: 2026-10-09T20:13:03Z
+git:
+  schema: aidlc-git-state/v2
+  topic_branch: null
+  target_branch: dev
+  topic_worktree: null
 ---
 
 # Requirements: gate-test-scan-each

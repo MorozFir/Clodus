@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-ac284ea98ddf",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/cli.ts:209-210",
+      "note": "a non-worker caller (the coordinator) of aidlc-run finish gets the coordinator root with no further restriction"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/cli.ts:318-319",
+      "note": "the finish command calls finishRun with that root"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:148-160",
+      "note": "finishRun calls integrateRun for the outcome, default steps unless tests replace them"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:325-332",
+      "note": "for a run with a worktree, steps.complete gets run.worktree, the bolt worktree recorded in run-state"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:183-189",
+      "note": "unless the worktree bolt.md says complete, node runs join(input.worktree, COMPLETE_SCRIPT), the script file inside the bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:89-94",
+      "note": "COMPLETE_SCRIPT is a relative path, so the script is resolved inside the worker worktree, not the coordinator tree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-234",
+      "note": "the worker profile allows Edit/Write on its stage paths and owned_paths inside the worktree; checkOwnedPaths (profile.ts:143-157) refuses only absolute and .. entries, not .specsmd/**"
+    },
+    {
+      "ref": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/bolt.md:59",
+      "note": "bolts of this project do own .specsmd/aidlc/**, which covers .specsmd/aidlc/scripts/bolt-complete.cjs"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether worker-controlled content of the bolt worktree reaches the node call in defaultIntegrationSteps.complete from aidlc-run finish. The coordinator path cli.ts:318 -> finish.ts:148 -> integration.ts:326-330 passes run.worktree, and integration.ts:186-188 executes the script at join(worktree, COMPLETE_SCRIPT) whenever the worktree bolt.md is not complete, while profile.ts:230-234 lets the worker write any owned path and checkOwnedPaths does not exclude .specsmd/**, which bolts in this repository own. A path from worker-written files to execution in the coordinator process exists, and the call is new in this bolt since integration.ts is absent at base_commit 89740686."
+}

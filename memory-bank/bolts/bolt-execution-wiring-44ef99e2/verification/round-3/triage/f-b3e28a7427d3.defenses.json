@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 3,
+  "finding": "f-b3e28a7427d3",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:216-227",
+      "note": "complete spawns the topic-root bolt-complete.cjs with cwd: input.worktree; the only pin is AIDLC_GIT_BIN naming the topic-root launcher path, no GIT_DIR, entry path or cwd binding"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:559-561",
+      "note": "gitExecutable returns AIDLC_GIT_BIN unchanged"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:582-584",
+      "note": "spawnSync(executable, args, { cwd }) keeps the bolt worktree as cwd for the commit call at line 651"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "root=$(git rev-parse --show-toplevel) resolves from the working directory, entry=$root/integrations/specsmd/dist/bin/aidlc-git.js, exec node \"$entry\"; nothing ties the entry to the launcher location while inside a git work tree"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:59",
+      "note": "build command npm run build -w integrations/specsmd is a worker-allowed verification command (profile.ts:235) that regenerates dist in the worktree from src/run/** owned by the bolt"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:62",
+      "note": "the worker may also run npx vitest run, which imports worker-written src/run/** modules as the same OS user; no sandbox configuration exists in src/run, so the .claude/** and gate-file writes named as gain are already reachable without the coordinator"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:254-281",
+      "note": "deny rules are tool-permission rules of the worker session only and do not constrain processes the coordinator or worker-run commands spawn"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether anything between the worker-built worktree dist and the coordinator's launcher exec binds the executed code to the topic root. No guard exists: integration.ts:219 keeps cwd at the bolt worktree, bolt-complete.cjs:584 passes that cwd on, and bin/aidlc-git:10-23 derives the entry from git rev-parse of the cwd, so the worktree dist/bin/aidlc-git.js runs in the coordinator process. The defect is real, but the named gain (writes to .claude/**, gate files, run-state.json, git push) is already available to worker code through the allowed vitest and build commands with no OS sandbox, so the escalation is limited to the coordinator environment and medium fits better than high."
+}

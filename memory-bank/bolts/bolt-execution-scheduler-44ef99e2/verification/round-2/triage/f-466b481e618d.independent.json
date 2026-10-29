@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 2,
+  "finding": "f-466b481e618d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/scheduler/admit.ts:61-66", "note": "the latest run of the bolt with any status other than failed is refused; a cleaned run has ended set, so the reason is awaiting-integration" },
+    { "ref": "integrations/specsmd/src/run/scheduler/admit.ts:67-74", "note": "the same function treats a cleaned latest run as startable for the started set, contradicting the early refusal" },
+    { "ref": "integrations/specsmd/src/run/scheduler/next.ts:97-105", "note": "a cleaned latest run is not a holder, so computeNext lists a non-integrated bolt with a cleaned run as ready" },
+    { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:94-108", "note": "only a latest run without ended is held; a failed run is cleaned like a finished one" },
+    { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:123-180", "note": "a branch without own commits is merged into the topic, so the worktree and branch are removed and the runs are marked cleaned" },
+    { "ref": "integrations/specsmd/src/run/scheduler/state.ts:372-384", "note": "markCleaned overwrites the status with cleaned, so the failed status is no longer visible to admitStart" },
+    { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:61-69", "note": "integration is decided by the Bolt trailer or integration subject, so a failed bolt without commits is not integrated and the guard at admit.ts:58 does not apply" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether admitStart and computeNext agree on a non-integrated bolt whose latest run was marked cleaned after a failure without commits. admit.ts:64 refuses every latest status except failed, and markCleaned (state.ts:380) replaces failed with cleaned, while next.ts:97-105 and admit.ts:67-74 both treat cleaned as not holding, so next lists the bolt as ready and admitStart refuses it with awaiting-integration on every call. The claim holds as stated, and medium fits because the trigger needs a failed run without own commits followed by cleanup before a retry."
+}

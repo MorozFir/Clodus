@@ -40,6 +40,12 @@ owned_paths:
   - ".claude/skills/aidlc-findings-format/**"
   - ".claude/skills/aidlc-verifier-protocol/**"
   - ".claude/THIRD_PARTY_NOTICES.md"
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verifier-agents-shared-contract

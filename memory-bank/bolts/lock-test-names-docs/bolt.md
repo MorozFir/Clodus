@@ -38,6 +38,12 @@ complexity:
   max_dependencies: 1
   testing_scope: 1
 work_branch: fix/gate-test-scan-each--construction--lock-test-names-docs--gate-test-scan-each
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: lock-test-names-docs

@@ -1,0 +1,43 @@
+{
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "conflicts": [
+    {
+      "created": "2026-10-19T19:23:44Z",
+      "id": "c-fd29d0ae2a73",
+      "reason": "The test requires the checkpoint-rejected history entry to equal exactly {at, event, from, to, detail} (toEqual). decision-record#AC-4 with plan interpretations 8 and 12 (and the locked EC-3 test) requires that same entry to carry decided_by, level and rule, which for its bolt without intent are human, unknown and human.",
+      "ref": "decision-record#AC-4",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-19T19:37:49Z",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts::record-checkpoint-rejection AC-1 appends a schema-valid checkpoint-rejected entry with name, approver, reason and time"
+    },
+    {
+      "created": "2026-10-19T20:33:56Z",
+      "id": "c-20d9a304f86c",
+      "reason": "The test requires the report --json document of a bolt with three checkpoint rejections to equal the document of the same bolt without them (only gates may differ), while decision-record#AC-7 with AC-4 and plan interpretations 12-13 requires the report to list every recorded decision, checkpoint --reject included, in the new decisions key, so the two documents differ by three entries. The same report change also fails report.test.ts 'buildReportDocument > matches the golden file' (testdata report.golden.json lacks decisions and coordinator_decisions), and commands-checkpoint-reject-findings.test.ts 'f-4838a64ecacb CP-B reject before lock > returns the bolt to test-authoring without an archive when red passed and lock was not run' expects the checkpoint-rejected entry without decided_by/level/rule, the same case as c-fd29d0ae2a73.",
+      "ref": "decision-record#AC-7",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-19T20:35:10Z",
+        "decided_by": "human",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "human"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts::record-checkpoint-rejection AC-4 report and complete-check behave the same with rejections in the history"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

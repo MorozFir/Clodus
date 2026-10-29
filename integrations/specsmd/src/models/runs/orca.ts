@@ -1,6 +1,9 @@
-// EN: Usage of an Orca worker read through `orca orchestration worker-show` (decision D6).
-// RU: Расход рабочего Orca, прочитанный через `orca orchestration worker-show` (решение D6).
+// EN: Usage of an Orca worker read through `<orca binary> orchestration worker-show` (decision D6); the binary comes
+// EN: from the single resolver.
+// RU: Расход рабочего Orca, прочитанный через `<программа orca> orchestration worker-show` (решение D6); программа
+// RU: берется из единственного разрешения.
 import { exec } from "../../shared/exec.js";
+import { resolveOrcaBinary } from "../../run/orca-binary.js";
 import { MODEL_ID_PATTERN } from "../config/check.js";
 import type { CachedUsage, RunUsage } from "./types.js";
 
@@ -84,13 +87,14 @@ export async function readOrcaUsage(
   options: {
     readonly cwd: string;
     readonly env: Readonly<Record<string, string | undefined>>;
+    readonly platform?: NodeJS.Platform;
   },
 ): Promise<OrcaUsage> {
   let stdout: string;
   try {
     const result = await exec(
       [
-        "orca",
+        resolveOrcaBinary(options.env, options.platform ?? process.platform),
         "orchestration",
         "worker-show",
         "--dispatch",

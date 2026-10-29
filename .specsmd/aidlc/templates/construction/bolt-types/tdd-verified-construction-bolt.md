@@ -110,10 +110,36 @@ verification:
   loop: { max_rounds: 4, max_extra_rounds: 2 }  # loop budget for this bolt (shorthand: max_rounds at top level)
   checkpoints: { implement: human }  # ask a human after the green gate instead of advancing automatically
   thresholds: { changed_line_coverage: 0.9 }
+  stub_files: [src/foo/types.ts]  # declared before `aidlc-gate init`
 ```
+
+The review mode is a top-level key of the `bolt.md` frontmatter, not part of `verification:` (the gate configuration
+schema rejects unknown keys): `review: end-of-bolt` (see "Review mode").
+
+`verification.stub_files` must be declared in `bolt.md` before `aidlc-gate init --bolt <id>`, because `init` snapshots
+the merged configuration; a later change needs a re-init. Declare `stub_files` while drafting `vc-01-plan.md`.
 
 The overrides are merged at `aidlc-gate init --bolt <id>` and snapshotted in `verification/state.json`; later edits of
 `bolt.md` do not change a running loop.
+
+### Review mode
+
+The default is `review: per-round` (not written): the loop reviews after every fix round as described in stage 4,
+and checkpoints and dispositions are raised as they occur.
+
+`review: end-of-bolt` (top-level key of `bolt.md`, set by the developer or in the `bolt-plan` input; `aidlc-gate` does not read it) runs the review
+only after the bolt is finished:
+
+1. Stages 1 to 3 run without CP-A, CP-B, procedural conflicts, gate resumes or dispositions raised to the coordinator:
+   the worker decides them by its recommendation; the coordinator (or the developer) records them with the reason
+   `review after bolt end` (the reason text of the decision record), and the worker leaves no question open until the end.
+2. The first verify round after the green gate is the final review of the bolt. After it, there are no further fix
+   rounds and no budget raises: every finding is settled at CP-C as `accepted` (advisory) or `deferred` with follow-up
+   text.
+3. Exceptions that go to CP-C with a recommendation and are decided by the coordinator or the developer: a confirmed
+   `high` or `critical` security finding and a load-bearing `ac-not-met` finding. Spec-wrong conflicts, scope changes
+   and abort are raised immediately.
+4. CP-C is the only question of the bolt, with the full summary.
 
 ---
 
@@ -165,12 +191,23 @@ transition, 3 gate condition not met (`decide`: `fix`), 4 tamper, 5 configuratio
 
 ---
 
+## Test Run Serialization
+
+Test runs of parallel bolts are serialized by the scheduler of `aidlc-run`, not by ad-hoc wait loops: the lock
+`withTestRunLock` (`src/run/scheduler/test-lock.ts`) holds a slot in `<git-common-dir>/aidlc/test-run.lock` (further
+slots `test-run.lock-<n>`) for the duration of a test run, shared by all worktrees of the repository. The number of
+slots is `tests.max_parallel_runs` and the vitest worker count is `tests.max_workers` in `memory-bank/execution.yaml`
+(defaults 1 and 2). A run that finds no free slot waits and reports that it waited; a lock whose holder is gone is
+taken over. Do not write `pgrep` loops or private lock files around test commands.
+
+---
+
 ## Role Models
 
 Each role runs on the model and effort resolved for its stage key, not on a fixed value: `verify.test-author`,
 `verify.implementer`, `verify.security-verifier`, `verify.functional-verifier`, `verify.edge-case-auditor`,
-`verify.finding-refuter`. Stages 1 and 5 are delegated by `bolt-start` step 7 under `construction.tdd.plan` and
-`construction.tdd.report`.
+`verify.finding-refuter`. Stages 1 and 5 run in the session that executes the bolt, on the model resolved for
+`construction.tdd.plan` and `construction.tdd.report`.
 
 1 - **Resolve before each spawn**: run `aidlc-models resolve --stage verify.<role> --bolt <id> --json`. It returns the
     entry of the frozen assignment (`memory-bank/bolts/<id>/models/assignment.json`, written by `aidlc-models freeze`
@@ -179,19 +216,22 @@ Each role runs on the model and effort resolved for its stage key, not on a fixe
     `client_effort` in the subagent call of `aidlc-<role>`. `aidlc-hook pre-tool-use` checks every `aidlc-*` spawn
     while a bolt is active: it fills a missing `model`/`effort` and denies a different one with the expected value,
     so a role cannot silently run on another model.
-3 - **Executor**: roles spawn as subagents even when an Orca runtime is reachable, because the gates, the subagent
-    stop hook and the expected outputs follow subagents. Only when the personal settings
-    (`memory-bank/model-selection.local.yaml`) set `executor: orca`, start the role through
-    `aidlc-models delegate --stage verify.<role> --bolt <id> --dry-run --json` and run the returned `argv`.
+3 - **Executor**: roles spawn as subagents of the bolt executor, the session that runs the bolt: the coordinator for
+    backend `session`, the Orca worker for `orca` (an Orca worker cannot start Orca workers). Under backend `subagent`
+    the bolt subagent worker does not spawn nested subagents: the coordinator spawns the roles (test author,
+    implementer, verifiers, refuters) at the stage boundaries, in the bolt worktree, with the same role models, and the
+    worker waits for their outputs; a bolt that needs the full worker profile runs on `orca`. The gates, the subagent
+    stop hook and the expected outputs follow these subagents. The backend of the
+    bolt itself is chosen once by `aidlc-run start <bolt-id>` (`bolt-start` step 7); the personal setting `executor`
+    of `memory-bank/model-selection.local.yaml` is the personal backend override of `aidlc-run start`, not a role
+    executor.
 4 - **Fallback**: before model discovery the roles resolve to the `model:` of their definition frontmatter
     (`.claude/agents/aidlc-<role>.md`, provenance `definition`), which equals the catalogue assignment at complexity
     `medium` after a discovery that maps `deep` and `standard` to the same models. A resolution error stops the
     spawn: show the message and return control to a human; do not spawn the role without a model.
 5 - **Run records**: `aidlc-hook subagent-stop` appends the run record of every finished `aidlc-*` subagent
     (`memory-bank/bolts/<id>/model-runs.jsonl`, usage from the subagent transcript), so do not record subagent role
-    runs again. For a role run through Orca, run
-    `aidlc-models record --bolt <id> --stage verify.<role> --executor orca --outcome <completed|failed> --orca-dispatch <dispatch-id>`
-    after the worker finishes.
+    runs again. The run of the whole bolt is recorded by `aidlc-run finish <bolt-id>`.
 
 ---
 
@@ -466,8 +506,30 @@ Escalation sets phase `awaiting-human`. Present the checkpoint summary from `aid
     `status: blocked` and route to `bolt-replan` or inception
 
 To decide `done` without more rounds, accept or defer the remaining findings (option 3) instead of raising the budget.
-These commands record human decisions, so they run in the main session only; `aidlc-hook pre-tool-use` denies them
-inside subagents.
+These commands record human decisions. They are refused by `aidlc-gate` itself under `AIDLC_ROLE=worker` (Orca workers
+and bolt workers launched by `aidlc-run`) and for subagents (`agentId`); `aidlc-hook pre-tool-use` denies them in
+subagents as defense in depth. A worker therefore raises the decision as a question (`aidlc-run ask`), and the
+coordinator, or the developer, runs the command in the bolt worktree after the answer.
+
+#### Disposition policy
+
+The recommendation presented with an escalation or at CP-C follows these rules:
+
+1 - **Low edge-case findings**: a finding reported only by the `edge-case` role with severity `low` is never selected
+    for `aidlc-gate resume --fix` / `--extra-round --fix`. It is settled at CP-C as `accepted` (advisory) or
+    `deferred` with follow-up text. Reason: over 47 bolts the edge-case role produced 53% of all findings, 62% of
+    the fixed ones and 56% of the findings first seen in rounds 2 and later. The recommended option of a decision
+    escalation excludes these findings from the fix round and lists them for CP-C.
+2 - **Not covered by rule 1**: a low edge-case finding that is also reported by `security` or `functional`, that is
+    load-bearing (`ac-not-met`), that is a regression of an earlier fix, or whose fix touches several roles' scope is
+    handled as a normal finding. An explicit developer request to fix a low finding overrides the policy.
+3 - **Text-guard bypasses**: a `security` or `edge-case` finding that is a bypass of a text guard (the hook denylist
+    over command lines) and needs deliberate obfuscation, while the tool-level enforcement exists or is planned
+    (for example the refusal of `aidlc-gate` under `AIDLC_ROLE=worker`), is recommended as `accepted` as a documented
+    limit, with the enforcement point in the rationale. Without an enforcement point the finding is a normal finding
+    (`memory-bank/standards/coding-standards.md`, "Security and Enforcement").
+4 - **Gate code**: this is a policy of the recommendation, not gate code; `blocking.severities` already keeps low
+    findings from blocking `decide`.
 
 **Artifacts**: `verification/round-<r>/{security,functional,edge-case}.json`,
 `verification/round-<r>/triage/<finding-id>.<lens>.json`, `verification/findings.json`, `review-findings.md`

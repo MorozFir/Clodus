@@ -1,7 +1,9 @@
-// EN: Tests of story commit-stage-artifacts (AC-1..AC-4, EC-1..EC-7): `aidlc-git commit` on the worktrees of a bolt and of
-// EN: the inception and operations stages, on temporary repositories with real git and a bare local remote.
-// RU: Тесты истории commit-stage-artifacts (AC-1..AC-4, EC-1..EC-7): `aidlc-git commit` в worktree болта и стадий
-// RU: inception и operations во временных репозиториях с настоящим git и локальным bare-remote.
+// EN: Tests of story commit-stage-artifacts (AC-1..AC-4, EC-1..EC-7): `aidlc-git commit` on the worktree of a bolt and, for
+// EN: the inception and operations stages, on the topic branch (remove-stage-branches), on temporary repositories with
+// EN: real git and a bare local remote.
+// RU: Тесты истории commit-stage-artifacts (AC-1..AC-4, EC-1..EC-7): `aidlc-git commit` в worktree болта и, для стадий
+// RU: inception и operations, в ветке topic (remove-stage-branches) во временных репозиториях с настоящим git и
+// RU: локальным bare-remote.
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,7 +17,6 @@ import {
   BOLT_PATH,
   INTENT_ID,
   LOG_PATH,
-  OPERATIONS_BRANCH,
   REQUIREMENTS_PATH,
   TOPIC,
   WORK_BRANCH,
@@ -219,7 +220,7 @@ describe("commit of a bolt stage", () => {
   it("commit-stage-artifacts EC-6 a construction stage includes the unit directory and not the requirements.md of the intent", async () => {
     const env = stageEnv();
     writeFiles(env.workDir, {
-      [REQUIREMENTS_PATH]: `${requirementsMd({ topic_branch: TOPIC })}\nedited\n`,
+      [REQUIREMENTS_PATH]: `${requirementsMd({ schema: "aidlc-git-state/v2", topic_branch: TOPIC, target_branch: "dev" })}\nedited\n`,
       [`memory-bank/intents/${INTENT_ID}/units/core/unit-brief.md`]: "# Unit\n",
     });
     const result = await runCommit(env, env.workDir);
@@ -237,7 +238,7 @@ describe("commit of a bolt stage", () => {
   it("commit-stage-artifacts EC-6 the stage complete renders the completion message and adds the requirements.md of the intent", async () => {
     const env = stageEnv();
     writeFiles(env.workDir, {
-      [REQUIREMENTS_PATH]: `${requirementsMd({ topic_branch: TOPIC })}\nedited\n`,
+      [REQUIREMENTS_PATH]: `${requirementsMd({ schema: "aidlc-git-state/v2", topic_branch: TOPIC, target_branch: "dev" })}\nedited\n`,
     });
     const result = await runCommit(env, env.workDir, {
       "--stage": "complete",
@@ -370,20 +371,6 @@ describe("commit refusals", () => {
         return { cwd: env.workDir, overrides: {} };
       },
     },
-    {
-      label: "an inception stage without a recorded branch",
-      pattern: /inception/i,
-      arrange: (env: WorkEnv) => {
-        writeFileSync(
-          join(env.inceptionDir, REQUIREMENTS_PATH),
-          requirementsMd({ topic_branch: TOPIC, inception_branch: null }),
-        );
-        return {
-          cwd: env.inceptionDir,
-          overrides: { "--stage": "inception", "--bolt": null },
-        };
-      },
-    },
   ])(
     "commit-stage-artifacts EC-1 $label is refused with exit 3 naming the cause and nothing is committed",
     async ({ arrange, pattern }) => {
@@ -482,36 +469,9 @@ describe("commit refusals", () => {
 });
 
 describe("commit of an inception or operations stage", () => {
-  function operationsEnv(): { env: WorkEnv; dir: string } {
+  it("commit-stage-artifacts AC-1 the inception stage commits the intent directory on the topic branch with the message docs(<intent-id>): record stage inception", async () => {
     const env = makeWorkEnv({ changes: false, block: "committed" });
-    const dir = join(env.root, `feature-demo--operations--${INTENT_ID}`);
-    gitSync(
-      env.repo,
-      "worktree",
-      "add",
-      "-q",
-      "-b",
-      OPERATIONS_BRANCH,
-      dir,
-      TOPIC,
-    );
-    writeFileSync(
-      join(dir, REQUIREMENTS_PATH),
-      requirementsMd({
-        topic_branch: TOPIC,
-        base_branch: "dev",
-        operations_branch: OPERATIONS_BRANCH,
-        operations_worktree: dir,
-        operations_provider: "git",
-        provider: "git",
-      }),
-    );
-    return { env, dir };
-  }
-
-  it("commit-stage-artifacts AC-1 the inception stage commits the intent directory with the message docs(<intent-id>): record stage inception", async () => {
-    const env = makeWorkEnv({ changes: false, block: "committed" });
-    writeFiles(env.inceptionDir, {
+    writeFiles(env.topicDir, {
       [`memory-bank/intents/${INTENT_ID}/inception-log.md`]: "# Log\n",
       [`memory-bank/intents/${INTENT_ID}/stories/s1.md`]: "# Story\n",
       [PLAN_PATH]: "outside the intent directory\n",
@@ -519,12 +479,12 @@ describe("commit of an inception or operations stage", () => {
     });
     const result = await runCommit(
       env,
-      env.inceptionDir,
+      env.topicDir,
       { "--stage": "inception", "--bolt": null, "--summary": "Stories added." },
       ["--json"],
     );
     expect(result.code, result.err).toBe(0);
-    expect(commitMessage(env.inceptionDir)).toBe(
+    expect(commitMessage(env.topicDir)).toBe(
       [
         `docs(${INTENT_ID}): record stage inception`,
         "",
@@ -536,27 +496,27 @@ describe("commit of an inception or operations stage", () => {
         "",
       ].join("\n"),
     );
-    expect(porcelain(env.inceptionDir)).toBe(` M README.md\n?? ${PLAN_PATH}`);
+    expect(porcelain(env.topicDir)).toBe(` M README.md\n?? ${PLAN_PATH}`);
     expect(resultOf(result)).toMatchObject({
       intent: INTENT_ID,
       stage: "inception",
-      branch: `${TOPIC}--inception--${INTENT_ID}`,
+      branch: TOPIC,
     });
     expect(resultOf(result).bolt).toBeUndefined();
   });
 
-  it("commit-stage-artifacts AC-1 the operations stage commits the intent directory on the recorded operations branch", async () => {
-    const { env, dir } = operationsEnv();
-    writeFiles(dir, {
+  it("commit-stage-artifacts AC-1 the operations stage commits the intent directory on the topic branch", async () => {
+    const env = makeWorkEnv({ changes: false, block: "committed" });
+    writeFiles(env.topicDir, {
       [`memory-bank/intents/${INTENT_ID}/operations-log.md`]: "# Log\n",
     });
-    const result = await runCommit(env, dir, {
+    const result = await runCommit(env, env.topicDir, {
       "--stage": "operations",
       "--bolt": null,
       "--summary": "Operations recorded.",
     });
     expect(result.code, result.err).toBe(0);
-    const message = commitMessage(dir);
+    const message = commitMessage(env.topicDir);
     expect(message.split("\n")[0]).toBe(
       `docs(${INTENT_ID}): record stage operations`,
     );
@@ -564,11 +524,11 @@ describe("commit of an inception or operations stage", () => {
     expect(message.split("\n")).toContain(
       `  A memory-bank/intents/${INTENT_ID}/operations-log.md`,
     );
-    expect(porcelain(dir)).toBe("");
+    expect(porcelain(env.topicDir)).toBe("");
   });
 
-  it("commit-stage-artifacts AC-2 the operations stage on the inception branch is refused with exit 3", async () => {
-    const { env } = operationsEnv();
+  it("commit-stage-artifacts AC-2 the operations stage on the old inception branch is refused with exit 3", async () => {
+    const env = makeWorkEnv({ changes: false, block: "committed" });
     writeFiles(env.inceptionDir, {
       [`memory-bank/intents/${INTENT_ID}/operations-log.md`]: "# Log\n",
     });
@@ -579,7 +539,7 @@ describe("commit of an inception or operations stage", () => {
       "--summary": "Operations recorded.",
     });
     expect(result.code, result.err).toBe(3);
-    expect(result.err).toMatch(/operations/i);
+    expect(result.err).toContain(TOPIC);
     expect(snapshot(env.inceptionDir)).toEqual(before);
   });
 });

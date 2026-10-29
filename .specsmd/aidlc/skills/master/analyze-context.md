@@ -72,13 +72,13 @@ Based on evidence found:
 
 ### 5a. Locate the Git Branches and Worktrees
 
-Report where the work of each active intent lives. Read the `git:` block in the frontmatter of `requirements.md` (intent level: topic branch, stage branches and worktrees) and of `bolt.md` (bolt branch and worktree), or run:
+Report where the work of each active intent lives. Read the `git:` block in the frontmatter of `requirements.md` (intent level: topic branch, target branch and topic worktree) and of `bolt.md` (bolt branch and worktree), or run:
 
 ```text
 aidlc-git status --json
 ```
 
-Add `--intent <intent-id>` to limit the report to one intent. Report the topic branch, the stage branches, the bolt branches, the worktrees and the merge state (merged into the topic branch or not) of each. An intent or a bolt without a `git:` block is reported as legacy: it has no recorded branch, and its work is in the current checkout.
+Add `--intent <intent-id>` to limit the report to one intent. Report the topic branch, the target branch, the `bolt/<bolt-id>` branches, the worktrees and the integration state (merged into the topic branch or not) of each; a session bolt runs on the topic branch and has no bolt branch. An intent or a bolt without a valid `git:` block is not started: run `aidlc-git intent start --intent <intent-id>` for a new intent; a block of an older schema is refused by `aidlc-git` with the message `convert its git block to schema aidlc-git-state/v2` and is converted once, outside the skill.
 
 ### 6. Validate Status Integrity
 
@@ -196,7 +196,7 @@ Provide a structured analysis:
 - **Active Bolt**: {id or "None"}
 
 ### Git Locations
-- Topic branch, stage branches, bolt branches, worktrees and merge state per intent ({legacy} for artifacts without a `git:` block)
+- Topic branch, target branch, bolt branches, worktrees and integration state per intent ({not started} for artifacts without a valid `git:` block)
 
 ### Evidence
 - Intents found: {count} ({list names})

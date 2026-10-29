@@ -499,6 +499,11 @@ it("record-checkpoint-rejection AC-1 appends a schema-valid checkpoint-rejected 
       from: item.from,
       to: item.to,
       detail: `${item.name} rejected by kim: ${REASON}`,
+      // EN: The fixture bolt has no intent: a human decision records level "unknown" and rule "human".
+      // RU: У болта фикстуры нет интента: решение человека записывает level "unknown" и rule "human".
+      decided_by: "human",
+      level: "unknown",
+      rule: "human",
     });
     expect(entry?.at, item.name).toMatch(ISO);
     expect(validateLoopState(state), item.name).toEqual([]);
@@ -645,16 +650,40 @@ it("record-checkpoint-rejection AC-4 report and complete-check behave the same w
     { ...plainRed, attempt: 2 },
     plainGreen,
   ]);
+  // EN: The report lists every recorded decision (decision-record AC-7), so `decisions` and `coordinator_decisions`
+  // EN: differ by the rejections and are compared separately below.
+  // RU: Отчет перечисляет все записанные решения (decision-record AC-7), поэтому `decisions` и
+  // RU: `coordinator_decisions` отличаются на отклонения и проверяются отдельно ниже.
+  const ignored = new Set(["gates", "decisions", "coordinator_decisions"]);
   const withoutGates = (
     report: Record<string, unknown>,
   ): Record<string, unknown> =>
     Object.fromEntries(
-      Object.entries(report).filter(([key]) => key !== "gates"),
+      Object.entries(report).filter(([key]) => !ignored.has(key)),
     );
   expect(Object.keys(rejectedReport).sort()).toEqual(
     Object.keys(plainReport).sort(),
   );
   expect(withoutGates(rejectedReport)).toEqual(withoutGates(plainReport));
+  // EN: The three rejections appear in `decisions`; the fixture bolt has no intent, so a human decision records
+  // EN: level "unknown" and rule "human".
+  // RU: Три отклонения присутствуют в `decisions`; у болта фикстуры нет интента, поэтому решение человека
+  // RU: записывает level "unknown" и rule "human".
+  const rejections = (
+    rejectedReport["decisions"] as Record<string, unknown>[]
+  ).filter((decision) => String(decision["command"]).endsWith("--reject"));
+  expect(rejections).toEqual(
+    (["plan", "tests", "report"] as const).map(
+      (name): unknown =>
+        expect.objectContaining({
+          command: `checkpoint ${name} --reject`,
+          decided_by: "human",
+          level: "unknown",
+          rule: "human",
+          approver: APPROVER,
+        }) as unknown,
+    ),
+  );
   expect(rejected.check.code).toBe(plain.check.code);
   expect(rejected.check.code).toBe(0);
   expect(rejected.check.json["conditions"]).toEqual(

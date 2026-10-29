@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-3650b45734e6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/brief.test.ts:68-79", "note": "the question-rule test only matches /coordinator/, /escalat/i and /prompt/i anywhere in an orca brief" },
+    { "ref": "integrations/specsmd/src/run/brief.ts:88-92", "note": "the orca question-routing line the test is meant to observe" },
+    { "ref": "integrations/specsmd/src/run/brief.ts:134-137", "note": "lines outside questionLines already contain 'escalate', 'prompt' (135-136) and 'coordinator' (136-137)" },
+    { "ref": "integrations/specsmd/src/run/brief.ts:125", "note": "the permission-profile line also contains 'coordinator root'" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/bolt-runner-contract.md:37-41", "note": "AC-4 requires the rule that every question goes to the coordinator, never a local prompt" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the AC-4 question-rule test would fail if the question-routing lines of the brief were removed. The test at brief.test.ts:76-78 only requires the words coordinator, escalat and prompt somewhere in the brief, and brief.ts:125 and 135-137 contain all three outside questionLines, while no other test asserts the 'Every question goes to the coordinator' sentence. Removing or rewording questionLines therefore passes the test, so this clause of AC-4 is unobserved while the other AC-4 clauses are asserted, which fits the reported low severity."
+}

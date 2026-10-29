@@ -55,6 +55,12 @@ verification:
     - integrations/specsmd/src/models/config/types.ts
     - integrations/specsmd/src/hook/local-settings-rule.ts
 work_branch: feature/model-selection--construction--model-config-schema--model-selection
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 ## Bolt: model-config-schema

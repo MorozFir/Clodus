@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-5d616fa13e31",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/autonomy/set-level.ts:97-100",
+      "note": "When the header has no autonomy line, editHeaderLine inserts `autonomy: <level>` before the closing delimiter; this branch is reached only for an intent that inherits its level."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/autonomy-level.test.ts:251",
+      "note": "The AC-3 example starts from requirements(\"autonomy: assisted\"), so the key already exists."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/autonomy-level.test.ts:333",
+      "note": "The AC-3 property always splices `autonomy: assisted` into the header, so the insert branch is never taken."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/autonomy-level.test.ts:469-475",
+      "note": "The only inherited-level set case targets the level already in effect and returns unchanged before withAutonomyKey runs."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/decide-allowed.test.ts:286",
+      "note": "The decision-kind-rules AC-6 switch uses makeRoot(\"assisted\"), which writes `autonomy: assisted` into the intent frontmatter (lines 91 and 105), so it also misses the insert branch."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that no test runs set --intent with an actual level change on an intent whose frontmatter has no autonomy key, which is the only input that reaches the insert branch of editHeaderLine. Every changing set --intent call in autonomy-level.test.ts (lines 251, 333, 600, 653) and in decide-allowed.test.ts (line 286) starts from a header that already holds `autonomy:`, and the only inherited case (lines 469-475) is a no-op that stops at set-level.ts:197 before withAutonomyKey runs. So the AC-3 clause for an intent at level assisted inherited from the project has no test, while the main line-edit behavior is observed by assertions, which fits the reported low severity."
+}

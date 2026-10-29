@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-01b343c2a7a4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:44-46",
+      "note": "AC-8 is quantified over any ref: `git merge <any-ref>` or `git pull` on a bolt branch is denied"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules-bolt-merge.test.ts:35-55",
+      "note": "AC-8 is tested only by it.each over the six fixed commands of MERGES"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-integration-44ef99e2/vc-02-test-plan.md:116-129",
+      "note": "the properties list has no entry for upstream-sync-policy#AC-8; line 99 links only the six example tests"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2178",
+      "note": "the guard allows any merge whose rest contains --abort/--quit/--continue anywhere, e.g. `git merge -m --abort feature/x`, an argument shape the fixed examples never exercise"
+    },
+    {
+      "ref": ".claude/agents/aidlc-functional-verifier.md:89-90",
+      "note": "criteria phrased for any input require a property test in the traceability properties"
+    }
+  ],
+  "rationale": "The claim turns on whether AC-8, which quantifies over any ref, is covered only by fixed examples with no property test. The test file checks six fixed commands via it.each over MERGES, and the traceability properties block lists no entry for upstream-sync-policy#AC-8, while the guard at git-rules.ts:2178 skips the denial for any argument list containing a control token, so argument shapes outside the examples are unguarded by tests. This is a missing property test for an invariant criterion, which the rubric grades medium, so the reported severity holds."
+}

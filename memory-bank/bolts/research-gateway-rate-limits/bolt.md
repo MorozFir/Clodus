@@ -45,6 +45,12 @@ verification:
     - internal/research/ratelimit/module.go
     - internal/research/config/config.go
     - internal/research/tools/subcommands.go
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: research-gateway-rate-limits

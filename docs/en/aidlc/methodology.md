@@ -220,6 +220,12 @@ How a stage advances (`.specsmd/aidlc/skills/construction/bolt-start.md`):
 8. After the last stage run `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`; this step is a hard gate,
    bolt completion is never written by hand.
 
+Bolts of an intent run in parallel through the coordinator loop `aidlc-run plan` -> `next` -> `start` -> `finish` ->
+`cleanup`: each bolt runs in a worker on the `orca`, `subagent` or `session` backend, questions reach the coordinator
+terminal only, and the autonomy level of the intent (`supervised`, `assisted`, `autonomous`) decides which decisions the
+coordinator takes without the developer. See [Parallel bolt execution](../execution/guide.md) and
+[Human interface](../execution/human-interface.md).
+
 ## 8. Operations
 
 Operations deploys completed units with four approvals: build, staging deploy, production deploy, monitoring setup.
@@ -285,28 +291,30 @@ are forbidden; changes reach them only through merge requests.
 
 | Branch | Created from | Name | Merged into |
 |--------|--------------|------|-------------|
-| Topic branch | `dev` (`main` for `hotfix`) | `<type>/<name>` | `dev`; `release/*` and `hotfix/*` into `main` and `dev` |
-| Work branch | Topic branch, in its own worktree | `<type>/<name>--<stage>[--<bolt-id>][--<intent-id>]` | Topic branch |
+| Topic branch | `dev` (`main` for `hotfix`), or the branch already checked out | `<type>/<name>` | The target branch (`target_branch`, default `dev`); `release/*` and `hotfix/*` into `main` and `dev` |
+| Bolt branch (isolated bolts only) | Topic branch, in its own worktree | `bolt/<bolt-id>` | Topic branch, one `--no-ff` merge commit with the trailers `Bolt:` and `Intent:` |
 
 - `<type>` is one of `feature | fix | hotfix | release`; `<name>` is kebab-case, for example `feature/rag-indexer`.
-- `<stage>` is one of `inception | construction | operations`; the bolt id and the intent id follow in this order and
-  only when relevant to the work.
+- Inception, operations and session bolts are committed on the topic branch; there are no branches per stage. An isolated
+  bolt (`aidlc-git bolt start --isolated`, or every bolt with `bolt_branches: always`) works on `bolt/<bolt-id>`.
+- The target branch is merged into the topic branch with `aidlc-git sync`, only while no bolt of the intent is in a verify
+  loop; a bolt branch never receives a merge of the topic or target branch.
 
-The separator `--` is mandatory: git cannot hold both the refs `feature/x` and `feature/x/...`.
+See [Git workflow](../git/workflow.md) for the lifecycle, the sync policy and the conversion of old git blocks.
 
 ```sh
 git switch dev
-git switch -c feature/rag-indexer
-git worktree add -b feature/rag-indexer--inception--rag-indexing ../rag-indexer-inception feature/rag-indexer
-git worktree add -b feature/rag-indexer--construction--indexer-core-chunking--rag-indexing ../rag-indexer-chunking feature/rag-indexer
+aidlc-git intent start --intent rag-indexing-87d7fac1 --type feature --name rag-indexer
+aidlc-git bolt start indexer-core-chunking-87d7fac1 --isolated
 ```
 
 ```mermaid
 flowchart LR
-  W1[work branch: inception] --> T[topic branch]
-  W2[work branch: construction bolt] --> T
-  W3[work branch: operations] --> T
-  T -->|merge request| D[dev]
+  I[inception and operations commits] --> T[topic branch]
+  S[session bolt commits] --> T
+  B[bolt/bolt-id, one merge commit] --> T
+  D[target branch] -->|aidlc-git sync| T
+  T -->|merge request| D
   D -->|release branch| M[main]
 ```
 
@@ -329,32 +337,32 @@ describes the diff per module, breaking changes and verification steps.
 
 From an empty intent to a completed bolt, on the topic branch `feature/rag-indexer`:
 
-1. In the work branch `feature/rag-indexer--inception--rag-indexing` run `/specsmd-inception-agent`, create the intent
-   `rag-indexing`, answer the questions (`CP1`), approve the requirements (`CP2`), review the generated units, stories
-   and bolts (`CP3`) and confirm readiness (`CP4`). Commit and merge the work branch into the topic branch.
-2. Create a work branch for the first bolt from the topic branch and start it:
+1. On the topic branch `feature/rag-indexer` (created by `aidlc-git intent start`) run `/specsmd-inception-agent`, create the
+   intent `rag-indexing`, answer the questions (`CP1`), approve the requirements (`CP2`), review the generated units,
+   stories and bolts (`CP3`) and confirm readiness (`CP4`). The inception artifacts are committed on the topic branch.
+2. Start the first bolt. An isolated bolt gets its own branch and worktree from the topic branch:
 
 ```sh
-git worktree add -b feature/rag-indexer--construction--indexer-core-chunking--rag-indexing ../rag-indexer-chunking feature/rag-indexer
-cd ../rag-indexer-chunking
+aidlc-git bolt start indexer-core-chunking-87d7fac1 --isolated
+cd <worktree printed by bolt start>
 npm ci
 ```
 
 ```text
-/specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking
+/specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking-87d7fac1
 ```
 
 3. Approve each stage at its checkpoint. After the last stage `bolt-complete.cjs` runs:
 
 ```sh
-node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking
+node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking-87d7fac1
 node .specsmd/aidlc/scripts/status-integrity.cjs
 node .specsmd/aidlc/scripts/artifact-validator.cjs
 ```
 
-4. Commit the code and the memory-bank changes, open a merge request into `feature/rag-indexer`. When all bolts are
-   merged and the documentation of the intent exists in `docs/en/` and `docs/ru/`, open a merge request from
-   `feature/rag-indexer` into `dev`.
+4. The completion commit and the merge of `bolt/indexer-core-chunking-87d7fac1` into `feature/rag-indexer` are made by the
+   script. When all bolts are integrated and the documentation of the intent exists in `docs/en/` and `docs/ru/`, run
+   `aidlc-git intent finish` and open a merge request from `feature/rag-indexer` into the target branch.
 
 ## 14. Operational notes and known limitations
 
@@ -373,4 +381,6 @@ node .specsmd/aidlc/scripts/artifact-validator.cjs
 
 - [Vendoring and upgrade](vendoring.md)
 - [Verified construction loop](../verification/loop.md)
+- [Parallel bolt execution](../execution/guide.md)
+- [Human interface and autonomy levels](../execution/human-interface.md)
 - [Project rules](../../../CLAUDE.md)

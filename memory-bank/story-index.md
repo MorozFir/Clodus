@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 225
-- **Generated**: 225
-- **Last updated**: 2026-10-14T15:48:16Z
+- **Total stories**: 267
+- **Generated**: 267
+- **Last updated**: 2026-10-19T18:45:00Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -264,16 +264,16 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 225
+- **Generated**: 267
 
-- **Generated**: 225
+- **Generated**: 267
 - **In Progress**: 0
 - **Completed**: 144
 
 ## Stories by Priority
 
-- **Must**: 202
-- **Should**: 23
+- **Must**: 240
+- **Should**: 27
 ## researcher-agent
 
 ### researcher-agent / clodus-skeleton
@@ -356,3 +356,57 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **conditional-skip-lock-markers.md** (lock-test-names, bolt `lock-test-names-skip-markers`): conditional skips as skip markers, regex-aware suite bounds - Must
 - [x] **go-subtest-owner-ranges.md** (lock-test-names, bolt `lock-test-names-go-helpers`): Go helpers per package, owner ranges, runs without subtests - Must
 - [x] **document-lock-test-names.md** (lock-test-names, bolt `lock-test-names-docs`): verification guides and `verification.yaml` - Must
+
+## parallelisation-44ef99e2
+
+### parallelisation-44ef99e2 / process-metrics
+- [x] **baseline-report.md** ✅ GENERATED (process-metrics, bolt `process-metrics-baseline-44ef99e2`): `aidlc-metrics report` to produce a baseline report of the last completed intents, stored in this intent - Must
+- [x] **comparison-report.md** ✅ GENERATED (process-metrics, bolt `process-metrics-report-44ef99e2`): a final report that compares the metrics of this intent with the baseline and with the NFR "Process" - Must
+- [x] **execution-question-metrics.md** ✅ GENERATED (process-metrics, bolt `process-metrics-baseline-44ef99e2`): `aidlc-metrics` to compute execution metrics (concurrent bolts, wave wall time against the sum of bolt - Must
+- [x] **git-process-metrics.md** ✅ GENERATED (process-metrics, bolt `process-metrics-baseline-44ef99e2`): `aidlc-metrics intent <id>` and `aidlc-metrics range <from>..<to>` to compute the git metrics of an intent - Must
+
+### parallelisation-44ef99e2 / bolt-execution
+- [x] **backend-decision-rules.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-spike-44ef99e2`): a decision table that says when work runs as a subagent and when in an Orca worker, with its constraints - Must
+- [x] **backend-selection.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-runner-44ef99e2`): the runner to choose the backend of each bolt by a fixed order of settings and rules and to say which rule - Must
+- [x] **bolt-dag-plan.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-scheduler-44ef99e2`): the bolt DAG of the intent, its waves and the set of bolts that can start now, computed by the tool - Must
+- [x] **bolt-runner-contract.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-runner-44ef99e2`): one command that prepares a bolt run on the selected backend and prints exactly what I must execute - Must
+- [x] **execution-limits.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-scheduler-44ef99e2`): concurrency and resource limits read from one project settings file and applied by the scheduler - Should
+- [x] **loop-state-resume.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-scheduler-44ef99e2`): the coordinator loop state recorded on disk, resumable, and cleaned up when the loop ends - Must
+- [x] **orca-backend-capabilities.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-spike-44ef99e2`): the capabilities of Orca workers and Orca orchestration verified by experiment or by documentation - Must
+- [x] **orca-binary-resolution.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-runner-44ef99e2`): every Orca call of the toolkit to use the Orca binary resolved by the orchestration rule - Must
+- [x] **owned-paths-overlap.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-scheduler-44ef99e2`): bolts whose `owned_paths` overlap never to run at the same time - Must
+- [x] **stage-delegation-reconcile.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-runner-44ef99e2`): stage-level delegation (`aidlc-models delegate`) and the bolt runner (`aidlc-run start`) to follow one - Should
+- [x] **subagent-backend-capabilities.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-spike-44ef99e2`): the capabilities of Claude Code background subagents verified by experiment or by documentation - Must
+- [x] **worker-permission-profile.md** ✅ GENERATED (bolt-execution, bolt `bolt-execution-runner-44ef99e2`): each worker launched with a permission profile that covers its bolt, and every action outside it turned - Must
+
+### parallelisation-44ef99e2 / human-interface
+- [x] **autonomy-level-setting.md** ✅ GENERATED (human-interface, bolt `human-interface-autonomy-44ef99e2`): to set an autonomy level once per project, override it per intent and switch it during an intent - Must
+- [x] **coordinator-inbox.md** ✅ GENERATED (human-interface, bolt `human-interface-questions-44ef99e2`): every pending question shown there, answered there, delivered to the asking worker, and shown again after a - Must
+- [x] **decision-kind-rules.md** ✅ GENERATED (human-interface, bolt `human-interface-autonomy-44ef99e2`): one deterministic rule table that maps a decision kind and the effective autonomy level to "coordinator" or - Must
+- [x] **decision-record.md** ✅ GENERATED (human-interface, bolt `human-interface-autonomy-44ef99e2`): every human-decision command to record whether the human or the coordinator decided, under which level and - Must
+- [x] **orca-question-bridge.md** ✅ GENERATED (human-interface, bolt `human-interface-questions-44ef99e2`): a worker question to reach the coordinator inbox through Orca `ask`, and my answer to reach the worker - Must
+- [x] **pending-question-notification.md** ✅ GENERATED (human-interface, bolt `human-interface-questions-44ef99e2`): a desktop or push notification when a question waits for my answer - Should
+- [x] **question-event-log.md** ✅ GENERATED (human-interface, bolt `human-interface-questions-44ef99e2`): each question to be a structured event in one append-only log per intent, with ask, show and answer times - Must
+- [x] **subagent-needs-decision.md** ✅ GENERATED (human-interface, bolt `human-interface-questions-44ef99e2`): a subagent that needs a decision to end with a structured `needs-decision` result that lands in the - Must
+- [x] **worker-human-only-guard.md** ✅ GENERATED (human-interface, bolt `human-interface-autonomy-44ef99e2`): the hook to refuse human-only decisions in any worker, whether or not the hook input carries `agentId` - Must
+
+### parallelisation-44ef99e2 / git-model
+- [x] **configurable-target-branch.md** ✅ GENERATED (git-model, bolt `git-model-branches-44ef99e2`): the branch that my topic branch goes to to be a project setting with a per-intent override - Must
+- [x] **git-block-migration.md** ✅ GENERATED (git-model, bolt `git-model-migration-44ef99e2`): one idempotent command with a dry run that converts every `git:` block to the new schema and gives blocks - Must
+- [x] **integration-conflict-on-topic.md** ✅ GENERATED (git-model, bolt `git-model-integration-44ef99e2`): the conflict resolved on the topic branch after the bolt is complete, finished by one command that writes the - Must
+- [x] **integration-state-from-git.md** ✅ GENERATED (git-model, bolt `git-model-integration-44ef99e2`): the integrated state of a bolt to be derived from the topic history (trailer `Bolt: <bolt-id>` on a - Must
+- [x] **intent-start-on-current-branch.md** ✅ GENERATED (git-model, bolt `git-model-branches-44ef99e2`): `aidlc-git intent start` to adopt the branch checked out in that terminal as the topic branch, and to create - Must
+- [x] **legacy-path-removal.md** ✅ GENERATED (git-model, bolt `git-model-migration-44ef99e2`): the code paths for intents and bolts without a `git:` block, and for old-schema blocks, removed after the - Must
+- [x] **remove-stage-branches.md** ✅ GENERATED (git-model, bolt `git-model-branches-44ef99e2`): inception and operations artifacts committed directly on the topic branch - Must
+- [x] **session-bolt-on-topic.md** ✅ GENERATED (git-model, bolt `git-model-branches-44ef99e2`): the bolt to run directly on the topic branch when `bolt_branches` is `when-isolated` - Must
+- [x] **short-bolt-branches.md** ✅ GENERATED (git-model, bolt `git-model-branches-44ef99e2`): an isolated bolt to get a branch `bolt/<bolt-id>` and its own worktree, and the guards to accept that name - Must
+- [x] **single-merge-integration.md** ✅ GENERATED (git-model, bolt `git-model-integration-44ef99e2`): `aidlc-git integrate` to add exactly one `--no-ff` merge commit that names the bolt in a trailer - Must
+- [x] **upstream-sync-policy.md** ✅ GENERATED (git-model, bolt `git-model-integration-44ef99e2`): `aidlc-git sync --intent <intent-id>` to merge the target into the topic branch only when no bolt of the - Must
+
+### parallelisation-44ef99e2 / methodology-docs
+- [x] **coordinator-loop-skill.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-skills-44ef99e2`): the construction agent, the `bolt-start` skill and the tdd-verified bolt type to drive the coordinator loop - Must
+- [x] **git-model-guide.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-guide-44ef99e2`): the git pages (en, ru) to describe the topic branch of the coordinator terminal, the target branch, - Must
+- [x] **inception-operations-git-skills.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-skills-44ef99e2`): the inception, operations and master skills to commit on the topic branch and start the intent with - Must
+- [x] **memory-practice-pointers.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-guide-44ef99e2`): those files reduced to pointers to the documentation and the settings that now carry the practice - Should
+- [x] **parallel-execution-guide.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-guide-44ef99e2`): bilingual pages on parallel execution, the human interface, their settings and the process metrics - Must
+- [x] **project-rules-update.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-skills-44ef99e2`): CLAUDE.md sections 3-4 and `memory-bank/git.yaml` to describe the topic branch of the coordinator terminal, - Must

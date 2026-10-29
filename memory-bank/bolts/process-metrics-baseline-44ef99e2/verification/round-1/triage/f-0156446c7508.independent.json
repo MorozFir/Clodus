@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-0156446c7508",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/questions/events.ts:43-53",
+      "note": "isText and optionalTime accept any non-empty string as a time; no Date.parse check and no asked_at <= answered_at check."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/questions/events.ts:55-74",
+      "note": "toQuestion returns an entry for such a record, so readEventLog pushes it to questions and does not increment skipped (lines 126-131)."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/question-metrics.ts:29-33",
+      "note": "secondsBetween returns null for an unparseable time and (end - start) / 1000 without a sign check, so inverted times give a negative value."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/question-metrics.ts:71-74",
+      "note": "answered counts every non-null answered_at, while toAnswer silently drops null latencies and keeps negative ones."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/question-metrics.ts:94-117",
+      "note": "pending = questions.length - answered.length excludes the record, and worker_idle_s sums toAnswer with status ok, so the record is in no latency, not pending and not counted as skipped."
+    },
+    {
+      "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-01-plan.md:123-124",
+      "note": "Plan property for AC-8: skipped_lines SHALL equal the number of unusable lines; a question with an unreadable answered_at is unusable for latency but is not counted."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a question record with an unparseable or inverted timestamp is either counted as skipped or reflected in the latency metrics. events.ts:43-74 accepts any non-empty string as a time and question-metrics.ts:71-117 counts the record as answered, drops its null latency from latency_answered_s and worker_idle_s, and keeps negative latencies from inverted times, all with status ok and skipped_lines unchanged. This contradicts the plan property at vc-01-plan.md:123-124 and the story goal that missing data is reported, not guessed, and the reported severity low fits because the log writer emits fixed ISO times."
+}

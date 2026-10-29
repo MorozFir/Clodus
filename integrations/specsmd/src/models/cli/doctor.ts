@@ -6,6 +6,7 @@ import type { CommandSpec } from "../../shared/cli.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
 import { isRecord } from "../config/check.js";
+import { nearestSupportedEffort } from "../config/profiles.js";
 import {
   COMPLEXITIES,
   TIERS,
@@ -20,7 +21,7 @@ import {
   stageBounds,
 } from "../resolve/constraints.js";
 import { ResolutionError } from "../resolve/errors.js";
-import { mergeStage } from "../resolve/merge.js";
+import { mergeStage, stageEffort } from "../resolve/merge.js";
 import {
   chooseClient,
   effectiveProfile,
@@ -46,8 +47,10 @@ export interface DoctorRow {
 
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-// EN: Tier and effort of a stage from the layers alone, before any model is chosen.
-// RU: Уровень и усилие стадии только по слоям, до выбора модели.
+// EN: Tier and effort of a stage from the layers alone, before any model is chosen; the effort follows the
+// EN: precedence of resolve and the nearest effort the client supports.
+// RU: Уровень и усилие стадии только по слоям, до выбора модели; усилие следует приоритету resolve и ближайшему
+// RU: поддерживаемому клиентом усилию.
 function layerRow(
   context: ResolveContext,
   stage: string,
@@ -62,11 +65,23 @@ function layerRow(
     level,
   });
   const { tier } = clampTier(merged.tier, stageBounds(context.project, stage));
-  const own = context.personal.tiers[tier]?.effort;
+  const { effort, source } = stageEffort({
+    merged,
+    catalogue: context.catalogue,
+    project: context.project,
+    personal: context.personal,
+    tier,
+    level,
+  });
+  const profile = effectiveProfile(context, chooseClient(context));
   return {
     tier,
-    effort: merged.effort ?? own ?? context.catalogue.tier_effort[tier],
-    layer: `tier:${merged.tierSource} effort:${merged.effortSource ?? "tier_effort"}`,
+    effort: nearestSupportedEffort(
+      profile,
+      effort,
+      context.project.on_unavailable === "nearest-lower",
+    ),
+    layer: `tier:${merged.tierSource} effort:${source}`,
   };
 }
 

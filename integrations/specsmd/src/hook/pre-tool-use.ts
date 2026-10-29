@@ -1,7 +1,8 @@
 // EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
-import { checkBash } from "./bash-rules.js";
+import { checkBash, checkDecisions } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
+import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkWritePath, type Caller } from "./path-rules.js";
 import {
@@ -12,6 +13,7 @@ import {
   type HookDecision,
   type HookInput,
 } from "./types.js";
+import { isWorkerMarked } from "./worker-markers.js";
 import { findWorktreeRoot, relativeToRoot } from "./worktree.js";
 
 export interface HookEnv {
@@ -20,6 +22,9 @@ export interface HookEnv {
   // EN: Wait for `verification/.lock` in milliseconds (default 3000).
   // RU: Ожидание `verification/.lock` в миллисекундах (по умолчанию 3000).
   readonly lockTimeoutMs?: number;
+  // EN: Snapshot of the hook process environment (`AIDLC_ROLE`, ...); filled from `process.env` only in `hook-cli.ts`.
+  // RU: Снимок окружения процесса хука (`AIDLC_ROLE`, ...); заполняется из `process.env` только в `hook-cli.ts`.
+  readonly vars?: Readonly<Record<string, string | undefined>>;
 }
 
 function targetPath(input: HookInput): string | undefined {
@@ -33,6 +38,74 @@ function targetPath(input: HookInput): string | undefined {
 }
 
 /**
+ * EN: Decision of the `PreToolUse` hook. A worker-marked Bash or write call (`isWorkerMarked`) goes through the worker
+ * EN: checks first (`checkWorkerCall`: binding, marker guard, permission profile with escalation), then through the
+ * EN: rules below; a worker is never asked, and an internal error of the worker checks denies.
+ * RU: Решение хука `PreToolUse`. Вызов Bash или записи с маркером рабочего (`isWorkerMarked`) сначала проходит проверки
+ * RU: рабочего (`checkWorkerCall`: привязка, защита маркера, профиль разрешений с эскалацией), затем правила ниже;
+ * RU: рабочего никогда не спрашивают, а внутренняя ошибка проверок рабочего запрещает вызов.
+ */
+export async function preToolUse(
+  input: HookInput,
+  env: HookEnv,
+): Promise<HookDecision> {
+  const vars = env.vars ?? {};
+  const guarded =
+    input.toolName === "Bash" ||
+    (input.toolName !== undefined && WRITE_TOOLS.includes(input.toolName));
+  if (!guarded || input.cwd === undefined || !isWorkerMarked(input, vars)) {
+    return baseDecision(input, env);
+  }
+  return workerDecision(input, env, vars);
+}
+
+// EN: Worker checks, then the rules of every caller; without a bolt binding the marker guard follows the rules, so their
+// EN: reasons come first.
+// RU: Проверки рабочего, затем правила для любого вызывающего; без привязки к болту защита маркера идет после правил,
+// RU: чтобы их причины шли первыми.
+async function workerDecision(
+  input: HookInput,
+  env: HookEnv,
+  vars: Readonly<Record<string, string | undefined>>,
+): Promise<HookDecision> {
+  // EN: Loaded lazily: only worker-marked calls pay for the profile rules (latency budget, design 6.5).
+  // RU: Загружается лениво: только вызовы с маркером рабочего платят за правила профиля (бюджет задержки, дизайн 6.5).
+  let worker: typeof import("./worker-profile.js");
+  let checked: Awaited<ReturnType<typeof worker.checkWorkerCall>>;
+  try {
+    worker = await import("./worker-profile.js");
+    checked = await worker.checkWorkerCall(input, {
+      vars,
+      now: env.now,
+      stderr: env.stderr,
+      ...(env.lockTimeoutMs === undefined
+        ? {}
+        : { lockTimeoutMs: env.lockTimeoutMs }),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    env.stderr(`aidlc-hook: internal error in pre-tool-use: ${message}\n`);
+    return deny(
+      `aidlc-hook could not check the worker permission profile (${message}); the call of a worker is denied, escalate through the coordinator (aidlc-run ask)`,
+    );
+  }
+  if (checked.decision !== null) {
+    return checked.decision;
+  }
+  const decision = await baseDecision(input, env);
+  const command = input.toolInput["command"];
+  if (
+    decision.kind !== "allow" ||
+    checked.profiled ||
+    input.toolName !== "Bash" ||
+    typeof command !== "string"
+  ) {
+    return decision;
+  }
+  return worker.markerDenial(command) ?? decision;
+}
+
+/**
  * EN: Allows or denies a write tool call or a Bash command. With no active verified bolt write tools are always allowed and
  * EN: a Bash command is checked by the git rules only; an internal error with an active bolt denies write tools and allows
  * EN: everything else.
@@ -40,10 +113,13 @@ function targetPath(input: HookInput): string | undefined {
  * RU: всегда разрешены, а команда Bash проверяется только правилами git; внутренняя ошибка при активном болте запрещает
  * RU: инструменты записи и разрешает остальное.
  */
-export async function preToolUse(
+async function baseDecision(
   input: HookInput,
   env: HookEnv,
 ): Promise<HookDecision> {
+  if (input.toolName === "AskUserQuestion") {
+    return checkAskUserQuestion(input, env.vars ?? {});
+  }
   if (input.toolName === "Agent") {
     const agentRoot =
       input.cwd === undefined ? null : findWorktreeRoot(input.cwd);
@@ -75,9 +151,24 @@ export async function preToolUse(
   if ((!isWrite && !isBash) || input.cwd === undefined) {
     return ALLOW;
   }
+  const caller: Caller = {
+    agentId: input.agentId,
+    role: roleOfAgentType(input.agentType),
+  };
+  const vars = env.vars ?? {};
   const root = findWorktreeRoot(input.cwd);
   if (root === null) {
-    return ALLOW;
+    // EN: Outside a work tree only the worker guard and the raise guard apply; a `cd` in the command may enter one.
+    // RU: Вне рабочего дерева действуют только защита рабочих и защита от повышения уровня; `cd` в команде может войти в дерево.
+    const command = input.toolInput["command"];
+    return isBash && typeof command === "string"
+      ? await checkDecisions(command, {
+          root: null,
+          cwd: input.cwd,
+          caller,
+          vars,
+        })
+      : ALLOW;
   }
   if (isBash) {
     // EN: The personal settings guard applies with or without an active bolt (plan D2).
@@ -99,10 +190,6 @@ export async function preToolUse(
   if (views.length === 0 && !isBash) {
     return ALLOW;
   }
-  const caller: Caller = {
-    agentId: input.agentId,
-    role: roleOfAgentType(input.agentType),
-  };
   try {
     if (isWrite) {
       const path = targetPath(input);
@@ -129,6 +216,7 @@ export async function preToolUse(
       views,
       caller,
       warn: env.stderr,
+      vars,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

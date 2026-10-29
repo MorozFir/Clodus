@@ -17,7 +17,6 @@ import {
 import {
   BOLT_ID,
   BOLT_PATH,
-  INCEPTION_BRANCH,
   INTENT_ID,
   REQUIREMENTS_PATH,
   TOPIC,
@@ -29,6 +28,7 @@ import {
   headOf,
   installHook,
   makeWorkEnv,
+  parentsOf,
   parseSingleJson,
   porcelain,
   requirementsMd,
@@ -40,8 +40,8 @@ import {
 
 afterEach(cleanupTempDirs);
 
-// EN: A custom type list without `merge`; `docs` stays because the record commit of `integrate` is a `docs` commit.
-// RU: Пользовательский список типов без `merge`; `docs` оставлен, потому что коммит записи `integrate` имеет тип `docs`.
+// EN: A custom type list without `merge`.
+// RU: Пользовательский список типов без `merge`.
 const TYPES = ["commit:", "  types: [feat, fix, docs]"];
 
 // EN: Text that matches a default forbidden pattern, built from neutral parts.
@@ -172,26 +172,15 @@ function topicStartLayout(env: WorkEnv): void {
   gitSync(env.inceptionDir, "reset", "-q", "--hard", topicTip);
   writeFiles(env.inceptionDir, {
     [REQUIREMENTS_PATH]: requirementsMd({
+      schema: "aidlc-git-state/v2",
       topic_branch: TOPIC,
-      base_branch: "dev",
+      target_branch: "dev",
       topic_worktree: env.topicDir,
-      inception_branch: INCEPTION_BRANCH,
-      inception_worktree: env.inceptionDir,
-      inception_provider: "git",
       provider: "git",
     }),
     [`memory-bank/intents/${INTENT_ID}/stories/s1.md`]: "# Story 1\n",
   });
   commitAll(env.inceptionDir, "inception work");
-}
-
-function integrateInception(env: WorkEnv, cwd: string): Promise<CliRun> {
-  return runGitCli(
-    cwd,
-    ["integrate", "--intent", INTENT_ID, "--stage", "inception", "--json"],
-    {},
-    env.deps,
-  );
 }
 
 function addBrokenWorktree(env: WorkEnv): string {
@@ -215,9 +204,9 @@ describe("the fallback search of the intent record", () => {
     const env = makeWorkEnv();
     topicStartLayout(env);
     addBrokenWorktree(env);
-    const run = await integrateInception(env, env.topicDir);
+    const run = await runIntegrate(env, env.topicDir);
     expect(run.code, run.err).toBe(0);
-    expect(existsSync(env.inceptionDir)).toBe(false);
+    expect(existsSync(env.workDir)).toBe(false);
   });
 
   it("deferred-findings-git-cli#EC-20 when no record is found the refusal mentions the skipped worktree", async () => {
@@ -225,8 +214,13 @@ describe("the fallback search of the intent record", () => {
     topicStartLayout(env);
     gitSync(env.inceptionDir, "rm", "-q", REQUIREMENTS_PATH);
     commitAll(env.inceptionDir, "drop the record");
+    // EN: No registered worktree keeps a readable record. RU: Ни один зарегистрированный worktree не хранит читаемую запись.
+    for (const dir of [env.workDir, env.repo]) {
+      gitSync(dir, "rm", "-q", REQUIREMENTS_PATH);
+      commitAll(dir, "drop the record");
+    }
     const other = addBrokenWorktree(env);
-    const run = await integrateInception(env, env.topicDir);
+    const run = await runIntegrate(env, env.topicDir);
     expect(run.code, run.err).toBe(3);
     expect(run.err).toContain(other);
   });
@@ -245,16 +239,15 @@ describe("an unreadable bolt record of the work worktree", () => {
   });
 });
 
-describe("a failed removal after the merge and the record", () => {
-  it("deferred-findings-git-cli#EC-22 the error reports the merge and the record commit and says that only the removal remains", async () => {
+describe("a failed removal after the merge", () => {
+  it("deferred-findings-git-cli#EC-22 the error reports the merge commit and says that only the removal remains", async () => {
     const env = makeWorkEnv();
     gitSync(env.repo, "worktree", "lock", env.workDir);
     const run = await runIntegrate(env, env.topicDir);
     expect(run.code).not.toBe(0);
-    const record = headOf(env.topicDir);
-    const merge = gitSync(env.topicDir, "rev-parse", "HEAD^");
+    const merge = headOf(env.topicDir);
+    expect(parentsOf(env.topicDir, merge)).toEqual([env.preMerge, env.workTip]);
     expect(run.err).toContain(merge);
-    expect(run.err).toContain(record);
     expect(run.err).toMatch(/only the removal remains/i);
   });
 });

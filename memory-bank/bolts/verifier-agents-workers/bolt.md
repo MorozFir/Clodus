@@ -40,6 +40,12 @@ owned_paths:
   - .claude/agents/aidlc-test-author.md
   - .claude/agents/aidlc-implementer.md
   - .claude/agents/aidlc-finding-refuter.md
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: null
+  worktree: null
+  base_commit: null
 ---
 
 # Bolt: verifier-agents-workers

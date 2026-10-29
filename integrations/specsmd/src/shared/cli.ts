@@ -17,6 +17,8 @@ export interface OptionSpec {
   readonly required?: boolean;
   readonly valueName?: string;
   readonly choices?: readonly string[];
+  /** EN: Parsed but not listed in the help (a removed form that answers with guidance). RU: Разбирается, но не выводится в справке (удаленная форма, отвечающая подсказкой). */
+  readonly hidden?: boolean;
 }
 
 export interface PositionalSpec {
@@ -63,6 +65,8 @@ export interface CommandSpec {
   readonly options?: Readonly<Record<string, OptionSpec>>;
   readonly positionals?: readonly PositionalSpec[];
   readonly subcommands?: readonly CommandSpec[];
+  /** EN: Runs but is not listed in the help (a removed form that answers with guidance). RU: Выполняется, но не выводится в справке (удаленная форма, отвечающая подсказкой). */
+  readonly hidden?: boolean;
   readonly run?: (
     context: CommandContext,
   ) => CommandOutcome | undefined | Promise<CommandOutcome | undefined>;
@@ -149,8 +153,9 @@ export function renderHelp(
     candidates = node.subcommands ?? [];
   }
   const current = nodes.at(-1);
-  const subcommands =
-    current === undefined ? spec.commands : (current.subcommands ?? []);
+  const subcommands = (
+    current === undefined ? spec.commands : (current.subcommands ?? [])
+  ).filter((command) => command.hidden !== true);
   const words = [spec.name, ...nodes.map((node) => node.name)];
   const positionals = (current?.positionals ?? []).map((item) => {
     const label = `${item.name}${item.variadic === true ? "..." : ""}`;
@@ -186,7 +191,9 @@ export function renderHelp(
     `${option.short === undefined ? "" : `-${option.short}, `}--${name}${option.type === "string" ? ` ${valueLabel(option)}` : ""}`,
     `${option.description}${option.required === true ? " (required)" : ""}${option.multiple === true ? " (repeatable)" : ""}`,
   ];
-  const own = Object.entries(current?.options ?? {});
+  const own = Object.entries(current?.options ?? {}).filter(
+    ([, option]) => option.hidden !== true,
+  );
   if (own.length > 0) {
     lines.push(
       "",
@@ -384,7 +391,10 @@ export async function runCli(
       throw new UsageError(
         hasSubcommands && first !== undefined && !first.startsWith("-")
           ? `unknown command "${first}"`
-          : `a sub-command is required: ${(current.subcommands ?? []).map((node) => node.name).join(", ")}`,
+          : `a sub-command is required: ${(current.subcommands ?? [])
+              .filter((node) => node.hidden !== true)
+              .map((node) => node.name)
+              .join(", ")}`,
       );
     }
     const optionSpecs = { ...GLOBAL_OPTIONS, ...(current.options ?? {}) };
