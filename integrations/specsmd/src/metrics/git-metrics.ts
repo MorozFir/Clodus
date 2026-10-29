@@ -209,6 +209,21 @@ export function attributeCommits(
       continue;
     }
     const scoped = SCOPED_MERGE.exec(commit.subject);
+    // EN: A merge that carries the trailer `Bolt: <id>` of a known bolt is an integration of it, whatever its subject.
+    // RU: Слияние с трейлером `Bolt: <id>` известного болта есть его интеграция независимо от темы.
+    const trailerOwner =
+      commit.bolt === null ? undefined : boltOwner.get(commit.bolt);
+    if (
+      trailerOwner !== undefined &&
+      !(scoped?.[1] !== undefined && ids.has(scoped[1]))
+    ) {
+      attributions.push({
+        intent: trailerOwner,
+        kind: "merge",
+        merge: "integrate",
+      });
+      continue;
+    }
     if (scoped?.[1] !== undefined) {
       if (ids.has(scoped[1])) {
         attributions.push({

@@ -119,6 +119,49 @@ export interface BaselineReport {
   readonly targets: readonly ProposedTarget[];
 }
 
+export type TargetOperator = "<" | "<=" | "=" | ">=";
+
+// EN: One target of `targets.yaml`: the metric value must satisfy `<operator> <value>`.
+// RU: Одна цель из `targets.yaml`: значение метрики должно удовлетворять `<operator> <value>`.
+export interface TargetSpec {
+  readonly operator: TargetOperator;
+  readonly value: number;
+  readonly unit: string | null;
+}
+
+export type Verdict = "met" | "not-met" | "no-target" | "unavailable";
+
+// EN: One metric of the comparison; `baseline` is the aggregate median, `delta` is `result - baseline`.
+// RU: Одна метрика сравнения; `baseline` - медиана агрегата, `delta` - `result - baseline`.
+export interface ComparisonEntry {
+  readonly metric: string;
+  readonly unit: string;
+  readonly baseline: number | null;
+  readonly baseline_min: number | null;
+  readonly baseline_max: number | null;
+  readonly result: number | null;
+  readonly delta: number | null;
+  readonly target: TargetSpec | null;
+  readonly verdict: Verdict;
+  /** EN: Reason of an unavailable verdict. RU: Причина вердикта unavailable. */
+  readonly reason: string | null;
+}
+
+// EN: Content of `final.json`: the metrics of one intent against the baseline aggregate and the targets.
+// RU: Содержимое `final.json`: метрики одного интента в сравнении с агрегатом базы и целями.
+export interface ComparisonReport {
+  readonly schema: typeof REPORT_SCHEMA;
+  readonly kind: "comparison";
+  readonly generated_at: string;
+  readonly command: string;
+  readonly intent: string;
+  readonly set: MetricSet;
+  readonly comparison: readonly ComparisonEntry[];
+  /** EN: Targets met and targets defined (verdict `unavailable` counts as defined, not met). RU: Достигнутые и заданные цели (вердикт `unavailable` - задана, не достигнута). */
+  readonly summary: { readonly met: number; readonly total: number };
+  readonly notes: readonly string[];
+}
+
 /**
  * EN: Raised by a body that is not implemented yet.
  * RU: Выбрасывается телом, которое еще не реализовано.
