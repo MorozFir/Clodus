@@ -57,7 +57,7 @@ const PROCESS_ROWS: readonly {
 
 // EN: Number a metric contributes to the aggregate: its value, or the median `p50` of a latency summary.
 // RU: Число, которое метрика вносит в агрегат: ее значение либо медиана `p50` сводки задержек.
-function numericOf(metric: Metric): number | null | "other" {
+export function numericOf(metric: Metric): number | null | "other" {
   const value = metric.value;
   if (typeof value === "number") {
     return value;

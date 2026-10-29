@@ -1,6 +1,6 @@
 // EN: Command line `aidlc-metrics`: commands `intent`, `range`, `report` and the in-process runner.
 // RU: Командная строка `aidlc-metrics`: команды `intent`, `range`, `report` и запуск внутри процесса.
-import { mkdir, realpath } from "node:fs/promises";
+import { mkdir, readFile, realpath } from "node:fs/promises";
 import {
   basename,
   dirname,
@@ -30,7 +30,14 @@ import {
   renderBaselineJson,
   renderBaselineMarkdown,
 } from "../report/baseline.js";
-import type { MetricSet } from "../types.js";
+import {
+  buildComparisonReport,
+  loadBaseline,
+  loadTargets,
+  renderComparisonJson,
+  renderComparisonMarkdown,
+} from "../report/comparison.js";
+import type { MetricSet, TargetSpec } from "../types.js";
 import { renderSet } from "./render.js";
 
 // EN: Dependencies of a run; `now` is the clock of `generated_at`.
@@ -134,6 +141,21 @@ function duplicate(items: readonly string[]): string | undefined {
   return items.find((item, index) => items.indexOf(item) !== index);
 }
 
+// EN: Lines of the notes file, one note per non-empty line; a leading bullet mark is dropped.
+// RU: Строки файла заметок, одна заметка на непустую строку; ведущий маркер списка отбрасывается.
+async function readNotes(path: string): Promise<string[]> {
+  let text: string;
+  try {
+    text = await readFile(path, "utf8");
+  } catch {
+    throw new UsageError(`notes file ${path} cannot be read`);
+  }
+  return text
+    .split("\n")
+    .map((line) => line.replace(/^\s*-\s+/, "").trim())
+    .filter((line) => line !== "");
+}
+
 async function runReport(
   context: CommandContext,
   settings: Settings,
@@ -141,6 +163,9 @@ async function runReport(
   const intents = context.getStrings("intent");
   const out = context.requireString("out");
   const ref = context.getString("ref");
+  const baselinePath = context.getString("baseline");
+  const targetsPath = context.getString("targets");
+  const notesPath = context.getString("notes");
   const repeated = duplicate(intents);
   if (repeated !== undefined) {
     throw new UsageError(`intent ${repeated} is given more than once`);
@@ -148,8 +173,29 @@ async function runReport(
   if (!out.endsWith(".md") || out.endsWith("/.md")) {
     throw new UsageError(`--out path ${out} must end with .md`);
   }
+  const comparing = baselinePath !== undefined;
+  if (!comparing && (targetsPath !== undefined || notesPath !== undefined)) {
+    throw new UsageError("--targets and --notes require --baseline");
+  }
+  if (comparing && intents.length !== 1) {
+    throw new UsageError("--baseline compares exactly one --intent");
+  }
   const root = await workTreeRoot(context.cwd);
   const markdownPath = await resolveOutPath(root, context.cwd, out);
+  // EN: Inputs are read and checked before any intent is measured, so a refusal writes no file.
+  // RU: Входные файлы читаются и проверяются до измерения интентов, поэтому отказ не записывает файлов.
+  const aggregate =
+    baselinePath === undefined
+      ? null
+      : await loadBaseline(resolve(context.cwd, baselinePath));
+  const targets: ReadonlyMap<string, TargetSpec> =
+    targetsPath === undefined
+      ? new Map()
+      : await loadTargets(resolve(context.cwd, targetsPath));
+  const notes =
+    notesPath === undefined
+      ? []
+      : await readNotes(resolve(context.cwd, notesPath));
   for (const id of intents) {
     await assertIntentExists(root, id);
   }
@@ -168,16 +214,34 @@ async function runReport(
     "aidlc-metrics report",
     ...intents.map((id) => `--intent ${id}`),
     ...(ref === undefined ? [] : [`--ref ${ref}`]),
+    ...(baselinePath === undefined ? [] : [`--baseline ${baselinePath}`]),
+    ...(targetsPath === undefined ? [] : [`--targets ${targetsPath}`]),
+    ...(notesPath === undefined ? [] : [`--notes ${notesPath}`]),
     `--out ${out}`,
   ].join(" ");
-  const report = buildBaselineReport(sets, {
-    generatedAt: generated.toISOString(),
-    command,
-  });
+  const options = { generatedAt: generated.toISOString(), command, notes };
+  const [markdown, json] =
+    aggregate === null
+      ? (() => {
+          const report = buildBaselineReport(sets, options);
+          return [renderBaselineMarkdown(report), renderBaselineJson(report)];
+        })()
+      : (() => {
+          const report = buildComparisonReport(
+            sets[0] as MetricSet,
+            aggregate,
+            targets,
+            options,
+          );
+          return [
+            renderComparisonMarkdown(report),
+            renderComparisonJson(report),
+          ];
+        })();
   const jsonPath = `${markdownPath.slice(0, -".md".length)}.json`;
   await mkdir(dirname(markdownPath), { recursive: true });
-  await writeAtomic(markdownPath, renderBaselineMarkdown(report));
-  await writeAtomic(jsonPath, renderBaselineJson(report));
+  await writeAtomic(markdownPath, markdown);
+  await writeAtomic(jsonPath, json);
   return {
     text: settings.json
       ? JSON.stringify({ markdown: markdownPath, json: jsonPath })
@@ -189,7 +253,7 @@ function reportCommand(settings: Settings): CommandSpec {
   return {
     name: "report",
     summary:
-      "Baseline report of several intents (baseline.md and baseline.json)",
+      "Baseline report of several intents, or with --baseline the comparison of one intent (.md and .json)",
     options: {
       intent: {
         type: "string",
@@ -201,9 +265,27 @@ function reportCommand(settings: Settings): CommandSpec {
       out: {
         type: "string",
         description:
-          "Path of baseline.md inside the work tree; baseline.json is written next to it",
+          "Path of the report .md inside the work tree; the .json is written next to it",
         valueName: "path",
         required: true,
+      },
+      baseline: {
+        type: "string",
+        description:
+          "baseline.json to compare the single --intent with (comparison report)",
+        valueName: "path",
+      },
+      targets: {
+        type: "string",
+        description:
+          "targets.yaml with the target of each metric (needs --baseline)",
+        valueName: "path",
+      },
+      notes: {
+        type: "string",
+        description:
+          "Text file, one note per line, written to the Notes section (needs --baseline)",
+        valueName: "path",
       },
       ref: REF_OPTION,
     },

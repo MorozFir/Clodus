@@ -9,6 +9,8 @@ export interface LogCommit {
   /** EN: Number of parents; 2 and more is a merge. RU: Число родителей; 2 и более - слияние. */
   readonly parents: number;
   readonly subject: string;
+  /** EN: Value of the `Bolt:` trailer, `null` without one. RU: Значение трейлера `Bolt:`, `null`, если его нет. */
+  readonly bolt: string | null;
 }
 
 // EN: Deterministic environment of every git call; no prompt, no optional lock, C locale.
@@ -91,7 +93,7 @@ export async function readLog(
   }
   const result = await git(cwd, [
     "log",
-    `--format=%H${FIELD}%P${FIELD}%s${RECORD}`,
+    `--format=%H${FIELD}%P${FIELD}%s${FIELD}%(trailers:key=Bolt,valueonly,separator=%x20)${RECORD}`,
     expression,
     "--",
   ]);
@@ -105,11 +107,16 @@ export async function readLog(
     .map((chunk) => chunk.replace(/^\n/, ""))
     .filter((chunk) => chunk !== "")
     .map((chunk) => {
-      const [sha = "", parents = "", subject = ""] = chunk.split(FIELD);
+      const [sha = "", parents = "", subject = "", trailer = ""] =
+        chunk.split(FIELD);
       return {
         sha,
         parents: parents.split(" ").filter((item) => item !== "").length,
         subject,
+        bolt:
+          trailer.trim() === ""
+            ? null
+            : (trailer.trim().split(/\s+/)[0] ?? null),
       };
     });
 }

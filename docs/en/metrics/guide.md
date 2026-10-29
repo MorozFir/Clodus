@@ -15,9 +15,9 @@ the previous state.
 | Component | Location | Role |
 |-----------|----------|------|
 | Command | `integrations/specsmd/bin/aidlc-metrics` | `intent`, `range`, `report` |
-| Sources | `integrations/specsmd/src/metrics/` | `git-metrics`, `exec-metrics`, `question-metrics`, `intent-metrics`, `report/baseline`, `cli/` |
+| Sources | `integrations/specsmd/src/metrics/` | `git-metrics`, `exec-metrics`, `question-metrics`, `intent-metrics`, `report/baseline`, `report/comparison`, `cli/` |
 | Inputs | git history, `memory-bank/bolts/<bolt-id>/bolt.md`, run records, `memory-bank/intents/<intent-id>/events.jsonl` | Data read by the metrics |
-| Reports | `memory-bank/intents/<intent-id>/metrics/` | `baseline.md`, `baseline.json` and the target file stored with an intent |
+| Reports | `memory-bank/intents/<intent-id>/metrics/` | `baseline.md`, `baseline.json`, `final.md`, `final.json` and the target file stored with an intent |
 
 `aidlc-metrics` is compiled TypeScript; `npm ci` at the repository root builds it. The command only reads the
 repository; the only file it writes is the one named by `--out` of `report` (and `baseline.json` next to it), and the
@@ -29,6 +29,7 @@ path must lie below the work tree.
 aidlc-metrics intent <intent-id> [--ref <revision>] [--json]
 aidlc-metrics range <from>..<to> [--json]
 aidlc-metrics report --intent <intent-id> [--intent <intent-id> ...] --out <path> [--ref <revision>] [--json]
+aidlc-metrics report --intent <intent-id> --baseline <baseline.json> [--targets <targets.yaml>] [--notes <file>] --out <path> [--ref <revision>] [--json]
 ```
 
 | Command | Effect |
@@ -36,13 +37,14 @@ aidlc-metrics report --intent <intent-id> [--intent <intent-id> ...] --out <path
 | `intent <intent-id>` | Computes the metrics of one intent from the history reachable from `--ref` (default `HEAD`); the commits are attributed to the intent by their subjects (merge and record commits are classified by subject) |
 | `range <from>..<to>` | Computes the commit metrics of a range of history and attributes the commits to intents |
 | `report --intent <id> ...` | Computes the metrics of the listed intents, in the order given, and writes the aggregate (minimum, median and maximum of every numeric metric over the intents where it is `ok`) and the proposed targets to `--out` (`baseline.md`) and next to it (`baseline.json`) |
+| `report --intent <id> --baseline <file>` | Compares one intent with the baseline aggregate and the targets and writes `--out` (`final.md`) and next to it (`final.json`), see section 6 |
 
-Options of `report`: `--intent` is required and repeatable, `--out` is required, `--ref` selects the revision. Every
+Options of `report`: `--intent` is required and repeatable (exactly one with `--baseline`), `--out` is required, `--ref` selects the revision, `--baseline`, `--targets` and `--notes` select the comparison report (section 6). Every
 command accepts `--json` (the bare result object on stdout, nothing on stdout when the run fails) and
 `--log-level <level>`.
 
 Exit codes: `0` success; `1` internal error; `2` invalid arguments (missing argument, unknown option, a range that is not `<from>..<to>`, an `--out` path outside the
-work tree); `3` refused: an intent or a revision that the repository does not hold.
+work tree, a `--baseline` file that is missing, is not JSON, has another `schema` or `kind`, a `--targets` file with an unknown `operator` or a non-numeric `value`, `--targets` or `--notes` without `--baseline`); `3` refused: an intent or a revision that the repository does not hold.
 
 ## 4. Metrics
 
@@ -101,23 +103,55 @@ aidlc-metrics report --intent git-workflow-87d7fac1 --intent parallelisation-44e
   --out memory-bank/intents/parallelisation-44ef99e2/metrics/baseline.md
 ```
 
-## 6. Operational notes
+## 6. Comparison report
 
+`report --baseline` measures one intent and compares it with the stored baseline and the targets:
+
+```sh
+aidlc-metrics report --intent parallelisation-44ef99e2 \
+  --baseline memory-bank/intents/parallelisation-44ef99e2/metrics/baseline.json \
+  --targets memory-bank/intents/parallelisation-44ef99e2/metrics/targets.yaml \
+  --out memory-bank/intents/parallelisation-44ef99e2/metrics/final.md
+```
+
+It writes `final.md` and `final.json` (`schema: "aidlc-metrics-report/v1"`, `kind: "comparison"`). Both inputs are read and
+checked before the intent is measured; on an error nothing is written.
+
+- `comparison[]` has one entry per metric of the baseline aggregate or of the targets: `metric`, `baseline` (aggregate
+  median, `null` without one), `result` (value of the intent or `null`), `delta` (`result - baseline` or `null`),
+  `target` (`operator`, `value`, `unit`, or `null`) and `verdict`; `baseline_min`, `baseline_max` and `reason` complete
+  the entry. A latency summary contributes its `p50`. A metric that is `ok` but has no single number (a count per kind or
+  level) is not compared; it is listed under "Other metrics" unless it has a target.
+- Verdict: `met` or `not-met` by the operator (`<`, `<=`, `=`, `>=`) applied to `result` and the target value, with no
+  rounding; `no-target` for an available metric without a target; `unavailable` when the result is not available (the
+  `reason` is copied from the metric set, or states that the metric is absent), whether or not there is a target.
+- `final.md`: the table Metric, Baseline (median, with minimum and maximum in brackets), Result, Delta, Target, Verdict;
+  the line `<met>/<total with target> targets met` (a target on an unavailable metric counts in the total, not as met);
+  the sections "Unavailable metrics", "Other metrics" and "Notes".
+- "Notes" lists the bolts excluded from the execution metrics and the lines of the file given by `--notes` (one note per
+  non-empty line); use it to state facts that explain the result, for example that the first bolts of an intent ran on
+  the previous branch model.
+- Without `--targets` every available metric has the verdict `no-target`.
+
+## 7. Operational notes
+
+- A merge commit with the trailer `Bolt: <bolt-id>` of a known bolt counts as an integration of that bolt whatever its subject.
 - The result depends only on the history reachable from the revision, so the same revision gives the same text.
 - Bolts that are not complete are excluded from the execution metrics and listed in `exec.excluded_bolts`.
 - Questions and decisions exist only for runs made with the question commands of `aidlc-run`; older intents report the
   question metrics as `unavailable`.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Cause | Action |
 |---------|-------|--------|
 | Exit `3`, `intent ... not found` | The intent directory does not exist at the revision | Check the id and `--ref` |
 | Exit `3`, revision not found | `--ref` or the range does not resolve to a commit | Check the revision |
 | Exit `2`, path outside the work tree | `--out` points outside the repository | Use a path below the work tree |
+| Exit `2`, `baseline file ... ` or `targets file ...` | The file is missing, malformed, has another `schema` or `kind`, or an unknown `operator` | Fix the named file |
 | Metric `unavailable` | The source file is missing or has no usable data | Read the reason column |
 
-## 8. Related documents
+## 9. Related documents
 
 - [Parallel bolt execution](../execution/guide.md)
 - [Human interface](../execution/human-interface.md)
