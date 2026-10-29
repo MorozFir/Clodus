@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Change, ChangeKind } from "../messages/changes.js";
 import {
   ALLOWED_PATHS,
+  ALLOWED_PATHSPEC,
   checkDocsMirror,
   scanForbiddenPatterns,
 } from "./checks.js";
@@ -176,6 +177,21 @@ describe("ALLOWED_PATHS", () => {
         "CLAUDE.local.md",
       ].sort(),
     );
+  });
+});
+
+describe("ALLOWED_PATHSPEC", () => {
+  it("excludes every allowed path from the pattern diff at the repository top", () => {
+    expect(ALLOWED_PATHSPEC).toEqual([
+      "--",
+      ".",
+      ":(exclude,top).claude",
+      ":(exclude,top).specsmd",
+      ":(exclude,top)memory-bank",
+      ":(exclude,top,literal)CLAUDE.md",
+      ":(exclude,top,literal)CLAUDE.local.md",
+    ]);
+    expect(ALLOWED_PATHSPEC.length).toBe(ALLOWED_PATHS.length + 2);
   });
 });
 

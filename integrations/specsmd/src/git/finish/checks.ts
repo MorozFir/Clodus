@@ -52,6 +52,22 @@ export const ALLOWED_PATHS: readonly string[] = [
   "CLAUDE.local.md",
 ];
 
+/**
+ * EN: Pathspec of the pattern diff: the whole tree without `ALLOWED_PATHS`, so the diff never carries the agent-only
+ * EN: files (gate reports in `memory-bank/` alone exceed the output limit of `exec` on a large intent).
+ * RU: Pathspec диффа шаблонов: все дерево без `ALLOWED_PATHS`, поэтому дифф не несет файлы только для агентов
+ * RU: (одни отчеты ворот в `memory-bank/` превышают предел вывода `exec` на большом намерении).
+ */
+export const ALLOWED_PATHSPEC: readonly string[] = [
+  "--",
+  ".",
+  ...ALLOWED_PATHS.map((entry) =>
+    entry.endsWith("/")
+      ? `:(exclude,top)${entry.slice(0, -1)}`
+      : `:(exclude,top,literal)${entry}`,
+  ),
+];
+
 const filled = (value: string | null | undefined): string | undefined =>
   value === undefined || value === null || value === "" ? undefined : value;
 
@@ -483,6 +499,7 @@ export async function runFinishChecks(
       "--src-prefix=a/",
       "--dst-prefix=b/",
       `${range}...HEAD`,
+      ...ALLOWED_PATHSPEC,
     ],
     `read the diff against ${range}`,
   );
