@@ -18,7 +18,11 @@ git:
 **Type**: Bug fix / follow-up (brown-field). Closes the items left open by intent `parallelisation-44ef99e2` (PR #12):
 the 93 review findings its bolts deferred (status `ACCEPTED`, last `accepted` event with detail `deferred` in
 `memory-bank/bolts/<bolt>-44ef99e2/verification/findings.json`) and the defects the coordinator observed while running
-it (gate deadlock, gate-side execution limits, merge request size, question events).
+it (gate deadlock, gate-side execution limits, merge request size, question events). It also makes the review of a
+bolt happen only once, at its end, for every bolt (FR-11, developer decision 2026-10-30).
+
+**Order**: FR-11 is implemented first; every other bolt of the intent depends on it. Until it is integrated, the bolts
+of this intent run with `review: end-of-bolt` set in `bolt.md`.
 
 The topic branch `fix/parallelisation-followups` is created from `feature/parallelisation` (PR #12), because the intent
 uses the git model and the `aidlc-run` tooling of that branch. Units, stories and bolts are planned after PR #12 is
@@ -163,6 +167,31 @@ same intent (for example the gate-level refusal under `AIDLC_ROLE=worker` of `bo
   `aidlc-run ask`/`inbox`/`answer` produce events that `aidlc-metrics intent` reads as question latency (end-to-end
   test from ask to report).
 - **Priority**: Should
+
+### FR-11: Review only at the end of the bolt, always
+- **Description**: the review rule used for the last bolts of `parallelisation-44ef99e2` (developer decision
+  2026-10-28) becomes the only behaviour of `tdd-verified-construction-bolt`. Today it is the opt-in `review: end-of-bolt`
+  of `bolt.md`, the default is `review: per-round`, and `aidlc-gate` does not read the key: the rule is held only by
+  instructions to workers.
+  1. CP-A, CP-B, procedural conflicts and gate resumes inside the bolt are decided by recommendation and recorded
+     without a question to the human or the coordinator, at every autonomy level, with the reason
+     `review after bolt end`.
+  2. Verification runs once, after the green gate of the implementation: one review round (security, functional,
+     edge-case, refuters) is the final review. There are no fix rounds and no extra rounds or budget raises after it.
+  3. Every finding is settled at CP-C as `accepted` (advisory) or `deferred` with follow-up text. A confirmed `high` or
+     `critical` security finding and a load-bearing `ac-not-met` finding are listed at CP-C with a recommendation and
+     decided by the human (or by the coordinator under the autonomy level); the decision `fix` runs one fix pass
+     (repro test, implementation, green gate) followed by a re-check of the fixed findings only, not a new review round.
+  4. CP-C is the only question of the bolt; spec-wrong conflicts, scope changes and abort are raised immediately.
+- **Acceptance Criteria**: `aidlc-gate` enforces the rule without a `bolt.md` key: after the first review round
+  `decide` goes to the report phase (or to the single fix pass of a CP-C `fix` decision) and refuses `resume --fix`,
+  `--extra-round` and budget raises; `aidlc-gate checkpoint` for CP-A and CP-B accepts a recommendation record
+  without a human approver at every autonomy level; the `review` key of `bolt.md` and the per-round mode are removed
+  from the bolt type, the skills (`bolt-start`, `bolt-plan`, construction agent), the worker brief of `aidlc-run start`,
+  `memory-bank/verification.yaml` (`loop.max_rounds`, `max_extra_rounds` replaced by the single-round settings) and the
+  docs (`docs/en`, `docs/ru`); a running bolt initialised with the old loop keeps its snapshot and finishes under it;
+  tests cover each point of the description.
+- **Priority**: Must (first)
 
 ## Non-Functional Requirements
 
