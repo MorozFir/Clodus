@@ -1,7 +1,7 @@
 # Comparison report: parallelisation-44ef99e2
 
 - Schema: `aidlc-metrics-report/v1`
-- Generated: 2026-10-29T13:51:46.953Z
+- Generated: 2026-10-29T13:52:37.879Z
 - Command: `aidlc-metrics report --intent parallelisation-44ef99e2 --baseline memory-bank/intents/parallelisation-44ef99e2/metrics/baseline.json --targets memory-bank/intents/parallelisation-44ef99e2/metrics/targets.yaml --notes memory-bank/intents/parallelisation-44ef99e2/metrics/final-notes.md --out memory-bank/intents/parallelisation-44ef99e2/metrics/final.md`
 - Baseline: median of the baseline aggregate, with min / max in brackets; Delta = Result - Baseline median
 
@@ -9,14 +9,14 @@
 
 | Metric | Baseline | Result | Delta | Target | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| `git.merge_commits` | 9 (4 / 28) | 15 | 6 | - | no-target |
-| `git.merge_commits.integrate` | 7 (3 / 19) | 15 | 8 | - | no-target |
+| `git.merge_commits` | 9 (4 / 28) | 16 | 7 | - | no-target |
+| `git.merge_commits.integrate` | 7 (3 / 19) | 16 | 9 | - | no-target |
 | `git.merge_commits.sync` | 3 (0 / 8) | 0 | -3 | - | no-target |
 | `git.merge_commits.pr` | 1 (1 / 1) | 0 | -1 | - | no-target |
 | `git.merge_commits.other` | 0 (0 / 3) | 0 | 0 | - | no-target |
 | `git.record_commits` | 3 (0 / 7) | 4 | 1 | - | no-target |
-| `git.record_commits_per_integration` | 1 (0 / 1) | 0.2667 | -0.7333 | = 0 ratio | not-met |
-| `git.merge_commits_per_bolt` | 2 (1.5 / 3.5) | 0.9375 | -1.0625 | = 1 ratio | not-met |
+| `git.record_commits_per_integration` | 1 (0 / 1) | 0.25 | -0.75 | = 0 ratio | not-met |
+| `git.merge_commits_per_bolt` | 2 (1.5 / 3.5) | 1 | -1 | = 1 ratio | met |
 | `git.branches` | 8 (4 / 18) | 17 | 9 | = 1 host branch (plus concurrent bolt branches only) | not-met |
 | `git.branch_name_max_length` | 95 (82 / 114) | 89 | -6 | < 60 chars | not-met |
 | `git.worktrees` | 4 (4 / 8) | 17 | 13 | - | no-target |
@@ -31,7 +31,7 @@
 | `questions.worker_idle_s` | n/a | 0 | n/a | - | no-target |
 | `questions.skipped_lines` | n/a | 0 | n/a | - | no-target |
 
-1/6 targets met
+2/6 targets met
 
 ## Unavailable metrics
 
@@ -47,7 +47,7 @@
 
 ## Notes
 
-- Bolt process-metrics-report-44ef99e2 is excluded from the waves: status is in-progress, not complete
+- Bolt process-metrics-report-44ef99e2 is excluded from the waves: started missing or not a time
 - Transition: construction of this intent ran partly on the old tooling. Four bolts (bolt-execution-spike, git-model-branches, human-interface-autonomy, process-metrics-baseline) ran on long branch names `feature/parallelisation--construction--<unit>--<intent>` (83 to 89 characters); the other twelve bolts ran on `bolt/<bolt-id>` (33 to 40 characters).
 - Record commits: the 4 `record integration of bolt` commits (bolt-execution-spike, git-model-branches, process-metrics-baseline, git-model-integration) belong to integrations made before the single-merge integration was in use; the 11 later integrations have a single merge commit with the `Bolt:` trailer and no record commit.
 - `git.branches` counts every branch name the intent ever used (topic branch, 4 long work branches, 12 bolt branches), not the branches that exist at the same time; at most 6 bolt branches were concurrent (`exec.max_concurrent_bolts`).
