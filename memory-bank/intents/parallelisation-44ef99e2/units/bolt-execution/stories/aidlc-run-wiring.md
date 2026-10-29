@@ -2,11 +2,11 @@
 id: aidlc-run-wiring
 unit: bolt-execution
 intent: parallelisation-44ef99e2
-status: draft
+status: complete
 priority: must
 created: 2026-10-28T22:00:00Z
 assigned_bolt: bolt-execution-wiring-44ef99e2
-implemented: false
+implemented: true
 ---
 
 # Story: aidlc-run-wiring

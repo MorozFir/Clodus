@@ -15,7 +15,6 @@ export {
   EXECUTION_SCHEMA,
   limitsFromConfig,
   loadExecutionLimits,
-  parseExecutionLimits,
   readMemAvailableMb,
   resolveRefuters,
 } from "./limits.js";
@@ -25,6 +24,7 @@ export { defaultPorts, type GitPort, type SchedulerPorts } from "./ports.js";
 export {
   classifyRuns,
   markFinished,
+  markIntegrated,
   readRunState,
   recordRun,
   resumeRun,

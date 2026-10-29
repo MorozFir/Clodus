@@ -108,7 +108,11 @@ async function gitOk(cwd: string, args: readonly string[]): Promise<string> {
   return result.stdout;
 }
 
-function parseWorktrees(output: string): WorktreeEntry[] {
+/**
+ * EN: The worktrees of `git worktree list --porcelain` output.
+ * RU: Рабочие деревья из вывода `git worktree list --porcelain`.
+ */
+export function parseWorktrees(output: string): WorktreeEntry[] {
   const entries: WorktreeEntry[] = [];
   let path: string | undefined;
   let branch: string | null = null;

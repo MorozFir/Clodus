@@ -32,7 +32,12 @@ import {
   writeFiles,
 } from "../shared/test-helpers.js";
 import { createRunCli } from "./cli.js";
-import type { Env, RunExec } from "./types.js";
+import type { IntegrationSteps } from "./integration.js";
+import { DEFAULT_LIMITS } from "./scheduler/limits.js";
+import type { SchedulerPorts } from "./scheduler/ports.js";
+import { readRunState as readSchedulerState } from "./scheduler/state.js";
+import type { RunEntry as SchedulerRunEntry } from "./scheduler/types.js";
+import type { Env, RunDeps, RunExec } from "./types.js";
 
 export { cleanupTempDirs } from "../shared/test-helpers.js";
 
@@ -69,6 +74,9 @@ export const B = {
   ready: "core-ready-1a2b3c4d",
   done: "core-done-1a2b3c4d",
   missing: "core-missing-1a2b3c4d",
+  // EN: Owns `src/short/**`, the owned path of `short`: the two overlap.
+  // RU: Владеет `src/short/**`, путем болта `short`: они пересекаются.
+  overlap: "core-overlap-1a2b3c4d",
   active: "core-active-1a2b3c4d",
   unowned: "core-unowned-1a2b3c4d",
   dotdot: "core-dotdot-1a2b3c4d",
@@ -173,6 +181,19 @@ const SPECS: Readonly<Record<string, BoltSpec>> = {
     stories: ["done-story"],
     level: "low",
   },
+  [B.missing]: {
+    type: "simple-construction-bolt",
+    avg: 1,
+    stories: ["missing-story"],
+    level: "low",
+  },
+  [B.overlap]: {
+    type: "simple-construction-bolt",
+    avg: 1,
+    stories: ["overlap-story"],
+    level: "low",
+    owned: ["src/short/**"],
+  },
   [B.active]: {
     type: "simple-construction-bolt",
     status: "in-progress",
@@ -187,6 +208,13 @@ const SPECS: Readonly<Record<string, BoltSpec>> = {
     level: "low",
     owned: null,
   },
+};
+
+// EN: Bolts with unsafe `owned_paths`; written only with `unsafeOwnedPaths`, because the scheduler refuses to read an
+// EN: intent that holds them, so they would block the admission of every other bolt.
+// RU: Болты с небезопасными `owned_paths`; записываются только с `unsafeOwnedPaths`, потому что планировщик отказывается
+// RU: читать намерение с ними, и они блокировали бы допуск всех остальных болтов.
+const UNSAFE_SPECS: Readonly<Record<string, BoltSpec>> = {
   [B.dotdot]: {
     type: "simple-construction-bolt",
     avg: 1,
@@ -204,11 +232,21 @@ const SPECS: Readonly<Record<string, BoltSpec>> = {
 };
 
 /**
+ * EN: Default owned path of a fixture bolt: `src/<slug>/**`, where `<slug>` is the bolt slug between the unit and the
+ * EN: hash, so the owned paths of two fixture bolts never overlap unless a spec says so.
+ * RU: Путь по умолчанию болта фикстуры: `src/<slug>/**`, где `<slug>` - слаг болта между модулем и хешем, поэтому пути
+ * RU: двух болтов фикстуры не пересекаются, если спецификация не задает иное.
+ */
+export function ownedPathOf(bolt: string): string {
+  return `src/${bolt.replace(/^core-/, "").replace(/-1a2b3c4d$/, "")}/**`;
+}
+
+/**
  * EN: Stories of a fixture bolt, in plan order.
  * RU: Истории болта фикстуры в порядке плана.
  */
 export function storiesOf(bolt: string): readonly string[] {
-  return SPECS[bolt]?.stories ?? [];
+  return (SPECS[bolt] ?? UNSAFE_SPECS[bolt])?.stories ?? [];
 }
 
 /**
@@ -216,12 +254,12 @@ export function storiesOf(bolt: string): readonly string[] {
  * RU: Тип болта фикстуры.
  */
 export function typeOf(bolt: string): string {
-  return SPECS[bolt]?.type ?? "";
+  return (SPECS[bolt] ?? UNSAFE_SPECS[bolt])?.type ?? "";
 }
 
 function boltMd(id: string, spec: BoltSpec): string {
   const requires = spec.requires ?? [];
-  const owned = spec.owned === undefined ? ["src/**"] : spec.owned;
+  const owned = spec.owned === undefined ? [ownedPathOf(id)] : spec.owned;
   return [
     "---",
     `id: ${id}`,
@@ -288,19 +326,29 @@ clients:
 }
 
 /**
+ * EN: Scheduler limits of the fixture `execution.yaml`; absent keys keep the values of the project file.
+ * RU: Лимиты планировщика в `execution.yaml` фикстуры; отсутствующие ключи сохраняют значения файла проекта.
+ */
+export interface FixtureLimits {
+  readonly max_parallel_bolts?: number;
+  readonly min_free_memory_mb?: number;
+}
+
+/**
  * EN: `memory-bank/execution.yaml` with `backend` and the `orca_required` entries of the fixture.
  * RU: `memory-bank/execution.yaml` с `backend` и записями `orca_required` фикстуры.
  */
 export function executionYaml(
   backend: string,
   acceptCoordinatorPrompts = false,
+  limits: FixtureLimits = {},
 ): string {
   return `schema: aidlc-execution/v1
 backend: ${backend}
-max_parallel_bolts: 5
+max_parallel_bolts: ${String(limits.max_parallel_bolts ?? 5)}
 verifiers_per_bolt: 3
 max_parallel_refuters: 4
-min_free_memory_mb: 1024
+min_free_memory_mb: ${String(limits.min_free_memory_mb ?? 1024)}
 tests:
   max_parallel_runs: 1
   max_workers: 2
@@ -323,6 +371,12 @@ export interface RunFixtureOptions {
   // RU: `executor` в `memory-bank/model-selection.local.yaml`; по умолчанию файла нет.
   readonly personal?: string;
   readonly client?: string;
+  // EN: Scheduler limits written into `execution.yaml`.
+  // RU: Лимиты планировщика, записываемые в `execution.yaml`.
+  readonly limits?: FixtureLimits;
+  // EN: Also plan the bolts with unsafe `owned_paths` (`dotdot`, `absolute`).
+  // RU: Также запланировать болты с небезопасными `owned_paths` (`dotdot`, `absolute`).
+  readonly unsafeOwnedPaths?: boolean;
 }
 
 export interface RunFixture {
@@ -364,15 +418,26 @@ export function makeRunFixture(options: RunFixtureOptions = {}): RunFixture {
     "memory-bank/model-selection.yaml": modelRulesYaml(options.client),
     ...boltTypeFiles(),
   };
-  for (const [id, spec] of Object.entries(SPECS)) {
+  const specs = {
+    ...SPECS,
+    ...(options.unsafeOwnedPaths === true ? UNSAFE_SPECS : {}),
+  };
+  for (const [id, spec] of Object.entries(specs)) {
     files[`memory-bank/bolts/${id}/bolt.md`] = boltMd(id, spec);
   }
+  // EN: The machine-local run files are ignored as in the repository `.gitignore`.
+  // RU: Машинно-локальные файлы запусков игнорируются, как в `.gitignore` репозитория.
+  files[".gitignore"] = `${repositoryFile(".gitignore")
+    .split("\n")
+    .filter((line) => line.startsWith("memory-bank/"))
+    .join("\n")}\n`;
   const project =
     options.projectBackend === undefined ? "auto" : options.projectBackend;
   if (project !== null) {
     files["memory-bank/execution.yaml"] = executionYaml(
       project,
       options.acceptCoordinatorPrompts ?? false,
+      options.limits ?? {},
     );
   }
   if (options.personal !== undefined) {
@@ -422,6 +487,23 @@ export interface FakeExecOptions {
   // EN: Exit code of `aidlc-git bolt start`; the real command runs in process when absent.
   // RU: Код завершения `aidlc-git bolt start`; без него настоящая команда выполняется в процессе.
   readonly gitExit?: number;
+  // EN: `aidlc-git bolt start`: `real` runs it in process (default); `simulated` prints the JSON result of the planned
+  // EN: worktree and branch without creating them; `no-json` exits 0 without a JSON result.
+  // RU: `aidlc-git bolt start`: `real` выполняет его в процессе (по умолчанию); `simulated` печатает JSON-результат
+  // RU: планируемых worktree и ветки, не создавая их; `no-json` завершается с кодом 0 без JSON-результата.
+  readonly gitStart?: "real" | "simulated" | "no-json";
+  // EN: Called when `aidlc-git bolt start` is invoked, before it runs.
+  // RU: Вызывается при вызове `aidlc-git bolt start`, до его выполнения.
+  readonly onBoltStart?: () => void;
+}
+
+/**
+ * EN: A process call with its working directory.
+ * RU: Вызов процесса с рабочим каталогом.
+ */
+export interface CallIn {
+  readonly args: readonly string[];
+  readonly cwd: string | undefined;
 }
 
 export interface FakeExec {
@@ -441,10 +523,34 @@ export interface FakeExec {
   // EN: `aidlc-git` calls (arguments after the program word).
   // RU: Вызовы `aidlc-git` (аргументы после слова программы).
   gitCalls(): string[][];
+  // EN: `aidlc-git` calls with their working directory.
+  // RU: Вызовы `aidlc-git` с рабочим каталогом.
+  gitCallsIn(): CallIn[];
+  // EN: Calls of `bolt-complete.cjs` (arguments after the script) with their working directory.
+  // RU: Вызовы `bolt-complete.cjs` (аргументы после скрипта) с рабочим каталогом.
+  completeCalls(): CallIn[];
 }
 
 const GIT_WORD = /^aidlc-git(?:\.js|\.ts)?$/;
 const ORCA_WORD = /^orca(?:-ide|-dev)?$/;
+const COMPLETE_WORD = /^bolt-complete\.cjs$/;
+
+// EN: What `bolt-complete.cjs` does to the bolt record in its working directory: `status: complete`. The script itself
+// EN: is not run, because a fixture repository has no `node_modules` for it.
+// RU: Что `bolt-complete.cjs` делает с записью болта в рабочем каталоге: `status: complete`. Сам скрипт не запускается,
+// RU: потому что у репозитория фикстуры нет для него `node_modules`.
+function simulateBoltComplete(cwd: string, bolt: string): number {
+  const file = join(cwd, "memory-bank", "bolts", bolt, "bolt.md");
+  if (!existsSync(file)) {
+    return 1;
+  }
+  const text = readFileSync(file, "utf8");
+  if (/^status: complete$/m.test(text)) {
+    return 1;
+  }
+  writeFileSync(file, text.replace(/^status: .*$/m, "status: complete"));
+  return 0;
+}
 
 function result(
   argv: readonly string[],
@@ -487,9 +593,35 @@ export function makeFakeExec(
     const execOptions = given ?? {};
     calls.push([...argv]);
     recorded.push(execOptions);
+    const complete = argv.findIndex((word) =>
+      COMPLETE_WORD.test(basename(word)),
+    );
+    if (complete >= 0) {
+      const bolt = argv[complete + 1] ?? "";
+      const code = simulateBoltComplete(execOptions.cwd ?? fixture.root, bolt);
+      return result(argv, code, code === 0 ? `Bolt Complete: ${bolt}\n` : "");
+    }
     const at = gitAt(argv);
+    const isBoltStart = argv[at + 1] === "bolt" && argv[at + 2] === "start";
+    if (at >= 0 && isBoltStart) {
+      options.onBoltStart?.();
+    }
+    if (at >= 0 && isBoltStart && options.gitStart === "simulated") {
+      const bolt = argv[at + 3] ?? "";
+      const session = !argv.includes("--isolated");
+      const place = session
+        ? { worktree: fixture.root, branch: "feature/x" }
+        : {
+            worktree: join(fixture.env.root, `bolt-${bolt}`),
+            branch: `bolt/${bolt}`,
+          };
+      return result(argv, 0, `${JSON.stringify({ result: place })}\n`);
+    }
+    if (at >= 0 && isBoltStart && options.gitStart === "no-json") {
+      return result(argv, 0, "bolt started\n");
+    }
     if (at >= 0) {
-      if (options.gitExit !== undefined) {
+      if (options.gitExit !== undefined && isBoltStart) {
         return result(
           argv,
           options.gitExit,
@@ -566,6 +698,19 @@ export function makeFakeExec(
       calls
         .filter((call) => gitAt(call) >= 0)
         .map((call) => call.slice(gitAt(call) + 1)),
+    gitCallsIn: () =>
+      calls.flatMap((call, index) =>
+        gitAt(call) >= 0
+          ? [{ args: call.slice(gitAt(call) + 1), cwd: recorded[index]?.cwd }]
+          : [],
+      ),
+    completeCalls: () =>
+      calls.flatMap((call, index) => {
+        const at = call.findIndex((word) => COMPLETE_WORD.test(basename(word)));
+        return at >= 0
+          ? [{ args: call.slice(at + 1), cwd: recorded[index]?.cwd }]
+          : [];
+      }),
   };
 }
 
@@ -578,10 +723,47 @@ export interface RunResult {
   readonly json: Record<string, unknown> | null;
 }
 
+/**
+ * EN: Ports of the runner a test replaces: the scheduler ports of the admission, the resume and the scheduler commands,
+ * EN: and the integration steps of `finish`.
+ * RU: Порты исполнителя, подменяемые тестом: порты планировщика для допуска, продолжения и команд планировщика, и шаги
+ * RU: интеграции `finish`.
+ */
+export interface TestPorts {
+  readonly scheduler?: Partial<SchedulerPorts>;
+  readonly integration?: Partial<IntegrationSteps>;
+}
+
 export interface RunOptions {
   readonly env?: Env;
   readonly exec?: RunExec;
   readonly cwd?: string;
+  readonly ports?: TestPorts;
+}
+
+// EN: Free memory reported to the admission unless a test sets it: far above the fixture threshold.
+// RU: Свободная память, сообщаемая допуску, если тест ее не задает: намного выше порога фикстуры.
+export const PLENTY_MEMORY_MB = 65_536;
+
+/**
+ * EN: Dependencies of an in-process runner call: the process runner, Linux, the fixed clock, the free memory
+ * EN: `PLENTY_MEMORY_MB` and the given ports.
+ * RU: Зависимости вызова исполнителя в процессе: запуск процессов, Linux, фиксированные часы, свободная память
+ * RU: `PLENTY_MEMORY_MB` и заданные порты.
+ */
+export function runDeps(options: RunOptions = {}): RunDeps & TestPorts {
+  return {
+    ...(options.exec === undefined ? {} : { exec: options.exec }),
+    platform: "linux",
+    now: () => NOW,
+    scheduler: {
+      memAvailableMb: () => Promise.resolve(PLENTY_MEMORY_MB),
+      ...options.ports?.scheduler,
+    },
+    ...(options.ports?.integration === undefined
+      ? {}
+      : { integration: options.ports.integration }),
+  };
 }
 
 function lastJson(stdout: string): Record<string, unknown> | null {
@@ -613,24 +795,16 @@ export async function runRun(
   let stderr = "";
   const cwd =
     options.cwd ?? (typeof fixture === "string" ? fixture : fixture.root);
-  const code = await runCli(
-    createRunCli({
-      ...(options.exec === undefined ? {} : { exec: options.exec }),
-      platform: "linux",
-      now: () => NOW,
-    }),
-    argv,
-    {
-      stdout: (text) => {
-        stdout += text;
-      },
-      stderr: (text) => {
-        stderr += text;
-      },
-      env: options.env ?? cleanEnv(),
-      cwd,
+  const code = await runCli(createRunCli(runDeps(options)), argv, {
+    stdout: (text) => {
+      stdout += text;
     },
-  );
+    stderr: (text) => {
+      stderr += text;
+    },
+    env: options.env ?? cleanEnv(),
+    cwd,
+  });
   return { code, stdout, stderr, json: lastJson(stdout) };
 }
 
@@ -781,3 +955,140 @@ export function copyRepositoryFile(root: string, relative: string): void {
 }
 
 export { writeFiles };
+
+/**
+ * EN: Runs of `run-state.json` read by the scheduler reader, so a run that is not in the scheduler shape fails the read.
+ * RU: Запуски `run-state.json`, прочитанные читателем планировщика, поэтому запуск не в форме планировщика не читается.
+ */
+export async function schedulerRuns(
+  root: string,
+): Promise<readonly SchedulerRunEntry[]> {
+  try {
+    return (await readSchedulerState(root, INTENT)).runs;
+  } catch (error) {
+    // EN: An unreadable run state is an assertion failure of the test, never an uncaught error.
+    // RU: Нечитаемое состояние запусков - провал проверки теста, а не неперехваченная ошибка.
+    expect(
+      error instanceof Error ? error.message : String(error),
+      "run-state.json read by the scheduler reader",
+    ).toBe("");
+    return [];
+  }
+}
+
+/**
+ * EN: A run entry in the scheduler shape: an open orca run of `bolt` with the default limits.
+ * RU: Запись запуска в форме планировщика: открытый запуск orca болта `bolt` с лимитами по умолчанию.
+ */
+export function schedulerRun(
+  bolt: string,
+  overrides: Partial<SchedulerRunEntry> = {},
+): SchedulerRunEntry {
+  return {
+    bolt,
+    backend: "orca",
+    rule: "flag",
+    model: "sonnet",
+    effort: "medium",
+    worktree: null,
+    branch: null,
+    handle: null,
+    status: "running",
+    started: NOW,
+    ended: null,
+    limits: DEFAULT_LIMITS,
+    notes: [],
+    ...overrides,
+  };
+}
+
+/**
+ * EN: Writes `run-state.json` of the fixture intent with the given runs.
+ * RU: Записывает `run-state.json` намерения фикстуры с заданными запусками.
+ */
+export function writeSchedulerRuns(
+  root: string,
+  runs: readonly SchedulerRunEntry[],
+): void {
+  mkdirSync(dirname(runStateFile(root)), { recursive: true });
+  writeFileSync(
+    runStateFile(root),
+    `${JSON.stringify({ schema: "aidlc-run-state/v1", intent: INTENT, runs }, null, 2)}\n`,
+  );
+}
+
+/**
+ * EN: Text of `run-state.json`, `null` when the file does not exist.
+ * RU: Текст `run-state.json`, `null`, если файла нет.
+ */
+export function runStateText(root: string): string | null {
+  return existsSync(runStateFile(root))
+    ? readFileSync(runStateFile(root), "utf8")
+    : null;
+}
+
+/**
+ * EN: Integration steps that succeed and record their calls: the topic worktree is `topicRoot`, `complete` and
+ * EN: `integrate` exit with the given codes, `commitEvents` commits nothing.
+ * RU: Шаги интеграции, которые завершаются успешно и записывают вызовы: worktree topic - `topicRoot`, `complete` и
+ * RU: `integrate` завершаются с заданными кодами, `commitEvents` ничего не коммитит.
+ */
+export interface RecordedSteps {
+  readonly steps: IntegrationSteps;
+  // EN: Step names in call order.
+  // RU: Имена шагов в порядке вызова.
+  readonly order: string[];
+  readonly completeInputs: unknown[];
+  readonly integrateInputs: unknown[];
+  readonly eventsInputs: [string, string][];
+}
+
+export interface RecordedStepsOptions {
+  readonly topicRoot: string;
+  readonly integrateExit?: number;
+  readonly integrateStderr?: string;
+  readonly eventsCommitted?: boolean;
+}
+
+export function recordedSteps(options: RecordedStepsOptions): RecordedSteps {
+  const order: string[] = [];
+  const completeInputs: unknown[] = [];
+  const integrateInputs: unknown[] = [];
+  const eventsInputs: [string, string][] = [];
+  const committed = options.eventsCommitted ?? false;
+  return {
+    order,
+    completeInputs,
+    integrateInputs,
+    eventsInputs,
+    steps: {
+      topicRoot: () => {
+        order.push("topicRoot");
+        return Promise.resolve(options.topicRoot);
+      },
+      complete: (input) => {
+        order.push("complete");
+        completeInputs.push(input);
+        return Promise.resolve({ exitCode: 0, stdout: "", stderr: "" });
+      },
+      integrate: (input) => {
+        order.push("integrate");
+        integrateInputs.push(input);
+        return Promise.resolve({
+          exitCode: options.integrateExit ?? 0,
+          stdout: "",
+          stderr: options.integrateStderr ?? "",
+        });
+      },
+      commitEvents: (topicRoot, intent) => {
+        order.push("commitEvents");
+        eventsInputs.push([topicRoot, intent]);
+        return Promise.resolve(
+          committed
+            ? { committed: true, sha: "0".repeat(40) }
+            : { committed: false, sha: null },
+        );
+      },
+    },
+  };
+}

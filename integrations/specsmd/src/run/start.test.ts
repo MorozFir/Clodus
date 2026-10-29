@@ -1,17 +1,38 @@
 // EN: Tests of `aidlc-run start` on a topic repository: result contract, refusals, dry run, rollback, model of
-// EN: `construction.worker`, backend selection with settings and an injected Orca probe, run state (stories
-// EN: bolt-runner-contract, backend-selection, stage-delegation-reconcile AC-7/EC-2; runner-plan PC-10..PC-12;
-// EN: worker-permission-profile EC-2). `aidlc-git` runs in process; Orca answers come from the fake process runner.
+// EN: `construction.worker`, backend selection with settings and an injected Orca probe, run state, admission by the
+// EN: scheduler, recording and resume (stories bolt-runner-contract, backend-selection, stage-delegation-reconcile
+// EN: AC-7/EC-2; runner-plan PC-10..PC-12; worker-permission-profile EC-2; aidlc-run-wiring AC-2, AC-3, EC-1, EC-2).
+// EN: `aidlc-git` runs in process; Orca answers come from the fake process runner.
 // RU: Тесты `aidlc-run start` на репозитории topic: контракт результата, отказы, пробный прогон, откат, модель
-// RU: `construction.worker`, выбор бэкенда с настройками и подставной проверкой Orca, состояние запусков (истории
-// RU: bolt-runner-contract, backend-selection, stage-delegation-reconcile AC-7/EC-2; runner-plan PC-10..PC-12;
-// RU: worker-permission-profile EC-2). `aidlc-git` выполняется в процессе; ответы Orca дает поддельный запуск процессов.
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+// RU: `construction.worker`, выбор бэкенда с настройками и подставной проверкой Orca, состояние запусков, допуск
+// RU: планировщиком, запись и продолжение (истории bolt-runner-contract, backend-selection, stage-delegation-reconcile
+// RU: AC-7/EC-2; runner-plan PC-10..PC-12; worker-permission-profile EC-2; aidlc-run-wiring AC-2, AC-3, EC-1, EC-2).
+// RU: `aidlc-git` выполняется в процессе; ответы Orca дает поддельный запуск процессов.
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
+import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
+import { gitSync, makeTempDir } from "../shared/test-helpers.js";
+import { loadExecutionConfig } from "./execution-config.js";
+import { admitStart } from "./scheduler/admit.js";
+import { readIntentBolts } from "./scheduler/dag.js";
+import { limitsFromConfig } from "./scheduler/limits.js";
+import { readRunState as readSchedulerState } from "./scheduler/state.js";
+import type {
+  LimitKey,
+  LoadedLimits,
+  RunEntry as SchedulerRunEntry,
+} from "./scheduler/types.js";
 import {
   B,
   INTENT,
+  NOW,
   briefPath,
   cleanEnv,
   cleanupTempDirs,
@@ -26,10 +47,15 @@ import {
   runEntryOf,
   runRun,
   runStateFile,
+  runStateText,
+  schedulerRun,
+  schedulerRuns,
+  writeSchedulerRuns,
   type FakeExec,
   type RunFixture,
   type RunFixtureOptions,
   type RunResult,
+  type TestPorts,
 } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
@@ -40,10 +66,12 @@ async function start(
   args: readonly string[],
   fake: FakeExec,
   env = cleanEnv(),
+  ports: TestPorts = {},
 ): Promise<RunResult> {
   return runRun(fixture, ["start", bolt, ...args, "--json"], {
     exec: fake.exec,
     env,
+    ports,
   });
 }
 
@@ -323,7 +351,7 @@ describe("aidlc-run start contract", () => {
   });
 
   it("worker-permission-profile#EC-2 an owned_paths entry with a parent segment or an absolute path exits 3", async () => {
-    const fixture = makeRunFixture();
+    const fixture = makeRunFixture({ unsafeOwnedPaths: true });
     const fake = makeFakeExec(fixture);
     for (const bolt of [B.dotdot, B.absolute]) {
       const run = await start(fixture, bolt, ["--backend", "subagent"], fake);
@@ -597,4 +625,417 @@ describe("aidlc-run start backend selection", () => {
     expect(run.stderr).toContain("orca unreachable");
     expect(existsSync(runDir(fixture.root, B.short))).toBe(false);
   });
+});
+
+// EN: State of a start that the admission must leave untouched: the run state text, the run directory, the git calls,
+// EN: the work trees and the branches of the repository.
+// RU: Состояние запуска, которое допуск должен оставить нетронутым: текст состояния запусков, каталог запуска, вызовы
+// RU: git, рабочие деревья и ветки репозитория.
+interface Snapshot {
+  readonly runState: string | null;
+  readonly gitCalls: number;
+  readonly worktrees: string;
+  readonly branches: string;
+}
+
+function snapshot(fixture: RunFixture, fake: FakeExec): Snapshot {
+  return {
+    runState: runStateText(fixture.root),
+    gitCalls: fake.gitCalls().length,
+    worktrees: gitSync(fixture.root, "worktree", "list", "--porcelain"),
+    branches: gitSync(fixture.root, "branch", "--list"),
+  };
+}
+
+function expectUnchanged(
+  fixture: RunFixture,
+  fake: FakeExec,
+  before: Snapshot,
+  bolt: string,
+): void {
+  expect(snapshot(fixture, fake)).toEqual(before);
+  expect(existsSync(runDir(fixture.root, bolt)), "run directory").toBe(false);
+  expect(launchCalls(fake)).toEqual([]);
+}
+
+interface StartRefusal {
+  readonly reason: string;
+  readonly options: RunFixtureOptions;
+  // EN: Bolt started (simulated git step) before the refused one, or null.
+  // RU: Болт, запущенный (с имитацией шага git) до отклоненного, или null.
+  readonly first: string | null;
+  readonly bolt: string;
+  readonly ports: TestPorts;
+  readonly expected: string;
+}
+
+const START_REFUSALS: readonly StartRefusal[] = [
+  {
+    reason: "limit",
+    options: { limits: { max_parallel_bolts: 1 } },
+    first: B.long,
+    bolt: B.short,
+    ports: {},
+    expected: "limit:max_parallel_bolts=1",
+  },
+  {
+    reason: "memory",
+    options: {},
+    first: null,
+    bolt: B.short,
+    ports: { scheduler: { memAvailableMb: () => Promise.resolve(100) } },
+    expected: "memory:available=100MB<1024MB",
+  },
+  {
+    reason: "overlapping owned_paths",
+    options: {},
+    first: B.short,
+    bolt: B.overlap,
+    ports: {},
+    expected: `overlap:${B.short}:`,
+  },
+  {
+    reason: "unmet dependency",
+    options: {},
+    first: null,
+    bolt: B.ready,
+    ports: { scheduler: { isIntegrated: () => Promise.resolve(false) } },
+    expected: `requires:${B.done}`,
+  },
+];
+
+describe("aidlc-run start admission by the scheduler", () => {
+  it.each(START_REFUSALS)(
+    "aidlc-run-wiring#AC-2 a scheduler refusal for $reason exits 3 with the scheduler message and launches nothing",
+    async (refusal) => {
+      const fixture = makeRunFixture(refusal.options);
+      const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+      if (refusal.first !== null) {
+        const first = await start(
+          fixture,
+          refusal.first,
+          ["--backend", "subagent"],
+          fake,
+          cleanEnv(),
+          refusal.ports,
+        );
+        expect(first.code, first.stderr).toBe(0);
+      }
+      const before = snapshot(fixture, fake);
+
+      const run = await start(
+        fixture,
+        refusal.bolt,
+        ["--backend", "subagent"],
+        fake,
+        cleanEnv(),
+        refusal.ports,
+      );
+
+      expect(run.code, run.stderr).toBe(3);
+      expect(run.stderr).toContain(`bolt ${refusal.bolt} cannot start:`);
+      expect(run.stderr).toContain(refusal.expected);
+      expectUnchanged(fixture, fake, before, refusal.bolt);
+      expect(runEntryOf(fixture.root, refusal.bolt)).toBeUndefined();
+    },
+  );
+
+  it("aidlc-run-wiring#AC-2 an admitted start records the run in the scheduler shape with the limits snapshot and sets the given handle", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+
+    const run = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent", "--handle", "agent-7"],
+      fake,
+    );
+
+    expect(run.code, run.stderr).toBe(0);
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs).toHaveLength(1);
+    const entry = runs[0];
+    expect(entry).toMatchObject({
+      bolt: B.short,
+      backend: "subagent",
+      rule: "flag",
+      model: "sonnet",
+      effort: "medium",
+      worktree: worktreeOf(fixture, B.short),
+      branch: `bolt/${B.short}`,
+      handle: "agent-7",
+      status: "running",
+      started: NOW,
+      ended: null,
+    });
+    expect(entry?.limits).toEqual(
+      limitsFromConfig(await loadExecutionConfig(fixture.root)),
+    );
+    expect(Array.isArray(entry?.notes)).toBe(true);
+  });
+
+  it("aidlc-run-wiring#AC-2 without --handle the admitted run stays starting with no handle until the handle is set", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+
+    const run = await start(fixture, B.simple, ["--backend", "subagent"], fake);
+
+    expect(run.code, run.stderr).toBe(0);
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      bolt: B.simple,
+      status: "starting",
+      handle: null,
+      worktree: worktreeOf(fixture, B.simple),
+      branch: `bolt/${B.simple}`,
+      ended: null,
+    });
+  });
+
+  it("aidlc-run-wiring#EC-1 a dry run of a refused bolt exits 3 with the scheduler message and writes nothing", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const before = snapshot(fixture, fake);
+
+    const run = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent", "--dry-run"],
+      fake,
+      cleanEnv(),
+      { scheduler: { memAvailableMb: () => Promise.resolve(10) } },
+    );
+
+    expect(run.code, run.stderr).toBe(3);
+    expect(run.stderr).toContain(`bolt ${B.short} cannot start:`);
+    expect(run.stderr).toContain("memory:available=10MB<1024MB");
+    expectUnchanged(fixture, fake, before, B.short);
+    expectNothingCreated(fixture, B.short);
+  });
+
+  it("aidlc-run-wiring#EC-2 a start that fails after the git step removes its recorded run and leaves no starting run", async () => {
+    const fixture = makeRunFixture();
+    let during: string | null = null;
+    const fake = makeFakeExec(fixture, {
+      gitStart: "no-json",
+      onBoltStart: () => {
+        during = runStateText(fixture.root);
+      },
+    });
+
+    const run = await start(fixture, B.short, ["--backend", "subagent"], fake);
+
+    expect(run.code).not.toBe(0);
+    expect(fake.gitCalls()).toHaveLength(1);
+    // EN: The run was recorded by recordRun before the git step: a scheduler-shape starting entry.
+    // RU: Запуск записан recordRun до шага git: запись starting в форме планировщика.
+    expect(during, "run state during the git step").not.toBeNull();
+    const recorded = (
+      JSON.parse(String(during)) as { runs?: Record<string, unknown>[] }
+    ).runs;
+    expect(recorded).toEqual([
+      expect.objectContaining({
+        bolt: B.short,
+        status: "starting",
+        handle: null,
+        ended: null,
+        limits: expect.objectContaining({ max_parallel_bolts: 5 }) as unknown,
+        notes: expect.any(Array) as unknown,
+      }),
+    ]);
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs.filter((entry) => entry.bolt === B.short)).toEqual([]);
+    expect(existsSync(briefPath(fixture.root, B.short))).toBe(false);
+    expect(existsSync(profilePath(fixture.root, B.short))).toBe(false);
+  });
+});
+
+describe("aidlc-run start --resume", () => {
+  it("aidlc-run-wiring#AC-3 resume appends a run with resumeRun on the recorded worktree and branch without a new git step", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const first = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent", "--handle", "agent-1"],
+      fake,
+    );
+    expect(first.code, first.stderr).toBe(0);
+    const worktree = worktreeOf(fixture, B.short);
+    rmSync(briefPath(fixture.root, B.short));
+    const startCalls = fake.gitCalls().length;
+
+    const run = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent", "--resume"],
+      fake,
+    );
+
+    expect(run.code, run.stderr).toBe(0);
+    expect(fake.gitCalls()).toHaveLength(startCalls);
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs).toHaveLength(2);
+    expect(runs[0]).toMatchObject({
+      bolt: B.short,
+      status: "failed",
+      ended: NOW,
+    });
+    expect(runs[0]?.notes).toContain("superseded by resume 1");
+    expect(runs[1]).toMatchObject({
+      bolt: B.short,
+      resumes: 0,
+      worktree,
+      branch: `bolt/${B.short}`,
+      ended: null,
+    });
+    expect(resultOf(run)["worktree"]).toBe(worktree);
+    expect(readFileSync(briefPath(fixture.root, B.short), "utf8")).toContain(
+      worktree,
+    );
+  });
+
+  it("aidlc-run-wiring#AC-3 resume refuses a recorded worktree that is not registered in git worktree list", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const stray = makeTempDir("aidlc-run-unregistered-");
+    writeSchedulerRuns(fixture.root, [
+      schedulerRun(B.short, {
+        backend: "subagent",
+        worktree: stray,
+        branch: `bolt/${B.short}`,
+        handle: "agent-1",
+      }),
+    ]);
+    const before = snapshot(fixture, fake);
+
+    const run = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent", "--resume"],
+      fake,
+    );
+
+    expect(run.code, run.stderr).toBe(3);
+    expect(run.stderr).toContain(stray);
+    expectUnchanged(fixture, fake, before, B.short);
+  });
+});
+
+// EN: Bolts that may hold a run in the property: `overlap` shares the owned path of the started bolt `short`.
+// RU: Болты, которые могут иметь запуск в свойстве: `overlap` разделяет путь владения запускаемого болта `short`.
+const OTHERS = [B.long, B.many, B.simple, B.ddd, B.overlap] as const;
+
+const LIMIT_KEYS: readonly LimitKey[] = [
+  "backend",
+  "max_parallel_bolts",
+  "verifiers_per_bolt",
+  "max_parallel_refuters",
+  "min_free_memory_mb",
+  "tests.max_parallel_runs",
+  "tests.max_workers",
+];
+
+const otherRun = fc.record({
+  bolt: fc.constantFrom(...OTHERS),
+  status: fc.constantFrom("starting", "running", "finished", "failed"),
+});
+
+describe("aidlc-run start admission property", () => {
+  it("aidlc-run-wiring#AC-2 property: start records a run iff admitStart admits the bolt, and a refused start changes no run state, work tree or branch", async () => {
+    const fixture = makeRunFixture();
+    const integrated = new Set<string>([B.done]);
+    const details = await fc.check(
+      fc.asyncProperty(
+        fc.uniqueArray(otherRun, {
+          maxLength: OTHERS.length,
+          selector: (item) => item.bolt,
+        }),
+        fc.integer({ min: 1, max: 4 }),
+        fc.constantFrom(0, 512, 1024, 2048),
+        fc.option(fc.integer({ min: 0, max: 4096 }), { nil: undefined }),
+        async (others, maxParallel, minFree, memory) => {
+          rmSync(runDir(fixture.root, B.short), {
+            recursive: true,
+            force: true,
+          });
+          rmSync(runStateFile(fixture.root), { force: true });
+          writeFileSync(
+            join(fixture.root, "memory-bank", "execution.yaml"),
+            `schema: aidlc-execution/v1\nmax_parallel_bolts: ${String(maxParallel)}\nmin_free_memory_mb: ${String(minFree)}\n`,
+          );
+          const runs: SchedulerRunEntry[] = others.map((item) =>
+            schedulerRun(item.bolt, {
+              backend: "subagent",
+              status: item.status,
+              ended:
+                item.status === "starting" || item.status === "running"
+                  ? null
+                  : "2026-10-20T13:30:00Z",
+            }),
+          );
+          if (runs.length > 0) {
+            writeSchedulerRuns(fixture.root, runs);
+          }
+          const config = await loadExecutionConfig(fixture.root);
+          const limits: LoadedLimits = {
+            limits: limitsFromConfig(config),
+            sources: Object.fromEntries(
+              LIMIT_KEYS.map((key) => [key, "file"]),
+            ) as LoadedLimits["sources"],
+            file: "memory-bank/execution.yaml",
+          };
+          const expected = admitStart({
+            bolt: B.short,
+            nodes: await readIntentBolts(fixture.root, INTENT),
+            state: await readSchedulerState(fixture.root, INTENT),
+            integrated,
+            limits,
+            memAvailableMb: memory,
+            ignoreLimits: false,
+          });
+          const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+          const before = snapshot(fixture, fake);
+
+          const run = await start(
+            fixture,
+            B.short,
+            ["--backend", "subagent"],
+            fake,
+            cleanEnv(),
+            {
+              scheduler: {
+                memAvailableMb: () => Promise.resolve(memory),
+                isIntegrated: (_root, _intent, bolt) =>
+                  Promise.resolve(integrated.has(bolt)),
+              },
+            },
+          );
+
+          const after = await schedulerRuns(fixture.root);
+          if (expected.admitted) {
+            expect(run.code, run.stderr).toBe(0);
+            expect(after).toHaveLength(runs.length + 1);
+            expect(after.slice(0, runs.length)).toEqual(runs);
+            expect(after.at(-1)).toMatchObject({
+              bolt: B.short,
+              ended: null,
+            });
+          } else {
+            expect(run.code, run.stderr).toBe(3);
+            expect(run.stderr).toContain(expected.message);
+            expectUnchanged(fixture, fake, before, B.short);
+          }
+        },
+      ),
+      { numRuns: 15, seed: 20261028 },
+    );
+    // EN: The outcome of the property is checked as an assertion with the counterexample in the message.
+    // RU: Итог свойства проверяется как утверждение с контрпримером в сообщении.
+    expect(
+      details.failed,
+      `counterexample ${JSON.stringify(details.counterexample)}: ${String(details.errorInstance)}`,
+    ).toBe(false);
+  }, 120_000);
 });

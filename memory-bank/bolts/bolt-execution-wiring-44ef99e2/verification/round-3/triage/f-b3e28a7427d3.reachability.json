@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 3,
+  "finding": "f-b3e28a7427d3",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:148-159",
+      "note": "aidlc-run finish with outcome completed calls integrateRun, the coordinator entry point"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:364-372",
+      "note": "integrateRun calls steps.complete with worktree = run.worktree for every run that has a worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:210-228",
+      "note": "when the bolt is not yet integrated and bolt.md status is not complete, bolt-complete.cjs runs with cwd: input.worktree; only AIDLC_GIT_BIN is pinned to the topic launcher"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:559-562",
+      "note": "gitExecutable returns AIDLC_GIT_BIN, the topic root launcher"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:582-584",
+      "note": "spawnSync starts the launcher with cwd = process.cwd() (the bolt worktree) from the commit call at line 651, reached via gitCompletion at 765 when bolt.md has git.branch"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "launcher takes root from git rev-parse --show-toplevel of $PWD, so entry = <bolt worktree>/integrations/specsmd/dist/bin/aidlc-git.js, then exec node on it"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/cli.ts:13",
+      "note": "the aidlc-git CLI imports ./commands/finish.js, a module covered by owned_paths integrations/specsmd/src/git/commands/finish*.ts"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-wiring-44ef99e2/bolt.md:27-31",
+      "note": "owned_paths give the worker write access to src/run/** and src/git/commands/finish*.ts; lines 45-48 carry git.branch so gitCompletion runs"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-235",
+      "note": "worker profile allows writes to owned paths in the worktree and every verification command as a Bash rule"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:58-59",
+      "note": "the verification build command npm run build -w integrations/specsmd regenerates dist in the worktree"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether worker-written code can reach the process that the coordinator starts during aidlc-run finish. The coordinator path finish.ts:148 -> integration.ts:365 -> integration.ts:216-219 runs bolt-complete.cjs with cwd = bolt worktree, its commit step spawns the pinned launcher with that cwd (bolt-complete.cjs:584, 651), and the launcher resolves root from $PWD and execs <worktree>/integrations/specsmd/dist/bin/aidlc-git.js (bin/aidlc-git:10-23), which imports the worker-owned src/git/commands/finish.ts through git/cli.ts:13. The worker can edit that module (bolt.md:27-31) and rebuild dist with the allowed verification build (profile.ts:235, verification.yaml:59), so the trigger reaches the cited line from input the stated attacker controls, and the AIDLC_GIT_BIN pin does not cut the path."
+}

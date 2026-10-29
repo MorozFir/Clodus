@@ -16,7 +16,9 @@ import {
   writeFiles,
 } from "../shared/test-helpers.js";
 import { buildPermissionProfile } from "../run/profile.js";
-import { RUN_STATE_SCHEMA, type RunState } from "../run/run-state.js";
+import { DEFAULT_LIMITS } from "../run/scheduler/limits.js";
+import { RUN_STATE_SCHEMA } from "../run/scheduler/state.js";
+import type { RunState } from "../run/scheduler/types.js";
 import { makeProfile } from "../gate/tests/test-helpers.js";
 import type { ProfileConfig } from "../gate/tests/types.js";
 import { boltPaths } from "../gate/loop/paths.js";
@@ -318,10 +320,11 @@ export async function makeWorkerFixture(
         branch: `bolt/${bolt}`,
         model: "claude-sonnet-4-6",
         effort: null,
-        client: "claude",
         started: NOW,
         ended: null,
-        outcome: null,
+        handle: null,
+        limits: DEFAULT_LIMITS,
+        notes: [],
       },
     ],
   };

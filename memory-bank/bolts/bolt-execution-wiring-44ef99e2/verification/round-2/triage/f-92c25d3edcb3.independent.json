@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 2,
+  "finding": "f-92c25d3edcb3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:146-148",
+      "note": "the run record is appended to memory-bank/bolts/<bolt>/model-runs.jsonl of root (the coordinator topic worktree) before integrateRun is called"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/log.ts:391-397",
+      "note": "runsFileFor places the file under root/memory-bank/bolts/<bolt>/, a path not ignored by .gitignore (only model-runs.state.json is)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:209-215",
+      "note": "for a bolt.md not yet complete the unchanged bolt-complete.cjs runs with cwd = bolt worktree"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:629-675",
+      "note": "with git.branch in bolt.md the script runs aidlc-git commit in the bolt worktree, then aidlc-git integrate in git.topic_worktree; any failure leaves retry non-empty and ok false"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:761-769",
+      "note": "a failed git step makes the script return exit code 1"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:667",
+      "note": "integrate refuses a topic worktree with any staged, modified or untracked file (assertClean, lines 76-90, statusEntries with --untracked-files=all)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:243-253",
+      "note": "model-runs.jsonl is committed only in the integrate step, which runs after the completion step"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:360-365",
+      "note": "a non-zero completion exit throws 'completion ... exited 1; the run is still active'"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-wiring-44ef99e2/bolt.md:45-48",
+      "note": "an isolated bolt.md carries git.branch: bolt/<id>, so gitCompletion does not return null"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:25",
+      "note": "AC-4 expects one finish to complete the bolt record, integrate from the topic worktree and mark the run integrated"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the default completion step of finish can succeed for an isolated, still in-progress bolt while bolt-complete.cjs still runs aidlc-git commit and integrate. finish.ts:146-148 dirties the topic worktree with model-runs.jsonl before integration.ts:212-215 runs the script, whose integrate call is refused by assertClean at integrate.ts:667 (or which already fails at the commit), so the script exits 1 at bolt-complete.cjs:769 and integration.ts:360-365 throws with the run still active, since the commit of model-runs.jsonl at integration.ts:247-252 only happens afterwards. AC-4 is therefore not met by one finish for this trigger until the deferred script change lands, and medium fits a main-flow failure that depends on the worker not having completed the bolt itself."
+}

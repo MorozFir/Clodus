@@ -71,6 +71,14 @@ const STATUSES: readonly RunStatus[] = [
   "cleaned",
 ];
 
+/**
+ * EN: True when `handle` is an acceptable worker handle (it starts with a letter or a digit, so it is never an option).
+ * RU: True, если `handle` - допустимый handle рабочего (он начинается с буквы или цифры, поэтому не бывает опцией).
+ */
+export function isValidHandle(handle: string): boolean {
+  return HANDLE.test(handle);
+}
+
 const relativeStatePath = (intent: string): string =>
   `memory-bank/intents/${intent}/${STATE_FILE}`;
 
@@ -83,11 +91,15 @@ export function runStatePath(root: string, intent: string): string {
 }
 
 /**
- * EN: Lock directory of the loop state of an intent, held through `withLock` of `src/shared/fs-atomic.ts`.
- * RU: Каталог блокировки состояния цикла интента, удерживаемый через `withLock` из `src/shared/fs-atomic.ts`.
+ * EN: Lock directory of the loop state of an intent, held through `withLock` of `src/shared/fs-atomic.ts`. Its name
+ * EN: (`.run-lock`, listed in `.gitignore`) does not contain the state file name, so the atomic write leaves no other
+ * EN: `run-state*` entry in the intent directory.
+ * RU: Каталог блокировки состояния цикла интента, удерживаемый через `withLock` из `src/shared/fs-atomic.ts`. Его имя
+ * RU: (`.run-lock`, указано в `.gitignore`) не содержит имени файла состояния, поэтому атомарная запись не оставляет
+ * RU: других записей `run-state*` в каталоге интента.
  */
 export function runStateLockDir(root: string, intent: string): string {
-  return join(root, "memory-bank", "intents", intent, ".run-state.lock");
+  return join(root, "memory-bank", "intents", intent, ".run-lock");
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -275,6 +287,19 @@ function openRunIndex(state: RunState, bolt: string): number {
   );
 }
 
+// EN: Index of the latest run of `bolt` (open or ended), else a refusal.
+// RU: Индекс последнего запуска `bolt` (открытого или завершенного), иначе отказ.
+function latestRunIndex(state: RunState, bolt: string): number {
+  for (let index = state.runs.length - 1; index >= 0; index -= 1) {
+    if (state.runs[index]?.bolt === bolt) {
+      return index;
+    }
+  }
+  throw new RefusalError(
+    `bolt ${bolt} has no run in ${relativeStatePath(state.intent)}`,
+  );
+}
+
 /**
  * EN: Appends a run with status `starting`, `handle: null`, `started` now and `ended: null`.
  * RU: Добавляет запуск со статусом `starting`, `handle: null`, `started` - сейчас и `ended: null`.
@@ -362,6 +387,87 @@ export function markFinished(
     const runs = [...state.runs];
     runs[index] = entry;
     return { runs, value: { index, run: entry } };
+  });
+}
+
+/**
+ * EN: Sets the status `integrated` on the latest run of `bolt` when it is `finished` (its bolt branch is merged into the
+ * EN: topic branch); refusal (exit 3) when the bolt has no run or its latest run has another status.
+ * RU: Устанавливает статус `integrated` последнему запуску `bolt`, если он `finished` (ветка болта слита в ветку topic);
+ * RU: отказ (код 3), если у болта нет запуска или у его последнего запуска другой статус.
+ */
+export function markIntegrated(
+  root: string,
+  intent: string,
+  bolt: string,
+  options?: StateOptions,
+): Promise<RecordedRun> {
+  return update(root, intent, options, (state) => {
+    const index = latestRunIndex(state, bolt);
+    const last = state.runs[index];
+    if (last?.status !== "finished") {
+      throw new RefusalError(
+        `bolt ${bolt} has no finished run to mark integrated in ${relativeStatePath(intent)}`,
+      );
+    }
+    const entry: RunEntry = { ...last, status: "integrated" };
+    const runs = [...state.runs];
+    runs[index] = entry;
+    return { runs, value: { index, run: entry } };
+  });
+}
+
+/**
+ * EN: Records the worktree and the branch the git step created for the latest run of `bolt` without `ended`; refusal
+ * EN: (exit 3) when the bolt has no run without `ended`.
+ * RU: Записывает worktree и ветку, созданные шагом git, в последний запуск `bolt` без `ended`; отказ (код 3), если у
+ * RU: болта нет запуска без `ended`.
+ */
+export function setPlace(
+  root: string,
+  intent: string,
+  bolt: string,
+  place: { readonly worktree: string; readonly branch: string },
+  options?: StateOptions,
+): Promise<RecordedRun> {
+  return update(root, intent, options, (state) => {
+    const index = openRunIndex(state, bolt);
+    const entry: RunEntry = {
+      ...(state.runs[index] as RunEntry),
+      worktree: place.worktree,
+      branch: place.branch,
+    };
+    const runs = [...state.runs];
+    runs[index] = entry;
+    return { runs, value: { index, run: entry } };
+  });
+}
+
+/**
+ * EN: Removes the run at `index` when it is the run `starting` of `bolt` with the given `started` time and no `ended`;
+ * EN: any other run stays. Used to withdraw a run whose start failed.
+ * RU: Удаляет запуск с индексом `index`, если это запуск `starting` болта `bolt` с заданным временем `started` и без
+ * RU: `ended`; любой другой запуск остается. Используется, чтобы отозвать запуск, чей старт не удался.
+ */
+export function removeStartingRun(
+  root: string,
+  intent: string,
+  bolt: string,
+  started: string,
+  options?: StateOptions,
+): Promise<boolean> {
+  return update(root, intent, options, (state) => {
+    const index = state.runs.findIndex(
+      (run) =>
+        run.bolt === bolt &&
+        run.started === started &&
+        run.ended === null &&
+        run.status === "starting",
+    );
+    return {
+      runs: state.runs.filter((_, position) => position !== index),
+      value: index >= 0,
+    };
   });
 }
 

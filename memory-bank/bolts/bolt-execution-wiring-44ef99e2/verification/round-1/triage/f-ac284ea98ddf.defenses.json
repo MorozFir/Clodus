@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-ac284ea98ddf",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:182-189",
+      "note": "the only check before exec is the worker-controlled bolt.md status; the script path is join(input.worktree, COMPLETE_SCRIPT) with no integrity check, trusted location or allowlist"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:89-94",
+      "note": "COMPLETE_SCRIPT is a relative path resolved against the bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:325-332",
+      "note": "integrateRun passes run.worktree from run-state to the complete step"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-235",
+      "note": "the worker profile allows writes to its owned paths and every verification command prefix with any arguments"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:62",
+      "note": "the test command is npx vitest run, which executes worker-owned test files (owned_paths cover integrations/specsmd/src/run/**), so the worker already runs arbitrary unsandboxed code as the same OS user"
+    }
+  ],
+  "rationale": "The claim turns on whether anything between the worker-writable bolt worktree and the exec of bolt-complete.cjs in the coordinator stops worker-authored code. defaultIntegrationSteps.complete (integration.ts:182-189) checks only the worker-controlled bolt.md status and then runs node on join(input.worktree, COMPLETE_SCRIPT) with no trusted path, hash or allowlist, so no defense exists at the sink and the defect is introduced by this bolt. Severity is lowered one level because the permission profile is a tool-call profile, not a sandbox: it already allows the worker to run npx vitest run with any arguments (profile.ts:235, verification.yaml:62) over test files in its owned paths, which executes arbitrary code with the same file system and git rights, so the incremental gain is limited to running in the coordinator process and environment."
+}

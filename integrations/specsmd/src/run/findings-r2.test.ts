@@ -17,6 +17,7 @@ import {
   cleanupTempDirs,
   jsonLines,
   makeRunFixture,
+  recordedSteps,
   runEntryOf,
   runRun,
   runsLog,
@@ -136,17 +137,22 @@ describe("round 2: aidlc-run finish by a subagent worker", () => {
     await startBolt(fixture, B.simple, "subagent");
     const worktree = String(own["worktree"]);
     const env = cleanEnv({ AIDLC_ROLE: "worker", AIDLC_BACKEND: "subagent" });
+    // EN: The integration of the finished run is replaced by recorded steps; this test covers the binding only.
+    // RU: Интеграция завершенного запуска заменена записываемыми шагами; тест проверяет только привязку.
+    const ports = {
+      integration: recordedSteps({ topicRoot: fixture.root }).steps,
+    };
     const other = await runRun(
       fixture,
       ["finish", B.simple, "--outcome", "completed", "--json"],
-      { env, cwd: worktree },
+      { env, cwd: worktree, ports },
     );
     expect(other.code).toBe(3);
     expect(runEntryOf(fixture.root, B.simple)?.["ended"] ?? null).toBeNull();
     const mine = await runRun(
       fixture,
       ["finish", B.short, "--outcome", "completed", "--json"],
-      { env, cwd: worktree },
+      { env, cwd: worktree, ports },
     );
     expect(mine.code, mine.stderr).toBe(0);
     expect(jsonLines(runsLog(fixture.root, B.short))).toHaveLength(1);

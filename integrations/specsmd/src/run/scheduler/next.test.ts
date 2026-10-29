@@ -302,9 +302,9 @@ describe("execution-limits next", () => {
     expect(result.limits).toEqual({
       backend: { value: "auto", source: "default" },
       max_parallel_bolts: { value: 2, source: "file" },
-      verifiers_per_bolt: { value: 2, source: "default" },
+      verifiers_per_bolt: { value: 3, source: "default" },
       max_parallel_refuters: { value: 4, source: "default" },
-      min_free_memory_mb: { value: 0, source: "default" },
+      min_free_memory_mb: { value: 1024, source: "default" },
       "tests.max_parallel_runs": { value: 1, source: "default" },
       "tests.max_workers": { value: 2, source: "default" },
     });

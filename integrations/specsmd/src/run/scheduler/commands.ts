@@ -39,6 +39,12 @@ export interface SchedulerCommandResult {
 }
 
 const SUBCOMMANDS = ["plan", "next", "state", "cleanup"] as const;
+
+/**
+ * EN: Commands this module answers, in help order.
+ * RU: Команды, на которые отвечает этот модуль, в порядке справки.
+ */
+export const SCHEDULER_COMMANDS = SUBCOMMANDS;
 type Subcommand = (typeof SUBCOMMANDS)[number];
 
 // EN: JSON with the keys of every object in sorted order, so equal results print equal bytes.
@@ -137,7 +143,7 @@ function parse(argv: readonly string[]): Parsed {
 
 // EN: Integration of the bolts of the intent and of the required bolts of other intents, from the integration port.
 // RU: Интеграция болтов интента и требуемых болтов других интентов по порту проверки интеграции.
-async function integratedSet(
+export async function integratedSet(
   root: string,
   intent: string,
   nodes: readonly BoltNode[],

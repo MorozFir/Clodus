@@ -7,7 +7,9 @@ import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { makeState } from "../gate/loop/test-helpers.js";
-import { RUN_STATE_SCHEMA, type RunState } from "../run/run-state.js";
+import { DEFAULT_LIMITS } from "../run/scheduler/limits.js";
+import { RUN_STATE_SCHEMA } from "../run/scheduler/state.js";
+import type { RunState } from "../run/scheduler/types.js";
 import {
   cleanupTempDirs,
   gitSync,
@@ -255,10 +257,11 @@ describe("runner-plan PC-8: unreadable bolt state", () => {
           branch: `bolt/${BOLT}`,
           model: "claude-sonnet-4-6",
           effort: null,
-          client: "claude",
           started: NOW,
           ended: null,
-          outcome: null,
+          handle: null,
+          limits: DEFAULT_LIMITS,
+          notes: [],
         },
       ],
     };

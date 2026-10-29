@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-597880414246",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:599-603",
+      "note": "validate and admitRun run before recordRun, with no lock held across them"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:206-209",
+      "note": "the already-running check reads the run state with readRunState outside any lock"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/admission.ts:57-76",
+      "note": "admitRun reads the state without a lock and decides with admitStart; nothing is written"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:613-628",
+      "note": "recordRun is called later with the admission result only as a limits snapshot"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:307-334",
+      "note": "recordRun appends a starting entry inside update without re-running admission or the active-run check"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/state.ts:251-272",
+      "note": "update holds withLock only around one read-modify-write"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:23",
+      "note": "AC-2 requires a refused bolt (limit, overlapping owned_paths) to launch nothing"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether the admission decision and the recordRun append happen under one lock. runStart calls validate and admitRun, which read the run state through readRunState without a lock (start.ts:207, admission.ts:57), and only afterwards calls recordRun, whose update closure (state.ts:313-333) appends a starting entry under withLock without checking admitStart or activeRun again; no caller in cli.ts:272-285 serializes starts. Two parallel starts can therefore both read a state without the other's run and both be recorded, so a bolt that AC-2 says must be refused under max_parallel_bolts or the owned_paths overlap rule is still launched, and medium fits because the trigger needs concurrent start calls."
+}

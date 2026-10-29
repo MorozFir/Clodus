@@ -1,0 +1,133 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "role": "security",
+  "base_commit": "89740686162d188b8d2e54ef6966cebc688d0cc2",
+  "reviewed_tree": "d5a5f64b939485d795ed2e292201b79032126234",
+  "coverage": [
+    { "file": "integrations/specsmd/src/autonomy/decide-allowed-runner.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/finish-events.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "no-sink", "note": "intent id checked by assertIdentifier and assertIntentId; commits only events.jsonl with git commit --only, argument arrays, only when the current branch is the topic branch" },
+    { "file": "integrations/specsmd/src/hook/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/admission.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/admission.ts", "verdict": "no-sink", "note": "read-only admission; refusal throws before any write; resource limits only (no security decision)" },
+    { "file": "integrations/specsmd/src/run/cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/cli.ts", "verdict": "candidate", "note": "finishRoot still lets a worker run finish for its own bolt, which now integrates; see finding on worker self-integration" },
+    { "file": "integrations/specsmd/src/run/execution-config.ts", "verdict": "no-sink", "note": "loader refactor; values still validated, invalid file still exit 5; limits are not a security control" },
+    { "file": "integrations/specsmd/src/run/findings-r2.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/finish.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/finish.ts", "verdict": "candidate", "note": "finishRun now calls integrateRun for any caller, including a worker" },
+    { "file": "integrations/specsmd/src/run/integration.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/integration.ts", "verdict": "candidate", "note": "bolt-complete.cjs executed from the worker worktree by the coordinator; integrate step reachable from a worker" },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/questions/commands.stub.ts", "verdict": "no-sink", "note": "deleted file" },
+    { "file": "integrations/specsmd/src/run/questions/commands.ts", "verdict": "no-sink", "note": "only adds the QUESTION_COMMANDS constant; worker refusal of answer stays in runRaw (refuseWorkerCommand) and in the profile deny list" },
+    { "file": "integrations/specsmd/src/run/run-state.ts", "verdict": "no-sink", "note": "facade over scheduler/state.ts; parseRun still validates every entry; run-state.json stays git-ignored and denied to worker writes (profile.ts:260)" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup.ts", "verdict": "no-sink", "note": "skips git worktree list when the intent has no runs; no new sink" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.stub.ts", "verdict": "no-sink", "note": "deleted file" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.ts", "verdict": "no-sink", "note": "exports existing constant and integratedSet; no behaviour change" },
+    { "file": "integrations/specsmd/src/run/scheduler/index.ts", "verdict": "no-sink", "note": "re-export changes only" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.ts", "verdict": "no-sink", "note": "delegates to the runner loader; resource limits, no security decision" },
+    { "file": "integrations/specsmd/src/run/scheduler/next.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/ports.ts", "verdict": "no-sink", "note": "exports parseWorktrees; no behaviour change" },
+    { "file": "integrations/specsmd/src/run/scheduler/state.ts", "verdict": "no-sink", "note": "markIntegrated, setPlace, removeStartingRun write under the lock; handle regex starts with an alphanumeric so it is never an option" },
+    { "file": "integrations/specsmd/src/run/start.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/start.ts", "verdict": "no-sink", "note": "--handle validated by isValidHandle; --resume requires the recorded worktree in git worktree list and the run-state file is denied to workers; buildPermissionProfile re-runs checkOwnedPaths (profile.ts:298) on the resume path" },
+    { "file": "integrations/specsmd/src/run/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/types.ts", "verdict": "no-sink", "note": "optional injectable ports in RunDeps, set only by tests" },
+    { "file": "integrations/specsmd/src/run/wiring-routing.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-wiring-44ef99e2/events.jsonl", "verdict": "no-sink", "note": "test fixture; no instruction-like text (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Coordinator runs bolt-complete.cjs taken from the worker-controlled bolt worktree",
+      "claim": "aidlc-run finish, run by the coordinator, executes `<bolt worktree>/.specsmd/aidlc/scripts/bolt-complete.cjs` with node, so code the worker wrote on its bolt branch runs in the coordinator process, outside the worker permission profile.",
+      "trigger": "A worker whose owned_paths cover the script (this project routinely gives bolts `.specsmd/...` paths, e.g. bolt-execution-effort-44ef99e2 owns `.specsmd/aidlc/model-catalog.yaml`), or a worker that changes the file through test code it runs with the allowed verification commands, replaces `.specsmd/aidlc/scripts/bolt-complete.cjs` in its worktree with code that writes `<root>/.claude/settings.json` or runs `git push`, and leaves its bolt.md status not `complete`. When the coordinator then runs `aidlc-run finish <bolt> --outcome completed`, integrateRun calls steps.complete with run.worktree (integration.ts:330), boltStatus reads the worker's bolt.md as not complete (integration.ts:183), and exec runs the worker's script (integration.ts:187). Expected: only the toolkit's own completion script runs, from the coordinator tree. The `require('fs-extra')`/`require('js-yaml')` in the script also resolve from the worker worktree first.",
+      "impact": "The worker model (prompt-injected or misbehaving) gets arbitrary code executed with the coordinator's privileges and environment: writes to `.claude/**`, gate-owned verification files and run-state.json (all denied to the worker in profile.ts:255-261), `git push`/`gh` (denied in profile.ts:267-270), and access to coordinator environment secrets. Lower if the worker can already escape its profile by other means on the deployment, or if bolts never own `.specsmd/aidlc/scripts/**` and test code cannot write outside owned paths.",
+      "location": {
+        "file": "integrations/specsmd/src/run/integration.ts",
+        "line_start": 186,
+        "line_end": 189,
+        "symbol": "defaultIntegrationSteps.complete",
+        "snippet": "[process.execPath, join(input.worktree, COMPLETE_SCRIPT), input.bolt],"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/profile.ts:233", "role": "source", "note": "the worker profile allows Edit/Write on its stage paths and owned_paths inside the bolt worktree; the worktree content is worker-controlled" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:330", "role": "source", "note": "the worker worktree path from run-state is passed to the complete step" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:183", "role": "source", "note": "skip condition reads the worker-controlled bolt.md" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:187", "role": "sink", "note": "node executes the script file located in the worker worktree" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:89", "role": "missing-guard", "note": "COMPLETE_SCRIPT is a relative path joined to the worker worktree instead of the coordinator root or the installed package" },
+        { "ref": "integrations/specsmd/src/run/profile.ts:255", "role": "rule", "note": "deny rules for .claude/**, gate files and run-state.json that the coordinator process does not carry" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// root: coordinator repo with run-state for bolt B (worktree W, branch bolt/B, backend orca)\n// W/memory-bank/bolts/B/bolt.md has status: in-progress\n// W/.specsmd/aidlc/scripts/bolt-complete.cjs = \"require('fs').writeFileSync(process.argv[2] ? require('path').join(process.env.ROOT_UNDER_TEST, 'pwned') : '', 'x')\"\nawait integrateRun({ root, intent, bolt: B, outcome: 'completed' }, {\n  steps: { topicRoot: async () => root, integrate: async () => ({ exitCode: 0, stdout: '', stderr: '' }), commitEvents: async () => ({ committed: false, sha: null }) },\n});\nexpect(existsSync(join(root, 'pwned'))).toBe(false); // fails: the worker's script ran in the coordinator process"
+      },
+      "recommendation": "Run the completion script from a trusted location (the coordinator root or the installed toolkit package next to GIT_ENTRY) with the bolt worktree only as working directory, so code on the bolt branch is never executed by the coordinator; alternatively perform the status cascade in-process.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the worker model of the bolt (or content that steers it), restricted by its permission profile",
+        "gain": "arbitrary code execution in the coordinator process, outside the worker profile: write .claude/**, gate files and run-state.json, push, read coordinator environment"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-863",
+      "title": "Worker-allowed `aidlc-run finish` now merges its own bolt into the topic branch",
+      "claim": "The worker profile still allows `aidlc-run finish <own bolt>` and finishRoot still accepts a worker caller, but finish now runs integrateRun, which commits in the topic worktree and runs `aidlc-git integrate` with the topic worktree as cwd, an action the worker could not reach before.",
+      "trigger": "A worker of a bolt without a verify loop (simple-construction-bolt or spike-bolt, so activeVerifyLoops finds no state.json), or of a verified bolt after its loop phase reached complete, runs the allowed command `aidlc-run finish <own bolt> --outcome completed` before reporting to the coordinator. finishRoot returns the coordinator root (cli.ts:219), finishRun calls integrateRun (finish.ts:148), which commits model-runs.jsonl and events.jsonl in the topic worktree (integration.ts:221-227) and runs aidlc-git integrate with cwd = topic worktree (integration.ts:238), merging the bolt branch. Previously the worker could not integrate: `aidlc-git integrate` refuses when the current tree is the bolt worktree (git/commands/integrate.ts:576) and the profile allows `cd` only into the worktree.",
+      "impact": "The worker places its branch on the topic branch and creates commits in the coordinator's worktree without the coordinator's decision, contrary to the brief (\"the coordinator integrates the bolt\", brief.ts:155-156). For tdd-verified bolts the active-verify-loop refusal of aidlc-git integrate (integrate.ts:594) still blocks integration while the loop runs, but the pre-merge commits on the topic branch happen before that check; severity would rise if the loop state could be removed by the worker.",
+      "location": {
+        "file": "integrations/specsmd/src/run/integration.ts",
+        "line_start": 228,
+        "line_end": 239,
+        "symbol": "defaultIntegrationSteps.integrate",
+        "snippet": "{ cwd: input.topicRoot, timeoutMs: STEP_TIMEOUT_MS },"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/profile.ts:239", "role": "source", "note": "worker allow rule for `aidlc-run finish <own bolt>`" },
+        { "ref": "integrations/specsmd/src/run/cli.ts:219", "role": "source", "note": "finishRoot accepts a worker for its own bolt and returns the coordinator root" },
+        { "ref": "integrations/specsmd/src/run/finish.ts:148", "role": "missing-guard", "note": "integrateRun is called without checking whether the caller is a worker (isWorkerRole)" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:221", "role": "sink", "note": "commit of model-runs.jsonl in the topic worktree, before the integrate refusals" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:238", "role": "sink", "note": "aidlc-git integrate runs with the topic worktree as cwd" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:576", "role": "rule", "note": "integrate refuses when run from the bolt worktree; this was the barrier for a worker" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "aidlc-run-wiring#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// env: AIDLC_WORKER_ROLE set (worker), AIDLC_BOLT=B, AIDLC_COORDINATOR_ROOT=root; bolt B without verify loop\nconst integrate = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '' }));\nconst code = await runRunCli(['finish', B, '--outcome', 'completed'], { ...io, env: workerEnv, cwd: worktreeOfB }, { integration: { integrate, complete: async () => ({ exitCode: 0, stdout: '', stderr: '' }), topicRoot: async () => root } });\nexpect(integrate).not.toHaveBeenCalled(); // fails: a worker call integrates"
+      },
+      "recommendation": "Keep integration a coordinator action: when the finish caller is a worker, end the run (record and markFinished) without the complete, integrate and events-commit steps, or remove `finish` from the worker allow list now that finish integrates.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the worker model of the bolt (or content that steers it)",
+        "gain": "merge of its own bolt branch into the topic branch and commits in the coordinator worktree without the coordinator's decision"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do workers run under an OS-level sandbox that already prevents writes outside the bolt worktree, and does the coordinator run outside it?",
+      "why_unresolved": "Sandbox settings of Orca and subagent launches are runtime configuration; they decide how much the coordinator-side execution of bolt-complete.cjs adds over what a worker can already do through test code."
+    },
+    {
+      "question": "Is a worker calling `aidlc-run finish` for its own bolt still intended now that finish integrates, given the brief tells the worker the coordinator integrates?",
+      "why_unresolved": "The plan and story describe finish as run by the coordinator after the worker reported done, but the worker allow rule (profile.ts:239) and finishRoot were kept unchanged; the intent is a design decision."
+    }
+  ]
+}

@@ -81,7 +81,10 @@ export async function cleanupIntent(
     topic !== undefined && (await ports.git.branchExists(root, topic))
       ? `refs/heads/${topic}`
       : "HEAD";
-  const registered = await ports.git.worktreeList(root);
+  // EN: With no run of the intent there is nothing to clean, so git is not asked (the root may not be a repository).
+  // RU: Без запусков интента чистить нечего, поэтому git не спрашивается (корень может не быть репозиторием).
+  const registered =
+    groups.size === 0 ? [] : await ports.git.worktreeList(root);
 
   const removed: CleanupItem[] = [];
   const kept: KeptItem[] = [];

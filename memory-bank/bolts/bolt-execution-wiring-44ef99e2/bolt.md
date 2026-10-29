@@ -3,12 +3,12 @@ id: bolt-execution-wiring-44ef99e2
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - aidlc-run-wiring
 created: 2026-10-28T22:00:00Z
-started: null
-completed: null
+started: "2026-10-28T22:10:00Z"
+completed: "2026-10-29T01:00:00Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -38,6 +38,16 @@ models:
     rationale: score 7 (2+1+2+2) -> medium
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/run/admission.ts
+    - integrations/specsmd/src/run/integration.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-wiring-44ef99e2
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-wiring-44ef99e2
+  base_commit: 89740686162d188b8d2e54ef6966cebc688d0cc2
 ---
 
 # Bolt: bolt-execution-wiring-44ef99e2
@@ -49,7 +59,7 @@ stubs, admission and run records in start, integration and event commits in fini
 
 ## Stories Included
 
-- [ ] **aidlc-run-wiring**
+- [x] **aidlc-run-wiring**
 
 ## Dependencies
 
@@ -60,3 +70,10 @@ stubs, admission and run records in start, integration and event commits in fini
 ### Enables
 
 - process-metrics-report-44ef99e2
+
+## Completion note
+
+Completed manually by the coordinator (human decision 2026-10-29): the verify loop deadlocked in
+`extending-tests` after all 24 findings were settled (decide ran before the last disposition). The gate was aborted
+with that reason; the verification result is the ledger (`review-findings.md`) and `vc-04-verification-report.md`.
+Green passed at tree f2e0e9eb, lock epoch 6.
