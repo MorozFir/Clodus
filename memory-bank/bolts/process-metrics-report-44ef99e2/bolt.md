@@ -3,12 +3,12 @@ id: process-metrics-report-44ef99e2
 unit: process-metrics
 intent: parallelisation-44ef99e2
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - comparison-report
-created: 2026-10-19T18:30:00Z
+created: 2026-10-19T18:30:00.000Z
 started: null
-completed: null
+completed: "2026-10-29T13:52:18Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
