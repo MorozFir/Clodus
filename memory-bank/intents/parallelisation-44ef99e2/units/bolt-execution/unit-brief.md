@@ -2,7 +2,7 @@
 unit: bolt-execution
 intent: parallelisation-44ef99e2
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
 created: 2026-10-19T18:10:00Z

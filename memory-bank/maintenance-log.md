@@ -32,3 +32,14 @@ Not changed: `system-context.md` (`context-defined`) and `units.md` (`units-deco
 statuses; `units.md` lists the appended bolts in section "Changed in construction".
 
 ---
+
+## 2026-10-29T14:30:00Z - Status Sync
+
+**Triggered by**: `aidlc-git intent finish parallelisation-44ef99e2`
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| intents/parallelisation-44ef99e2/units/bolt-execution/unit-brief.md | stories-defined | complete | all 6 bolts complete; bolt-execution-wiring-44ef99e2 was completed manually (gate deadlock), so bolt-complete.cjs did not cascade |
+| intents/parallelisation-44ef99e2/requirements.md | inception-complete | complete | all 5 units complete, 16 bolts integrated |
+
+---
