@@ -9,6 +9,7 @@ git:
   topic_branch: fix/parallelisation-followups
   target_branch: dev
   topic_worktree: /home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups
+autonomy: autonomous
 ---
 
 # Requirements: parallelisation-followups-93c27685
