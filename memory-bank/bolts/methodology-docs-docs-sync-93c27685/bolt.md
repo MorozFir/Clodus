@@ -8,6 +8,7 @@ review: end-of-bolt
 stories:
   - docs-bilingual-sync
   - vendored-flow-sync
+  - autonomy-check-on-activation
 created: 2026-10-30T15:00:00Z
 started: null
 completed: null
@@ -58,6 +59,7 @@ Bilingual documentation of the intent and a clean `aidlc-sync verify`. Findings 
 ## Stories Included
 
 - **docs-bilingual-sync**: the changed behaviour of `aidlc-run`, `aidlc-gate`, `aidlc-git intent finish` and `aidlc-metrics` described in English and Russian (Must)
+- **autonomy-check-on-activation**: the agents ask for the autonomy level when the intent has none (Must)
 - **vendored-flow-sync**: `aidlc-sync verify` to report no drift (Must)
 
 ## Bolt Type

@@ -41,8 +41,8 @@ Bilingual documentation and vendored-flow consistency for the intent.
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 2 |
-| Must Have | 2 |
+| Total Stories | 3 |
+| Must Have | 3 |
 | Should Have | 0 |
 
 ### Stories
@@ -50,6 +50,7 @@ Bilingual documentation and vendored-flow consistency for the intent.
 | Story ID | Title | Priority | Status |
 |----------|-------|----------|--------|
 | docs-bilingual-sync | the changed behaviour of `aidlc-run`, `aidlc-gate`, `aidlc-git intent  | Must | Planned |
+| autonomy-check-on-activation | Agents ask for the autonomy level when the intent has none | Must | Planned |
 | vendored-flow-sync | `aidlc-sync verify` to report no drift | Must | Planned |
 
 ## Dependencies
@@ -70,4 +71,4 @@ Bilingual documentation and vendored-flow consistency for the intent.
 
 | Bolt | Type | Stories |
 |------|------|---------|
-| methodology-docs-docs-sync-93c27685 | simple-construction-bolt | docs-bilingual-sync, vendored-flow-sync |
+| methodology-docs-docs-sync-93c27685 | simple-construction-bolt | docs-bilingual-sync, autonomy-check-on-activation, vendored-flow-sync |
