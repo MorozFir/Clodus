@@ -2,6 +2,7 @@
 // RU: Обработчик `aidlc-gate budget`: увеличивает лимиты раундов запущенного болта и записывает изменение (истории raise-loop-budget).
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
+import { isSingleRound } from "../tests/config.js";
 import { budgetSnapshot } from "./commands-control.js";
 import {
   authorizeGateDecision,
@@ -11,6 +12,8 @@ import {
   nonBlank,
   nowOf,
   openContext,
+  readRecommendation,
+  singleRoundRefusal,
   repoPath,
   recordGateDecision,
   reply,
@@ -43,6 +46,7 @@ export async function runBudget(
   clock: Clock,
 ): Promise<CommandOutcome> {
   const ctx = await openContext(cmd, clock);
+  readRecommendation(cmd, "budget");
   const addRounds = amountOf(cmd, "add-rounds");
   const addExtra = amountOf(cmd, "add-extra-rounds");
   if (addRounds === 0 && addExtra === 0) {
@@ -58,6 +62,10 @@ export async function runBudget(
   const request = decisionRequest(cmd, "budget", []);
   return locked(ctx, async () => {
     const state = await loadState(ctx);
+    const { loop } = state.config;
+    if (isSingleRound(loop)) {
+      throw singleRoundRefusal(ctx.bolt, "budget");
+    }
     if (FINAL_PHASES.includes(state.phase)) {
       throw new UsageError(
         `bolt ${ctx.bolt} is already ${state.phase}; its budget cannot be raised`,
@@ -67,7 +75,7 @@ export async function runBudget(
       budgetSnapshot(ctx, state),
     );
     const now = nowOf(ctx);
-    const { max_rounds: rounds, max_extra_rounds: extra } = state.config.loop;
+    const { max_rounds: rounds, max_extra_rounds: extra } = loop;
     const change: BudgetChange = {
       at: now,
       approved_by: approvedBy,
@@ -81,7 +89,7 @@ export async function runBudget(
       config: {
         ...state.config,
         loop: {
-          ...state.config.loop,
+          ...loop,
           max_rounds: change.max_rounds.to,
           max_extra_rounds: change.max_extra_rounds.to,
         },
@@ -101,7 +109,7 @@ export async function runBudget(
       artifacts: [repoPath(ctx, ctx.paths.statePath)],
       result: { approved_by: approvedBy, reason, limits, change },
       lines: [
-        `max_rounds ${String(rounds)} -> ${String(limits.max_rounds)}, max_extra_rounds ${String(extra)} -> ${String(limits.max_extra_rounds)}`,
+        `max_rounds ${String(rounds)} -> ${String(change.max_rounds.to)}, max_extra_rounds ${String(extra)} -> ${String(change.max_extra_rounds.to)}`,
       ],
     });
   });

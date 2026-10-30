@@ -20,7 +20,21 @@ import { fixture, FIXTURES, makeEffective } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
 
-const EXAMPLE = fixture("verification.yaml");
+// EN: The fixture predates the single review round: its removed round limits are replaced by `loop.max_fix_passes`
+// EN: in the text, so the line-based edits of the tests below still apply.
+// RU: Фикстура старше единственного раунда проверки: ее удаленные лимиты раундов заменяются в тексте на
+// RU: `loop.max_fix_passes`, поэтому построчные правки тестов ниже по-прежнему применимы.
+const LEGACY_LIMITS = /\n {2}max_rounds: \d+\n {2}max_extra_rounds: \d+\n/;
+const EXAMPLE = fixture("verification.yaml").replace(
+  LEGACY_LIMITS,
+  "\n  max_fix_passes: 1\n",
+);
+
+type Loose = Record<string, unknown>;
+
+function loopOf(config: { readonly loop: object }): Loose {
+  return config.loop as Loose;
+}
 
 function write(root: string, path: string, content: string): void {
   const full = join(root, path);
@@ -74,7 +88,8 @@ describe("parseVerificationConfig (AC-1)", () => {
       changed_branch_coverage: 0.75,
       stability_runs: 3,
     });
-    expect(config.loop.max_rounds).toBe(3);
+    expect(EXAMPLE).not.toMatch(/max_rounds|max_extra_rounds/);
+    expect(loopOf(config)["max_fix_passes"]).toBe(1);
     expect(config.loop.refuter_votes).toEqual({ default: 1, security_high: 3 });
     expect(config.mutation.mode).toBe("advisory");
     expect(config.exclusions[0]?.id).toBe("dos-volume");
@@ -159,9 +174,13 @@ describe("loadVerificationConfig (EC-1)", () => {
   });
 
   it("loads an existing file", async () => {
-    const config = await loadVerificationConfig(
-      join(FIXTURES, "verification.yaml"),
-    );
+    // EN: The fixture text without the removed round limits, written to a file of its own name.
+    // RU: Текст фикстуры без удаленных лимитов раундов, записанный в файл с тем же именем.
+    const dir = makeTempDir();
+    const path = join(dir, "verification.yaml");
+    write(dir, "verification.yaml", EXAMPLE);
+    expect(FIXTURES).toContain("verification-gates-test-gates");
+    const config = await loadVerificationConfig(path);
     expect(config.default_profile).toBe("ts");
   });
 });
@@ -358,12 +377,12 @@ describe("bolt overrides (AC-2)", () => {
     const effective = resolveEffectiveConfig(parseVerificationConfig(EXAMPLE), {
       cwd: root(),
       override: {
-        loop: { max_rounds: 5 },
+        loop: { max_fix_passes: 5 },
         thresholds: { changed_line_coverage: 0.9 },
         mutation: { mode: "gate" },
       },
     });
-    expect(effective.loop.max_rounds).toBe(5);
+    expect(loopOf(effective)["max_fix_passes"]).toBe(5);
     expect(effective.loop.max_fix_attempts).toBe(2);
     expect(effective.thresholds.changed_line_coverage).toBe(0.9);
     expect(effective.thresholds.changed_branch_coverage).toBe(0.75);
@@ -375,7 +394,7 @@ describe("bolt overrides (AC-2)", () => {
       cwd: root(),
       override: {
         profile: "go",
-        max_rounds: 4,
+        max_fix_attempts: 4,
         stability_runs: 5,
         changed_line_coverage: 0.5,
         checkpoints: { implement: "human" },
@@ -385,7 +404,7 @@ describe("bolt overrides (AC-2)", () => {
       },
     });
     expect(effective.profile).toBe("go");
-    expect(effective.loop.max_rounds).toBe(4);
+    expect(effective.loop.max_fix_attempts).toBe(4);
     expect(effective.thresholds.stability_runs).toBe(5);
     expect(effective.thresholds.changed_line_coverage).toBe(0.5);
     expect(effective.checkpoints.implement).toBe("human");
@@ -440,13 +459,13 @@ describe("bolt overrides (AC-2)", () => {
     const before = JSON.stringify(base);
     resolveEffectiveConfig(base, {
       cwd: root(),
-      override: { loop: { max_rounds: 9 } },
+      override: { loop: { max_fix_attempts: 9 } },
     });
     expect(JSON.stringify(base)).toBe(before);
   });
 
   it("produces a reproducible snapshot that parses back to the same value", () => {
-    const options = { cwd: root(), override: { max_rounds: 4 } };
+    const options = { cwd: root(), override: { max_fix_attempts: 4 } };
     const first = snapshotConfig(
       resolveEffectiveConfig(parseVerificationConfig(EXAMPLE), options),
     );
@@ -457,7 +476,7 @@ describe("bolt overrides (AC-2)", () => {
     expect(first.endsWith("\n")).toBe(true);
     const parsed = parseSnapshot(first);
     expect(snapshotConfig(parsed)).toBe(first);
-    expect(parsed.loop.max_rounds).toBe(4);
+    expect(parsed.loop.max_fix_attempts).toBe(4);
   });
 
   it("sorts snapshot keys", () => {
@@ -479,10 +498,10 @@ describe("loadEffectiveConfig", () => {
     write(
       dir,
       "memory-bank/bolts/b1/bolt.md",
-      "---\nid: b1\nverification:\n  max_rounds: 2\n---\n# Bolt\n",
+      "---\nid: b1\nverification:\n  max_fix_attempts: 5\n---\n# Bolt\n",
     );
     const effective = await loadEffectiveConfig({ cwd: dir, bolt: "b1" });
-    expect(effective.loop.max_rounds).toBe(2);
+    expect(effective.loop.max_fix_attempts).toBe(5);
     expect(effective.profile).toBe("ts");
   });
 
@@ -491,8 +510,10 @@ describe("loadEffectiveConfig", () => {
     write(dir, "memory-bank/verification.yaml", EXAMPLE);
     write(dir, "memory-bank/bolts/b2/bolt.md", "---\nid: b2\n---\n");
     expect(
-      (await loadEffectiveConfig({ cwd: dir, bolt: "b2" })).loop.max_rounds,
-    ).toBe(3);
+      loopOf(await loadEffectiveConfig({ cwd: dir, bolt: "b2" }))[
+        "max_fix_passes"
+      ],
+    ).toBe(1);
   });
 
   it("fails with exit 5 when the bolt file is missing", async () => {

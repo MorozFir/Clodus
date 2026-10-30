@@ -22,6 +22,9 @@ const COMMANDS = [
   "triage-plan",
   "tally",
   "budget",
+  // EN: The single fix pass of a CP-C `fix` decision (single review round).
+  // RU: Единственный проход исправлений по решению `fix` на CP-C (единственный раунд проверки).
+  "fix-pass",
   "decide",
   "escalate",
   "resume",

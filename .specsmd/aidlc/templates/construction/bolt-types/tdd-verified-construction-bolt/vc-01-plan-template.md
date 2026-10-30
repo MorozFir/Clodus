@@ -62,6 +62,12 @@ The starting point of the security review: what untrusted data reaches, and wher
 - Sinks: {file writes, shell execution, queries, network calls, logs}
 - Not applicable: {state why, if the bolt has no security surface}
 
+## Loop Settings
+
+- Review: one review round after the green gate, at the end of the bolt (`loop.rule_version` 2 of the snapshot)
+- `max_fix_passes`: {n} (project default 1)
+- Justification: {size, risk and number of criteria of the bolt}
+
 ## Loop Overrides
 
 Overrides of `memory-bank/verification.yaml` for this bolt, each with a reason. Write `none` when the project
@@ -69,7 +75,7 @@ defaults apply.
 
 | Key | Value | Reason |
 |-----|-------|--------|
-| `max_rounds` | {n} | {why the default does not fit} |
+| `max_fix_passes` | {n} | {why the default does not fit} |
 
 ## Domain Model (optional)
 

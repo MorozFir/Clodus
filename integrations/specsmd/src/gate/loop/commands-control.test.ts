@@ -6,10 +6,48 @@ import { cleanupTempDirs } from "../../shared/test-helpers.js";
 import type { Ledger } from "../ledger/types.js";
 import { addConflict, emptyConflicts, writeConflicts } from "./conflicts.js";
 import { acFinding, BOLT, NOW, Project } from "./test-helpers.js";
+import type { LoopState } from "./types.js";
 
 afterEach(cleanupTempDirs);
 
 const V = `memory-bank/bolts/${BOLT}/verification`;
+
+type Loose = Record<string, unknown>;
+
+// EN: Loop of a snapshot written before the single review round: round limits, no rule version, no fix passes.
+// RU: Цикл снимка, записанного до единственного раунда проверки: лимиты раундов, без версии правила и проходов исправлений.
+const LEGACY_LOOP = {
+  max_rounds: 3,
+  max_extra_rounds: 1,
+  max_red_attempts: 3,
+  max_green_attempts: 3,
+  max_fix_attempts: 2,
+  max_parallel_refuters: 4,
+  refuter_votes: { default: 1, security_high: 3 },
+};
+
+// EN: Turns the snapshot of a running project into the legacy shape; the termination table below applies only to it.
+// RU: Переводит снимок запущенного проекта в прежний вид; таблица завершения ниже применяется только к нему.
+function makeLegacy(project: Project): void {
+  project.patchState((state) => {
+    state.config = { ...state.config, loop: structuredClone(LEGACY_LOOP) };
+    const raw = state as unknown as Loose;
+    delete raw["fix_passes_used"];
+    raw["extra_rounds_used"] = 0;
+  });
+}
+
+// EN: Sets `loop.max_rounds` of a legacy snapshot.
+// RU: Задает `loop.max_rounds` снимка прежнего вида.
+function setMaxRounds(state: LoopState, value: number): void {
+  state.config = {
+    ...state.config,
+    loop: {
+      ...(state.config.loop as unknown as Loose),
+      max_rounds: value,
+    } as unknown as LoopState["config"]["loop"],
+  };
+}
 
 function ledgerOf(project: Project): Ledger {
   return project.readJson(`${V}/findings.json`) as unknown as Ledger;
@@ -37,6 +75,7 @@ async function deciding(
 ): Promise<{ project: Project; id: string }> {
   const project = options.project ?? new Project();
   await project.toVerifying();
+  makeLegacy(project);
   const verdict = options.verdict ?? "none";
   if (verdict === "none") {
     project.writeAllRoles(1);
@@ -104,10 +143,7 @@ describe("decide", () => {
   it("escalates with reason budget (exit 6) and phase awaiting-human (AC-3)", async () => {
     const { project } = await deciding({ verdict: "confirm" });
     project.patchState((state) => {
-      state.config = {
-        ...state.config,
-        loop: { ...state.config.loop, max_rounds: 1 },
-      };
+      setMaxRounds(state, 1);
     });
     const result = await project.run("decide", "--bolt", BOLT);
     expect(result.code).toBe(6);
@@ -253,10 +289,7 @@ describe("resume (AC-6)", () => {
   async function budgetEscalated(): Promise<Project> {
     const { project } = await deciding({ verdict: "confirm" });
     project.patchState((state) => {
-      state.config = {
-        ...state.config,
-        loop: { ...state.config.loop, max_rounds: 1 },
-      };
+      setMaxRounds(state, 1);
     });
     await project.run("decide", "--bolt", BOLT);
     return project;

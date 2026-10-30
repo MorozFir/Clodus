@@ -39,6 +39,19 @@ owned_paths:
   - docs/en/execution/human-interface.md
   - docs/ru/execution/human-interface.md
   - integrations/specsmd/testdata/verification-gate-single-review-93c27685/**
+  - integrations/specsmd/src/gate/tests/types.ts
+  - integrations/specsmd/src/gate/tests/config.ts
+  - integrations/specsmd/src/gate/tests/config.test.ts
+  - integrations/specsmd/src/schema/loop-state.schema.json
+  - integrations/specsmd/src/schema/event-log.schema.json
+  - integrations/specsmd/src/hook/bash-rules.ts
+  - integrations/specsmd/src/hook/types.ts
+  - integrations/specsmd/src/hook/bash-rules-autonomy.test.ts
+  - integrations/specsmd/src/run/profile.ts
+  - integrations/specsmd/src/run/profile.test.ts
+  - integrations/specsmd/test/e2e/**
+  - third_party/specsmd/patches/coordinator-loop-skills.patch
+  - third_party/specsmd/UPSTREAM.yaml
 requires_units: []
 blocks: false
 complexity:

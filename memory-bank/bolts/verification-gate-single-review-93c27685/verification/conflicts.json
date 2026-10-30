@@ -1,0 +1,266 @@
+{
+  "bolt": "verification-gate-single-review-93c27685",
+  "conflicts": [
+    {
+      "created": "2026-10-30T18:46:41Z",
+      "id": "c-a99ed66a1b22",
+      "reason": "The test initialises a bolt with aidlc-gate init and expects the old loop (budget raise); init now writes the single-round rule, so the test must run on a legacy snapshot.",
+      "ref": "single-review-enforcement#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T18:47:18Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-budget.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-budget.test.ts::raise-loop-budget AC-1"
+    },
+    {
+      "created": "2026-10-30T18:52:02Z",
+      "id": "c-afb0660977f1",
+      "reason": "The test initialises a bolt with the old loop and expects decide/resume/extra-round behaviour; init now writes the single-round rule, so the test must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T18:52:16Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-control.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-control.test.ts::decide > done with reason clean (exit 0) moves to reporting and records the decision (AC-1)"
+    },
+    {
+      "created": "2026-10-30T19:14:23Z",
+      "id": "c-78fe8884834f",
+      "reason": "The tests of this file initialise a bolt with the old loop and use budget raises and extra rounds; init now writes the single-round rule, so they must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:14:37Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-decision-record.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-decision-record.test.ts::decision-record AC-1 appends the decision line after existing lines and adds a missing final newline first"
+    },
+    {
+      "created": "2026-10-30T19:18:10Z",
+      "id": "c-e8661df1cd98",
+      "reason": "The init tests expect max_rounds in the snapshot and a bolt.md override max_rounds; init now writes the single-round settings and rejects the removed key.",
+      "ref": "running-bolt-snapshot#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:18:11Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-lifecycle.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-lifecycle.test.ts::checkpoint (AC-3) > records CP-A with the approver and a timestamp and keeps the phase"
+    },
+    {
+      "created": "2026-10-30T19:21:09Z",
+      "id": "c-574509cf795d",
+      "reason": "The report test expects decide reason clean from an init'd bolt; init now writes the single-round rule (reason single-round), so the test must run on a legacy snapshot or expect the new reason.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:21:19Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-output.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-output.test.ts::complete-check > exits 2 for an unknown bolt"
+    },
+    {
+      "created": "2026-10-30T19:24:11Z",
+      "id": "c-a27b47e10517",
+      "reason": "The tests select findings with resume --extra-round --fix, which a single-round bolt refuses; they must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:24:12Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked"
+    },
+    {
+      "created": "2026-10-30T19:27:22Z",
+      "id": "c-6a5a716217a1",
+      "reason": "The tests use resume --extra-round --fix, refused on a single-round bolt; they must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:27:23Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts::fix-round-on-selected-findings AC-1"
+    },
+    {
+      "created": "2026-10-30T19:30:33Z",
+      "id": "c-aa616f38c7e3",
+      "reason": "The tests use resume --extra-round --fix, refused on a single-round bolt; they must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:30:33Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that needs a decision"
+    },
+    {
+      "created": "2026-10-30T19:33:46Z",
+      "id": "c-a800e7c55256",
+      "reason": "The end-to-end scenarios depend on decide fix, no-progress, oscillation and extra rounds, which exist only on a legacy snapshot; init now writes the single-round rule.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:33:47Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/loop-e2e.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/loop-e2e.test.ts::clean pass > runs init -> ... -> complete-check and ends in phase complete"
+    },
+    {
+      "created": "2026-10-30T19:37:03Z",
+      "id": "c-581ebed338e2",
+      "reason": "The test lists the exact commands of the gate; the new command fix-pass (single fix pass of a CP-C fix decision) is missing from the expected list.",
+      "ref": "single-review-enforcement#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:37:04Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/loop/gate-cli.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/loop/gate-cli.test.ts::command line errors > exit 2 without --bolt, for an unknown command and for an unsafe bolt id"
+    },
+    {
+      "created": "2026-10-30T19:40:18Z",
+      "id": "c-082633203d2f",
+      "reason": "The AC-8 test lists exactly seven human-only gate commands; fix-pass (CP-C fix decision) is a new human-only command.",
+      "ref": "checkpoint-recommendation-record#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:40:19Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/hook/bash-rules-autonomy.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/bash-rules-autonomy.test.ts::worker-human-only-guard AC-1 property: any human-only command in any launcher form is denied for any worker caller"
+    },
+    {
+      "created": "2026-10-30T19:43:34Z",
+      "id": "c-5cd8aa5ad0aa",
+      "reason": "The config tests and the fixture verification.yaml use loop.max_rounds and loop.max_extra_rounds, removed keys that now fail with a named error; they must use loop.max_fix_passes.",
+      "ref": "review-mode-removal#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:43:34Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/tests/config.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/config.test.ts::bolt overrides (AC-2) > accepts the flat shorthands of design 4.4 and 4.10"
+    },
+    {
+      "created": "2026-10-30T19:47:09Z",
+      "id": "c-8c94f448aaf5",
+      "reason": "The test validates the fixture verification.yaml that carries the removed keys loop.max_rounds and loop.max_extra_rounds; the schema no longer accepts them.",
+      "ref": "review-mode-removal#AC-3",
+      "resolution": {
+        "amendment_consumed": false,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-30T19:47:09Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/gate/tests/schema.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/schema.test.ts::hand-written validators agree with the schemas > accepts a valid lock and report in both"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

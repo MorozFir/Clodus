@@ -18,9 +18,36 @@ const OPEN_PHASES = PHASES.filter(
   (phase) => phase !== "complete" && phase !== "aborted",
 );
 
+// EN: Loop of a snapshot written before the single review round: round limits, no rule version, no fix passes.
+// RU: Цикл снимка, записанного до единственного раунда проверки: лимиты раундов, без версии правила и проходов исправлений.
+const LEGACY_LOOP = {
+  max_rounds: 3,
+  max_extra_rounds: 1,
+  max_red_attempts: 3,
+  max_green_attempts: 3,
+  max_fix_attempts: 2,
+  max_parallel_refuters: 4,
+  refuter_votes: { default: 1, security_high: 3 },
+};
+
+// EN: Turns the snapshot of a freshly initialised project into the legacy shape; the budget applies only to it.
+// RU: Переводит снимок только что инициализированного проекта в прежний вид; бюджет применяется только к нему.
+function makeLegacy(project: Project): void {
+  project.patchState((state) => {
+    state.config = {
+      ...state.config,
+      loop: structuredClone(LEGACY_LOOP),
+    };
+    const raw = state as unknown as Loose;
+    delete raw["fix_passes_used"];
+    raw["extra_rounds_used"] = 0;
+  });
+}
+
 async function started(): Promise<Project> {
   const project = new Project();
   await project.must("init", "--bolt", BOLT);
+  makeLegacy(project);
   return project;
 }
 
@@ -28,9 +55,23 @@ function loose(project: Project): Loose {
   return project.state() as unknown as Loose;
 }
 
+// EN: A number the legacy snapshot must hold; a missing value fails the test.
+// RU: Число, которое обязан хранить снимок прежнего вида; отсутствующее значение роняет тест.
+function present(value: number | undefined, name: string): number {
+  expect(value, name).toBeTypeOf("number");
+  return value ?? Number.NaN;
+}
+
+function limitsOf(state: LoopState): { rounds: number; extra: number } {
+  const { loop } = state.config;
+  return {
+    rounds: present(loop.max_rounds, "loop.max_rounds"),
+    extra: present(loop.max_extra_rounds, "loop.max_extra_rounds"),
+  };
+}
+
 function limits(project: Project): { rounds: number; extra: number } {
-  const { loop } = project.state().config;
-  return { rounds: loop.max_rounds, extra: loop.max_extra_rounds };
+  return limitsOf(project.state());
 }
 
 function raise(
@@ -87,12 +128,9 @@ test("raise-loop-budget AC-1", async () => {
     const run = await raise(project, ["--add-rounds", "1"]);
     expect(run.code, `${phase}: ${output(run)}`).toBe(0);
     const after = project.state();
-    expect(after.config.loop.max_rounds, phase).toBe(
-      before.config.loop.max_rounds + 1,
-    );
-    expect(after.config.loop.max_extra_rounds, phase).toBe(
-      before.config.loop.max_extra_rounds,
-    );
+    const old = limitsOf(before);
+    expect(after.config.loop.max_rounds, phase).toBe(old.rounds + 1);
+    expect(after.config.loop.max_extra_rounds, phase).toBe(old.extra);
     expect(after.phase, phase).toBe(phase);
     expect(after.escalation, phase).toEqual(before.escalation);
     expect(after.extra_rounds_used, phase).toBe(before.extra_rounds_used);
@@ -106,14 +144,8 @@ test("raise-loop-budget AC-1", async () => {
       decided_by: "human",
       level: "unknown",
       rule: "human",
-      max_rounds: {
-        from: before.config.loop.max_rounds,
-        to: before.config.loop.max_rounds + 1,
-      },
-      max_extra_rounds: {
-        from: before.config.loop.max_extra_rounds,
-        to: before.config.loop.max_extra_rounds,
-      },
+      max_rounds: { from: old.rounds, to: old.rounds + 1 },
+      max_extra_rounds: { from: old.extra, to: old.extra },
     });
     expect(after.history.at(-1), phase).toMatchObject({
       event: "budget-raised",
@@ -150,9 +182,12 @@ test("raise-loop-budget AC-2", async () => {
   const project = await started();
   escalate(project);
   project.patchState((state) => {
-    state.extra_rounds_used = state.config.loop.max_extra_rounds;
+    state.extra_rounds_used = present(
+      state.config.loop.max_extra_rounds,
+      "loop.max_extra_rounds",
+    );
   });
-  const used = project.state().extra_rounds_used;
+  const used = present(project.state().extra_rounds_used, "extra_rounds_used");
   const resume = ["resume", "--bolt", BOLT, "--extra-round", "--approved-by"];
   const refused = await project.run(...resume, "hana");
   expect(refused.code).toBe(2);

@@ -87,7 +87,7 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 | Вид | Значение |
 |-----|----------|
 | `checkpoint` | Утверждение CP-A, CP-B или CP-C болта |
-| `disposition` | Урегулирование замечания (исправить, принять, отложить) и увеличение бюджета цикла |
+| `disposition` | Урегулирование замечания (проход исправлений, принять, отложить); увеличение бюджета раундов снимка прежнего вида |
 | `procedural` | Конфликты lint, структуры тестов и следствий, возобновление gate и аналогичные решения без изменения объема |
 | `push-mr` | Push ветки и создание MR/PR |
 | `spec-wrong` | Конфликт, указывающий на ошибку в спецификации |
@@ -107,9 +107,10 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 
 Исключения, которые всегда передаются разработчику:
 
-- Увеличение бюджета цикла (`aidlc-gate budget`, `resume --extra-round`), когда раундов не осталось и открыто
-  существенное замечание (правило `always-human.budget-exhausted-load-bearing`); увеличение бюджета является решением
-  координатора только на уровне `autonomous`.
+- Увеличение бюджета раундов болта со снимком прежнего вида (`aidlc-gate budget`, `resume --extra-round`), когда
+  раундов не осталось и открыто существенное замечание (правило `always-human.budget-exhausted-load-bearing`); такое
+  увеличение является решением координатора только на уровне `autonomous`. Болт единственного раунда проверки
+  отклоняет обе команды.
 - Любое решение, уровень которого невозможно прочитать из доверенного источника (правило
   `always-human.level-untrusted`): уровень читается из worktree координатора, а не из файла, который может изменить
   рабочий.
@@ -130,17 +131,23 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 ### 4.2 Запись решения
 
 Каждая команда решения `aidlc-gate` (`checkpoint`, `resume`, `abort`, `budget`, `finding accept`, `conflict resolve`,
-`lock --upstream`) записывает в свою запись поля `decided_by` (`human` или `coordinator`), `level` (один из уровней или
-`unknown`) и `rule` (`human` для решения разработчика, иначе правило таблицы), а в `events.jsonl` — строку `decision`.
-`--approved-by <name>` указывает лицо, от имени которого записано решение. На уровне `autonomous` координатор
-записывает делегированное решение с правилом `autonomous.<kind>` после того, как `decide-allowed` вернул `allow`.
+`lock --upstream`, `fix-pass`) записывает в свою запись поля `decided_by` (`human` или `coordinator`), `level` (один из
+уровней или `unknown`) и `rule` (`human` для решения разработчика, иначе правило таблицы), а в `events.jsonl` — строку
+`decision`. `--approved-by <name>` указывает лицо, от имени которого записано решение. На уровне `autonomous`
+координатор записывает делегированное решение с правилом `autonomous.<kind>` после того, как `decide-allowed` вернул
+`allow`. Запись по рекомендации дополнительно несет `reason` в записи и в строке `decision`.
 
-### 4.3 Однократный обзор в конце болта
+### 4.3 Единственный раунд проверки и записи по рекомендации
 
-Верифицируемый болт может задать `review: end-of-bolt` в `bolt.md`. Тогда рабочий в ходе болта решает контрольные
-точки, конфликты и распоряжения по своей рекомендации, координатор записывает их с причиной `review after bolt end`, а
-единственным вопросом болта остается CP-C с полной сводкой. См. [Верифицируемый цикл
-конструирования](../verification/loop.md), раздел 12.
+Каждый верифицируемый болт выполняет единственный раунд проверки в конце болта, после зеленого шлюза. CP-A, CP-B,
+возобновления шлюза и процедурные конфликты (`conflict resolve --as test-wrong|implementation-wrong`) решаются по
+рекомендации рабочего и записываются с `--recommendation` вместо `--approved-by` на любом уровне, в том числе рабочим
+(`AIDLC_ROLE=worker`): запись несет `approved_by: recommendation`, `decided_by: coordinator`, уровень, правило
+`single-review.recommendation` и причину `review after bolt end`, событие вопроса не создается. Конфликты
+«спецификация неверна», изменения объема и отмена немедленно передаются разработчику; CP-C — вопрос болта с полной
+сводкой, включая записи по рекомендации, и урегулирует каждое замечание (принять, отложить или проход исправлений
+`aidlc-gate fix-pass` для подтвержденного замечания безопасности `high`/`critical` или несущего замечания
+`ac-not-met`). См. [Верифицируемый цикл конструирования](../verification/loop.md), раздел 12.
 
 ## 5. Рабочие и защита «только для разработчика»
 
@@ -148,8 +155,9 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 `AIDLC_COORDINATOR_ROOT` и `AIDLC_BACKEND` (`orca` или `subagent`); subagent несет собственный `agent_id` во входных
 данных хука. Для помеченного вызывающего:
 
-- `aidlc-gate` отказывает в командах, доступных только разработчику и перечисленных в разделе 4.2 (код `3`); отказ
-  выполняет программа, совершающая действие, поэтому он не зависит от текста командной строки.
+- `aidlc-gate` отказывает в командах, доступных только разработчику и перечисленных в разделе 4.2 (код `3`), кроме
+  записей по рекомендации из раздела 4.3; отказ выполняет программа, совершающая действие, поэтому он не зависит от
+  текста командной строки.
 - `aidlc-run` отказывает в `answer`, `inbox` и `autonomy set` (код `3`); `finish` разрешен только для болта самого
   рабочего; `start`, `cleanup` и остальные команды планирования запрещены профилем разрешений.
 - `aidlc-hook pre-tool-use` запрещает те же команды в subagent-ах как дополнительный рубеж защиты.
@@ -159,13 +167,14 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 
 ## 6. Пример
 
-Рабочий болта `indexer-core-chunking-87d7fac1` доходит до CP-B и выполняет `aidlc-run ask --kind checkpoint ...` с
-вариантами `approve` и `need changes` и рекомендацией `approve`. Координатор на уровне `assisted` видит в `inbox`
-`needs human (assisted.checkpoint)`, показывает сводку разработчику и записывает ответ командой
-`aidlc-run answer <question-id> --option approve --approved-by "<name>"`. Ответное сообщение доходит до рабочего,
-который при простое пробуждается, а координатор запускает в worktree болта `aidlc-gate checkpoint --bolt
-indexer-core-chunking-87d7fac1 --name tests --approved-by "<name>"`. На уровне `autonomous` на тот же вопрос отвечает
-координатор по рекомендации, а строка решения содержит `decided_by: coordinator` и `rule: autonomous.checkpoint`.
+Рабочий болта `indexer-core-chunking-87d7fac1` доходит до CP-B; его рекомендация — `approve`. На любом уровне она
+записывается без вопроса: `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name tests --recommendation`
+устанавливает фазу `implementing`, а строка решения содержит `approver: recommendation`, `decided_by: coordinator`,
+`rule: single-review.recommendation` и `reason: review after bolt end`. На CP-C рабочий выполняет
+`aidlc-run ask --kind checkpoint ...` с вариантами `approve` и `need changes` и рекомендацией `approve`. Координатор
+на уровне `assisted` видит в `inbox` `needs human (assisted.checkpoint)`, показывает сводку разработчику и записывает
+ответ командой `aidlc-run answer <question-id> --option approve --approved-by "<name>"`; затем он запускает в worktree
+болта `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name report --approved-by "<name>"`.
 
 ## 7. Эксплуатационные замечания
 

@@ -8,6 +8,7 @@
 // RU: и `complete-check`.
 import { readdirSync } from "node:fs";
 import { isAbsolute, posix } from "node:path";
+import { isRecommendationArgs } from "../autonomy/rules.js";
 import { isWorkerRole } from "../gate/loop/worker-role.js";
 import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
@@ -165,6 +166,7 @@ const GATE_FLAGS = new Set([
   "--findings",
   "--extra-round",
   "--force-critical",
+  "--recommendation",
 ]);
 const SUBSTITUTION = /[$`]/;
 
@@ -1319,7 +1321,11 @@ const recordedByCoordinator = (what: string): string =>
 function workerGateProblem(invocation: Invocation): string | null {
   const { args } = invocation;
   const human = humanOnlyCommand(args);
-  if (human !== null) {
+  // EN: A recommendation record (CP-A, CP-B, gate resume, procedural conflict) is no human decision; the run-time checks
+  // EN: below still apply to it.
+  // RU: Запись по рекомендации (CP-A, CP-B, возобновление ворот, процедурный конфликт) не является решением человека;
+  // RU: проверки времени выполнения ниже к ней все равно применяются.
+  if (human !== null && !isRecommendationArgs(args)) {
     return recordedByCoordinator(
       `aidlc-gate ${human} records a human decision`,
     );
