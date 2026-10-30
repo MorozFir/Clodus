@@ -1,9 +1,9 @@
 ---
 intent: parallelisation-followups-93c27685
 phase: inception
-status: draft
+status: inception-complete
 created: 2026-10-29T16:00:00Z
-updated: 2026-10-29T16:00:00Z
+updated: 2026-10-30T15:30:00Z
 git:
   schema: aidlc-git-state/v2
   topic_branch: fix/parallelisation-followups

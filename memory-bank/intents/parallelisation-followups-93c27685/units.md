@@ -1,7 +1,7 @@
 ---
 intent: parallelisation-followups-93c27685
 phase: inception
-status: units-decomposed
+status: inception-complete
 updated: 2026-10-30T15:00:00Z
 ---
 
