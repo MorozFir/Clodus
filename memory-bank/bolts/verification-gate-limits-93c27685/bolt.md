@@ -1,0 +1,78 @@
+---
+id: verification-gate-limits-93c27685
+unit: verification-gate
+intent: parallelisation-followups-93c27685
+type: tdd-verified-construction-bolt
+status: planned
+review: end-of-bolt
+stories:
+  - gate-test-run-limits
+  - refuter-limit-precedence
+created: 2026-10-30T15:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - verification-gate-loop-fixes-93c27685
+enables_bolts:
+  - methodology-docs-docs-sync-93c27685
+owned_paths:
+  - integrations/specsmd/src/gate/**
+  - integrations/specsmd/src/run/execution-config.ts
+  - integrations/specsmd/testdata/verification-gate-limits-93c27685/**
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: medium
+    source: rubric
+    score: 7
+    risk: []
+    rationale: score 7 (2+1+2+2) -> medium
+    override_reason: null
+  pin: null
+---
+
+# Bolt: verification-gate-limits-93c27685
+
+## Overview
+
+Apply the shared test-run lock, the worker limit and the refuter limit precedence in `aidlc-gate`.
+
+## Objective
+
+Apply the shared test-run lock, the worker limit and the refuter limit precedence in `aidlc-gate`. Findings listed for the unit in `requirements.md` are settled by the settlement rule.
+
+## Stories Included
+
+- **gate-test-run-limits**: the red, green, stability and coverage runs of `aidlc-gate` to take the shared test-run lock and the worker limit (Must)
+- **refuter-limit-precedence**: the gate configuration loader to apply the precedence of `execution.yaml` and the bolt-level `verification.max_parallel_refuters` (Must)
+
+## Bolt Type
+
+**Type**: tdd-verified-construction-bolt
+
+Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
+after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
+
+## Expected Outputs
+
+- lock-aware test runs in the gate
+- config loader with precedence and warning
+- repro tests that fail before the change, implementation notes with the settlement of every listed finding
+
+## Dependencies
+
+### Bolt Dependencies
+- **verification-gate-loop-fixes-93c27685** (Required)
+
+### Enables
+- methodology-docs-docs-sync-93c27685

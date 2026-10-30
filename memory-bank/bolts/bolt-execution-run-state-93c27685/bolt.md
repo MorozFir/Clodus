@@ -1,0 +1,95 @@
+---
+id: bolt-execution-run-state-93c27685
+unit: bolt-execution
+intent: parallelisation-followups-93c27685
+type: tdd-verified-construction-bolt
+status: planned
+review: end-of-bolt
+stories:
+  - run-start-admission-lock
+  - run-finish-integration-state
+  - run-named-causes
+created: 2026-10-30T15:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - bolt-execution-finish-isolation-93c27685
+enables_bolts:
+  - human-interface-question-path-93c27685
+owned_paths:
+  - integrations/specsmd/src/run/start.ts
+  - integrations/specsmd/src/run/start.test.ts
+  - integrations/specsmd/src/run/admission.ts
+  - integrations/specsmd/src/run/admission.test.ts
+  - integrations/specsmd/src/run/run-state.ts
+  - integrations/specsmd/src/run/launch.ts
+  - integrations/specsmd/src/run/launch.test.ts
+  - integrations/specsmd/src/run/subagent.ts
+  - integrations/specsmd/src/run/types.ts
+  - integrations/specsmd/src/run/cli.ts
+  - integrations/specsmd/src/run/cli.test.ts
+  - integrations/specsmd/src/run/scheduler/**
+  - integrations/specsmd/src/run/questions/commit-events.ts
+  - integrations/specsmd/src/run/questions/commit-events.test.ts
+  - integrations/specsmd/src/schema/run-state.schema.json
+  - integrations/specsmd/testdata/bolt-execution-run-state-93c27685/**
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 3
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 9
+    risk:
+      - public-interface
+    rationale: score 9 (3+2+2+2), risk public-interface -> medium+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: bolt-execution-run-state-93c27685
+
+## Overview
+
+Admission under one lock, serialized finishes, exact integration outcome and named causes in `aidlc-run`.
+
+## Objective
+
+Admission under one lock, serialized finishes, exact integration outcome and named causes in `aidlc-run`. Findings listed for the unit in `requirements.md` are settled by the settlement rule.
+
+## Stories Included
+
+- **run-start-admission-lock**: admission and recording of a start under one lock (Must)
+- **run-finish-integration-state**: finishes serialized per topic worktree and the integration outcome recorded exactly (Must)
+- **run-named-causes**: named causes instead of raw errors (Should)
+
+## Bolt Type
+
+**Type**: tdd-verified-construction-bolt
+
+Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
+after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
+
+## Expected Outputs
+
+- lock around start
+- integration state
+- named failure causes
+- repro tests that fail before the change, implementation notes with the settlement of every listed finding
+
+## Dependencies
+
+### Bolt Dependencies
+- **bolt-execution-finish-isolation-93c27685** (Required)
+
+### Enables
+- human-interface-question-path-93c27685

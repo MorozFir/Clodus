@@ -1,0 +1,80 @@
+---
+id: human-interface-question-path-93c27685
+unit: human-interface
+intent: parallelisation-followups-93c27685
+type: tdd-verified-construction-bolt
+status: planned
+review: end-of-bolt
+stories:
+  - ask-resume-and-delivery
+  - question-log-hygiene
+created: 2026-10-30T15:00:00Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - bolt-execution-run-state-93c27685
+enables_bolts:
+  - process-metrics-questions-93c27685
+  - methodology-docs-docs-sync-93c27685
+owned_paths:
+  - integrations/specsmd/src/run/questions/**
+  - integrations/specsmd/testdata/human-interface-question-path-93c27685/**
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 3
+  avg_uncertainty: 2
+  max_dependencies: 3
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 10
+    risk: []
+    rationale: score 10 (3+2+3+2) -> high
+    override_reason: null
+  pin: null
+---
+
+# Bolt: human-interface-question-path-93c27685
+
+## Overview
+
+Fix resume, delivery and log hygiene of the Orca question path.
+
+## Objective
+
+Fix resume, delivery and log hygiene of the Orca question path. Findings listed for the unit in `requirements.md` are settled by the settlement rule.
+
+## Stories Included
+
+- **ask-resume-and-delivery**: a resumed ask to reuse the stored timeout and retry key, and answers to be deliverable (Must)
+- **question-log-hygiene**: questions of one intent only, events committed under lock and branch check (Must)
+
+## Bolt Type
+
+**Type**: tdd-verified-construction-bolt
+
+Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
+after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
+
+## Expected Outputs
+
+- resume with stored timeout and key
+- deliverable answers
+- clean question log
+- repro tests that fail before the change, implementation notes with the settlement of every listed finding
+
+## Dependencies
+
+### Bolt Dependencies
+- **bolt-execution-run-state-93c27685** (Required)
+
+### Enables
+- process-metrics-questions-93c27685
+- methodology-docs-docs-sync-93c27685
