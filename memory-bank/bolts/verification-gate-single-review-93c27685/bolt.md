@@ -52,6 +52,7 @@ owned_paths:
   - integrations/specsmd/test/e2e/**
   - third_party/specsmd/patches/coordinator-loop-skills.patch
   - third_party/specsmd/UPSTREAM.yaml
+  - integrations/specsmd/src/gate/tests/schema.test.ts
 requires_units: []
 blocks: false
 complexity:
