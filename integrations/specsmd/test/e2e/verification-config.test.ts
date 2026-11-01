@@ -127,8 +127,7 @@ describe("project verification config", () => {
 
   it("loop limits equal the design defaults, answers recorded in a comment (AC-4)", () => {
     expect(raw["loop"]).toEqual({
-      max_rounds: 3,
-      max_extra_rounds: 1,
+      max_fix_passes: 1,
       max_red_attempts: 3,
       max_green_attempts: 3,
       max_fix_attempts: 2,

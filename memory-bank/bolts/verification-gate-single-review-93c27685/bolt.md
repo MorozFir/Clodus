@@ -52,6 +52,7 @@ owned_paths:
   - integrations/specsmd/test/e2e/**
   - third_party/specsmd/patches/coordinator-loop-skills.patch
   - third_party/specsmd/UPSTREAM.yaml
+  - integrations/specsmd/src/gate/tests/schema.test.ts
 requires_units: []
 blocks: false
 complexity:
@@ -63,15 +64,6 @@ verification:
   stub_files: []
   production_globs:
     - "integrations/specsmd/src/**/*.ts"
-    - "integrations/specsmd/src/schema/*.json"
-    - "memory-bank/verification.yaml"
-    - ".specsmd/aidlc/**"
-    - ".claude/agents/specsmd-construction-agent.md"
-    - "third_party/specsmd/**"
-    - "docs/en/**"
-    - "docs/ru/**"
-    - "README.md"
-    - "README.ru.md"
 models:
   complexity:
     level: high

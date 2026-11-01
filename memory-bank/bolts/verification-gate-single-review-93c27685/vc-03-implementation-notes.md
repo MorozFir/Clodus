@@ -125,6 +125,12 @@ bolt.
   `coordinator-loop-skills` (old value `8388a4b4...`) must be recomputed (`sha256sum`), and the hash tools and
   `aidlc-sync` are outside the permission profile of this bolt. Until then `aidlc-sync verify` reports drift (exit 4),
   and `test/vendored-git-wiring-inception.test.ts` fails.
+- **Accepted gap (`src/run/profile.ts`)**: the gap described above (a worker launched with the permission profile
+  cannot run a recommendation record itself) is accepted for this bolt; the coordinator runs the record.
+- **Deferred (verifier-failure re-run path)**: a single review round has no re-run after a verifier failure; the round
+  can be repeated only with `abort` and `init --reinit`. A re-run path is deferred to a follow-up.
+- The three multi-round e2e scenarios (`fix-converges`, `no-progress`, `oscillation`) run on a legacy snapshot built by
+  the scenario after `toImplementing()`; `schema.test.ts` and `verification-config.test.ts` use `loop.max_fix_passes`.
 - Formatting was checked by hand against the prettier defaults; `npm run format:check` is outside the permission
   profile.
 

@@ -247,7 +247,7 @@
       "reason": "The test validates the fixture verification.yaml that carries the removed keys loop.max_rounds and loop.max_extra_rounds; the schema no longer accepts them.",
       "ref": "review-mode-removal#AC-3",
       "resolution": {
-        "amendment_consumed": false,
+        "amendment_consumed": true,
         "approved_by": "coordinator (procedural, review after bolt end)",
         "as": "test-wrong",
         "at": "2026-10-30T19:47:09Z",
@@ -260,6 +260,86 @@
       },
       "status": "resolved",
       "test": "integrations/specsmd/src/gate/tests/schema.test.ts::hand-written validators agree with the schemas > accepts a valid lock and report in both"
+    },
+    {
+      "created": "2026-10-31T12:49:16Z",
+      "id": "c-332934b43270",
+      "reason": "The test expects memory-bank/verification.yaml loop to carry max_rounds and max_extra_rounds; these keys are removed and now fail with a named error, the loop carries max_fix_passes.",
+      "ref": "review-mode-removal#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-31T16:22:56Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/test/e2e/verification-config.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/verification-config.test.ts::project verification config > loop limits equal the design defaults, answers recorded in a comment (AC-4)"
+    },
+    {
+      "created": "2026-10-31T16:41:37Z",
+      "id": "c-8ce254c3d977",
+      "reason": "The scenario drives several review rounds, fix cycles and extra rounds; init now writes the single-round rule (red --findings is refused in phase reporting), so the scenario must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-31T16:41:43Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/test/e2e/fix-converges.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/fix-converges.test.ts::scenario fix-converges > round 1 fix, extension lock epoch 2, green, round 2 done; the finding is FIXED"
+    },
+    {
+      "created": "2026-10-31T16:43:14Z",
+      "id": "c-32b7bfb995df",
+      "reason": "The scenario drives several review rounds, fix cycles and extra rounds; init now writes the single-round rule (red --findings is refused in phase reporting), so the scenario must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-31T16:43:17Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/test/e2e/no-progress.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/no-progress.test.ts::scenario no-progress > the same finding in round 2 escalates with no-progress; one extra round can be granted"
+    },
+    {
+      "created": "2026-10-31T16:45:02Z",
+      "id": "c-55918a40fbd0",
+      "reason": "The scenario drives several review rounds, fix cycles and extra rounds; init now writes the single-round rule (red --findings is refused in phase reporting), so the scenario must run on a legacy snapshot.",
+      "ref": "running-bolt-snapshot#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "coordinator (procedural, review after bolt end)",
+        "as": "test-wrong",
+        "at": "2026-10-31T16:45:06Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/test/e2e/oscillation.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "autonomous.procedural"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/oscillation.test.ts::scenario oscillation > a FIXED fingerprint reappears: ingest exits 6 and decide escalates with oscillation"
     }
   ],
   "schema": "aidlc-conflicts/v1"
