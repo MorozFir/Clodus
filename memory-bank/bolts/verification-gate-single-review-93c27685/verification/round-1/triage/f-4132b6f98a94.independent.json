@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-4132b6f98a94",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/config.ts:940-953",
+      "note": "loadEffectiveConfig reads the top-level review key of bolt.md and throws reviewKeyError when it is present, with no bolt-type condition"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:190-197",
+      "note": "verificationCommands calls loadEffectiveConfig for any bolt whenever memory-bank/verification.yaml exists"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:295-299",
+      "note": "buildPermissionProfile always calls verificationCommands"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:776-787",
+      "note": "every enforced launch builds the profile, whatever bolt.type is"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:630-655",
+      "note": "the ConfigError stops the start before the git step, and the run entry and run files are rolled back"
+    },
+    {
+      "ref": "memory-bank/bolts/methodology-docs-docs-sync-93c27685/bolt.md:5-7",
+      "note": "planned simple-construction-bolt still has review: end-of-bolt; grep shows the same line 7 in ten more bolt.md files"
+    },
+    {
+      "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-01-plan.md:90-93",
+      "note": "plan keeps the old tokens in memory-bank/bolts/** as history records, so nothing migrates the planned bolt files"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/review-mode-removal.md:17-24",
+      "note": "story asks for the key removed everywhere and for a named error (AC-3), without limiting the error to verified bolts"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a planned bolt.md that still has the top-level review key gets refused by aidlc-run start, whatever its bolt type. loadEffectiveConfig throws at config.ts:951-953, and profile.ts:194-197 calls it for every enforced launch, so the eleven bolt.md files that still have review: end-of-bolt, the simple-construction bolt among them, fail to start; the plan (vc-01-plan.md:90-93) treats memory-bank/bolts/** as history and migrates none of them. The defect is real, but start.ts:630-655 refuses the start before the git step and rolls it back (it is not 'marked failed' as the finding says), and the error message says to delete the key, so the harm is a small, easy-to-fix block, which is low rather than medium."
+}

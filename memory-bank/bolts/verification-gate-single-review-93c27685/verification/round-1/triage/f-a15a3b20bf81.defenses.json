@@ -1,0 +1,65 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-a15a3b20bf81",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:916-921",
+      "note": "isWorker treats a role run (agentId set) the same as an AIDLC_ROLE worker"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1321-1332",
+      "note": "workerGateProblem skips the human-only deny for any recommendation record, with no check of agentId; this exemption is new relative to base_commit, where line 1322 denied every human-only command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2530-2584",
+      "note": "only read-only roles (role !== null) get the command allowlist; implementer and test-author have role null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/types.ts:52-57",
+      "note": "ROLE_OF_AGENT_TYPE maps only the four review agents, so aidlc-implementer and aidlc-test-author resolve to role null"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-94",
+      "note": "gate-side refusal acts only on AIDLC_ROLE and exempts recommendation records anyway"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:363-387",
+      "note": "readRecommendation validates only the command form"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:653-654",
+      "note": "authorizeGateDecision accepts a recommendation record at every level with recommendationFields"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/decisions.ts:171-178",
+      "note": "decided_by is always coordinator"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:100-155",
+      "note": "test-wrong by recommendation moves the bolt to extending-tests"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:112-118",
+      "note": "test files are writable in extending-tests for role-null callers"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:271-273",
+      "note": "the prefix deny of human-only gate commands exists only in aidlc-run worker profiles, not in session bolts"
+    },
+    {
+      "ref": ".claude/agents/aidlc-implementer.md:4",
+      "note": "the implementer has the Bash tool"
+    },
+    {
+      "ref": ".claude/agents/aidlc-implementer.md:78-79",
+      "note": "after a conflict another party decides whether the test is wrong"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether anything between a role run (agent_id set, role null) and the gate's recommendation handling refuses `conflict resolve --as test-wrong --recommendation` or `checkpoint --name tests --recommendation`. The hook exempts recommendation records for every worker, including agentId callers (bash-rules.ts:1328), applies the allowlist only to the four read-only review roles (bash-rules.ts:2577, types.ts:52-57), and the gate refuses only by AIDLC_ROLE while also exempting recommendations (worker-role.ts:87-94) and records decided_by coordinator (decisions.ts:175); the only remaining guard is the aidlc-run profile deny (profile.ts:271), which session bolts do not have. No defense in the code separates the session that runs the bolt from an implementer or test-author role run, so in a session bolt the role run can approve its own test-wrong amendment, and the record attributes that decision to the coordinator."
+}

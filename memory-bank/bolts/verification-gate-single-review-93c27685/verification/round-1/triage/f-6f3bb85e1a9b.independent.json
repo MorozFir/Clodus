@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-6f3bb85e1a9b",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/decide.ts:108-117",
+      "note": "decideSingleRound escalates verifier-failure on a failed role, otherwise done/single-round; this is the cited behavior."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:225-233",
+      "note": "resume --extra-round and --fix are refused for a rule version 2 snapshot, which removes the legacy escape."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:351-361",
+      "note": "plain resume moves to escalation.resume_phase (deciding), so decide re-evaluates the same failed roles; the mechanics stated in the claim hold."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/single-review-enforcement.md:22-23",
+      "note": "AC-1 applies once the review round is complete; AC-2 requires refusing --extra-round after it. Neither asks for a re-run path after a verifier failure."
+    },
+    {
+      "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-01-plan.md:63-69",
+      "note": "The bolt plan specifies a failed verifier role -> escalate (verifier-failure) for rule version 2, and the refusal of --extra-round."
+    },
+    {
+      "ref": "docs/en/verification/loop.md:806-808",
+      "note": "The documented way out is abort followed by init --reinit, so the bolt is not left without a path."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the single review round must give a failed verifier role a re-run path once the legacy resume --extra-round escape is gone. The code works as described (decide.ts:109-111 escalates, commands-control.ts:225-233 refuses --extra-round, and plain resume goes back to deciding), but that refusal is exactly what AC-2 requires, and the plan at vc-01-plan.md:63-64 specifies verifier-failure escalation for rule version 2. AC-1 covers only a completed review round and asks for no recovery path, so the missing re-run path is a documented, deferred design gap (loop.md:806-808, abort plus init --reinit) rather than a breach of single-review-enforcement#AC-1."
+}

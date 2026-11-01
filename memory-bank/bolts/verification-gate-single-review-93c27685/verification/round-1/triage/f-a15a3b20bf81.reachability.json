@@ -1,0 +1,61 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-a15a3b20bf81",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:916-920",
+      "note": "isWorker is true for any caller with agentId, so an implementer or test-author subagent reaches the worker guard"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1715-1719",
+      "note": "decisionGuard sends every literal aidlc-gate invocation of a worker to workerGateProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1328-1332",
+      "note": "human-only deny is skipped when isRecommendationArgs is true; at base_commit the line was `if (human !== null) {` and denied it"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:284-288",
+      "note": "conflict resolve --as test-wrong with --recommendation qualifies as a recommendation record, no caller check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:471-482",
+      "note": "a role subagent is held to a permission profile only when an active subagent run owns its worktree; otherwise null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:1016-1017",
+      "note": "without a bolt binding the call is not profiled, so no profile prefix deny applies in a session bolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:88-94",
+      "note": "gate refusal returns null without AIDLC_ROLE and also exempts recommendation records for workers"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:363-387",
+      "note": "readRecommendation validates only the command form and exclusive options, not the caller"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:100-114",
+      "note": "conflict resolve accepts the recommendation and requires only phase awaiting-human, which the implementer's own aidlc-gate conflict sets"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143",
+      "note": "test-wrong moves the bolt to extending-tests"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:107-113",
+      "note": "a caller with role null (the implementer) is denied test writes only while testsGuarded, not in extending-tests"
+    },
+    {
+      "ref": ".claude/agents/aidlc-implementer.md:4",
+      "note": "the implementer role run has the Bash tool"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "Reachability turns on whether an implementer or test-author subagent of a session bolt (agent_id set, no AIDLC_ROLE, no active aidlc-run run) can get `aidlc-gate conflict resolve --as test-wrong --recommendation` past the hook and the gate. The hook treats it as a worker (bash-rules.ts:920) but the change at bash-rules.ts:1328 exempts the recommendation form, findWorkerContext returns null so no profile applies (worker-profile.ts:471-482, 1016-1017), workerRefusal returns null without AIDLC_ROLE (worker-role.ts:88-94), and readRecommendation and runConflictResolve check only form and phase (context.ts:363-387, commands-conflict.ts:100-114). The trigger therefore reaches the cited line and the extending-tests transition from a role run, as the finding states, under the session-bolt precondition the finding itself names."
+}
