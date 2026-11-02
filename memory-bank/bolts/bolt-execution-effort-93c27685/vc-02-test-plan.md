@@ -65,3 +65,7 @@ none
 ## Extensions
 
 none
+
+## Amendments
+
+- Conflict `c-867d2e860a4c` (resolved test-wrong): `integrations/specsmd/src/models/catalog/coverage.test.ts` amended. The `checkCoverage` result expectation and the `formatCoverage` clean fixture now include `staleExemptions: []` (story `effort-per-model#AC-3`; field required by `orphan-exemption.test.ts`). Other tests in the file are unchanged.

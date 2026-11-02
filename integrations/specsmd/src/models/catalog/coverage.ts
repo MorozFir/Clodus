@@ -147,14 +147,18 @@ function sourceIds(root: string): string[] {
 
 /**
  * EN: Maps every bolt type stage, skill and role definition under `root` to a catalogue key and reports keys missing
- * EN: from the catalogue, catalogue keys no source maps to, and sources without a mapping entry.
+ * EN: from the catalogue, catalogue keys no source maps to (except the `exempt` keys), sources without a mapping entry,
+ * EN: and exempt keys that are stale (absent from the catalogue or mapped by a source).
  * RU: Отображает каждую стадию типа болта, навык и определение роли под `root` на ключ каталога и сообщает о ключах,
- * RU: отсутствующих в каталоге, ключах каталога без источника и источниках без записи в таблице.
+ * RU: отсутствующих в каталоге, ключах каталога без источника (кроме ключей `exempt`), источниках без записи в таблице
+ * RU: и устаревших исключениях (отсутствующих в каталоге или отображенных источником).
  */
 export function checkCoverage(options: {
   readonly root: string;
   readonly catalogue: Catalogue;
+  readonly exempt?: readonly string[];
 }): CoverageResult {
+  const exempt = options.exempt ?? ORPHAN_EXEMPT_KEYS;
   const mapped = new Set<string>();
   const unmapped: string[] = [];
   for (const id of sourceIds(options.root)) {
@@ -171,20 +175,24 @@ export function checkCoverage(options: {
   return {
     missing: [...mapped].filter((key) => !known.has(key)).sort(),
     orphans: [...known]
-      .filter((key) => !mapped.has(key) && !ORPHAN_EXEMPT_KEYS.includes(key))
+      .filter((key) => !mapped.has(key) && !exempt.includes(key))
       .sort(),
     unmapped: unmapped.sort(),
+    staleExemptions: [...new Set(exempt)]
+      .filter((key) => !known.has(key) || mapped.has(key))
+      .sort(),
   };
 }
 
 /**
- * EN: Report that names every missing, orphan and unmapped entry; empty when the coverage is complete.
- * RU: Отчет с именем каждой отсутствующей, лишней и неотображенной записи; пуст при полном покрытии.
+ * EN: Report that names every missing, orphan, unmapped and stale exempt entry; empty when the coverage is complete.
+ * RU: Отчет с именем каждой отсутствующей, лишней, неотображенной и устаревшей исключенной записи; пуст при полном покрытии.
  */
 export function formatCoverage(result: CoverageResult): string {
   return [
     ...result.missing.map((key) => `missing catalogue key: ${key}`),
     ...result.orphans.map((key) => `orphan catalogue key: ${key}`),
     ...result.unmapped.map((id) => `unmapped definition: ${id}`),
+    ...result.staleExemptions.map((key) => `stale orphan exemption: ${key}`),
   ].join("\n");
 }

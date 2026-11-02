@@ -30,7 +30,12 @@ describe("catalogue coverage", () => {
       root: ROOT,
       catalogue: loadBuiltinCatalogue(ROOT),
     });
-    expect(result).toEqual({ missing: [], orphans: [], unmapped: [] });
+    expect(result).toEqual({
+      missing: [],
+      orphans: [],
+      unmapped: [],
+      staleExemptions: [],
+    });
     expect(
       STAGE_MAPPING[`${BOLT_TYPES}/tdd-verified-construction-bolt.md#Plan`],
     ).toBe("construction.tdd.plan");
@@ -105,7 +110,14 @@ describe("catalogue coverage", () => {
   });
 
   it("clean coverage formats to an empty report", () => {
-    expect(formatCoverage({ missing: [], orphans: [], unmapped: [] })).toBe("");
+    expect(
+      formatCoverage({
+        missing: [],
+        orphans: [],
+        unmapped: [],
+        staleExemptions: [],
+      }),
+    ).toBe("");
   });
 
   it("role frontmatter equals the catalogue at medium", () => {

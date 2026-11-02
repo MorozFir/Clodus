@@ -5,10 +5,11 @@ import { ModelConfigError } from "../config/errors.js";
 import {
   mapEffort,
   mergeProfiles,
+  nearestEffort,
   nearestSupportedEffort,
 } from "../config/profiles.js";
 import { TIERS, type Effort, type Tier } from "../config/scales.js";
-import type { EffectiveProfile } from "../config/types.js";
+import type { EffectiveProfile, ProjectRules } from "../config/types.js";
 import { selectModel, tierCandidates } from "./availability.js";
 import {
   checkExplicitModel,
@@ -72,6 +73,38 @@ export function effectiveProfile(
       ? personal.clients[client]
       : undefined,
   );
+}
+
+// EN: Non-empty effort list of `model` in the project layer of `client`; `null` when the model has no such list.
+// RU: Непустой список усилий модели `model` в слое проекта для клиента `client`; `null`, если такого списка нет.
+function listedEfforts(
+  project: ProjectRules,
+  client: string,
+  model: string,
+): readonly Effort[] | null {
+  if (!Object.hasOwn(project.clients, client)) {
+    return null;
+  }
+  const models = project.clients[client]?.models;
+  if (models === undefined || !Object.hasOwn(models, model)) {
+    return null;
+  }
+  const efforts = models[model]?.effort;
+  return efforts === undefined || efforts.length === 0 ? null : efforts;
+}
+
+/**
+ * EN: Note of an effort replaced for `subject` (`model <id>` or `client <id>`); empty when `requested` is kept.
+ * RU: Примечание о замене усилия для `subject` (`model <id>` или `client <id>`); пусто, если `requested` сохранено.
+ */
+export function effortNote(
+  requested: Effort,
+  replaced: Effort,
+  subject: string,
+): string[] {
+  return replaced === requested
+    ? []
+    : [`effort: ${requested} -> ${replaced} (not supported by ${subject})`];
 }
 
 function discoveryError(
@@ -138,19 +171,18 @@ export function resolveStage(
     source: Assignment["source"];
     notes: readonly string[];
   }): Assignment => {
-    // EN: An effort the client map lacks is replaced by the nearest supported one and reported in a note.
-    // RU: Усилие, которого нет в карте клиента, заменяется ближайшим поддерживаемым и указывается в примечании.
-    const effort = nearestSupportedEffort(
-      profile,
-      fields.effort,
-      project.on_unavailable === "nearest-lower",
-    );
-    const effortNote =
-      effort === fields.effort
-        ? []
-        : [
-            `effort: ${fields.effort} -> ${effort} (not supported by client ${client})`,
-          ];
+    // EN: The effort list of the resolved model decides support when it is non-empty, else the client map does; an
+    // EN: unsupported effort is replaced by the nearest supported one and reported in a note.
+    // RU: Список усилий выбранной модели решает поддержку, если он непустой, иначе решает карта клиента; неподдерживаемое
+    // RU: усилие заменяется ближайшим поддерживаемым и указывается в примечании.
+    const preferLower = project.on_unavailable === "nearest-lower";
+    const modelEfforts = listedEfforts(project, client, fields.model);
+    const effort =
+      modelEfforts === null
+        ? nearestSupportedEffort(profile, fields.effort, preferLower)
+        : nearestEffort(modelEfforts, fields.effort, preferLower);
+    const subject =
+      modelEfforts === null ? `client ${client}` : `model ${fields.model}`;
     return {
       stage,
       client,
@@ -164,7 +196,11 @@ export function resolveStage(
         effort: fields.effortSource,
         model: fields.modelSource,
       },
-      notes: [...fields.notes, ...effortNote, ...boltNotes],
+      notes: [
+        ...fields.notes,
+        ...effortNote(fields.effort, effort, subject),
+        ...boltNotes,
+      ],
       source: fields.source,
     };
   };
