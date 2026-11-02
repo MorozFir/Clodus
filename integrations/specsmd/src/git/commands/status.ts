@@ -25,7 +25,12 @@ import {
 } from "../state/integration.js";
 import { commitOf, defaultGitRun } from "../worktree/git-run.js";
 import { refusing, repositoryRoot } from "./common.js";
-import { mergeBlocks, SourceReader } from "./status-sources.js";
+import {
+  mergeBlocks,
+  orderHolders,
+  SourceReader,
+  type RecordHolder,
+} from "./status-sources.js";
 
 // EN: Command `status`: where the work of an intent lives and what is merged. The records come from the current tree,
 // EN: from every worktree of `git worktree list` and from the tips of the branches the records name (and of
@@ -455,21 +460,33 @@ async function intentBlock(
 ): Promise<GitBlock> {
   const { reader } = collected;
   const file = requirementsOf(intent);
-  const blocks: (GitBlock | undefined)[] = [];
-  let decisive: GitBlock | undefined;
-  let held = false;
+  const holders: RecordHolder[] = [];
   for (const source of reader.trees) {
     const document = await reader.document(source, file);
     if (document === undefined) {
       continue;
     }
-    const block = parseGitBlock(document.get("git"));
-    if (!held) {
-      held = true;
-      decisive = block;
-    }
-    blocks.push(block);
+    const directory = source.directory ?? "";
+    holders.push({
+      path: directory,
+      branch: reader.branchOfTree(directory),
+      block: parseGitBlock(document.get("git")),
+    });
   }
+  // EN: The current tree decides when it holds the record; otherwise the holders are ordered by the content of their
+  // EN: records, not by the order of `git worktree list`.
+  // RU: Текущее дерево решает, если хранит запись; иначе хранители упорядочиваются по содержимому записей, а не по
+  // RU: порядку `git worktree list`.
+  const [first, ...rest] = holders;
+  const ordered =
+    first === undefined
+      ? []
+      : first.path === reader.trees[0]?.directory
+        ? [first, ...orderHolders(rest, isStateV2)]
+        : orderHolders(holders, isStateV2);
+  const blocks: (GitBlock | undefined)[] = ordered.map((item) => item.block);
+  const held = ordered.length > 0;
+  let decisive: GitBlock | undefined = blocks[0];
   if (!held) {
     // EN: No tree holds the record: an intent that exists only on the tip of a branch is read there.
     // RU: Ни одно дерево не хранит запись: интент, который есть только в вершине ветки, читается там.
@@ -482,7 +499,16 @@ async function intentBlock(
     }
   }
   if (!isStateV2(decisive)) {
-    throw new RefusalError(unconvertedIntentMessage(intent));
+    // EN: A record that could not be read or parsed is named with its error, so the cause is not hidden behind the
+    // EN: instruction to convert.
+    // RU: Запись, которую не удалось прочитать или разобрать, называется вместе с ошибкой, чтобы причина не пряталась
+    // RU: за указанием преобразовать.
+    const problems = reader.problemsOf(file);
+    throw new RefusalError(
+      problems.length === 0
+        ? unconvertedIntentMessage(intent)
+        : `${unconvertedIntentMessage(intent)}; ${problems.join("; ")}`,
+    );
   }
   // EN: The decisive block comes first: it is the first tree block when a tree holds the record.
   // RU: Решающий блок идет первым: это первый блок дерева, если запись хранит дерево.

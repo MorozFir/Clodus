@@ -1,0 +1,66 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-residuals-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "2028d0a761ef42bd0ed7369d13b7d6710ed886d7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "reviewed", "note": "orderHolders over found candidates; every candidate already passed the v2 check in readIntentGit, so only the named/path ranks matter; return shape matches readIntentGit ({block, topic}) plus skipped." },
+    { "file": "integrations/specsmd/src/git/commands/start-intent-unconverted.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/start-scan-enotdir.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "reviewed", "note": "ENOTDIR on bolts/<id>/bolt.md is now skipped like ENOENT; an ENOTDIR on the bolts directory itself still refuses (pre-existing, fail closed)." },
+    { "file": "integrations/specsmd/src/git/commands/status-deciding-record.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/status-sources.ts", "verdict": "reviewed", "note": "orderHolders comparator is total (rank, then path), samePath falls back to resolve() for missing paths; problemsOf aggregates problems for the relative path across all sources, which can append an unrelated worktree's parse error to a correct unconverted refusal (informative, not a defect)." },
+    { "file": "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "reviewed", "note": "intentBlock: current tree decides when it holds the record, other holders ordered; empty holders falls back to tips as before." },
+    { "file": "integrations/specsmd/src/git/finish/checks-bolt-branches.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "reviewed", "note": "bolt/<id> added for every own-intent bolt; duplicates with git.branch are removed by the Set in checkWorkBranches; merged bolt branches are excluded by --no-merged=HEAD." },
+    { "file": "integrations/specsmd/src/git/state/integration-history.test.ts", "verdict": "reviewed", "note": "The --grep test asserts the presence of the filter arguments and real-git behavior under default config only." },
+    { "file": "integrations/specsmd/src/git/state/integration.ts", "verdict": "candidate", "note": "--grep patterns depend on the user's grep.patternType configuration; see finding." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "git-integration-robustness#AC-2",
+      "title": "--grep filters of the history walk depend on user grep.patternType config",
+      "claim": "The new `--grep=^Bolt:` and `--grep=^merge(.*): integrate bolt ` arguments are interpreted with the pattern type of the user's git configuration (`grep.patternType`, `grep.extendedRegexp`), because defaultGitRun passes the user config through and the walk sets no explicit `--basic-regexp`; with `grep.patternType=fixed` both patterns are literal strings that no commit contains, so every bolt is reported as not integrated, and with `grep.patternType=perl` on a git without PCRE the walk fails for every caller.",
+      "trigger": "A developer has `git config --global grep.patternType fixed` (or `perl` with a git built without libpcre). `IntegrationHistory.read(root, 'refs/heads/feature/x')` runs `git log --grep=^Bolt: --grep=^merge(.*): integrate bolt ...`; git searches for the literal text `^Bolt:`, returns no records, and `find('b-1', 'i-1')` returns null although the merge commit with trailer `Bolt: b-1` is on the branch. Before this change the walk listed every commit and was independent of grep configuration.",
+      "impact": "Coordinator commands give wrong results for every bolt: `intent finish` fails check `integration` for all integrated bolts, `bolt start` reports every required bolt as not integrated (notIntegrated, start.ts:381-395), `status` shows integrated bolts as not integrated, and the already-integrated guard of assertNotStarted (start.ts:515-525) fails open, so an integrated bolt whose branch is gone can be started again. Severity stays low because the trigger is a non-default user configuration; it would be medium if such a configuration is common among the project's developers.",
+      "location": {
+        "file": "integrations/specsmd/src/git/state/integration.ts",
+        "line_start": 157,
+        "line_end": 166,
+        "symbol": "IntegrationHistory.read",
+        "snippet": "\"--grep=^Bolt:\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:161-162", "role": "sink", "note": "BRE-style patterns passed without an explicit pattern-type flag." },
+        { "ref": "integrations/specsmd/src/git/worktree/git-run.ts:21-24", "role": "source", "note": "git runs with only `-c core.quotepath=off` and env GIT_TERMINAL_PROMPT/LC_ALL; user and system config (grep.patternType) apply." },
+        { "ref": "integrations/specsmd/src/git/state/integration.ts:160", "role": "missing-guard", "note": "Guard: add \"--basic-regexp\" (and optionally \"--no-regexp-ignore-case\" is not needed) right after \"--topo-order\": `\"--basic-regexp\", \"--grep=^Bolt:\", \"--grep=^merge(.*): integrate bolt \",` so the patterns are always BRE regardless of grep.patternType / grep.extendedRegexp." },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:515-525", "role": "sink", "note": "assertNotStarted relies on integrationOf returning non-null to refuse a second start." },
+        { "ref": "integrations/specsmd/src/git/state/integration-history.test.ts:126-145", "role": "test", "note": "Only asserts that a --grep argument is present; no run under a non-default grep configuration." }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "git-integration-robustness#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('finds the integration when grep.patternType=fixed is configured', async () => {\n  const root = await makeRepo(); // temp repo with HOME/GIT_CONFIG_GLOBAL pointing to a temp file\n  await git(root, ['config', 'grep.patternType', 'fixed']);\n  await git(root, ['commit', '--allow-empty', '-m', 'merge(i-1): integrate bolt b-1', '-m', 'Bolt: b-1']);\n  const history = await IntegrationHistory.read(root, 'HEAD');\n  expect(history.find('b-1', 'i-1')).not.toBeNull();\n  await git(root, ['config', 'grep.patternType', 'extended']);\n  expect((await IntegrationHistory.read(root, 'HEAD')).find('b-1', 'i-1')).not.toBeNull();\n});"
+      },
+      "recommendation": "Make the history filter independent of the user's grep configuration by forcing the basic pattern type in the git log arguments, and cover it with a real-git test under grep.patternType=fixed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the installed git honor grep.patternType for `git log --grep` exactly as assumed (fixed makes `^Bolt:` literal)?",
+      "why_unresolved": "The permission profile of this role did not allow creating a scratch repository to run git log under the configuration; the claim rests on git's documented use of grep_config in git log."
+    }
+  ]
+}

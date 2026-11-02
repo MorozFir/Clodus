@@ -159,6 +159,13 @@ async function checkBoltRecords(
       continue;
     }
     found += 1;
+    // EN: The built branch name `bolt/<id>` of an isolated bolt is checked whether or not the record names it; the
+    // EN: id is the directory name, never parsed out of a branch name.
+    // RU: Построенное имя ветки `bolt/<id>` изолированного болта проверяется независимо от записи в блоке; id берется
+    // RU: из имени каталога и никогда не извлекается из имени ветки.
+    if (`bolt/${id}` !== input.topic) {
+      branches.push(`bolt/${id}`);
+    }
     const status = document.get("status");
     const complete = status === "complete";
     if (!complete) {
