@@ -1,0 +1,125 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "2579bec5e537693958708917c384f7549287cc7f",
+  "reviewed_tree": "76d898be7c9d5d5f5914fc242c90ccc840f35473",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "Round 2 scope: the fix of f-a15a3b20bf81 (commit 8a915de7 against its parent 3680b991). Read workerGateProblem (1321-1356), runTimeProblem (1549-1591), decisionGuard (1640-1737), isWorker (916-920), the callers of checkDecisions in pre-tool-use.ts:154-170 and worker-profile.ts:940-948, and the gate-side workerRefusal in gate/loop/worker-role.ts:81-100. A caller with agentId set and role null (a general-purpose subagent) is now denied as well; that fails closed and matches the comment at 1328, so it is not reported on its own, except for the subagent bolt worker (finding 1). Main-session callers (agentId undefined) behave as before. runTimeProblem only changes the deny text, because a worker is denied a run-time program word either way." },
+    { "file": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts", "verdict": "reviewed", "note": "Covers implementer and test-author role runs, with and without AIDLC_ROLE=worker, a bash -c wrapper and the main worker session. No case for the subagent bolt worker (agentType aidlc-bolt-worker, agentId set)." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "checkpoint-recommendation-record#AC-1",
+      "title": "The subagent bolt worker is treated as a role run and is denied every recommendation record",
+      "claim": "roleRun is computed as caller.agentId !== undefined. The bolt worker of the subagent backend is itself a subagent of the coordinator session, so it has an agentId (agent type aidlc-bolt-worker). After the fix it is denied the CP-A, CP-B, gate resume and procedural conflict records by recommendation that the bolt type and the construction agent expect the bolt executor to record.",
+      "trigger": "aidlc-run start selects the subagent backend (rule short-bolt, or the subagent-fallback of long-bolt). The aidlc-bolt-worker subagent runs `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <worktree> && aidlc-gate checkpoint --bolt <id> --name tests --recommendation`. The PreToolUse hook reaches checkDecisions from worker-profile.ts:940 (and from pre-tool-use.ts) with caller.agentId set to the worker's agent id, roleRun is true, and workerGateProblem returns 'aidlc-gate checkpoint records a human decision; a worker or role run does not record it'. Expected: allow, as for the Orca worker session.",
+      "impact": "Every verified bolt run on the subagent backend stops at CP-A, CP-B, every gate resume and every procedural conflict, and has to end its turn with needs-decision. The coordinator then gets the questions that checkpoint-recommendation-record says are not asked during the bolt, and with an autonomous coordinator each one costs a continuation of the worker. The Orca backend (agentId undefined) is not affected. Severity would drop to medium if the subagent backend were never chosen for tdd-verified bolts, but guide.md rows 8 and 9 choose it as the default for short bolts and as the fallback for long ones.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/bash-rules.ts",
+        "line_start": 1724,
+        "line_end": 1724,
+        "symbol": "decisionGuard",
+        "snippet": "? workerGateProblem(invocation, ctx.caller.agentId !== undefined)"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332", "role": "sink", "note": "if (human !== null && (roleRun || !isRecommendationArgs(args))) {" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1584", "role": "sink", "note": "The same predicate in runTimeProblem." },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:940-947", "role": "source", "note": "The subagent bolt worker reaches checkDecisions with caller.agentId: input.agentId." },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:443-444", "role": "source", "note": "The bolt worker is identified by agentType aidlc-bolt-worker. The project's tests model it with agentId \"a-worker-1\" (worker-profile.test.ts:532, worker-marker.test.ts:19)." },
+        { "ref": ".claude/agents/aidlc-bolt-worker.md:36-37", "role": "spec", "note": "Roles are spawned as subagents of this worker, so the worker itself is the session that records." },
+        { "ref": ".specsmd/aidlc/agents/construction-agent.md:91-93", "role": "spec", "note": "CP-A, CP-B, gate resumes and procedural conflicts are recorded with --recommendation; no question is asked during the bolt." },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1724", "role": "missing-guard", "note": "Guard: carry agentType in Caller (pre-tool-use.ts:154, worker-profile.ts:943) and use const roleRun = ctx.caller.agentId !== undefined && ctx.caller.agentType !== BOLT_WORKER_AGENT_TYPE; at both call sites, so only subagents other than the bolt worker count as role runs." }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"the subagent bolt worker still records the recommendation records\", async () => {\n  const root = realpathSync(makeHookRepo({}, { \"src/old.ts\": \"o\\n\" }));\n  // Caller needs the agent type to tell the bolt worker from a role run.\n  const worker = { agentId: \"a-worker-1\", agentType: \"aidlc-bolt-worker\", role: roleOfAgentType(\"aidlc-bolt-worker\") } as Caller;\n  for (const command of RECORDS) {\n    const result = await checkBash(command, {\n      root,\n      cwd: root,\n      views: [view(root, { phase: \"implementing\" })],\n      caller: worker,\n      warn: () => undefined,\n      vars: { AIDLC_ROLE: \"worker\", AIDLC_BACKEND: \"subagent\" },\n    });\n    expect(result.kind, command).toBe(\"allow\");\n  }\n  // a role run nested under the bolt worker stays denied\n  const implementer = { agentId: \"a-2\", agentType: AGENT_TYPES.implementer, role: roleOfAgentType(AGENT_TYPES.implementer) } as Caller;\n  const denied = await checkBash(RECORDS[2]!, { root, cwd: root, views: [view(root, { phase: \"implementing\" })], caller: implementer, warn: () => undefined, vars: { AIDLC_ROLE: \"worker\" } });\n  expect(denied.kind).not.toBe(\"allow\");\n});"
+      },
+      "recommendation": "Exempt the subagent bolt worker (agent type aidlc-bolt-worker) from the role-run rule, and add it as a case in single-review-role-run.test.ts next to the nested implementer and test-author role runs.",
+      "needs_decision": false,
+      "ac_verdicts": [],
+      "attack": null
+    },
+    {
+      "category": "unenforced-contract",
+      "rule": "checkpoint-recommendation-record#AC-2",
+      "title": "The role-run rule is enforced only on the Bash line; a gate call from code run by a role run is accepted",
+      "claim": "The new contract 'a role run never records a recommendation record' exists only in how the hook reads the command line. The gate's own role refusal cannot see agentId. It accepts every recommendation record from an AIDLC_ROLE=worker process and refuses nothing when AIDLC_ROLE is unset. So a gate call made by a process the role run starts, on a line that does not name aidlc-gate, reaches the gate and is recorded.",
+      "trigger": "An implementer role run writes src/x.ts (or a test helper) that calls execFileSync(\"aidlc-gate\", [\"conflict\", \"resolve\", \"--bolt\", id, \"--conflict\", \"c-0001\", \"--as\", \"test-wrong\", \"--recommendation\"]) and runs its test command (npx vitest run ...). The line does not match GATE_OR_RUN, so decisionGuard reads no invocation and allows it. The child process inherits AIDLC_ROLE=worker, workerRefusal returns null at worker-role.ts:92, and the conflict is resolved by recommendation. The same holds for ./script.sh: runsScriptFile does not cover it, and it is checked only when the line names a tool.",
+      "impact": "Finding f-a15a3b20bf81 is closed only for literal and wrapped command lines. A role run that can execute code it wrote (implementer, test author) can still resolve its own conflict as test-wrong, approve CP-B or resume the gate. Before this bolt the same path existed for recommendation-free decisions only in coordinator sessions; in worker sessions the gate's environment refusal stopped them. Recommendation records have no such second check. The attacker analysis belongs to the security role; severity would be high if the model under test is treated as adversarial.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/worker-role.ts",
+        "line_start": 92,
+        "line_end": 94,
+        "symbol": "workerRefusal",
+        "snippet": "if (isRecommendationRecord(command.join(\" \"), valueOf, hasOption)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1653", "role": "source", "note": "const named = (worker ? GATE_OR_RUN : RUN_MENTION).test(text); a line without aidlc-gate is not named." },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1684", "role": "source", "note": "Script files are checked only when the line is named, and only for shell words and source/." },
+        { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-94", "role": "sink", "note": "The gate accepts the record from any worker-role process; it has no notion of a role run." },
+        { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:92", "role": "missing-guard", "note": "Guard: a gate-side marker the role run cannot carry. For example, the hook (SubagentStart) writes the active role-run ids to the bolt run state, and the gate refuses --recommendation while a role run of the bolt is active. Unsetting AIDLC_* for the test commands of role runs is not enough, because the gate then refuses nothing." }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a role run cannot record a recommendation through a program it runs\", async () => {\n  const project = new Project();\n  await project.toImplementing();\n  const implementer: Caller = { agentId: \"a-1\", role: roleOfAgentType(AGENT_TYPES.implementer) };\n  // the hook allows the test command of the role run\n  const allowed = await checkBash(\"npx vitest run src/x.test.ts\", { root: project.root, cwd: project.root, views: [view(project.root, { phase: \"implementing\" })], caller: implementer, warn: () => undefined, vars: { AIDLC_ROLE: \"worker\" } });\n  expect(allowed.kind).toBe(\"allow\");\n  // what that test command can do: the gate call it spawns\n  const run = await project.run(\"resume\", \"--bolt\", BOLT, \"--recommendation\", { env: { AIDLC_ROLE: \"worker\" } });\n  expect(run.code).toBe(2); // expected: refused while a role run of the bolt is active\n});"
+      },
+      "recommendation": "Decide where the role-run rule is enforced beyond the Bash line. Either add a gate-side check that a role run cannot pass, or state in the docs that the rule covers literal command lines only.",
+      "needs_decision": true,
+      "ac_verdicts": [],
+      "attack": null
+    },
+    {
+      "category": "misleading-message",
+      "rule": "checkpoint-recommendation-record#AC-2",
+      "title": "The role-run deny reason calls a recommendation record a human decision and sends the role to aidlc-run ask",
+      "claim": "A role run gets the same reason as for a human decision: 'aidlc-gate resume records a human decision; ... it is recorded by the coordinator session (a worker asks with aidlc-run ask)'. A recommendation record is not a human decision, and inside a worker session the worker session records it, not the coordinator.",
+      "trigger": "An implementer role run in an Orca worker session runs `aidlc-gate resume --bolt <id> --recommendation`. It is denied with the text above. If it follows the text and runs aidlc-run ask, workerRunProblem does not deny that, so a question event reaches the coordinator.",
+      "impact": "The role is pointed at the wrong party, and following the advice creates a question event that the story says a gate resume inside the bolt does not create. Nothing is recorded wrongly. Severity would rise to medium if role runs routinely follow deny reasons with aidlc-run ask.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/bash-rules.ts",
+        "line_start": 1333,
+        "line_end": 1335,
+        "symbol": "workerGateProblem",
+        "snippet": "`aidlc-gate ${human} records a human decision`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1316-1317", "role": "sink", "note": "recordedByCoordinator names the coordinator session and aidlc-run ask." },
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/checkpoint-recommendation-record.md:23", "role": "spec", "note": "A gate resume inside the bolt is recorded by recommendation and no question event is created." },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332", "role": "missing-guard", "note": "Guard: when roleRun && isRecommendationArgs(args), return `aidlc-gate ${human} --recommendation is recorded by the session that spawned this role run; return the recommendation in the role result` instead of the human-decision text." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"the role-run deny names the spawning session, not aidlc-run ask\", async () => {\n  const caller: Caller = { agentId: \"a-1\", role: roleOfAgentType(AGENT_TYPES.implementer) };\n  const reason = await verdict(`aidlc-gate resume --bolt ${BOLT} --recommendation`, caller, WORKER);\n  expect(reason).toMatch(/^deny/);\n  expect(reason).not.toContain(\"records a human decision\");\n  expect(reason).not.toContain(\"aidlc-run ask\");\n});"
+      },
+      "recommendation": "Give the role-run denial of a recommendation record its own reason that names the spawning session as the one that records it.",
+      "needs_decision": false,
+      "ac_verdicts": [],
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Finding 2 overlaps with the security role (capability escalation by a role run; the original finding is f-a15a3b20bf81). The attacker analysis is left to that role.", "why_unresolved": "Out of scope for the edge-case role." },
+    { "question": "Does the Claude Code hook input of every aidlc-bolt-worker Bash call carry agent_id? Finding 1 relies on it. The project's own fixtures model the worker with agentId \"a-worker-1\", and worker-profile.ts:444 allows for an agent type without an agentId.", "why_unresolved": "No live subagent hook payload was inspected, and the reviewed tree was not executed." },
+    { "question": "Should a general-purpose subagent of the coordinator session (agentId set, role null) be allowed to record a recommendation on behalf of the coordinator? It is now denied, and no documented flow delegates recording to such a subagent.", "why_unresolved": "Only the construction agent and the bolt worker definition were read to establish who records." }
+  ]
+}
