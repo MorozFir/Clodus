@@ -3,14 +3,14 @@ id: human-interface-guards-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - worker-read-rule-bypasses
   - launcher-and-decision-guard
   - guard-findings-settlement
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-02T20:00:00.000Z
+completed: "2026-11-02T22:26:15Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
