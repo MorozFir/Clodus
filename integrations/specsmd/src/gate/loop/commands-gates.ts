@@ -30,6 +30,7 @@ import { runGreenGate } from "../tests/green.js";
 import { runRedGate } from "../tests/red.js";
 import { resolveCommandTimeout } from "../tests/command-timeout.js";
 import type { GateOutcome, GateReport, TestLock } from "../tests/types.js";
+import { readExtensionStall } from "./advance.js";
 import {
   fixPassSelection,
   inFixPass,
@@ -235,6 +236,21 @@ export async function runRed(
       findings ? ["extending-tests"] : ["test-authoring"],
       findings ? "red --findings" : "red",
     );
+    if (findings) {
+      // EN: A stalled extension has no finding to reproduce: the gate is not run, no attempt is counted, and the
+      // EN: reply names the advance command.
+      // RU: У остановившегося расширения нет замечания для воспроизведения: ворота не запускаются, попытка не
+      // RU: учитывается, а ответ называет команду продвижения.
+      const stall = await readExtensionStall(ctx.paths, state);
+      if (stall !== null) {
+        return reply(ctx, state, "red", {
+          exitCode: GATE_EXIT.USAGE,
+          next: stall.command,
+          result: { gate: "red", run: false, advanceable: stall },
+          lines: [`red --findings not run: ${stall.reason}`],
+        });
+      }
+    }
     const round = state.round;
     const key = `red-${String(round)}`;
     // EN: The report number follows the files on disk, so a counter reset never reuses a number.

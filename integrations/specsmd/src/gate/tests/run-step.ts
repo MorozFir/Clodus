@@ -13,6 +13,11 @@ export interface StepRun {
   readonly timedOut: boolean;
   /** EN: Last lines of the combined output. RU: Последние строки объединенного вывода. */
   readonly outputTail: string;
+  /**
+   * EN: The combined output (stderr, then stdout), bounded to its last `MAX_OUTPUT_CHARS` characters.
+   * RU: Объединенный вывод (stderr, затем stdout), ограниченный последними `MAX_OUTPUT_CHARS` символами.
+   */
+  readonly output: string;
   /** EN: Content of `{out}` or of `{dir}/lcov.info`; `null` when absent. RU: Содержимое `{out}` или `{dir}/lcov.info`; `null`, если файла нет. */
   readonly content: string | null;
 }
@@ -23,6 +28,14 @@ export interface StepOptions {
   readonly read?: "out" | "lcov";
   readonly timeoutMs?: number;
   readonly env?: Readonly<Record<string, string>>;
+}
+
+// EN: Bound of the full output kept for parsing (1 MiB of characters; the end of the output is kept).
+// RU: Предел полного вывода, сохраняемого для разбора (1 MiB символов; сохраняется конец вывода).
+export const MAX_OUTPUT_CHARS = 1024 * 1024;
+
+function bounded(text: string): string {
+  return text.length > MAX_OUTPUT_CHARS ? text.slice(-MAX_OUTPUT_CHARS) : text;
 }
 
 function tail(text: string): string {
@@ -53,10 +66,12 @@ export async function runStep(options: StepOptions): Promise<StepRun> {
           "utf8",
         ).catch(() => null);
       }
+      const combined = `${result.stderr}\n${result.stdout}`;
       return {
         exitStatus: result.status,
         timedOut: false,
-        outputTail: tail(`${result.stderr}\n${result.stdout}`),
+        outputTail: tail(combined),
+        output: bounded(combined),
         content,
       };
     } catch (error) {
@@ -65,6 +80,7 @@ export async function runStep(options: StepOptions): Promise<StepRun> {
           exitStatus: null,
           timedOut: true,
           outputTail: tail(error.stderr),
+          output: bounded(`${error.stderr}\n${error.stdout}`),
           content: null,
         };
       }
@@ -76,10 +92,12 @@ export async function runStep(options: StepOptions): Promise<StepRun> {
           },
         );
       }
+      const message = (error as Error).message;
       return {
         exitStatus: null,
         timedOut: false,
-        outputTail: (error as Error).message,
+        outputTail: message,
+        output: bounded(message),
         content: null,
       };
     }

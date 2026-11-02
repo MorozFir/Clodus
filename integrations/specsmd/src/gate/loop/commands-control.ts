@@ -6,7 +6,9 @@ import { UsageError } from "../../shared/errors.js";
 import { readFrontmatter, writeFrontmatter } from "../../shared/frontmatter.js";
 import { loadOrCreateLedger, writeLedger } from "../ledger/ledger-file.js";
 import { accept, loadBearingSet, recordDecision } from "../ledger/ledger.js";
+import { readExtensionStall } from "./advance.js";
 import { openConflicts, readConflicts } from "./conflicts.js";
+import { nextCommand } from "./phases.js";
 import {
   buildDecideInput,
   decideTermination,
@@ -321,8 +323,11 @@ export async function runResume(
         at: now,
       });
       await saveState(ctx, next);
+      const stall = await readExtensionStall(ctx.paths, next);
       return reply(ctx, next, "resume", {
         artifacts: [repoPath(ctx, ctx.paths.statePath)],
+        next: nextCommand(next, stall),
+        ...(stall === null ? {} : { lines: [`advanceable: ${stall.reason}`] }),
         result: {
           approved_by: approvedBy,
           max_rounds: loop.max_rounds + used,
@@ -348,13 +353,29 @@ export async function runResume(
         ([key]) => key !== escalation.counter,
       ),
     );
+    const resumed: LoopState = { ...state, attempts, escalation: null };
+    // EN: Returning to a stalled extension would be a dead end (no finding to extend, nothing to lock), so the loop
+    // EN: moves on to `reporting` and the history names the reason.
+    // RU: Возврат в остановившееся расширение был бы тупиком (нет замечаний для расширения, нечего блокировать), поэтому
+    // RU: цикл переходит в `reporting`, а история называет причину.
+    const stall =
+      escalation.resume_phase === "extending-tests"
+        ? await readExtensionStall(ctx.paths, {
+            ...resumed,
+            phase: "extending-tests",
+          })
+        : null;
+    const target: Phase =
+      stall === null ? escalation.resume_phase : "reporting";
     const next = withHistoryReason(
       moveTo(
-        { ...state, attempts, escalation: null },
-        escalation.resume_phase,
+        resumed,
+        target,
         now,
         "resume",
-        `approved by ${approvedBy}`,
+        stall === null
+          ? `approved by ${approvedBy}`
+          : `approved by ${approvedBy}; ${stall.reason}, advanced to reporting`,
         decision.fields,
       ),
       recommendationReason(request),

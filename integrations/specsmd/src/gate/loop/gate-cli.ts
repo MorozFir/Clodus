@@ -11,6 +11,7 @@ import { LENSES, ROLES } from "../ledger/types.js";
 import { runBudget } from "./commands-budget.js";
 import { runConflict, runConflictResolve } from "./commands-conflict.js";
 import { runFixPass } from "./commands-fix-pass.js";
+import { runStubFiles } from "./commands-stub-files.js";
 import {
   runAbort,
   runDecide,
@@ -348,6 +349,20 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           },
           "approved-by": approvedBy,
           ...decisionOptions,
+        },
+      ),
+      command(
+        "stub-files",
+        "Replace the declared stub files of the snapshot (planning, or test-authoring before red)",
+        runStubFiles,
+        {
+          files: {
+            type: "string",
+            description:
+              "Repo-relative production files declared as stubs (comma-separated)",
+            valueName: "a,b,...",
+            required: true,
+          },
         },
       ),
       command("decide", "Decide: done, fix or escalate", runDecide),
