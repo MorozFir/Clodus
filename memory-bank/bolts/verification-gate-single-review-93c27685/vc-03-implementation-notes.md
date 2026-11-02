@@ -134,6 +134,15 @@ bolt.
 - Formatting was checked by hand against the prettier defaults; `npm run format:check` is outside the permission
   profile.
 
+## Review Fix (extra round, finding f-a15a3b20bf81)
+
+- `src/hook/bash-rules.ts`: `workerGateProblem` takes `roleRun` (`caller.agentId` set) and denies every recommendation
+  record of a role run; the worker session (no `agentId`) still records them. Repro tests:
+  `src/gate/loop/single-review-role-run.test.ts` (3 tests, lock epoch 19).
+- Dispositions recorded by the coordinator at CP-C: accepted f-7877117b8848 (`profile.ts` gap), f-713dde5df55b,
+  f-80f04556763f, f-b84064dda66a; deferred f-40853a28b15a, f-d531d55fa649, f-4132b6f98a94, f-d63029c3b76b,
+  f-ff5773da0c73, f-d60e5ea7ff5b, f-6b0ee3060968.
+
 ## Conflicts Raised
 
 None.

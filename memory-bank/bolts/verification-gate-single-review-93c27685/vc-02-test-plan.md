@@ -143,7 +143,13 @@ properties:
   - { ref: "single-review-enforcement#AC-1", test: "integrations/specsmd/src/gate/loop/single-review-decide.test.ts::single-review-enforcement AC-1 decide after the review round > single-review-enforcement AC-1 property: for any ledger and round of a version 2 snapshot without conflict and failed verifier decide is done" }
   - { ref: "single-review-enforcement#AC-2", test: "integrations/specsmd/src/gate/loop/single-review-refusals.test.ts::single-review-enforcement AC-2 refusals after the review round > single-review-enforcement AC-2 property: any combination of the refused options leaves state.json, findings.json and events.jsonl unchanged" }
   - { ref: "running-bolt-snapshot#AC-1", test: "integrations/specsmd/src/gate/loop/single-review-legacy-snapshot.test.ts::running-bolt-snapshot AC-1 a legacy snapshot finishes under its own limits > running-bolt-snapshot AC-1 property: for any legacy snapshot decide gives the result of the old table while a version 2 snapshot of the same ledger gives single-round" }
-extensions: {}
+extensions:
+  "f-a15a3b20bf81":
+    tests:
+      - "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a implementer role run is denied every recommendation record, with and without the worker environment"
+      - "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a test author role run is denied every recommendation record, with and without the worker environment"
+      - "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a role run launched through a shell wrapper is denied the record as well"
+    epoch: 19
 ```
 
 ## Properties
@@ -174,4 +180,5 @@ extensions: {}
 Tests added in the verify loop, one entry per load-bearing finding. Record the same links in the `extensions` map of
 the traceability block with the lock epoch that included them.
 
-- none yet
+- `f-a15a3b20bf81` (role runs record recommendation records): `single-review-role-run.test.ts`, three tests, lock
+  epoch 19.

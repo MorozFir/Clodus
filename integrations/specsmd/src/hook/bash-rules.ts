@@ -1318,14 +1318,18 @@ const recordedByCoordinator = (what: string): string =>
 
 // EN: Deny reason for a worker running a gate command that records a human decision, else `null`.
 // RU: Причина запрета для рабочего, выполняющего команду ворот с решением человека, иначе `null`.
-function workerGateProblem(invocation: Invocation): string | null {
+function workerGateProblem(
+  invocation: Invocation,
+  roleRun: boolean,
+): string | null {
   const { args } = invocation;
   const human = humanOnlyCommand(args);
   // EN: A recommendation record (CP-A, CP-B, gate resume, procedural conflict) is no human decision; the run-time checks
-  // EN: below still apply to it.
+  // EN: below still apply to it. Only the worker session records it: a role run (`agentId` set) never does.
   // RU: Запись по рекомендации (CP-A, CP-B, возобновление ворот, процедурный конфликт) не является решением человека;
-  // RU: проверки времени выполнения ниже к ней все равно применяются.
-  if (human !== null && !isRecommendationArgs(args)) {
+  // RU: проверки времени выполнения ниже к ней все равно применяются. Ее записывает только сессия рабочего: запуск роли
+  // RU: (задан `agentId`) не записывает никогда.
+  if (human !== null && (roleRun || !isRecommendationArgs(args))) {
     return recordedByCoordinator(
       `aidlc-gate ${human} records a human decision`,
     );
@@ -1576,7 +1580,9 @@ async function runTimeProblem(
   if (!worker) {
     return null;
   }
-  const problem = workerGateProblem(invocation) ?? workerRunProblem(invocation);
+  const problem =
+    workerGateProblem(invocation, ctx.caller.agentId !== undefined) ??
+    workerRunProblem(invocation);
   return problem === null
     ? recordedByCoordinator(
         `${what} and may be aidlc-gate or aidlc-run, so a human decision cannot be ruled out`,
@@ -1715,7 +1721,7 @@ async function decisionGuard(
       const problem = !worker
         ? null
         : invocation.tool === "aidlc-gate"
-          ? workerGateProblem(invocation)
+          ? workerGateProblem(invocation, ctx.caller.agentId !== undefined)
           : workerRunProblem(invocation);
       if (problem !== null) {
         return deny(problem);
