@@ -104,10 +104,10 @@ function readRecords(record: string): ProbeRecord[] {
 // RU: Собирает то, что тестируемый код пишет в stderr (напрямую или через console.error / console.warn).
 function captureStderr(): () => string {
   const chunks: string[] = [];
-  vi.spyOn(process.stderr, "write").mockImplementation(((chunk: unknown) => {
+  vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => {
     chunks.push(String(chunk));
     return true;
-  }) as typeof process.stderr.write);
+  });
   const collect = (...args: unknown[]): void => {
     chunks.push(`${args.map(String).join(" ")}\n`);
   };
@@ -121,7 +121,7 @@ function captureStderr(): () => string {
 function deadPid(): number {
   const child = spawnSync(NODE, ["-e", "0"]);
   expect(child.status).toBe(0);
-  return child.pid as number;
+  return child.pid;
 }
 
 function writeLockRecord(dir: string, content: string): void {

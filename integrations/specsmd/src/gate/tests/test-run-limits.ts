@@ -2,7 +2,18 @@
 // EN: `memory-bank/execution.yaml` and the detection of stale slot locks of dead processes.
 // RU: Лимиты тестовых запусков gate: общая блокировка тестовых запусков в общем каталоге git, лимит воркеров vitest из
 // RU: `memory-bank/execution.yaml` и обнаружение устаревших блокировок слотов мертвых процессов.
-import { NotImplementedError } from "./go-subtests.js";
+import { readFile } from "node:fs/promises";
+import { basename, resolve } from "node:path";
+import { loadExecutionSettings } from "../../run/execution-config.js";
+import {
+  testRunLockPath,
+  testWorkersArg,
+  withTestRunLock,
+} from "../../run/scheduler/test-lock.js";
+import { LockTimeoutError } from "../../shared/errors.js";
+import { exec } from "../../shared/exec.js";
+import { isProcessAlive } from "../../shared/fs-atomic.js";
+import { ConfigError } from "./config.js";
 
 /**
  * EN: `tests.max_parallel_runs` and `tests.max_workers` of `memory-bank/execution.yaml`.
@@ -51,10 +62,21 @@ export interface GateTestRunResult<T> {
  * RU: Читает лимиты тестовых запусков из `<cwd>/memory-bank/execution.yaml` (по умолчанию 1 и 2 для отсутствующего
  * RU: файла; неверный файл - `RunConfigError` загрузчика, код 5).
  */
-export function loadRunLimits(cwd: string): Promise<RunLimits> {
-  void cwd;
-  return Promise.reject(new NotImplementedError("loadRunLimits"));
+export async function loadRunLimits(cwd: string): Promise<RunLimits> {
+  const { config } = await loadExecutionSettings(cwd);
+  return {
+    maxParallelRuns: config.tests.max_parallel_runs,
+    maxWorkers: config.tests.max_workers,
+  };
 }
+
+// EN: An argument that names the vitest program (`vitest`, `.../vitest`, `vitest.mjs`).
+// RU: Аргумент, называющий программу vitest (`vitest`, `.../vitest`, `vitest.mjs`).
+const VITEST = /^vitest(\.[cm]?js)?$/;
+
+// EN: A worker option of the command itself.
+// RU: Собственный параметр воркеров команды.
+const WORKER_OPTION = /^--(maxWorkers|max-workers|poolOptions)(?:[=.]|$)/;
 
 /**
  * EN: Appends `--maxWorkers=<maxWorkers>` to a vitest command without a worker option of its own; other commands are
@@ -66,9 +88,26 @@ export function withWorkers(
   command: readonly string[],
   limits: RunLimits,
 ): readonly string[] {
-  void command;
-  void limits;
-  throw new NotImplementedError("withWorkers");
+  const runsVitest = command.some((argument) =>
+    VITEST.test(basename(argument)),
+  );
+  if (!runsVitest || command.some((argument) => WORKER_OPTION.test(argument))) {
+    return command;
+  }
+  return [
+    ...command,
+    testWorkersArg({
+      backend: "auto",
+      max_parallel_bolts: 1,
+      verifiers_per_bolt: 1,
+      max_parallel_refuters: 1,
+      min_free_memory_mb: 0,
+      tests: {
+        max_parallel_runs: limits.maxParallelRuns,
+        max_workers: limits.maxWorkers,
+      },
+    }),
+  ];
 }
 
 /**
@@ -77,13 +116,54 @@ export function withWorkers(
  * RU: Блокировки слотов `commonDir` (первые `slots` слотов), pid владельца которых не жив или запись которых нечитаема;
  * RU: только читает, никогда не удаляет и не пишет блокировку.
  */
-export function reclaimedSlots(
+export async function reclaimedSlots(
   commonDir: string,
   slots: number,
 ): Promise<readonly ReclaimedSlot[]> {
-  void commonDir;
-  void slots;
-  return Promise.reject(new NotImplementedError("reclaimedSlots"));
+  const found: ReclaimedSlot[] = [];
+  const first = testRunLockPath(commonDir);
+  for (let slot = 0; slot < slots; slot += 1) {
+    const path = slot === 0 ? first : `${first}-${String(slot)}`;
+    let text: string;
+    try {
+      text = await readFile(`${path}/.lock`, "utf8");
+    } catch {
+      // EN: No record: the slot is free. RU: Записи нет: слот свободен.
+      continue;
+    }
+    const pid = holderPid(text);
+    if (pid === null || !isProcessAlive(pid)) {
+      found.push({ path, pid });
+    }
+  }
+  return found;
+}
+
+// EN: The holder pid of a lock record, `null` when the record is unreadable.
+// RU: pid владельца из записи блокировки, `null`, если запись нечитаема.
+function holderPid(text: string): number | null {
+  try {
+    const record = JSON.parse(text) as { pid?: unknown } | null;
+    return typeof record?.pid === "number" && Number.isInteger(record.pid)
+      ? record.pid
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// EN: The absolute git common directory of `cwd`, `null` outside a repository.
+// RU: Абсолютный общий каталог git для `cwd`, `null` вне репозитория.
+async function commonDirOf(cwd: string): Promise<string | null> {
+  try {
+    const result = await exec(["git", "rev-parse", "--git-common-dir"], {
+      cwd,
+    });
+    const line = result.stdout.trim();
+    return result.status === 0 && line !== "" ? resolve(cwd, line) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -93,13 +173,51 @@ export function reclaimedSlots(
  * RU: пишет в stderr ожидание и каждую перехваченную устаревшую блокировку. Тайм-аут блокировки - ошибка конфигурации
  * RU: (код 5).
  */
-export function withGateTestRun<T>(
+export async function withGateTestRun<T>(
   cwd: string,
   run: () => Promise<T>,
   options: GateTestRunOptions = {},
 ): Promise<GateTestRunResult<T>> {
-  void cwd;
-  void run;
-  void options;
-  return Promise.reject(new NotImplementedError("withGateTestRun"));
+  const limits = await loadRunLimits(cwd);
+  const commonDir = await commonDirOf(cwd);
+  if (commonDir === null) {
+    // EN: Outside a repository there is no shared lock domain.
+    // RU: Вне репозитория нет общей области блокировки.
+    return { value: await run(), waited: false, waitMs: 0, reclaimed: [] };
+  }
+  const reclaimed = await reclaimedSlots(commonDir, limits.maxParallelRuns);
+  for (const slot of reclaimed) {
+    const holder = slot.pid === null ? "unreadable" : String(slot.pid);
+    process.stderr.write(
+      slot.pid === null
+        ? `test-run lock ${slot.path} reclaimed (record is ${holder})\n`
+        : `test-run lock ${slot.path} reclaimed (holder pid ${holder} is not running)\n`,
+    );
+  }
+  try {
+    const result = await withTestRunLock(
+      commonDir,
+      {
+        maxParallelRuns: limits.maxParallelRuns,
+        ...(options.timeoutMs === undefined
+          ? {}
+          : { timeoutMs: options.timeoutMs }),
+        ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+      },
+      run,
+    );
+    if (result.waited) {
+      process.stderr.write(
+        `test run waited ${String(result.waitMs)} ms for a slot\n`,
+      );
+    }
+    return { ...result, reclaimed };
+  } catch (error) {
+    if (error instanceof LockTimeoutError) {
+      throw new ConfigError(`test-run lock: ${error.message}`, {
+        cause: error,
+      });
+    }
+    throw error;
+  }
 }

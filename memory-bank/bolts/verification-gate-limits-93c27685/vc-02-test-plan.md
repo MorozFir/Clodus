@@ -104,3 +104,8 @@ None.
 ## Extensions
 
 None.
+
+- Amendment (conflict `c-a98d66812d86`, resolved test-wrong): removed three unnecessary type assertions flagged by
+  `@typescript-eslint/no-unnecessary-type-assertion` (stderr spy `mockImplementation` cast in
+  `test-run-limits.test.ts` and `refuter-precedence.test.ts`, `child.pid as number` in `test-run-limits.test.ts`);
+  test names, behaviour and assertions unchanged.

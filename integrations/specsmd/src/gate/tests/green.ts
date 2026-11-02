@@ -504,6 +504,7 @@ export async function runGreenGate(
         cwd,
         command: coverageCommand,
         read: profile.coverage_format === "lcov" ? "lcov" : "out",
+        testRun: true,
         ...timeout,
       });
       let data: CoverageData | null = null;

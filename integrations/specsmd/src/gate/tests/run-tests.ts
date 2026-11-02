@@ -9,6 +9,12 @@ import { ConfigError, expandCommand } from "./config.js";
 import { parseGoTestJson } from "./parse-go-test-json.js";
 import { parseVitestJson } from "./parse-vitest-json.js";
 import type { ParsedTestReport } from "./test-report.js";
+import {
+  loadRunLimits,
+  withGateTestRun,
+  withWorkers,
+  type RunLimits,
+} from "./test-run-limits.js";
 import type { Command, EffectiveConfig } from "./types.js";
 
 export interface TestRun {
@@ -34,19 +40,38 @@ export interface TestRunOptions {
  * EN: A command that cannot start is a configuration error (exit 5); a timeout or an unreadable report is a result.
  * RU: Запускает команду без оболочки. Команда с `{out}` читается из этого файла, иначе из stdout.
  * RU: Команда, которую не удалось запустить, - ошибка конфигурации (код 5); тайм-аут или нечитаемый отчет - результат.
+ * EN: The run takes a slot of the shared test-run lock and a vitest command carries `--maxWorkers` of `execution.yaml`.
+ * RU: Запуск занимает слот общей блокировки тестовых запусков, а команда vitest получает `--maxWorkers` из
+ * RU: `execution.yaml`.
  */
 export async function runTestCommand(
   options: TestRunOptions,
 ): Promise<TestRun> {
+  const limits = await loadRunLimits(options.cwd);
+  const { value } = await withGateTestRun(options.cwd, () =>
+    runUnlocked(options, limits),
+  );
+  return value;
+}
+
+async function runUnlocked(
+  options: TestRunOptions,
+  limits: RunLimits,
+): Promise<TestRun> {
   const dir = await mkdtemp(join(tmpdir(), "aidlc-gate-"));
   try {
     const out = join(dir, "report.json");
-    const argv = expandCommand(options.command, {
-      out,
-      dir,
-      ...(options.regex === undefined ? {} : { regex: options.regex }),
-      ...(options.packages === undefined ? {} : { packages: options.packages }),
-    });
+    const argv = withWorkers(
+      expandCommand(options.command, {
+        out,
+        dir,
+        ...(options.regex === undefined ? {} : { regex: options.regex }),
+        ...(options.packages === undefined
+          ? {}
+          : { packages: options.packages }),
+      }),
+      limits,
+    );
     const readsFile = options.command.some((argument) =>
       argument.includes("{out}"),
     );

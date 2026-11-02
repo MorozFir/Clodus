@@ -104,10 +104,10 @@ function warning(execution: number, other: number, file: string): string {
 // RU: Собирает то, что тестируемый код пишет в stderr (напрямую или через console.error / console.warn).
 function captureStderr(): () => string {
   const chunks: string[] = [];
-  vi.spyOn(process.stderr, "write").mockImplementation(((chunk: unknown) => {
+  vi.spyOn(process.stderr, "write").mockImplementation((chunk: unknown) => {
     chunks.push(String(chunk));
     return true;
-  }) as typeof process.stderr.write);
+  });
   const collect = (...args: unknown[]): void => {
     chunks.push(`${args.map(String).join(" ")}\n`);
   };

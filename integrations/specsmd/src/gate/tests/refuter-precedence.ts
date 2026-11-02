@@ -2,7 +2,10 @@
 // EN: `memory-bank/verification.yaml` over the default.
 // RU: Действующее `max_parallel_refuters` gate: `memory-bank/execution.yaml` важнее переопределения болта, оно важнее
 // RU: `memory-bank/verification.yaml`, а тот - значения по умолчанию.
-import { NotImplementedError } from "./go-subtests.js";
+import {
+  loadExecutionLimits,
+  resolveRefuters,
+} from "../../run/scheduler/limits.js";
 
 /**
  * EN: A raw `loop.max_parallel_refuters` value with the repository-relative file that holds it.
@@ -41,9 +44,26 @@ export interface GateRefuters {
  * RU: Разрешает `max_parallel_refuters`: значение болта заменяет значение проекта, затем `resolveRefuters` применяет
  * RU: приоритет `execution.yaml`.
  */
-export function resolveGateRefuters(
+export async function resolveGateRefuters(
   input: GateRefutersInput,
 ): Promise<GateRefuters> {
-  void input;
-  return Promise.reject(new NotImplementedError("resolveGateRefuters"));
+  // EN: The bolt value replaces the project value (bolt > project).
+  // RU: Значение болта заменяет значение проекта (болт > проект).
+  const verification =
+    input.bolt.value !== undefined ? input.bolt : input.project;
+  const limits = await loadExecutionLimits(input.root);
+  const resolution = resolveRefuters(limits, verification);
+  let source: string;
+  if (limits.sources.max_parallel_refuters === "file") {
+    source = limits.file;
+  } else if (verification.value !== undefined) {
+    source = verification.file;
+  } else {
+    source = "default";
+  }
+  return {
+    value: resolution.value,
+    source,
+    warnings: resolution.warnings,
+  };
 }
