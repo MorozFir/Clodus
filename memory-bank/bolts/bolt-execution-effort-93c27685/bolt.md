@@ -4,7 +4,6 @@ unit: bolt-execution
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
 status: planned
-review: end-of-bolt
 stories:
   - effort-per-model
 created: 2026-10-30T15:00:00Z
@@ -56,9 +55,6 @@ Decide effort support from the effort levels of the resolved model. Findings lis
 ## Bolt Type
 
 **Type**: tdd-verified-construction-bolt
-
-Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
-after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
 
 ## Expected Outputs
 

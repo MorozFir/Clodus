@@ -4,7 +4,6 @@ unit: bolt-execution
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
 status: planned
-review: end-of-bolt
 stories:
   - finish-no-worktree-code
   - finish-refused-for-worker
@@ -65,9 +64,6 @@ models:
 ## Bolt Type
 
 **Type**: tdd-verified-construction-bolt
-
-Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
-after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
 
 ## Expected Outputs
 

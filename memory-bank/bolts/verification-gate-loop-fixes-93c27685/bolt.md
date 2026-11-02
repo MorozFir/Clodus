@@ -4,7 +4,6 @@ unit: verification-gate
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
 status: planned
-review: end-of-bolt
 stories:
   - verify-loop-deadlock
   - stub-files-amend
@@ -61,9 +60,6 @@ Remove the verify-loop deadlock, add the `stub_files` amend command and name the
 ## Bolt Type
 
 **Type**: tdd-verified-construction-bolt
-
-Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
-after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
 
 ## Expected Outputs
 

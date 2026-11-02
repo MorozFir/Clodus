@@ -4,7 +4,6 @@ unit: methodology-docs
 intent: parallelisation-followups-93c27685
 type: simple-construction-bolt
 status: planned
-review: end-of-bolt
 stories:
   - docs-bilingual-sync
   - vendored-flow-sync
@@ -65,9 +64,6 @@ Bilingual documentation of the intent and a clean `aidlc-sync verify`. Findings 
 ## Bolt Type
 
 **Type**: simple-construction-bolt
-
-Until `verification-gate-single-review-93c27685` is integrated, this bolt runs with `review: end-of-bolt`: one review round
-after the green gate, CP-A, CP-B and procedural conflicts decided by recommendation, every finding settled at CP-C.
 
 ## Expected Outputs
 
