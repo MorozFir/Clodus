@@ -9,6 +9,10 @@ import {
   intentExists,
   readRequirements,
 } from "../../autonomy/level.js";
+import {
+  resolveTrustedLevel,
+  worktreeKind,
+} from "../../autonomy/trusted-root.js";
 import { defaultGitRun, gitText } from "../../git/worktree/git-run.js";
 import { listGitWorktrees } from "../../git/worktree/git-provider.js";
 import type { WorktreeEntry } from "../../git/worktree/types.js";
@@ -69,6 +73,18 @@ export async function resolveCoordinatorRoot(
 ): Promise<string> {
   if (!(await intentExists(root, intent))) {
     return root;
+  }
+  // EN: In a bolt worktree `requirements.md` is a file the worker can write, so neither `git.topic_branch` nor
+  // EN: `git.topic_worktree` is read from it: the coordinator work tree comes from the topic branch of the repository
+  // EN: (`resolveTrustedLevel`), and an unknown one is the work tree itself, never a path named by the worker.
+  // RU: В рабочем дереве болта `requirements.md` - файл, доступный рабочему для записи, поэтому ни `git.topic_branch`,
+  // RU: ни `git.topic_worktree` из него не читаются: рабочее дерево координатора берется по ветке темы репозитория
+  // RU: (`resolveTrustedLevel`), а неизвестное - это само рабочее дерево, но не путь, названный рабочим.
+  if ((await worktreeKind(root)).kind !== "other") {
+    const trusted = await resolveTrustedLevel(root, intent);
+    return trusted.status === "trusted"
+      ? (trusted.coordinatorRoot ?? root)
+      : root;
   }
   const topic = await topicBranch(root, intent);
   if (topic !== null && (await currentBranch(root)) !== topic) {

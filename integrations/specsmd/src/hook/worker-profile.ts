@@ -771,7 +771,9 @@ function writeTarget(
         problem: "the file is under the home directory, which is not known",
       };
     }
-    return resolve(home, tilde[2] ?? "");
+    // EN: `~//x` is `$HOME//x`: extra slashes do not make the path absolute.
+    // RU: `~//x` - это `$HOME//x`: лишние слеши не делают путь абсолютным.
+    return resolve(home, (tilde[2] ?? "").replace(/^\/+/, ""));
   }
   if (isAbsolute(target)) {
     return resolve(target);

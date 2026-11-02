@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-4964e6c868b2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:83-88",
+      "note": "in a bolt (or unknown-kind) worktree the function returns `root` itself when the trusted level is fail-closed or coordinatorRoot is null, before the git worktree list lookup at lines 89-97 is reached"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:278-284",
+      "note": "an unreadable verification/state.json (bolt without gate state) is fail-closed"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+      "note": "topicWorktree is null when git.topic_worktree is absent, null or not a directory relative to the bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+      "note": "the topic-branch path returns trusted with coordinatorRoot: topicWorktree, i.e. null in that case"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80",
+      "note": "the question event is appended to the log under the returned root, so it lands in the bolt worktree"
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/requirements.md:11",
+      "note": "real intents record `topic_worktree: null` (also gate-upstream-relock, verification-agents) or a relative path (gate-checkpoint-reject line 11), so case (b) occurs on existing data"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bolt-worktree ask can still resolve the topic worktree when resolveTrustedLevel is fail-closed or yields coordinatorRoot null. worktrees.ts:83-88 returns `root` in both cases and never reaches the topic-branch lookup in git worktree list that the base version used for every non-topic worktree, while trusted-root.ts:278-284 and 338-342/384-389 produce exactly those outcomes for a bolt without gate state and for an intent whose topic_worktree is null or relative, which existing intents in memory-bank do record. The question is therefore appended (ask.ts:79-80) to the bolt worktree's log with exit 0 instead of the coordinator's, a regression on a normal escalation path; AC-2 forbids taking the root from worker-writable data but does not require dropping the trusted branch-based lookup."
+}

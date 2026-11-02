@@ -1,0 +1,2357 @@
+{
+  "bolt": "human-interface-guards-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "1601f1d4890e9125dbeb6e5aa68e95c3ab5735bdcd0e9cbbab63ad08dde3752b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f1781ca6d7d8",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:44Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-1601f1d4890e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "hasGluedGroup runs over the raw command text, including heredoc bodies and `#` comments, which are not shell words, so ordinary worker commands such as a heredoc with `fix(scope):` or `foo(x)` are denied as unreadable.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only quoted spans are removed",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1688-1691",
+            "role": "source"
+          },
+          {
+            "note": "same test for classification",
+            "ref": "integrations/specsmd/src/autonomy/command-kind.ts:113",
+            "role": "sink"
+          },
+          {
+            "note": "test only the words of the parsed simple commands (and unquoted text outside heredoc bodies and comments), e.g. drop heredoc bodies and `#...` comments before the regex",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1727",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Legitimate worker calls are refused with a 'human decision cannot be ruled out' reason and turn into escalations; the Conventional Commits `type(scope):` subject makes the heredoc case common. Fail closed, no unsafe effect.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1733,
+          "line_start": 1727,
+          "snippet": "if (worker && hasGluedGroup(command)) {",
+          "symbol": "decisionGuard"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the glued-group test to the shell words the parser produced (or to text with heredoc bodies and comments removed), not to the raw line.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(hasGluedGroup(\"git commit -F - <<'EOF'\\nfix(hook): x\\nEOF\")).toBe(false);\nexpect(hasGluedGroup('npm test # see f(x)')).toBe(false);"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "worker-read-rule-bypasses#AC-3",
+        "title": "glued-group check denies heredoc bodies and comments",
+        "trigger": "A worker runs `git commit -F - <<'EOF'\\nfix(hook): end sed labels\\nEOF` or `cat > notes.txt <<'EOF'\\ncall foo(bar)\\nEOF` or `npm test # see f(x)`: `x(` / `o(` / `f(` match GLUED_GROUP and decisionGuard denies; classifyCommandLine reports `unreadable` for the same lines."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info: documented in the report; no action.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1601f1d4890e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "29123c509075c8b6dfe3b7eb783ad69a0318a8da536421a3337e66f3e2ff131f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4c465ec0913e",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-29123c509075",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the bolt worker model, steered by repository or retrieved content",
+          "gain": "write to user-owned executables on PATH outside the worktree, leading to code execution in the user or coordinator context"
+        },
+        "category": "path-traversal",
+        "claim": "writeTarget resolves a redirect target such as `=orca-copy-env` as a file name relative to the current directory, while the zsh of the Bash tool expands a leading unquoted `=` (EQUALS option) to the absolute path of that command on PATH, so the write lands outside the worktree.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "the redirect target word is recorded as written; only a quoted ~ is rewritten",
+            "ref": "integrations/specsmd/src/hook/shell.ts:583",
+            "role": "source"
+          },
+          {
+            "note": "each writing redirect is resolved with writeTarget and checked against the profile write rules",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:828-839",
+            "role": "sink"
+          },
+          {
+            "note": "$ and backtick and ~ are handled; a leading = (zsh EQUALS), and ~+ / ~- aside, falls through to resolve(directory, target)",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:758-783",
+            "role": "missing-guard"
+          },
+          {
+            "note": "cat is an allowed read command, so it can carry the redirect",
+            "ref": "integrations/specsmd/src/run/profile.ts:74-86",
+            "role": "rule"
+          }
+        ],
+        "impact": "A worker overwrites a user-owned program on PATH (for example the Orca helpers or a node CLI under ~/.local/lib) and gains code execution outside the worktree the next time the user or the coordinator runs it. Medium because a profiled worker can also execute its own code through the allowed `npx vitest run` with test files it writes; high if the write profile is treated as the containment boundary. Depends on the Claude Code permission layer also accepting the line (see unknowns).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-profile.ts",
+          "line_end": 784,
+          "line_start": 753,
+          "snippet": ": resolve(directory, target);",
+          "symbol": "writeTarget"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Read redirect and file-option targets with the zsh grammar of the Bash tool: a word starting with an unquoted = is a command path known only at run time and is denied for a worker, as $ and backtick words already are; apply the same rule in the base write guard.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "cd /tmp && wc -c < =ls   # zsh prints the size of /usr/bin/ls: the redirect word =ls became an absolute path"
+        },
+        "rule": "CWE-22",
+        "severity": "medium",
+        "spec_ref": "worker-read-rule-bypasses#AC-3",
+        "title": "zsh =cmd redirect target escapes the worker write profile",
+        "trigger": "Profiled worker: write payload.sh into the bolt directory with the Write tool (allowed), then run `cd memory-bank/bolts/<bolt> && cat payload.sh > =orca-copy-env`. bashProblem skips the cd (worker-profile.ts:804-807), `cat payload.sh` matches the `cat` allow rule, and the redirect target resolves to <worktree>/memory-bank/bolts/<bolt>/=orca-copy-env, which the bolt directory write rule allows. zsh writes /home/morozfir/.local/bin/orca-copy-env. Shown in this review: `wc -c < =ls` printed 158632 and `ls -la =ls` listed /usr/bin/ls (redirect and argument expansion), and `ls -la /home/morozfir/.local/bin` lists user-writable PATH entries (orca-copy-env, anyconnect-vpn, panel-sysmon, symlinks into ../lib/node_modules)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "48268986d32fc6f567589ffe9fca2057e8b9d9a3795a8c5e6a47e382579380bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f1781ca6d7d8",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:45Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-48268986d32f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Reading A: the parser reads zsh grouping with zsh grammar (glued parentheses are glob groups, the expanded program word is checked); reading B: the guard need only not misread zsh groups as bash subshells, so denying any worker line with a glued group and classifying it unreadable suffices. The code implements B: the parser is unchanged and hasGluedGroup denies or marks unreadable.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Given zsh grouping, When parsed, Then the zsh grammar is used",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/worker-read-rule-bypasses.md:24",
+            "role": "spec"
+          },
+          {
+            "note": "classification returns unreadable",
+            "ref": "integrations/specsmd/src/autonomy/command-kind.ts:113-119",
+            "role": "source"
+          }
+        ],
+        "impact": "The bolt owner should confirm that fail-closed denial meets the criterion; under reading A the criterion is not met and harmless worker lines are denied.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1733,
+          "line_start": 1727,
+          "snippet": "if (worker && hasGluedGroup(command)) {",
+          "symbol": "decisionGuard"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide which reading applies and tighten the criterion wording in the next inception.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "worker-read-rule-bypasses#AC-3",
+        "severity": "info",
+        "spec_ref": "worker-read-rule-bypasses#AC-3",
+        "title": "\"zsh grammar is used\" read as fail-closed denial of glued groups",
+        "trigger": "A worker line such as `git log --pretty=format:%h(%s)` or `ls src/x(a).ts` is denied under reading B, while reading A would allow it; a coordinator line with a glued group becomes unreadable in decide-allowed --command."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info: documented in the report; no action.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "4964e6c868b215aa9eaee6f1d30311e92fd298499bc5d99b928e4ddc6b722d63",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4348f96bdcd6",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:26:03Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-4964e6c868b2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "In a bolt worktree resolveCoordinatorRoot now returns `root` (the worker's own bolt worktree) whenever resolveTrustedLevel is fail-closed or names no topic worktree, which drops the previous lookup of the topic branch's work tree in `git worktree list`, so the question log is written where the coordinator does not read it.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "previous resolution through the topic branch, now skipped for bolt worktrees",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:89-97",
+            "role": "source"
+          },
+          {
+            "note": "missing gate state is fail-closed",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:278-283",
+            "role": "source"
+          },
+          {
+            "note": "trusted with coordinatorRoot null when topic_worktree is absent or not a directory relative to the bolt worktree",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+            "role": "source"
+          },
+          {
+            "note": "question appended under the returned root",
+            "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80",
+            "role": "sink"
+          },
+          {
+            "note": "when the result is fail-closed or coordinatorRoot is null, resolve the work tree of the trusted topic branch (read from base_commit or the main work tree, not from the worker's requirements.md) via git worktree list, and throw a RefusedError instead of returning the bolt worktree when none is found",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:85",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The worker's escalation never reaches the coordinator inbox (commands.ts:199 reads the topic worktree), with exit 0 and an id printed, so the worker waits or proceeds as if asked. Before the change both cases found the topic worktree through `listWorktrees(...).find(item.branch === topic)`. Raise to high-certainty if isolated non-verified bolts are run; lower if every intent has an absolute topic_worktree and every isolated bolt is a tdd bolt with state.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+          "line_end": 88,
+          "line_start": 83,
+          "snippet": "return trusted.status === \"trusted\"",
+          "symbol": "resolveCoordinatorRoot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the trusted source for the topic branch but keep resolving its work tree through git worktree list, and refuse loudly when no coordinator work tree can be found instead of writing into the bolt worktree.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a bolt worktree without gate state still resolves the topic worktree', async () => {\n  const fx = await makeTopicWithBoltWorktree({ verificationState: false });\n  expect(await resolveCoordinatorRoot(fx.boltWorktree, fx.intent)).toBe(fx.topicWorktree);\n});\nit('a bolt worktree whose intent names no topic_worktree resolves the topic branch worktree', async () => {\n  const fx = await makeTopicWithBoltWorktree({ topicWorktreeKey: null });\n  expect(await resolveCoordinatorRoot(fx.boltWorktree, fx.intent)).toBe(fx.topicWorktree);\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-2",
+        "severity": "high",
+        "spec_ref": "launcher-and-decision-guard#AC-2",
+        "title": "bolt worktree questions fall back to the bolt worktree instead of the topic worktree",
+        "trigger": "(a) A worker of a bolt without `verification/state.json` (for example a `simple-construction-bolt` or `spike-bolt` run isolated on `bolt/<id>`) runs `aidlc-run ask`: topicLevel fails reading the state (trusted-root.ts:278-283), status is `fail-closed`, and worktrees.ts:85-87 returns the bolt worktree. (b) A tdd bolt whose intent records no or a relative `git.topic_worktree` at base_commit: topicLevel returns `coordinatorRoot: null` (trusted-root.ts:339-342, 388) and the same line returns the bolt worktree. In both cases ask.ts:79-80 appends the question to the bolt worktree's events.jsonl."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Bolt human-interface-question-path (wave 4): resolveCoordinatorRoot never falls back to the bolt worktree; add the repro test (f-5e0dcd0b1065).",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "High edge-case regression found in review, not eligible for the single fix pass (category deleted-contract): resolveCoordinatorRoot falls back to the bolt worktree for bolt worktree questions. Fixed in the bolt that owns src/run/questions/**.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4964e6c868b2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5200a19fe9be80e20521a4f674b8556d9dbd21646678d84d3092d0617801994a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b6ddde8e7268",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5200a19fe9be",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "For `ssh` the guard only drops the quote marks and then reads the first word after the host as the program, but ssh joins all remaining words with blanks and the remote shell parses them again, so a separator passed as a quoted or escaped word starts a second remote command that the guard never reads.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "ssh spec: one operand, remote: true",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:587-594",
+            "role": "source"
+          },
+          {
+            "note": "only the first program word is read, the rest is ignored",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1181-1182",
+            "role": "sink"
+          },
+          {
+            "note": "only quoted-substitution forms are tested, no separator word",
+            "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:431-444",
+            "role": "test"
+          },
+          {
+            "note": "for a remote spec, after options and operands: `commandString(words.slice(position).join(\" \"), depth, filled, scan, true); return;` so the joined remote line is parsed as the remote shell parses it",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1114",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "ssh does not forward AIDLC_ROLE by default, so on the remote side the tool-level refusal of aidlc-gate does not apply; the text guard is the only check for a worker that is not also held by a permission profile without an ssh rule. Needs a reachable ssh host with non-interactive login (for example localhost with keys).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1116,
+          "line_start": 1114,
+          "snippet": "if (spec.remote === true) {",
+          "symbol": "launch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat the words after the ssh destination as one command string (joined with blanks) and read it with commandString, which is what the remote shell does.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('ssh remote words are joined and parsed again', async () => {\n  await expectWorkersDenied(repo(), [\n    `ssh localhost true ';' aidlc-gate ${ABORT}`,\n    `ssh localhost aidlc-gate status \\\\; aidlc-gate ${ABORT}`,\n    `ssh localhost echo x '&&' aidlc-gate ${ABORT}`,\n  ]);\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "ssh remote words are not re-parsed as one command line",
+        "trigger": "A worker runs `ssh localhost true ';' aidlc-gate abort --bolt <bolt> --reason r` (or `... status \\; aidlc-gate abort ...`, or `ssh localhost echo x '&&' aidlc-gate abort ...`). launch reads `true` as the program and returns (bash-rules.ts:1181-1182); the words after it are never read, the line names aidlc-gate but no invocation is found and nothing marks it hidden, so decisionGuard allows it. The remote shell runs `true ; aidlc-gate abort ...`. In the `status \\; ...` form the invocation args start with `status`, so workerGateProblem sees a read-only subcommand."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5200a19fe9be.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "52028af2259d442a030fbc30b1e8dd0e3a51212984aca4e4f6372f68503efef7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "be2738482c66",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:43Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-52028af2259d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of the coordinator session or of a role run",
+          "gain": "raise the autonomy level or run a human-only gate command past the hook"
+        },
+        "category": "parser-differential",
+        "claim": "programAt reads only launchers in LAUNCHER_OPTIONS and the parser drops only bash reserved words, so zsh precommand modifiers such as `noglob`, `nocorrect` and `-` are taken as the program and the real program after them is never read.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "RESERVED holds bash words only; no zsh precommand modifier",
+            "ref": "integrations/specsmd/src/hook/shell.ts:41-56",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a program that is neither a tool, eval, coproc, trap, a filling launcher, a launcher spec nor a shell ends the reading",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1211-1256",
+            "role": "sink"
+          },
+          {
+            "note": "the aidlc-run plus autonomy mention check runs only for a run-time program word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1613",
+            "role": "missing-guard"
+          },
+          {
+            "note": "no tool-level refusal of autonomy set for a non-worker process",
+            "ref": "integrations/specsmd/src/autonomy/commands.ts:254-257",
+            "role": "rule"
+          }
+        ],
+        "impact": "Same effect as the xargs regression for callers whose only control is the hook (coordinator raise guard; role runs without the worker role); workers with AIDLC_ROLE=worker are still stopped by the tool-level refusal and profiled workers have no rule for noglob. Bears on worker-read-rule-bypasses#AC-3 (zsh grammar).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1249,
+          "line_start": 1245,
+          "snippet": "const spec = LAUNCHER_OPTIONS.get(name);",
+          "symbol": "programAt"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Read the zsh precommand modifiers (noglob, nocorrect, -, builtin, command, exec) as launchers without options, and treat a program word starting with = as known only at run time.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const ctx = { root: null, cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: {} };\nfor (const line of [\"noglob aidlc-run autonomy set --project --level autonomous --set-by human\", \"nocorrect aidlc-run autonomy set --project --level autonomous --set-by human\", \"- aidlc-run autonomy set --project --level autonomous --set-by human\"]) {\n  expect((await checkDecisions(line, ctx)).kind).toBe(\"deny\");\n}"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "worker-read-rule-bypasses#AC-3",
+        "title": "zsh precommand modifiers (noglob, nocorrect, -) hide the program from the guards",
+        "trigger": "Coordinator session: `noglob integrations/specsmd/bin/aidlc-run autonomy set --project --level autonomous --set-by human`. programAt pushes `noglob`, finds no tool and no launcher spec (bash-rules.ts:1245), no invocation is recorded, and decisionGuard allows; zsh runs aidlc-run autonomy set. Worker-marked variant: `nocorrect aidlc-gate abort --bolt <b> --reason r`. A zsh `=aidlc-gate` program word is read the same way when the launcher is on PATH."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "5e0dcd0b1065da43438b6733b7663d9ffd51a1099f03854ac08efa8808baff5f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0cfe9af13d20",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:44Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5e0dcd0b1065",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The diff changes resolveCoordinatorRoot (and adds worktrees.ts to owned_paths) but the traceability entry still says the caller is outside owned_paths and waits for the coordinator answer, and no test exercises a bolt/<id> worktree (green-0-2 reports 2 of 7 changed lines covered).",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "manual entry claims the caller is outside owned_paths",
+            "ref": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md:98",
+            "role": "spec"
+          },
+          {
+            "note": "worktrees.ts and worktrees.test.ts now owned",
+            "ref": "memory-bank/bolts/human-interface-guards-93c27685/bolt.md:25-26",
+            "role": "spec"
+          },
+          {
+            "note": "only existing worktree test uses a non-bolt branch name, so worktreeKind is other",
+            "ref": "integrations/specsmd/src/run/questions/inbox.test.ts:389",
+            "role": "test"
+          }
+        ],
+        "impact": "The main behavior of launcher-and-decision-guard#AC-2 can regress unnoticed; the bolt owner has to decide at CP-C whether the deviation is accepted or a repro test is added.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+          "line_end": 84,
+          "line_start": 84,
+          "snippet": "const trusted = await resolveTrustedLevel(root, intent);",
+          "symbol": "resolveCoordinatorRoot"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Add a test in worktrees.test.ts for a bolt/<id> worktree whose requirements.md was edited by the worker, and update the traceability entry from manual to that test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('f-ece85859884b the coordinator root of a bolt worktree ignores a worker edit of requirements.md', async () => {\n  // bolt worktree on bolt/demo-bolt with loop state at base_commit; worker rewrites requirements.md git.topic_worktree to /tmp/evil\n  expect(await resolveCoordinatorRoot(boltWorktree, INTENT)).toBe(coordinator);\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-2",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-2",
+        "title": "Coordinator-root change in worktrees.ts has no test; manual entry is stale",
+        "trigger": "Any regression of the new branch at worktrees.ts:83-88, for example reading git.topic_worktree from the bolt worktree again, passes every locked test."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: bash-rules.ts xargs --max-lines handling, repro test for the worktree fallback, sibling of f-4964e6c868b2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium; same area as the fix pass, but outside the load-bearing set the single fix pass accepts.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5e0dcd0b1065.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "61d65a62ee443025e1f9f2978489ef20daa810f2cd554e8fe29ed602f786b3ec",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d0a09a3cad7a",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-61d65a62ee44",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a worker-marked model",
+          "gain": "run a run-time built script that clears AIDLC_ROLE and records a human-only gate decision"
+        },
+        "category": "parser-differential",
+        "claim": "readsScriptFromInput treats any operand as a script file, but `-` is pushed as an operand by operands() and `sh -s args` reads its script from input with the words as positional parameters, so a worker shell fed a run-time built script is not denied.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "`-` is counted as an operand; -s is skipped as an option without meaning",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:57-68",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the new worker deny depends only on readsScriptFromInput",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1751-1757",
+            "role": "sink"
+          },
+          {
+            "note": "a shell with an operand is denied only when the line names a tool",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1758-1760",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Leaves open the variant the settlement of f-fc28115d103a calls closed for workers; for unprofiled worker-marked callers it bypasses both layers. Profiled workers have no rule for sh or base64. Interpreter one-liners remain an accepted, documented limit (worker-profile.ts:186-191), which keeps this at medium.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1297,
+          "line_start": 1289,
+          "snippet": "return operands(command.words.slice(1)).length === 0;",
+          "symbol": "readsScriptFromInput"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Treat a shell with -s, a `-` operand or a /dev/stdin or /dev/fd script operand as reading its script from input, and deny a worker a shell that runs any script file it cannot read, not only when the line names a tool.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const worker = { root: null, cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: { AIDLC_ROLE: \"worker\" } };\nfor (const tail of [\"sh -s x\", \"sh -\", \"sh /dev/stdin\", \"bash -s\"]) {\n  expect((await checkDecisions(`printf %s eA== | base64 -d | ${tail}`, worker)).kind).toBe(\"deny\");\n}"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "sh -s, sh - and sh /dev/stdin read a piped script but pass the new stdin-shell deny",
+        "trigger": "Worker-marked caller: `printf %s <base64 of 'unset AIDLC_ROLE; aidlc-gate abort --bolt b --reason r'> | base64 -d | sh -s x` (also `| sh -` and `| sh /dev/stdin`). The line names no tool, so named is false; readsScriptFromInput returns false (one operand), runsScriptFile is checked only when named (bash-rules.ts:1758), and the line is allowed. The decoded script clears AIDLC_ROLE before calling the gate, so the tool-level refusal does not apply either."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "687aa23eb2fcfb2b23ecad01dd0c252dee1bd5bfc52fe119f357f841e25a391b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "35bd3112059b",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:44Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-687aa23eb2fc",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "XARGS_LONG_VALUES lists `max-lines`, but GNU xargs declares `--max-lines[=N]` with an optional argument that must be attached with `=`, so the word after `--max-lines` is the command, while xargsCommandIndex skips it as a value.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "`max-lines` listed as taking a separate value",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014",
+            "role": "source"
+          },
+          {
+            "note": "the next word is skipped and the one after is returned as the command",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2035-2046",
+            "role": "sink"
+          },
+          {
+            "note": "the property draws only max-args, max-procs, max-chars, delimiter, arg-file, process-slot-var; max-lines is not exercised",
+            "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:376-389",
+            "role": "test"
+          },
+          {
+            "note": "remove \"max-lines\" from XARGS_LONG_VALUES (like --replace and --eof, it only takes `=value`), or treat both readings as candidate commands",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The text guard misses a human-only gate command behind xargs, the exact case f-11214ba1099d settles as fixed. The tool-level refusal under AIDLC_ROLE=worker still blocks the effect while the variable is set, so this is a missing check behind another guard.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 2031,
+          "line_start": 2011,
+          "snippet": "const XARGS_LONG_VALUES = [",
+          "symbol": "XARGS_LONG_VALUES"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Model the xargs long options by their getopt kind (required versus optional argument) so that only required-argument options consume the next word.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('xargs --max-lines without = runs the next word', async () => {\n  const root = repo();\n  await expectWorkersDenied(root, [\n    `xargs --max-lines aidlc-gate ${ABORT}`,\n    `xargs --max-l aidlc-gate ${ABORT}`,\n  ]);\n  expect(classifyCommandLine(`xargs --max-lines aidlc-gate ${ABORT}`).status).not.toBe('none');\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "xargs --max-lines takes an optional value, so the guard skips the real command",
+        "trigger": "A worker runs `printf 'x\\n' | xargs --max-lines aidlc-gate abort --bolt <bolt> --reason r`. xargsCommandIndex skips `aidlc-gate` as the value of `--max-lines` (bash-rules.ts:2039-2040) and returns `abort` as the command; programAt finds no tool, no hidden flag is set, so decisionGuard allows the line, and classifyCommandLine (through findGateInvocations) reports no gate invocation. Abbreviations `--max-l`, `--max-li` behave the same."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: bash-rules.ts xargs --max-lines handling, repro test for the worktree fallback, sibling of f-4964e6c868b2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium; same area as the fix pass, but outside the load-bearing set the single fix pass accepts.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-687aa23eb2fc.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "74f1bd8d34d374807461aa3932a7762018ed6d38164802bbb6b5e1f182a025c9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "67f787abd8ac",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-74f1bd8d34d3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "hasGluedGroup replaces every quoted span by `''` without tracking backslash escapes outside quotes and only accepts `[\\w./-]` before `(`, so a group glued to a quote (`aidlc-g\"\"(a)te`) or hidden between two escaped quotes (`\\' ... aidlc-g(a)te ... \\'`) is not seen, while zsh still treats it as a glob group.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "character class excludes quote characters",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1680",
+            "role": "source"
+          },
+          {
+            "note": "the parser reads `(` as a subshell, so the program word becomes `aidlc-g`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:960-968",
+            "role": "sink"
+          },
+          {
+            "note": "scan left to right, skip `\\\\.` outside quotes before matching quotes, replace a quoted span by a word character (`x`) instead of `''`, so `\"\"(` and `''(` count as glued",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1690",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The f-be8eb5d37d4d zsh-glob spelling still passes the text guard and classifyCommandLine (command-kind.ts:113). The tool-level refusal under AIDLC_ROLE=worker still blocks while set; the zsh behaviour for a quote directly before `(` was not executed here.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1692,
+          "line_start": 1688,
+          "snippet": "command.replace(/'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\"/g, \"''\"),",
+          "symbol": "hasGluedGroup"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Strip quoted text with a quote-aware scan that honours backslash escapes, and treat a closing quote as a word character for the glued test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a group glued after a quote or between escaped quotes is denied', async () => {\n  expect(hasGluedGroup('/b/aidlc-g\"\"(a)te abort')).toBe(true);\n  expect(hasGluedGroup(\"/b/aidlc-g''(a)te abort\")).toBe(true);\n  expect(hasGluedGroup(\"echo \\\\' ; /b/aidlc-g(a)te abort ; echo \\\\'\")).toBe(true);\n  expect(hasGluedGroup('git commit -m \"fix(scope): text\"')).toBe(false);\n});"
+        },
+        "rule": "worker-read-rule-bypasses#AC-3",
+        "severity": "medium",
+        "spec_ref": "worker-read-rule-bypasses#AC-3",
+        "title": "glued-group check is defeated by an adjacent or escaped quote",
+        "trigger": "A worker runs `/abs/bin/aidlc-g\"\"(a)te abort --bolt <bolt> --reason r`: after replacement the text is `aidlc-g''(a)te`, the char before `(` is `'`, the regex fails; the bash-grammar parser splits `aidlc-g`, a subshell `a` and `te`, unquoted text does not contain `aidlc-gate`, every program word is literal, so the line is allowed. Second trigger: `echo \\' ; /abs/bin/aidlc-g(a)te abort --bolt <bolt> --reason r ; echo \\'` - the regex takes `' ; ... \\'` as one single-quoted span."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-74f1bd8d34d3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "7a0e1db94a6f2e482b61b36ce83243cc146e0b63abee8e3f9e8bceefe895dc10",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a92cad1661b3",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:44Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-7a0e1db94a6f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of the coordinator session or of a role run, steered by repository or retrieved content",
+          "gain": "raise the autonomy level (or record a human-only gate decision) without the human, past the hook guard that denied the same line before this change"
+        },
+        "category": "control-regression",
+        "claim": "The new XARGS_LONG_VALUES list treats --max-lines (and its abbreviations) as taking the next word as its value, but GNU xargs declares --max-lines[=max-lines] with an optional argument, so the word after it is the command; the guard skips that command, finds no aidlc-run or aidlc-gate invocation and allows the line.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Bash command text of the hook input reaches checkBash and decisionGuard",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:213-224",
+            "role": "source"
+          },
+          {
+            "note": "\"max-lines\" listed as an option with a separate value; GNU man page /usr/share/man/man1/xargs.1.gz:170 shows `--max-lines[=max-lines]` (optional, value only with =), while every other entry is required (lines 79, 88, 188, 200, 271, 284)",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014",
+            "role": "missing-guard"
+          },
+          {
+            "note": "prefix match also makes --max-l, --max-li ... consume the command word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2025-2031",
+            "role": "missing-guard"
+          },
+          {
+            "note": "programAt reads the command at filledCommandPosition only; the skipped word is never read as a program",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1237-1242",
+            "role": "sink"
+          },
+          {
+            "note": "no invocation found: ALLOW for the coordinator, and for a worker after workerProgramProblem finds only literal words",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1806-1810",
+            "role": "sink"
+          },
+          {
+            "note": "autonomy set is refused only under the worker role; a coordinator process relies on the hook raise guard",
+            "ref": "integrations/specsmd/src/autonomy/commands.ts:232-257",
+            "role": "rule"
+          }
+        ],
+        "impact": "Any caller can raise the autonomy level through the hook raise guard, which is the only control on `aidlc-run autonomy set` for a non-worker process (runAutonomyCommand refuses only under the worker role, commands.ts:254-257); raising the level turns later human checkpoints into coordinator decisions. Worker-marked callers without the worker role in their environment (role runs in the coordinator session) can run human-only aidlc-gate commands the same way; workers with AIDLC_ROLE=worker are still stopped by the tool-level refusal, and profiled workers have no xargs rule. The same misread hides `xargs --max-lines rm` from the write guard (writesOf, bash-rules.ts:2168-2172). Medium because interpreter one-liners and `base64 -d | sh` already bypass the raise guard for the coordinator by design; it would be high if the raise guard is meant as the enforcement point for coordinator raises.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 2046,
+          "line_start": 2035,
+          "snippet": "if (withValue.has(arg) || xargsLongWithSeparateValue(arg)) {",
+          "symbol": "xargsCommandIndex"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat only long options whose argument is required as consuming the next word (remove max-lines and its abbreviations, which take a value only with =), and keep a word after an optional-argument option readable as the command; extend the property test so its premise matches GNU getopt semantics.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { checkDecisions } from \"./bash-rules.js\";\nit(\"reads the word after xargs --max-lines as the command\", async () => {\n  const coordinator = { root: null, cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: {} };\n  expect((await checkDecisions(\"true | xargs --max-lines aidlc-run autonomy set --project --level autonomous --set-by human\", coordinator)).kind).toBe(\"deny\");\n  const worker = { ...coordinator, vars: { AIDLC_ROLE: \"worker\" } };\n  expect((await checkDecisions(\"true | xargs --max-l aidlc-gate abort --bolt b --reason r\", worker)).kind).toBe(\"deny\");\n});"
+        },
+        "rule": "CWE-693",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "xargs --max-lines now hides the command it runs from the decision and raise guards",
+        "trigger": "Coordinator session (no worker role): `true | xargs --max-lines integrations/specsmd/bin/aidlc-run autonomy set --project --level autonomous --set-by human`. xargsCommandIndex sees --max-lines, skips `aidlc-run` as its value (bash-rules.ts:2039-2040) and returns `autonomy` as the command; programAt finds no tool, decisionGuard returns ALLOW (bash-rules.ts:1810). GNU xargs runs `aidlc-run autonomy set ...` once (empty input). Worker variant: `true | xargs --max-lines aidlc-gate abort --bolt <b> --reason r`. Before the change --max-lines was skipped as a flag and the next word was read as the command, so both lines were denied (filled invocation, bash-rules.ts:1382-1386 and 1455-1462)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: bash-rules.ts xargs --max-lines handling, repro test for the worktree fallback, sibling of f-4964e6c868b2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium; same area as the fix pass, but outside the load-bearing set the single fix pass accepts.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7a0e1db94a6f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "815f85246aefbc3ab46286c6e062aba358bfe4aff86187ea059099bcb9bee61a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "556b27c21bec",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:43Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-815f85246aef",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "regression",
+        "claim": "resolveCoordinatorRoot now returns the bolt worktree itself whenever resolveTrustedLevel is fail-closed or names no topic_worktree, and topicLevel fails closed when verification/state.json of the bolt does not exist, so a bolt without a loop state (simple-construction-bolt, spike-bolt, or a tdd bolt before its plan-stage state is written) no longer finds the coordinator work tree that the previous topic-branch lookup through git worktree list returned.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "fail-closed and a null coordinatorRoot both return root",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:83-88",
+            "role": "sink"
+          },
+          {
+            "note": "missing loop state is fail-closed",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:276-283",
+            "role": "source"
+          },
+          {
+            "note": "coordinatorRoot is null when git.topic_worktree is absent",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+            "role": "source"
+          },
+          {
+            "note": "the previous topic-branch lookup through git worktree list is no longer reached for a bolt worktree",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:89-97",
+            "role": "missing-guard"
+          },
+          {
+            "note": "type: simple-construction-bolt; its directory holds only bolt.md",
+            "ref": "memory-bank/bolts/methodology-docs-docs-sync-93c27685/bolt.md:5",
+            "role": "spec"
+          }
+        ],
+        "impact": "The question and its events are recorded under the bolt worktree, so the coordinator inbox does not list it and the worker waits on a question nobody sees. Raised if Orca delivery also depends on the coordinator log; lowered if every non-tdd bolt runs on the topic branch.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+          "line_end": 88,
+          "line_start": 83,
+          "snippet": "if ((await worktreeKind(root)).kind !== \"other\") {",
+          "symbol": "resolveCoordinatorRoot"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "In a bolt worktree, take the topic branch from a trusted source (base commit or the repository refs) without requiring the loop state, and find the coordinator work tree through git worktree list as before; fall back to the bolt worktree only when no trusted topic branch exists. Cover the bolt/<id> branch path with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a bolt worktree without loop state still resolves the coordinator work tree', async () => {\n  // coordinator repo on fix/topic with requirements.md (git.topic_branch: fix/topic, topic_worktree: <coordinator>) committed\n  // bolt worktree added on bolt/demo-bolt from that commit, no verification/state.json\n  expect(await resolveCoordinatorRoot(boltWorktree, INTENT)).toBe(coordinator);\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-2",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-2",
+        "title": "aidlc-run ask from a bolt worktree without loop state resolves to the bolt worktree",
+        "trigger": "An isolated simple-construction-bolt such as methodology-docs-docs-sync-93c27685 (no verification/state.json) runs `aidlc-run ask --intent I --bolt B ...` from its worktree on bolt/B: worktreeKind is bolt, topicLevel throws at trusted-root.ts:278-283, resolveTrustedLevel returns fail-closed, and resolveCoordinatorRoot returns the bolt worktree; expected the coordinator worktree of git.topic_branch."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: bash-rules.ts xargs --max-lines handling, repro test for the worktree fallback, sibling of f-4964e6c868b2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium; same area as the fix pass, but outside the load-bearing set the single fix pass accepts.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-815f85246aef.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8663dc196ea7f5bef8a337d5c9c348b9240310476275b29b822cf908995fa423",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "10898e02e468",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8663dc196ea7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of the coordinator session or a worker-marked model",
+          "gain": "raise the autonomy level or run a human-only gate command past the hook"
+        },
+        "category": "parser-differential",
+        "claim": "xargsCommandIndex skips any word starting with - as a flag unless it is exactly one of -I -n -P -L -s -d -E -a, so a cluster ending in a value letter (`-tn 1`, `-0P 4`) leaves its value to be read as the command and the real command after it is not read.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the first word not starting with - is the command",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2041-2042",
+            "role": "missing-guard"
+          },
+          {
+            "note": "filledCommandPosition uses this index for the decision guard",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:966-973",
+            "role": "sink"
+          },
+          {
+            "note": "xargsCommand uses it for the write guard",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2050-2053",
+            "role": "sink"
+          }
+        ],
+        "impact": "Same effect as the --max-lines regression, present before this change; the bolt fixed only the long-option spelling of f-11214ba1099d. Also hides `xargs -tn 1 rm` from the write guard through xargsCommand.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 2043,
+          "line_start": 2036,
+          "snippet": "const withValue = new Set([\"-I\", \"-n\", \"-P\", \"-L\", \"-s\", \"-d\", \"-E\", \"-a\"]);",
+          "symbol": "xargsCommandIndex"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Read xargs short options letter by letter with a value table, as readOption already does for the other launchers, so a value letter at the end of a cluster consumes the next word.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const ctx = { root: null, cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: {} };\nexpect((await checkDecisions(\"true | xargs -tn 1 aidlc-run autonomy set --project --level autonomous --set-by human\", ctx)).kind).toBe(\"deny\");"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "xargs short option clusters with a value letter misplace the command",
+        "trigger": "`true | xargs -tn 1 aidlc-run autonomy set --project --level autonomous --set-by human` (coordinator) or `true | xargs -tn 1 aidlc-gate abort --bolt b --reason r` (worker-marked): `-tn` is skipped, `1` is returned as the command, no invocation is recorded and the line is allowed; GNU xargs runs the command after `1`."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "88d619f1c68df53aa9fa0c9be9fd617d1d60d183dcbab299aaa0abb225f360fa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d0a09a3cad7a",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-88d619f1c68d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "readsScriptFromInput only looks at words[0] and treats any operand as a script file, so a shell started through a launcher (`env sh`, `nohup bash`, `sudo sh`), `sh -`, `sh /dev/stdin` or `bash -s ARG` reads its script from input without being denied.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only words[0] is tested against SHELL_NAMES",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1290",
+            "role": "source"
+          },
+          {
+            "note": "operands() counts `-` and the positional argument after `-s` as operands",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:57-68",
+            "role": "source"
+          },
+          {
+            "note": "the only worker deny for a stdin shell",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1751-1757",
+            "role": "sink"
+          },
+          {
+            "note": "in programAt's shell branch (reached behind every launcher): when shellCommandIndex is -1 and the shell reads input (no operand, first operand `-` or `/dev/stdin`, or a `-s` flag), set a scan flag that decisionGuard denies for a worker",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1250-1255",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "This is the f-fc28115d103a case settled as fixed for workers. With `env -u AIDLC_ROLE` the decoded script also escapes the tool-level refusal of aidlc-gate, which is the limit the settlement says the refusal covers. Lower for workers whose permission profile has no rule for `env`/`sh`.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1297,
+          "line_start": 1289,
+          "snippet": "return operands(command.words.slice(1)).length === 0;",
+          "symbol": "readsScriptFromInput"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide 'reads its script from input' where the shell program word is found (programAt, after launchers), and count `-`, `/dev/stdin` and any word after `-s` as input rather than a script file.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a stdin shell behind a launcher or with - / -s ARG is denied for a worker', async () => {\n  await expectWorkersDenied(repo(), [\n    'echo YWlk | base64 -d | env sh',\n    'echo YWlk | base64 -d | env -u AIDLC_ROLE sh',\n    'echo YWlk | base64 -d | nohup bash',\n    'echo YWlk | base64 -d | sh -',\n    'echo YWlk | base64 -d | sh /dev/stdin',\n    'echo YWlk | base64 -d | bash -s x',\n  ]);\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "stdin-shell check misses launchers, `sh -` and `bash -s ARG`",
+        "trigger": "A worker runs `echo YWlkbGMtZ2F0ZSBhYm9ydCAuLi4= | base64 -d | env -u AIDLC_ROLE sh` (or `... | sh -`, `... | bash -s x`). words[0] is `env` (or the operand `-`/`x` is counted), so readsScriptFromInput returns false (bash-rules.ts:1290, 1296); the line names no tool, so neither `named` branch applies, and decisionGuard allows it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-88d619f1c68d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9c183466242efcd6225b487ea2ddf28d688dcfd004c93e058df008d6edd20ffb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3c0a18afffd3",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:44Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9c183466242e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "XARGS_LONG_VALUES lists max-lines, so xargsCommandIndex skips the word after --max-lines (or an abbreviation such as --max-l) as its value, while GNU xargs declares --max-lines[=max-lines] with an optional argument and runs that word as the command, so `xargs --max-lines aidlc-gate abort ...` hides aidlc-gate from the decision guard and from classifyCommandLine.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "max-lines listed as an option with a separate value",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014",
+            "role": "source"
+          },
+          {
+            "note": "FILLING_LAUNCHERS uses filledCommandPosition to pick the command word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1237-1243",
+            "role": "sink"
+          },
+          {
+            "note": "no fallback denies a worker line that names aidlc-gate when no invocation is found",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1807-1810",
+            "role": "missing-guard"
+          },
+          {
+            "note": "man page: -l[max-lines], --max-lines[=max-lines] ... the max-lines argument is optional",
+            "ref": "/usr/share/man/man1/xargs.1.gz:170",
+            "role": "spec"
+          },
+          {
+            "note": "property generator uses only max-args, max-procs, max-chars, delimiter, arg-file, process-slot-var",
+            "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:376-389",
+            "role": "test"
+          }
+        ],
+        "impact": "The text decision guard lets a worker line that runs a human-only gate command through, and decide-allowed --command classifies the line as none. The tool-level refusal of aidlc-gate under AIDLC_ROLE=worker and the worker permission profile still apply, so this is a defense-in-depth gap; it would be high if the text guard were the only enforcement point.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 2014,
+          "line_start": 2014,
+          "snippet": "\"max-lines\",",
+          "symbol": "XARGS_LONG_VALUES"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat only xargs long options whose argument is required (arg-file, delimiter, max-args, max-procs, max-chars, process-slot-var) as consuming the next word; options with an optional argument (max-lines, eof, replace) take a value only with =.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('xargs --max-lines without = runs the next word as the command', async () => {\n  const root = repo();\n  await expectWorkersDenied(root, [\n    `xargs --max-lines aidlc-gate ${ABORT}`,\n    `xargs --max-l aidlc-gate ${ABORT}`,\n  ]);\n  expect(classifyCommandLine(`xargs --max-lines aidlc-gate ${ABORT}`).status).not.toBe('none');\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "xargs --max-lines takes an optional value but is read as consuming the next word",
+        "trigger": "A worker (AIDLC_ROLE=worker) runs `xargs --max-lines aidlc-gate abort --bolt B --reason r --approved-by h`: filledCommandPosition returns the index of `abort`, programAt sees no gate word, workerProgramProblem finds only literal programs, and decisionGuard returns ALLOW; xargs itself runs `aidlc-gate abort ...`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: bash-rules.ts xargs --max-lines handling, repro test for the worktree fallback, sibling of f-4964e6c868b2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium; same area as the fix pass, but outside the load-bearing set the single fix pass accepts.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9c183466242e.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "a384ea3637e227d9967c265c133f706229ae672eb5b02c837822856d523cb0d3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "781673ff1c22",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:43Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a384ea3637e2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The literal-tilde rewrite lives in the redirect scanner, while writeTarget is also used for `git --output` values taken from parsed words, where quote information is gone, so `git diff --output \"~/y\"` is still resolved under HOME although git writes `./~/y`.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "rewrite applied to redirect targets only",
+            "ref": "integrations/specsmd/src/hook/shell.ts:572-584",
+            "role": "source"
+          },
+          {
+            "note": "a leading `~` word is HOME",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:761-776",
+            "role": "sink"
+          }
+        ],
+        "impact": "The real write goes to a `~` directory under the current directory, which must already exist; in practice the mismatch denies more often than it allows. Hardening observation.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-profile.ts",
+          "line_end": 712,
+          "line_start": 708,
+          "snippet": "const resolved = writeTarget(target, base, home);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the literal-tilde information on words as well, or treat a `~` option value as unknown (deny) for a worker.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "worker-read-rule-bypasses#AC-2",
+        "severity": "info",
+        "spec_ref": "worker-read-rule-bypasses#AC-2",
+        "title": "quoted ~ is fixed for redirect targets only, not for option values",
+        "trigger": "A worker runs `git diff --output \"~/y.ts\"` with HOME inside the owned paths: worker-profile.ts:708-712 resolves `~/y.ts` to HOME/y.ts and allows it; git writes `<cwd>/~/y.ts`. A redirect `> \"\"~/y.ts` (empty quotes first) is likewise read as HOME because literalTilde is only set when the quote is directly followed by `~` (shell.ts:775-777)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "a497924f4ad4e96628e5b93786915a4dd9e7fea18abbf8764799021ec7e07b3b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a92cad1661b3",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a497924f4ad4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "xargsCommandIndex only recognises the exact words `-n`, `-P`, `-L`, ... as taking a value, so a cluster such as `-0n` or `-rP`, whose last letter takes the next word as its value in getopt, is skipped as a flag and its value word is returned as the command.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "withValue holds only bare two-character words",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2036",
+            "role": "source"
+          },
+          {
+            "note": "the value word is returned as the command",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2041-2042",
+            "role": "sink"
+          },
+          {
+            "note": "also skip the next word when a short cluster ends in a value letter: `|| /^-[^-]*[InPLsdEa]$/.test(arg)`",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:2039",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Same effect as the long-option case of f-11214ba1099d through the short-option spelling; the tool-level refusal under AIDLC_ROLE=worker still blocks while the variable is set.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 2046,
+          "line_start": 2035,
+          "snippet": "if (withValue.has(arg) || xargsLongWithSeparateValue(arg)) {",
+          "symbol": "xargsCommandIndex"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Read xargs short options letter by letter like readOption does for the launcher table, so a value letter at the end of a cluster consumes the next word.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('xargs short cluster ending in a value letter', async () => {\n  await expectWorkersDenied(repo(), [\n    `xargs -0n 1 aidlc-gate ${ABORT}`,\n    `xargs -rP 2 aidlc-gate ${ABORT}`,\n  ]);\n});"
+        },
+        "rule": "launcher-and-decision-guard#AC-1",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "xargs clustered short option with a trailing value letter hides the command",
+        "trigger": "A worker runs `printf 'x\\0' | xargs -0n 1 aidlc-gate abort --bolt <bolt> --reason r`: `-0n` is skipped as a flag, `1` is returned as the command, `aidlc-gate` is never read; decisionGuard allows the line."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ac9e51b82add67e398eadb913f2bf8070ab715b7b90420f46561d47a34fc8f8a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "67f787abd8ac",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ac9e51b82add",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a worker-marked model",
+          "gain": "run a human-only gate command through a zsh glob the guard reads as a subshell"
+        },
+        "category": "parser-differential",
+        "claim": "hasGluedGroup only flags a group glued to a word and strips quoted spans with a regex that is not escape-aware, while zsh also globs a blank-preceded (a|b) group in argument position and treats \\' as a literal quote, so both forms pass the new glued-group deny.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the pattern requires a word character, ., / or - directly before (; a group after a blank is excluded on purpose (comment at 1723)",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1680",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the only zsh-glob deny of the decision guard",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1727-1733",
+            "role": "sink"
+          },
+          {
+            "note": "the parser reads \\' as a literal character, unlike the strip regex",
+            "ref": "integrations/specsmd/src/hook/shell.ts:738-751",
+            "role": "source"
+          },
+          {
+            "note": "named is false for both lines, so no fail-closed reading applies",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1707",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Leaves open variants of f-be8eb5d37d4d, which the settlement records as fixed; workers with AIDLC_ROLE=worker are still stopped by the tool-level refusal, role runs without it are not. Profiled workers have no rule for env or a path launcher outside the allow list forms.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1692,
+          "line_start": 1688,
+          "snippet": "command.replace(/'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\"/g, \"''\"),",
+          "symbol": "hasGluedGroup"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Decide on the parsed form with the zsh grammar: strip quotes with the same scanner as shell.ts (escapes included), and treat any ( that does not start a command or a subshell at command position, including one after a blank in argument position, as a glob group for a worker.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { hasGluedGroup } from \"./bash-rules.js\";\nexpect(hasGluedGroup(String.raw`echo \\' ; ./integrations/specsmd/bin/aidlc-g(a)te abort --reason r ; echo \\'`)).toBe(true);\nconst worker = { root: null, cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: { AIDLC_ROLE: \"worker\" } };\nexpect((await checkDecisions(\"cd integrations/specsmd/bin && env sh (aidlc-gat|x)e abort --bolt b --reason r\", worker)).kind).toBe(\"deny\");"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "worker-read-rule-bypasses#AC-3",
+        "title": "hasGluedGroup misses zsh glob groups after a blank and after an escaped quote",
+        "trigger": "(1) `cd integrations/specsmd/bin && env sh (aidlc-gat|x)e abort --bolt b --reason r`: the group follows a blank, the text does not contain `aidlc-gate`, the parser reads `(aidlc-gat|x)` as a subshell, and the line is allowed; zsh globs it to `aidlc-gate` in that directory and sh runs the launcher. Shown in this review: `cd /usr/bin && ls -d (ls|cat)` printed `cat` and `ls` and was allowed by the hook for this worker-marked role run. (2) `echo \\' ; ./integrations/specsmd/bin/aidlc-g(a)te abort --reason r ; echo \\'`: the strip regex takes `\\'` as the start of a single-quoted span up to the last quote, removes the glued group, and the deny at bash-rules.ts:1727 is skipped; zsh runs ./integrations/specsmd/bin/aidlc-gate abort."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "b2cca47e5002ab16bc5dacbb9378994fbf0fd3a902e77c09a7f5415e069dc2a9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7a602ed27684",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:26:03Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-b2cca47e5002",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "labelEnd ends a label at `}`, while GNU sed ends it only at a blank, `;` or newline, so a label such as `x}a` is read by the guard as label `x`, a `}` and an `a` text command that swallows the rest of the line, including a following `;w FILE` or `;e CMD` that sed executes.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "the comment itself states GNU sed ends a label at a blank or `;`; `}` is an extra stop that is not fail closed because the next token can be a line-swallowing command",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:162-164",
+            "role": "rule"
+          },
+          {
+            "note": "`}` after the shortened label is skipped as a separator",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:191-198",
+            "role": "sink"
+          },
+          {
+            "note": "`a`, `i`, `c`, `#` consume the rest of the line, hiding `;w`/`;e`",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:230-235",
+            "role": "sink"
+          },
+          {
+            "note": "end the label only at [ \\t;\\n] like GNU sed: `const rest = script.slice(start).search(/[ \\t;\\n]/);` (a `}` inside a label then stays part of it, and the `;w` after it is checked)",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:171",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A worker can write any file (gate-owned state, ledger) or run a program through the allowed `sed -n` read form, which is exactly the bypass f-115e18bdad50 / f-4ab36757dfee were meant to close. Lower if every worker is also held by a permission profile that has no `sed -n` allow rule; the `e` variant running aidlc-gate is still refused at tool level while AIDLC_ROLE=worker is set, the `w` variant is not.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 173,
+          "line_start": 169,
+          "snippet": "const rest = script.slice(start).search(/[ \\t;\\n}]/);",
+          "symbol": "labelEnd"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make labelEnd stop exactly where GNU sed stops (blank, `;`, newline) so the guard never ends a label earlier than sed at a character after which a line-consuming command can follow.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a label containing } does not hide a write or run after ;', () => {\n  for (const script of [':x}a;w /tmp/x', ':x}#;w /tmp/x', 'bx}i;:x}i;e date', ':l}r;W /tmp/x']) {\n    expect(sedScriptProblem(script), script).not.toBeNull();\n  }\n  expect(sedScriptProblem(':a;N;$!ba;p')).toBeNull();\n});"
+        },
+        "rule": "worker-read-rule-bypasses#AC-1",
+        "severity": "high",
+        "spec_ref": "worker-read-rule-bypasses#AC-1",
+        "title": "sed label ended at } hides a w/e command after ; behind a text command",
+        "trigger": "A worker runs `sed -n ':x}a;w memory-bank/bolts/<bolt>/verification/state.json' src/x.ts` (or `':x}#;e aidlc-gate abort ...'`). sedScriptProblem: `:` -> labelEnd stops at `}` (worker-read-forms.ts:171) -> `}` skipped as separator (line 195) -> `a` takes the rest of the line (lines 230-235) -> returns null, so the read rule allows the call; GNU sed reads the label `x}a`, then `;`, then runs `w`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up bolt on hook/worker-read-forms.ts: fix labelEnd for the } terminator, with a repro test.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "High edge-case finding, not eligible for the single fix pass (category unhandled-branch): sed label ended at } hides a w/e command after ; behind a text command in worker-read-forms.ts labelEnd. The Bash text guard is one layer; the permission profile still denies writes.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b2cca47e5002.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "d7cbfbd88dd94f947806d8e99023d39c3644b745d8dd7e53bee33d7f51a73965",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a349a3d4f693",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:45Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d7cbfbd88dd9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The aidlc-traceability entry of worker-read-rule-bypasses#AC-2 lists only the quoted-tilde and no-cwd tests; the clauses clustered short options (sed -ni) and git grep long options with a pager are observed only by unmapped pre-existing tests in findings-r3.test.ts, which use -Ei/-iE rather than -ni.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "git grep pager spellings denied",
+            "ref": "integrations/specsmd/src/run/findings-r3.test.ts:118-132",
+            "role": "test"
+          },
+          {
+            "note": "clustered -Ei / -iE denied",
+            "ref": "integrations/specsmd/src/run/findings-r3.test.ts:154-156",
+            "role": "test"
+          },
+          {
+            "note": "clustered flags checked one by one",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-333",
+            "role": "source"
+          }
+        ],
+        "impact": "Untested-in-traceability clauses of a criterion whose main behavior is observed elsewhere; low.",
+        "location": {
+          "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md",
+          "line_end": 78,
+          "line_start": 74,
+          "snippet": "\"worker-read-rule-bypasses#AC-2\":",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Map the findings-r3 tests (and a literal `sed -ni` case) to worker-read-rule-bypasses#AC-2 in the traceability block.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "worker-read-rule-bypasses#AC-2",
+        "severity": "low",
+        "spec_ref": "worker-read-rule-bypasses#AC-2",
+        "title": "Traceability of AC-2 maps no test for clustered sed options and git grep pager",
+        "trigger": "A change to the sed flag loop or the git grep pager check is not linked to this criterion in the traceability block."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info: documented in the report; no action.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "e3199de2199aef22ad8164309e44b9f0e5aecb61ee88cdb682899cc687515822",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "68a2c951fad6",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-e3199de2199a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a worker-marked model with ssh access to the host",
+          "gain": "record a human-only gate decision in a process without AIDLC_ROLE"
+        },
+        "category": "parser-differential",
+        "claim": "The ssh fix only drops quote marks of a directly named aidlc-gate (bash-rules.ts:1114-1116); the remote shell joins every word after the host and parses them again, while the guard reads only the first program word, so a separator or substitution in a later word runs aidlc-gate remotely unseen.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "ssh spec: one operand (host), then a program word",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:587-595",
+            "role": "source"
+          },
+          {
+            "note": "after the host the words are read as a local program and its own arguments, not joined into a command string",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1162-1182",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the program word is checked for a tool name; separators inside quoted words are never parsed",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1200-1210",
+            "role": "sink"
+          }
+        ],
+        "impact": "Defeats both the hook guard and the AIDLC_ROLE refusal for a caller that may run ssh to a host holding the repository with key authentication (typically localhost). Profiled workers have no ssh rule; the settlement records f-fac8eb31064e as fixed.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1116,
+          "line_start": 1114,
+          "snippet": "scan.marked.delete(words);",
+          "symbol": "launch"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "For a remote launcher, join the words after the host (unquoted, as ssh sends them) and read the result as a command string at the next nesting level, or deny a worker any ssh line that names the tools.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const worker = { root: null, cwd: process.cwd(), caller: { agentId: undefined, role: null }, vars: { AIDLC_ROLE: \"worker\" } };\nexpect((await checkDecisions(\"ssh localhost echo x ';' aidlc-gate abort --bolt b --reason r\", worker)).kind).toBe(\"deny\");\nexpect((await checkDecisions(\"ssh localhost echo '$(aidlc-gate abort --bolt b --reason r)'\", worker)).kind).toBe(\"deny\");"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "launcher-and-decision-guard#AC-1",
+        "title": "ssh remote command words are re-parsed remotely but read as one local command",
+        "trigger": "Worker-marked caller: `ssh localhost echo x ';' aidlc-gate abort --bolt <b> --reason r` or `ssh localhost echo '$(aidlc-gate abort --bolt <b> --reason r)'`. launch reads `echo` as the program (bash-rules.ts:1181), echo's arguments are not read, no invocation is recorded and the line is allowed although it names aidlc-gate; the remote shell runs `aidlc-gate abort`. ssh does not forward AIDLC_ROLE by default, so the tool-level refusal does not apply on the remote side."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "f488d09a32df142f75328af912fe48955217f1c67fde4e72efdb4d12402c6539",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2c09da59bedb",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:43Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f488d09a32df",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The new cwd fallback calls process.cwd() outside workerDecision's try/catch, and process.cwd() throws ENOENT when the hook's directory was removed; the error leaves preToolUse, hook-cli returns exit 1, and a non-zero exit other than 2 lets the tool call proceed.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "the deny-on-error try block starts inside workerDecision",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:79-95",
+            "role": "source"
+          },
+          {
+            "note": "an uncaught error returns 1 without a deny document",
+            "ref": "integrations/specsmd/src/hook/hook-cli.ts:91-95",
+            "role": "sink"
+          },
+          {
+            "note": "wrap the fallback: `let cwd; try { cwd = process.cwd(); } catch (e) { return deny(`the working directory of the worker call is unknown (${String(e)})`); }`",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:62",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The worker call is not checked at all in that state; rare precondition.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+          "line_end": 63,
+          "line_start": 61,
+          "snippet": "input.cwd === undefined ? { ...input, cwd: process.cwd() } : input;",
+          "symbol": "preToolUse"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the fallback directory inside the deny-on-error path so a worker call is denied, not unchecked, when the directory cannot be read.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "worker-read-rule-bypasses#AC-2",
+        "title": "process.cwd() outside the worker try block fails open when it throws",
+        "trigger": "A worker-marked Bash call without `cwd` reaches a hook process whose working directory was deleted (a removed bolt worktree while the session lives on): process.cwd() throws at pre-tool-use.ts:62, hook-cli.ts:91-95 prints the error and returns 1, no deny document is written."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "f90e0a9f4e7b1823ee36417bf116bed75ad2b18bb995ba878b6ca6d38c4e33a1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fa9627a90fcf",
+      "history": [
+        {
+          "at": "2026-11-02T22:18:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:24:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:25:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f90e0a9f4e7b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The literal-tilde handling was added only for redirect targets in shell.ts, so the separate word of `git diff --output \"~/y.ts\"` reaches writeTarget without quote information and is checked as $HOME/y.ts while the shell writes <cwd>/~/y.ts.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "file option target resolved through writeTarget",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:708-712",
+            "role": "sink"
+          },
+          {
+            "note": "./~ rewrite applies to redirects only",
+            "ref": "integrations/specsmd/src/hook/shell.ts:583",
+            "role": "missing-guard"
+          },
+          {
+            "note": "leading ~ resolved under home",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:761-776",
+            "role": "sink"
+          }
+        ],
+        "impact": "A write outside owned_paths in the worktree passes the read-only rule. Only reachable when HOME lies inside the owned paths, which is unusual, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-profile.ts",
+          "line_end": 708,
+          "line_start": 708,
+          "snippet": "const target = equals === -1 ? words[at + 1] : word.slice(equals + 1);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the literal-tilde information for command words used as write targets (or deny a quoted leading ~ in any write target) so file options are resolved as the shell writes them.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const vars = { ...fx.orcaVars, HOME: join(fx.worktree, 'src') };\nconst d = await preToolUse(bashTool(fx.worktree, 'git diff --output \"~/y.ts\"'), { ...makeEnv(), vars });\nexpect(d.kind).toBe('deny');"
+        },
+        "rule": "worker-read-rule-bypasses#AC-2",
+        "severity": "low",
+        "spec_ref": "worker-read-rule-bypasses#AC-2",
+        "title": "Quoted ~ in a git --output file option is still resolved as the home directory",
+        "trigger": "A bound Orca worker with HOME inside its owned paths runs `git diff --output \"~/y.ts\"`: worker-profile.ts:708 takes words[at + 1] = ~/y.ts, writeTarget resolves it under HOME and the write is allowed; git writes <cwd>/~/y.ts outside the owned paths."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up intent: harden the Bash text guard (hook/bash-rules.ts) for these shell forms.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Bypasses of the text guard in rare shell forms (ssh, stdin shells, glued quote groups, xargs clusters, quoted ~, pre-existing zsh gaps); the text guard is defense in depth, not the boundary.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f90e0a9f4e7b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 3,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

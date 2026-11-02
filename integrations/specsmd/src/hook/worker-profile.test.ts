@@ -87,7 +87,6 @@ function commonCommands(fx: WorkerFixture): string[] {
     `aidlc-git id check --kind bolt --id ${fx.bolt} --intent ${fx.intent}`,
     "aidlc-models --help",
     `aidlc-run ask --intent ${fx.intent} --bolt ${fx.bolt} --question "Which name?"`,
-    `aidlc-run finish ${fx.bolt} --outcome success`,
   ];
 }
 

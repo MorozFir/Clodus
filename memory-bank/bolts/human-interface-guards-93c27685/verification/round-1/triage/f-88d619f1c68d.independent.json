@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-88d619f1c68d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1289-1297",
+      "note": "readsScriptFromInput tests only words[0] against SHELL_NAMES and returns true only when operands() of the rest is empty, so `env sh` returns false at 1290 and `sh -`, `sh /dev/stdin`, `bash -s x` return false at 1296"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:57-68",
+      "note": "operands() pushes `-` (arg === \"-\") and any non-option word such as `/dev/stdin` or the `x` after `-s`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1746-1760",
+      "note": "the only worker deny for a stdin shell on a line that names no tool is the readsScriptFromInput check at 1751; hidesScript and runsScriptFile apply only when `named`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1245-1255",
+      "note": "behind `env`/`nohup`/`sudo` the launcher reaches programAt for `sh`, which acts only on a `-c` string; with shellCommandIndex -1 nothing is recorded"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1642-1676",
+      "note": "workerProgramProblem denies only eval and non-literal program words; `env`, `sh`, `base64`, `echo` are literal, so decisionGuard returns ALLOW at 1810"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/launcher-and-decision-guard.md:22",
+      "note": "AC-1 asks the guard to deny a command that hides aidlc-gate behind a launcher form for a worker"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker line that pipes a decoded script into a shell behind a launcher, or into `sh -`, `sh /dev/stdin` or `bash -s x`, reaches any deny in decisionGuard when the text names no tool. readsScriptFromInput (bash-rules.ts:1289-1297) checks only words[0] and counts `-`, `/dev/stdin` and the word after `-s` as script operands via operands() (57-68), the launcher path through programAt (1245-1255) records nothing without `-c`, and workerProgramProblem (1642-1676) finds only literal program words, so the line is allowed at 1810. The worker stdin deny at 1751 is new in this bolt (base hidesScript required `named`), so the gap is introduced and leaves the launcher form of AC-1 unmet for the decoded-script case at the reported medium level."
+}

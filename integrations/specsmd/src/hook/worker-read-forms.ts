@@ -159,11 +159,26 @@ function commandEnd(script: string, at: number): number {
   return rest === -1 ? script.length : at + rest;
 }
 
+// EN: Index after the label of a `:`, `b`, `t` or `T` command whose letter ends before `at`: blanks are skipped, then the
+// EN: label runs up to a blank, `;`, newline or `}` (GNU sed ends a label at a blank or `;`; ending it at the earliest of
+// EN: these characters reads every possible next command, so a write or run command after a label is never hidden).
+// RU: Индекс после метки команды `:`, `b`, `t` или `T`, чья буква заканчивается перед `at`: пробелы пропускаются, затем
+// RU: метка идет до пробела, `;`, перевода строки или `}` (GNU sed заканчивает метку на пробеле или `;`; окончание на
+// RU: самом раннем из этих символов читает каждую возможную следующую команду, поэтому запись или запуск после метки
+// RU: никогда не скрыты).
+function labelEnd(script: string, at: number): number {
+  const start = skipSpaces(script, at);
+  const rest = script.slice(start).search(/[ \t;\n}]/);
+  return rest === -1 ? script.length : start + rest;
+}
+
 /**
  * EN: Problem of a `sed` script, or `null` when every command only prints: `e`, `w`, `W`, an `s` command with the flag
- * EN: `w` or `e`, an unknown command and a script that cannot be read are problems.
+ * EN: `w` or `e`, an unknown command and a script that cannot be read are problems. A label or branch command ends at
+ * EN: its label, so the commands after `;` are checked as well.
  * RU: Проблема скрипта `sed` или `null`, если каждая команда только печатает: `e`, `w`, `W`, команда `s` с флагом `w`
- * RU: или `e`, неизвестная команда и нечитаемый скрипт - проблемы.
+ * RU: или `e`, неизвестная команда и нечитаемый скрипт - проблемы. Команда метки или перехода заканчивается на своей
+ * RU: метке, поэтому команды после `;` тоже проверяются.
  */
 export function sedScriptProblem(script: string): string | null {
   let at = 0;
@@ -208,9 +223,13 @@ export function sedScriptProblem(script: string): string | null {
       at += (/^[0-9]*/.exec(script.slice(at))?.[0] ?? "").length;
       continue;
     }
-    if (command === "#" || command === ":" || "btTaic".includes(command)) {
-      // EN: Comment, label, branch and text commands take the rest of the line (`a`, `i`, `c` print text).
-      // RU: Комментарий, метка, переход и текстовые команды занимают остаток строки (`a`, `i`, `c` печатают текст).
+    if (command === ":" || "btT".includes(command)) {
+      at = labelEnd(script, at + 1);
+      continue;
+    }
+    if (command === "#" || "aic".includes(command)) {
+      // EN: Comment and text commands take the rest of the line (`a`, `i`, `c` print text).
+      // RU: Комментарий и текстовые команды занимают остаток строки (`a`, `i`, `c` печатают текст).
       const end = script.indexOf("\n", at);
       at = end === -1 ? script.length : end + 1;
       continue;
