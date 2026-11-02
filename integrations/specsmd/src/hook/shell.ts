@@ -562,6 +562,9 @@ function scan(text: string): Scan {
   // EN: The word consists only of unquoted digits so far: a descriptor prefix if `>` or `<` follows at once.
   // RU: Слово пока состоит только из цифр без кавычек: префикс дескриптора, если сразу идет `>` или `<`.
   let digitsOnly = true;
+  // EN: The word starts with a quoted or escaped `~`: the shell does not expand it to the home directory.
+  // RU: Слово начинается с `~` в кавычках или с экранированием: оболочка не раскрывает его в домашний каталог.
+  let literalTilde = false;
   let index = 0;
 
   const endWord = (): void => {
@@ -569,11 +572,15 @@ function scan(text: string): Scan {
       return;
     }
     const value = buffer;
+    const literal = literalTilde && value.startsWith("~");
     buffer = "";
     inWord = false;
     digitsOnly = true;
+    literalTilde = false;
     if (pending !== null) {
-      redirects.push({ op: pending.op, target: value });
+      // EN: A literal `~` target is a name relative to the current directory, so it is written as `./~...`.
+      // RU: Цель с буквальным `~` - имя относительно текущего каталога, поэтому она записывается как `./~...`.
+      redirects.push({ op: pending.op, target: literal ? `./${value}` : value });
       if (pending.heredoc) {
         heredocs.push({ delimiter: value, stripTabs: pending.stripTabs });
       }
@@ -734,12 +741,18 @@ function scan(text: string): Scan {
         continue;
       }
       if (index + 1 < text.length) {
+        if (buffer === "" && next === "~") {
+          literalTilde = true;
+        }
         append(next, false);
       }
       index += 2;
       continue;
     }
     if (char === "'") {
+      if (buffer === "" && next === "~") {
+        literalTilde = true;
+      }
       const end = text.indexOf("'", index + 1);
       if (end === -1) {
         unparsable = true;
@@ -759,6 +772,9 @@ function scan(text: string): Scan {
       continue;
     }
     if (char === '"') {
+      if (buffer === "" && next === "~") {
+        literalTilde = true;
+      }
       if (!inWord) {
         inWord = true;
       }

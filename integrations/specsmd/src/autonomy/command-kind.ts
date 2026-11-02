@@ -6,7 +6,11 @@
 // RU: находятся функцией поиска вызовов защиты рабочих хука (`findGateInvocations`: запускающие программы, строки
 // RU: оболочек, формы с путем и через `node`) и называются функцией `humanOnlyCommand`, поэтому хук и правила одинаково
 // RU: классифицируют одну и ту же строку; строка, по которой защита может только запретить, - `unreadable`, а не `none`.
-import { findGateInvocations, humanOnlyCommand } from "../hook/bash-rules.js";
+import {
+  findGateInvocations,
+  hasGluedGroup,
+  humanOnlyCommand,
+} from "../hook/bash-rules.js";
 import { parseCommandLine } from "../hook/shell.js";
 import {
   classifyGateCommand,
@@ -101,6 +105,17 @@ export function classifyCommandLine(text: string): CommandLineClass {
   const parsed = parseCommandLine(text);
   if (parsed.unparsable) {
     return { status: "invalid", reason: "the command cannot be parsed" };
+  }
+  // EN: The Bash tool runs zsh, where a parenthesized group glued to a word is a glob (`aidlc-g(a)te`): the line cannot
+  // EN: be read as a command line.
+  // RU: Инструмент Bash запускает zsh, где группа в скобках, приклеенная к слову, - шаблон glob (`aidlc-g(a)te`): строку
+  // RU: нельзя прочитать как командную строку.
+  if (hasGluedGroup(text)) {
+    return {
+      status: "unreadable",
+      reason:
+        "the decision of the command cannot be determined: a parenthesized group glued to a word is a glob in zsh",
+    };
   }
   const scan = findGateInvocations(text);
   if (scan.status === "unreadable") {

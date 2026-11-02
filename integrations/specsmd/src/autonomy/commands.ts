@@ -277,6 +277,9 @@ export function runAutonomyCommand(
 // EN: Rule of a coordinator decision whose bolt state cannot be read or validated (runner-plan PC-8).
 // RU: Правило решения координатора, состояние болта которого нельзя прочитать или проверить (runner-plan PC-8).
 export const BOLT_STATE_UNREADABLE_RULE = "always-human.bolt-state-unreadable";
+
+// EN: Rule id of a budget raise whose bolt has no verification state. RU: Идентификатор правила повышения бюджета болта без состояния проверки.
+export const BOLT_STATE_MISSING_RULE = "always-human.bolt-state-missing";
 // EN: Rule of a decision whose level cannot be read from a trusted source (runner-plan PC-5).
 // RU: Правило решения, уровень которого нельзя прочитать из доверенного источника (runner-plan PC-5).
 export const LEVEL_UNTRUSTED_RULE = "always-human.level-untrusted";
@@ -481,6 +484,21 @@ export function runDecideAllowedCommand(
           };
           reason = located.reason;
         }
+      } else if (
+        located.status === "missing" &&
+        derived?.command.isBudgetRaise === true &&
+        decision.decision === "coordinator"
+      ) {
+        // EN: Without a verification state the budget exception cannot be checked, so a budget raise is answered by the
+        // EN: strict table (a human decision), not by the plain table.
+        // RU: Без состояния проверки исключение для бюджета проверить нельзя, поэтому повышение бюджета решается по
+        // RU: строгой таблице (решение человека), а не по обычной.
+        decision = {
+          ...decision,
+          decision: "human",
+          rule: BOLT_STATE_MISSING_RULE,
+        };
+        reason = "the verification state of the bolt was not found";
       } else if (
         located.status === "read" &&
         derived?.command.isBudgetRaise === true

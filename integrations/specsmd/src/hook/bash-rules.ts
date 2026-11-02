@@ -287,6 +287,11 @@ interface LauncherSpec {
   // EN: `NAME=value` words before the program are assignments (`env`, `sudo`).
   // RU: Слова `ИМЯ=значение` перед программой - присваивания (`env`, `sudo`).
   readonly assignments?: boolean;
+  // EN: The words after the options are joined and parsed again by a shell on another host (`ssh`), so the quote marks
+  // EN: of the local line say nothing about them.
+  // RU: Слова после опций склеиваются и заново разбираются оболочкой на другом узле (`ssh`), поэтому метки кавычек
+  // RU: локальной строки ничего о них не говорят.
+  readonly remote?: boolean;
 }
 
 const NODE_OPTIONS: LauncherSpec = {
@@ -585,6 +590,7 @@ const LAUNCHER_OPTIONS: ReadonlyMap<string, LauncherSpec> = new Map<
       values: "bcDEeFIiJLlmOopQRSWwB",
       flags: "46AaCfGgKkMNnqsTtVvXxYy",
       operands: 1,
+      remote: true,
     },
   ],
   ["unbuffer", { flags: "p" }],
@@ -1049,9 +1055,12 @@ function commandString(
   }
   const before = scan.invocations.length;
   const nested = parseCommandLine(text);
-  if (scan.worker) {
-    recordMarked(text, nested, scan.marked);
-  }
+  // EN: No marks are recorded for a nested string: the enclosing double quotes of the outer line expand `$(...)` and
+  // EN: backticks before the inner shell reads its single quotes, and the quoting of the outer level is not known
+  // EN: here, so the arguments of a nested gate invocation are read fail closed (see `expandedArgument`).
+  // RU: Для вложенной строки метки не записываются: внешние двойные кавычки раскрывают `$(...)` и обратные кавычки до
+  // RU: того, как внутренняя оболочка прочтет свои одинарные, а кавычки внешнего уровня здесь неизвестны, поэтому
+  // RU: аргументы вложенного вызова ворот читаются с запретом при сомнении (см. `expandedArgument`).
   if (depth < MAX_NESTING && !nested.unparsable) {
     for (const inner of nested.commands) {
       collectInvocations(inner.words, depth + 1, filled, scan);
@@ -1102,6 +1111,9 @@ function launch(
   filled: boolean,
   scan: Scan,
 ): void {
+  if (spec.remote === true) {
+    scan.marked.delete(words);
+  }
   let operands = spec.operands ?? 0;
   let options = true;
   let unknown = false;
@@ -1201,6 +1213,27 @@ function programAt(
     scan.evalArgs.push(...words.slice(position + 1));
     return;
   }
+  if (name === "coproc") {
+    // EN: `coproc [NAME] command`: the command runs in a coprocess; NAME is an optional first word, so both are read.
+    // RU: `coproc [ИМЯ] команда`: команда выполняется в сопроцессе; ИМЯ - необязательное первое слово, поэтому читаются оба.
+    for (const offset of [1, 2]) {
+      if (position + offset < words.length) {
+        programAt(words, position + offset, depth, filled, scan);
+      }
+    }
+    return;
+  }
+  if (name === "trap") {
+    // EN: `trap [-lp] [--] 'commands' SIGNAL...`: the first operand is a command string that the shell runs later.
+    // RU: `trap [-lp] [--] 'команды' СИГНАЛ...`: первый операнд - строка команд, которую оболочка выполнит позже.
+    const action = words
+      .slice(position + 1)
+      .find((word) => word !== "--" && !/^-[a-zA-Z]+$/.test(word));
+    if (action !== undefined) {
+      commandString(action, depth, filled, scan, true);
+    }
+    return;
+  }
   if (FILLING_LAUNCHERS.has(name)) {
     const rest = words.slice(position);
     const at = filledCommandPosition(rest);
@@ -1246,9 +1279,14 @@ function collectInvocations(
 // EN: A shell whose script is not on the command line: read from input, a heredoc or a here-string, or a wrapper left unread.
 // RU: Оболочка, скрипт которой не в командной строке: читается из ввода, heredoc или here-string, либо непрочитанная обертка.
 function hidesScript(command: SimpleCommand): boolean {
-  if (command.opaque) {
-    return true;
-  }
+  return command.opaque || readsScriptFromInput(command);
+}
+
+// EN: A shell that reads its script from input, a heredoc or a here-string. A worker line with such a shell is denied
+// EN: even when its text names no tool, because the script can be built at run time (`... | base64 -d | sh`).
+// RU: Оболочка, читающая скрипт из ввода, heredoc или here-string. Строка рабочего с такой оболочкой запрещается, даже
+// RU: если в тексте нет имени программы, так как скрипт можно собрать при запуске (`... | base64 -d | sh`).
+function readsScriptFromInput(command: SimpleCommand): boolean {
   if (!SHELL_NAMES.has(baseName(command.words[0] ?? ""))) {
     return false;
   }
@@ -1637,6 +1675,22 @@ function workerProgramProblem(
       );
 }
 
+// EN: A word character, `.`, `/` or `-` directly followed by `(` that opens a non-empty group.
+// RU: Символ слова, `.`, `/` или `-`, сразу за которым идет `(`, открывающая непустую группу.
+const GLUED_GROUP = /[\w./-]\((?!\))/;
+
+/**
+ * EN: True when the unquoted part of a command line holds a parenthesized group glued to a word. Quoted text is left
+ * EN: out, so `git commit -m "fix(scope): text"` is not a group.
+ * RU: True, если в части командной строки вне кавычек есть группа в скобках, приклеенная к слову. Текст в кавычках не
+ * RU: учитывается, поэтому `git commit -m "fix(scope): text"` группой не является.
+ */
+export function hasGluedGroup(command: string): boolean {
+  return GLUED_GROUP.test(
+    command.replace(/'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g, "''"),
+  );
+}
+
 async function decisionGuard(
   command: string,
   parsed: ParsedCommandLine,
@@ -1664,6 +1718,19 @@ async function decisionGuard(
   if (parsed.unparsable) {
     return named ? unreadable("the command cannot be parsed") : ALLOW;
   }
+  // EN: The Bash tool runs zsh, where a parenthesized group glued to a word (`aidlc-g(a)te`, `aidlc-gat(e|x)`) is a
+  // EN: glob pattern, while this parser reads it as a subshell. A worker line with such a group cannot be read, so it
+  // EN: is denied (`$(`, `<(`, `=(`, `()` and a group after a blank are not glued groups).
+  // RU: Инструмент Bash запускает zsh, где группа в скобках, приклеенная к слову (`aidlc-g(a)te`, `aidlc-gat(e|x)`),
+  // RU: - шаблон glob, а этот разборщик читает ее как подоболочку. Строку рабочего с такой группой прочитать нельзя,
+  // RU: поэтому она запрещается (`$(`, `<(`, `=(`, `()` и группа после пробела не являются приклеенными группами).
+  if (worker && hasGluedGroup(command)) {
+    return deny(
+      recordedByCoordinator(
+        "a parenthesized group glued to a word is a glob in zsh and cannot be read by this guard, so a human decision cannot be ruled out",
+      ),
+    );
+  }
   let cwd: string | null = ctx.cwd;
   const programs: string[] = [];
   const marked = new Map<readonly string[], readonly string[]>();
@@ -1679,6 +1746,13 @@ async function decisionGuard(
     if (named && hidesScript(simple)) {
       return unreadable(
         "a shell that reads its script from input or a nested wrapper cannot be inspected",
+      );
+    }
+    if (worker && readsScriptFromInput(simple)) {
+      return deny(
+        recordedByCoordinator(
+          "a shell that reads its script from input cannot be inspected, so a human decision cannot be ruled out",
+        ),
       );
     }
     if (named && worker && runsScriptFile(simple)) {
@@ -1932,13 +2006,37 @@ const WRITER_COMMANDS = new Set([
   "patch",
 ]);
 
+// EN: Long options of `xargs` (GNU) whose value is the next word when it is not given with `=`.
+// RU: Длинные опции `xargs` (GNU), значение которых - следующее слово, если оно не задано через `=`.
+const XARGS_LONG_VALUES = [
+  "arg-file",
+  "delimiter",
+  "max-lines",
+  "max-args",
+  "max-procs",
+  "max-chars",
+  "process-slot-var",
+] as const;
+
+// EN: A long option word of `xargs` without `=` that is the name, or an abbreviation (GNU accepts them), of an option
+// EN: with a separate value: the word after it is the value, not the command.
+// RU: Слово длинной опции `xargs` без `=`, являющееся именем опции с отдельным значением или ее сокращением (GNU их
+// RU: принимает): следующее слово - значение, а не команда.
+function xargsLongWithSeparateValue(arg: string): boolean {
+  if (!arg.startsWith("--") || arg === "--" || arg.includes("=")) {
+    return false;
+  }
+  const name = arg.slice(2);
+  return XARGS_LONG_VALUES.some((option) => option.startsWith(name));
+}
+
 // EN: `xargs [options] <command>`: index of the command in `args` (the words after `xargs`), or -1.
 // RU: `xargs [опции] <команда>`: индекс команды в `args` (слова после `xargs`) либо -1.
 function xargsCommandIndex(args: readonly string[]): number {
   const withValue = new Set(["-I", "-n", "-P", "-L", "-s", "-d", "-E", "-a"]);
   for (let position = 0; position < args.length; position += 1) {
     const arg = args[position] ?? "";
-    if (withValue.has(arg)) {
+    if (withValue.has(arg) || xargsLongWithSeparateValue(arg)) {
       position += 1;
     } else if (!arg.startsWith("-")) {
       return position;

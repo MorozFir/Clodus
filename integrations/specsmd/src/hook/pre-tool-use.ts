@@ -53,10 +53,14 @@ export async function preToolUse(
   const guarded =
     input.toolName === "Bash" ||
     (input.toolName !== undefined && WRITE_TOOLS.includes(input.toolName));
-  if (!guarded || input.cwd === undefined || !isWorkerMarked(input, vars)) {
+  if (!guarded || !isWorkerMarked(input, vars)) {
     return baseDecision(input, env);
   }
-  return workerDecision(input, env, vars);
+  // EN: A worker-marked call without `cwd` is checked against the directory of the hook process, never skipped.
+  // RU: Вызов с маркером рабочего без `cwd` проверяется по каталогу процесса хука, а не пропускается.
+  const located =
+    input.cwd === undefined ? { ...input, cwd: process.cwd() } : input;
+  return workerDecision(located, env, vars);
 }
 
 // EN: Worker checks, then the rules of every caller; without a bolt binding the marker guard follows the rules, so their
