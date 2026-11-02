@@ -169,12 +169,16 @@ export async function runTopicFile(
       }
     }
     const changes = await branchChanges(defaultGitRun, root, range, "HEAD");
-    const { title, body } = composeMergeRequest({
+    const { title, body, files } = composeMergeRequest({
       scope: intent,
       source: topic,
       target: base,
       ...text,
       changes,
+      limits: {
+        bodyMaxLength: config.merge_request.body_max_length,
+        moduleFilesThreshold: config.merge_request.module_files_threshold,
+      },
     });
     assertGeneratedMergeRequest(`${title}\n\n${body}`, config);
     const file = join(root, mergeRequestPath({ kind: "topic", intent }));
@@ -183,6 +187,7 @@ export async function runTopicFile(
       target: base,
       title,
       body,
+      ...(files === undefined ? {} : { files }),
     });
     const result = {
       intent,

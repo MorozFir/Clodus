@@ -118,10 +118,9 @@ export const DEFAULT_GIT_CONFIG: GitConfig = {
     language: "en",
     style: DEFAULT_STYLE,
   },
-  // EN: Stub: zero values until the section is implemented. RU: Заглушка: нулевые значения до реализации секции.
   merge_request: {
-    body_max_length: 0,
-    module_files_threshold: 0,
+    body_max_length: 65536,
+    module_files_threshold: 20,
   },
 };
 
@@ -378,6 +377,61 @@ function validateCommit(raw: unknown, issues: Issues): CommitRules {
   };
 }
 
+// EN: A positive integer value of `key`; anything else is an error with the JSON path of the key.
+// RU: Положительное целое значение `key`; иное значение - ошибка с JSON-путем ключа.
+function pickPositiveInteger(
+  value: Json,
+  key: string,
+  prefix: string,
+  issues: Issues,
+  fallback: number,
+): number {
+  const item = value[key];
+  if (item === undefined) {
+    return fallback;
+  }
+  if (typeof item === "number" && Number.isInteger(item) && item > 0) {
+    return item;
+  }
+  issues.add(`${prefix}${key}`, "must be a positive integer");
+  return fallback;
+}
+
+// EN: The `merge_request:` section: unknown keys and invalid values are reported with their JSON path.
+// RU: Секция `merge_request:`: неизвестные ключи и неверные значения сообщаются с JSON-путем.
+function validateMergeRequest(raw: unknown, issues: Issues): MergeRequestRules {
+  const defaults = DEFAULT_GIT_CONFIG.merge_request;
+  if (raw === undefined) {
+    return { ...defaults };
+  }
+  if (!isRecord(raw)) {
+    issues.add("merge_request", "must be an object");
+    return { ...defaults };
+  }
+  checkUnknownKeys(
+    raw,
+    ["body_max_length", "module_files_threshold"],
+    "merge_request.",
+    issues,
+  );
+  return {
+    body_max_length: pickPositiveInteger(
+      raw,
+      "body_max_length",
+      "merge_request.",
+      issues,
+      defaults.body_max_length,
+    ),
+    module_files_threshold: pickPositiveInteger(
+      raw,
+      "module_files_threshold",
+      "merge_request.",
+      issues,
+      defaults.module_files_threshold,
+    ),
+  };
+}
+
 // EN: Canonical form of a path: the nearest existing ancestor is resolved through symbolic links and the rest is appended.
 // RU: Каноническая форма пути: ближайший существующий предок разрешается через символические ссылки, остаток добавляется.
 function canonicalPath(path: string): string {
@@ -525,6 +579,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     }
   }
   const commit = validateCommit(raw["commit"], issues);
+  const mergeRequest = validateMergeRequest(raw["merge_request"], issues);
   const absoluteRoot =
     worktreeRoot === null
       ? dirname(root)
@@ -556,8 +611,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     pr_tool: prTool,
     name_max_length: nameMaxLength,
     commit,
-    // EN: Stub: the section is not parsed yet. RU: Заглушка: секция пока не разбирается.
-    merge_request: { ...defaults.merge_request },
+    merge_request: mergeRequest,
   };
 }
 
