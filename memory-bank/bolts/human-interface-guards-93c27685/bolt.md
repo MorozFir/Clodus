@@ -22,6 +22,8 @@ owned_paths:
   - integrations/specsmd/src/autonomy/**
   - integrations/specsmd/src/run/profile.ts
   - integrations/specsmd/src/run/profile.test.ts
+  - integrations/specsmd/src/run/questions/worktrees.ts
+  - integrations/specsmd/src/run/questions/worktrees.test.ts
   - integrations/specsmd/testdata/human-interface-guards-93c27685/**
 requires_units: []
 blocks: true
