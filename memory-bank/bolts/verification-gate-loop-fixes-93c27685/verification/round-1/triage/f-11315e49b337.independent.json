@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-11315e49b337",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:40-58",
+      "note": "entryRefusal rejects only control characters, absolute prefixes and empty, . or .. segments; no check for *, ?, braces or backslash, and line 51 splits on both / and \\ so src\\a.ts passes."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:67-86",
+      "note": "parseStubFiles returns accepted entries unchanged; runStubFiles stores them as config.stub_files at line 137."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/active.ts:147",
+      "note": "The hook view takes stubFiles directly from state.config.stub_files."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:119-127",
+      "note": "In test phases a production file is allowed when globMatchAny(view.stubFiles, relPath) is true, so entries are interpreted as globs."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/glob.ts:79-81",
+      "note": "A pattern ** at position 0 with nothing after compiles to .*, matching every path."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/glob.ts:51-53",
+      "note": "An unclosed brace throws GlobSyntaxError; line 66-68 treats \\ as an escape so src\\a.ts matches only srca.ts."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:221-228",
+      "note": "A thrown error in the write check becomes a deny for write tools."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether entries accepted by aidlc-gate stub-files are literal paths for the consumer that reads them. entryRefusal (commands-stub-files.ts:40-58) does not refuse glob or escape characters, the stored list reaches path-rules.ts:123 through active.ts:147, and globMatchAny/compileGlob treat ** as match-all (glob.ts:79-81), throw on an unclosed brace (glob.ts:51-53) and read \\ as an escape (glob.ts:66-68). So '**' widens the test-phase stub allowance to every production file, 'src/{a.ts' makes write checks fail into a deny, and 'src\\a.ts' is stored but matches only srca.ts, which contradicts the command's stated repo-relative file path contract; medium fits."
+}

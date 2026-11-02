@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-4ecf02dfac6e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:40-58",
+      "note": "entryRefusal refuses only control characters, absolute prefixes and empty, . or .. segments; `**` and `src/x{` return null"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:136-142",
+      "note": "accepted entries are stored as config.stub_files of the snapshot"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/active.ts:147",
+      "note": "the hook view takes stub_files from the state unchanged"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:119-128",
+      "note": "in test-authoring and extending-tests a production path is checked with globMatchAny(view.stubFiles, relPath)"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/glob.ts:51-53",
+      "note": "an unclosed brace throws GlobSyntaxError; `**` compiles to .* at lines 79-81"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2573-2582",
+      "note": "checkWrites runs per simple command with no catch, so the throw aborts checks of later commands"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:221-228",
+      "note": "an exception during checkBash returns ALLOW for Bash"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/stub-files-amend.md:22",
+      "note": "the criterion asks for a file list"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a glob-syntax entry accepted by the new stub-files command reaches the hook as a pattern and, for an unbalanced brace, makes the Bash guard fail open. entryRefusal (commands-stub-files.ts:40-58) passes `src/x{` and `**`, active.ts:147 hands them to path-rules.ts:123 as globs, glob.ts:51-53 throws on the unclosed brace, nothing in checkWritePath, checkWrites or checkBash catches it, and pre-tool-use.ts:221-228 returns ALLOW for the whole Bash line, so a later write to verification/state.json in the same line is never checked. The command is new in this bolt (the hook and glob code are unchanged), the story asks for a file list, and medium fits because the trigger needs the coordinator-level stub-files call before red."
+}
