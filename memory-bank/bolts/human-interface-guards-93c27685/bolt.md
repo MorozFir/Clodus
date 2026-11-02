@@ -42,6 +42,12 @@ models:
     rationale: score 10 (3+2+2+3), risk security -> high+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-guards-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-guards-93c27685
+  base_commit: d2e6da9df40c2a664d6c4f33ab5b587350cbd245
 ---
 
 # Bolt: human-interface-guards-93c27685
