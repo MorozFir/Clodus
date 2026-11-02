@@ -1,0 +1,324 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "cf6d2aa66423f4fc0572970b54b60e93f818ef47",
+  "coverage": [
+    { "file": "integrations/specsmd/src/autonomy/command-kind.ts", "verdict": "reviewed", "note": "hasGluedGroup classification as unreadable" },
+    { "file": "integrations/specsmd/src/autonomy/commands.ts", "verdict": "reviewed", "note": "missing-state budget raise answered human" },
+    { "file": "integrations/specsmd/src/autonomy/human-interface-guards.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "xargs long options, coproc, trap, ssh remote, stdin shells, glued groups" },
+    { "file": "integrations/specsmd/src/hook/human-interface-guards.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "reviewed", "note": "worker-marked call without cwd checked" },
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "literal tilde only for redirect targets" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.test.ts", "verdict": "reviewed", "note": "aidlc-run finish removed from common commands" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.ts", "verdict": "reviewed", "note": "~// resolution" },
+    { "file": "integrations/specsmd/src/hook/worker-read-forms.ts", "verdict": "reviewed", "note": "labelEnd for : b t T" },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/profile.ts", "verdict": "reviewed", "note": "finish removed from worker allow list" },
+    { "file": "integrations/specsmd/src/run/questions/worktrees.ts", "verdict": "reviewed", "note": "new bolt-worktree branch; 2 of 7 changed lines covered in green-0-2" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/bolt.md", "verdict": "reviewed", "note": "owned_paths extended with worktrees.ts and worktrees.test.ts" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "run metadata, no behavior" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-01-plan.md", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-03-implementation-notes.md", "verdict": "skipped", "note": "claims check (method step 9) not reached; review stopped by the coordinator before the notes were opened" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/verification/state.json", "verdict": "reviewed", "note": "reviewed_tree and pending outputs only" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "gate-owned lock" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md", "verdict": "skipped", "note": "git event log" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "worker-read-rule-bypasses#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/worker-read-forms.ts:226",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:169",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:139",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:172",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:189"
+      ]
+    },
+    {
+      "ref": "worker-read-rule-bypasses#AC-2",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/shell.ts:583",
+        "integrations/specsmd/src/hook/pre-tool-use.ts:56",
+        "integrations/specsmd/src/hook/worker-profile.ts:708",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:331",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:242",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:271",
+        "integrations/specsmd/src/run/findings-r3.test.ts:126",
+        "integrations/specsmd/src/run/findings-r3.test.ts:155"
+      ]
+    },
+    {
+      "ref": "worker-read-rule-bypasses#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "integrations/specsmd/src/hook/bash-rules.ts:1727",
+        "integrations/specsmd/src/autonomy/command-kind.ts:113",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:301",
+        "integrations/specsmd/src/autonomy/human-interface-guards.test.ts:127"
+      ]
+    },
+    {
+      "ref": "launcher-and-decision-guard#AC-1",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/bash-rules.ts:2014",
+        "integrations/specsmd/src/hook/bash-rules.ts:1216",
+        "integrations/specsmd/src/hook/bash-rules.ts:1226",
+        "integrations/specsmd/src/hook/bash-rules.ts:1751",
+        "integrations/specsmd/src/run/profile.ts:239",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:351",
+        "integrations/specsmd/src/hook/human-interface-guards.test.ts:374",
+        "integrations/specsmd/src/autonomy/human-interface-guards.test.ts:67",
+        "integrations/specsmd/src/run/profile.test.ts:190"
+      ]
+    },
+    {
+      "ref": "launcher-and-decision-guard#AC-2",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md:98",
+        "integrations/specsmd/src/run/questions/worktrees.ts:83"
+      ]
+    },
+    {
+      "ref": "launcher-and-decision-guard#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/autonomy/commands.ts:487",
+        "integrations/specsmd/src/autonomy/commands.ts:456",
+        "integrations/specsmd/src/autonomy/human-interface-guards.test.ts:140"
+      ]
+    },
+    {
+      "ref": "guard-findings-settlement#AC-1",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md:103"
+      ]
+    },
+    {
+      "ref": "guard-findings-settlement#AC-2",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md:105",
+        "memory-bank/bolts/human-interface-guards-93c27685/vc-01-plan.md:45"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "launcher-and-decision-guard#AC-1",
+      "title": "xargs --max-lines takes an optional value but is read as consuming the next word",
+      "claim": "XARGS_LONG_VALUES lists max-lines, so xargsCommandIndex skips the word after --max-lines (or an abbreviation such as --max-l) as its value, while GNU xargs declares --max-lines[=max-lines] with an optional argument and runs that word as the command, so `xargs --max-lines aidlc-gate abort ...` hides aidlc-gate from the decision guard and from classifyCommandLine.",
+      "trigger": "A worker (AIDLC_ROLE=worker) runs `xargs --max-lines aidlc-gate abort --bolt B --reason r --approved-by h`: filledCommandPosition returns the index of `abort`, programAt sees no gate word, workerProgramProblem finds only literal programs, and decisionGuard returns ALLOW; xargs itself runs `aidlc-gate abort ...`.",
+      "impact": "The text decision guard lets a worker line that runs a human-only gate command through, and decide-allowed --command classifies the line as none. The tool-level refusal of aidlc-gate under AIDLC_ROLE=worker and the worker permission profile still apply, so this is a defense-in-depth gap; it would be high if the text guard were the only enforcement point.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/bash-rules.ts",
+        "line_start": 2014,
+        "line_end": 2014,
+        "symbol": "XARGS_LONG_VALUES",
+        "snippet": "\"max-lines\","
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014", "role": "source", "note": "max-lines listed as an option with a separate value" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1237-1243", "role": "sink", "note": "FILLING_LAUNCHERS uses filledCommandPosition to pick the command word" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1807-1810", "role": "missing-guard", "note": "no fallback denies a worker line that names aidlc-gate when no invocation is found" },
+        { "ref": "/usr/share/man/man1/xargs.1.gz:170", "role": "spec", "note": "man page: -l[max-lines], --max-lines[=max-lines] ... the max-lines argument is optional" },
+        { "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:376-389", "role": "test", "note": "property generator uses only max-args, max-procs, max-chars, delimiter, arg-file, process-slot-var" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('xargs --max-lines without = runs the next word as the command', async () => {\n  const root = repo();\n  await expectWorkersDenied(root, [\n    `xargs --max-lines aidlc-gate ${ABORT}`,\n    `xargs --max-l aidlc-gate ${ABORT}`,\n  ]);\n  expect(classifyCommandLine(`xargs --max-lines aidlc-gate ${ABORT}`).status).not.toBe('none');\n});"
+      },
+      "recommendation": "Treat only xargs long options whose argument is required (arg-file, delimiter, max-args, max-procs, max-chars, process-slot-var) as consuming the next word; options with an optional argument (max-lines, eof, replace) take a value only with =.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "regression",
+      "rule": "launcher-and-decision-guard#AC-2",
+      "title": "aidlc-run ask from a bolt worktree without loop state resolves to the bolt worktree",
+      "claim": "resolveCoordinatorRoot now returns the bolt worktree itself whenever resolveTrustedLevel is fail-closed or names no topic_worktree, and topicLevel fails closed when verification/state.json of the bolt does not exist, so a bolt without a loop state (simple-construction-bolt, spike-bolt, or a tdd bolt before its plan-stage state is written) no longer finds the coordinator work tree that the previous topic-branch lookup through git worktree list returned.",
+      "trigger": "An isolated simple-construction-bolt such as methodology-docs-docs-sync-93c27685 (no verification/state.json) runs `aidlc-run ask --intent I --bolt B ...` from its worktree on bolt/B: worktreeKind is bolt, topicLevel throws at trusted-root.ts:278-283, resolveTrustedLevel returns fail-closed, and resolveCoordinatorRoot returns the bolt worktree; expected the coordinator worktree of git.topic_branch.",
+      "impact": "The question and its events are recorded under the bolt worktree, so the coordinator inbox does not list it and the worker waits on a question nobody sees. Raised if Orca delivery also depends on the coordinator log; lowered if every non-tdd bolt runs on the topic branch.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+        "line_start": 83,
+        "line_end": 88,
+        "symbol": "resolveCoordinatorRoot",
+        "snippet": "if ((await worktreeKind(root)).kind !== \"other\") {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/questions/worktrees.ts:83-88", "role": "sink", "note": "fail-closed and a null coordinatorRoot both return root" },
+        { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:276-283", "role": "source", "note": "missing loop state is fail-closed" },
+        { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342", "role": "source", "note": "coordinatorRoot is null when git.topic_worktree is absent" },
+        { "ref": "integrations/specsmd/src/run/questions/worktrees.ts:89-97", "role": "missing-guard", "note": "the previous topic-branch lookup through git worktree list is no longer reached for a bolt worktree" },
+        { "ref": "memory-bank/bolts/methodology-docs-docs-sync-93c27685/bolt.md:5", "role": "spec", "note": "type: simple-construction-bolt; its directory holds only bolt.md" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('a bolt worktree without loop state still resolves the coordinator work tree', async () => {\n  // coordinator repo on fix/topic with requirements.md (git.topic_branch: fix/topic, topic_worktree: <coordinator>) committed\n  // bolt worktree added on bolt/demo-bolt from that commit, no verification/state.json\n  expect(await resolveCoordinatorRoot(boltWorktree, INTENT)).toBe(coordinator);\n});"
+      },
+      "recommendation": "In a bolt worktree, take the topic branch from a trusted source (base commit or the repository refs) without requiring the loop state, and find the coordinator work tree through git worktree list as before; fall back to the bolt worktree only when no trusted topic branch exists. Cover the bolt/<id> branch path with a test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "launcher-and-decision-guard#AC-2",
+      "title": "Coordinator-root change in worktrees.ts has no test; manual entry is stale",
+      "claim": "The diff changes resolveCoordinatorRoot (and adds worktrees.ts to owned_paths) but the traceability entry still says the caller is outside owned_paths and waits for the coordinator answer, and no test exercises a bolt/<id> worktree (green-0-2 reports 2 of 7 changed lines covered).",
+      "trigger": "Any regression of the new branch at worktrees.ts:83-88, for example reading git.topic_worktree from the bolt worktree again, passes every locked test.",
+      "impact": "The main behavior of launcher-and-decision-guard#AC-2 can regress unnoticed; the bolt owner has to decide at CP-C whether the deviation is accepted or a repro test is added.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+        "line_start": 84,
+        "line_end": 84,
+        "symbol": "resolveCoordinatorRoot",
+        "snippet": "const trusted = await resolveTrustedLevel(root, intent);"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md:98", "role": "spec", "note": "manual entry claims the caller is outside owned_paths" },
+        { "ref": "memory-bank/bolts/human-interface-guards-93c27685/bolt.md:25-26", "role": "spec", "note": "worktrees.ts and worktrees.test.ts now owned" },
+        { "ref": "integrations/specsmd/src/run/questions/inbox.test.ts:389", "role": "test", "note": "only existing worktree test uses a non-bolt branch name, so worktreeKind is other" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('f-ece85859884b the coordinator root of a bolt worktree ignores a worker edit of requirements.md', async () => {\n  // bolt worktree on bolt/demo-bolt with loop state at base_commit; worker rewrites requirements.md git.topic_worktree to /tmp/evil\n  expect(await resolveCoordinatorRoot(boltWorktree, INTENT)).toBe(coordinator);\n});"
+      },
+      "recommendation": "Add a test in worktrees.test.ts for a bolt/<id> worktree whose requirements.md was edited by the worker, and update the traceability entry from manual to that test.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "ac-not-met",
+      "rule": "worker-read-rule-bypasses#AC-2",
+      "title": "Quoted ~ in a git --output file option is still resolved as the home directory",
+      "claim": "The literal-tilde handling was added only for redirect targets in shell.ts, so the separate word of `git diff --output \"~/y.ts\"` reaches writeTarget without quote information and is checked as $HOME/y.ts while the shell writes <cwd>/~/y.ts.",
+      "trigger": "A bound Orca worker with HOME inside its owned paths runs `git diff --output \"~/y.ts\"`: worker-profile.ts:708 takes words[at + 1] = ~/y.ts, writeTarget resolves it under HOME and the write is allowed; git writes <cwd>/~/y.ts outside the owned paths.",
+      "impact": "A write outside owned_paths in the worktree passes the read-only rule. Only reachable when HOME lies inside the owned paths, which is unusual, so low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-profile.ts",
+        "line_start": 708,
+        "line_end": 708,
+        "symbol": null,
+        "snippet": "const target = equals === -1 ? words[at + 1] : word.slice(equals + 1);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:708-712", "role": "sink", "note": "file option target resolved through writeTarget" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:583", "role": "missing-guard", "note": "./~ rewrite applies to redirects only" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:761-776", "role": "sink", "note": "leading ~ resolved under home" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const vars = { ...fx.orcaVars, HOME: join(fx.worktree, 'src') };\nconst d = await preToolUse(bashTool(fx.worktree, 'git diff --output \"~/y.ts\"'), { ...makeEnv(), vars });\nexpect(d.kind).toBe('deny');"
+      },
+      "recommendation": "Carry the literal-tilde information for command words used as write targets (or deny a quoted leading ~ in any write target) so file options are resolved as the shell writes them.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "worker-read-rule-bypasses#AC-3",
+      "title": "\"zsh grammar is used\" read as fail-closed denial of glued groups",
+      "claim": "Reading A: the parser reads zsh grouping with zsh grammar (glued parentheses are glob groups, the expanded program word is checked); reading B: the guard need only not misread zsh groups as bash subshells, so denying any worker line with a glued group and classifying it unreadable suffices. The code implements B: the parser is unchanged and hasGluedGroup denies or marks unreadable.",
+      "trigger": "A worker line such as `git log --pretty=format:%h(%s)` or `ls src/x(a).ts` is denied under reading B, while reading A would allow it; a coordinator line with a glued group becomes unreadable in decide-allowed --command.",
+      "impact": "The bolt owner should confirm that fail-closed denial meets the criterion; under reading A the criterion is not met and harmless worker lines are denied.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/bash-rules.ts",
+        "line_start": 1727,
+        "line_end": 1733,
+        "symbol": "decisionGuard",
+        "snippet": "if (worker && hasGluedGroup(command)) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/worker-read-rule-bypasses.md:24", "role": "spec", "note": "Given zsh grouping, When parsed, Then the zsh grammar is used" },
+        { "ref": "integrations/specsmd/src/autonomy/command-kind.ts:113-119", "role": "source", "note": "classification returns unreadable" }
+      ],
+      "severity": "info",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide which reading applies and tighten the criterion wording in the next inception.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "worker-read-rule-bypasses#AC-2",
+      "title": "Traceability of AC-2 maps no test for clustered sed options and git grep pager",
+      "claim": "The aidlc-traceability entry of worker-read-rule-bypasses#AC-2 lists only the quoted-tilde and no-cwd tests; the clauses clustered short options (sed -ni) and git grep long options with a pager are observed only by unmapped pre-existing tests in findings-r3.test.ts, which use -Ei/-iE rather than -ni.",
+      "trigger": "A change to the sed flag loop or the git grep pager check is not linked to this criterion in the traceability block.",
+      "impact": "Untested-in-traceability clauses of a criterion whose main behavior is observed elsewhere; low.",
+      "location": {
+        "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md",
+        "line_start": 74,
+        "line_end": 78,
+        "symbol": null,
+        "snippet": "\"worker-read-rule-bypasses#AC-2\":"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/findings-r3.test.ts:118-132", "role": "test", "note": "git grep pager spellings denied" },
+        { "ref": "integrations/specsmd/src/run/findings-r3.test.ts:154-156", "role": "test", "note": "clustered -Ei / -iE denied" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-333", "role": "source", "note": "clustered flags checked one by one" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Map the findings-r3 tests (and a literal `sed -ni` case) to worker-read-rule-bypasses#AC-2 in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the evidence entries of the settlement table in vc-03-implementation-notes.md name real tests, and do its claims hold (method step 9, guard-findings-settlement#AC-1 and #AC-2)?",
+      "why_unresolved": "The coordinator stopped the review before the notes were opened. Only the three findings-r3.test.ts names cited in vc-01-plan.md rows f-4e8995ec6956, f-aee53529ba76 and f-c06a0b819a9f were confirmed (findings-r3.test.ts:137, 163, 179); the cited names in findings-r1, findings-r2, decide-allowed-runner, trusted-root and gate/loop/worker-role tests were not checked."
+    },
+    {
+      "question": "Can a backslash-escaped quote outside quotes (`echo \\' ; aidlc-g(a)te abort ... ; echo \\'`) hide a glued group from hasGluedGroup, whose quote-stripping regex does not honour backslash escapes (bash-rules.ts:1689-1691)?",
+      "why_unresolved": "Not executed; how the parser reads the remaining line was not traced. Exploitability belongs to the security role."
+    },
+    {
+      "question": "Does zsh (the Bash tool shell) expand a tilde in `~\"/y.ts\"` (unquoted ~ followed by a quoted rest), which the shell.ts literalTilde rule treats as expandable?",
+      "why_unresolved": "Shell semantics not verified here; edge-case role."
+    },
+    {
+      "question": "Are the 22 locked tests green on the reviewed tree?",
+      "why_unresolved": "The test command was refused by the permission profile; the green gate report green-0-2.json (reviewed_tree cf6d2aa6) records exit 0 and 3 stability runs of 22 tests, which this report relies on."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-1601f1d4890e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1680", "note": "GLUED_GROUP matches any word character, `.`, `/` or `-` followed by `(` that opens a non-empty group, e.g. `x(h` in `fix(hook)` and `f(x` in `f(x)`." },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1688-1691", "note": "hasGluedGroup only replaces single- and double-quoted spans before testing the raw text; heredoc bodies and `#` comments are left in." },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1727-1733", "note": "For every worker line, before any other check and regardless of whether aidlc-gate or aidlc-run is named, a glued group in the raw command denies." },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2622-2627", "note": "checkBash calls decisionGuard for every Bash line and returns its deny, so the denial reaches ordinary worker calls." },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:713-728", "note": "The parser itself skips heredoc bodies, so the parsed form treats the body as data while the glued-group test does not." },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:949", "note": "The parser recognizes unquoted `#` comments, which hasGluedGroup does not strip." },
+    { "ref": "integrations/specsmd/src/autonomy/command-kind.ts:113-118", "note": "classifyCommandLine applies the same raw-text test and returns `unreadable` for the same lines." },
+    { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/worker-read-rule-bypasses.md:24", "note": "AC-3 asks that zsh grouping be parsed with the zsh grammar, under which heredoc bodies and comments are not glob words." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the glued-group test sees heredoc bodies and `#` comments, which zsh does not expand as globs. hasGluedGroup at bash-rules.ts:1688-1691 strips only quoted spans, so `git commit -F - <<'EOF'\\nfix(hook): x\\nEOF` becomes `<<''\\nfix(hook): x\\nEOF` and `x(h` matches GLUED_GROUP, and `npm test # see f(x)` matches on `f(x`; decisionGuard at 1727 then denies every such worker line via checkBash at 2625, although the parser in shell.ts skips heredoc bodies and comments. The defect is real, introduced by this bolt (hasGluedGroup is absent at base_commit d2e6da9d), fail closed with no unsafe effect, so the reported low severity fits."
+}

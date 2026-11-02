@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-9c183466242e",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2011-2019",
+      "note": "XARGS_LONG_VALUES lists max-lines among options whose value is the next word; added by the bolt (absent at base_commit d2e6da9d, where xargsCommandIndex had only the short withValue set)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2025-2046",
+      "note": "xargsLongWithSeparateValue accepts --max-lines and prefixes such as --max-l, and xargsCommandIndex then skips the following word, so for `xargs --max-lines aidlc-gate abort ...` it returns the index of `abort`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1237-1243",
+      "note": "FILLING_LAUNCHERS branch passes only the word at filledCommandPosition to programAt, so aidlc-gate is never given to toolAt"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:934-944",
+      "note": "toolAt matches GATE_WORD only at the given position, so `abort` yields no invocation"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1707",
+      "note": "named is true for the line, but no later check denies a named worker line without a found invocation"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1807-1810",
+      "note": "workerProgramProblem checks only eval and non-literal program words, so the line ends in ALLOW"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/launcher-and-decision-guard.md:22",
+      "note": "AC-1 asks the guard to deny aidlc-gate hidden behind xargs long options"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether GNU xargs reads --max-lines (and its abbreviations) with an optional argument, so that the word after it is the command rather than its value. In the repository the trace holds: xargsLongWithSeparateValue makes xargsCommandIndex skip the word after --max-lines (bash-rules.ts:2025-2046), the FILLING_LAUNCHERS branch hands only `abort` to programAt (1237-1243), and decisionGuard has no fallback for a named line without an invocation (1807-1810), so the worker line is allowed. Whether that is a defect depends on xargs option parsing, which is not in the repository, and the man page could not be opened in this review (read of the gzipped page was blocked by the bolt permission profile). A repro must show both that `printf 'a\\n' | xargs --max-lines echo X` prints `X a` (echo runs as the command) and that checkDecisions for a worker on `xargs --max-lines aidlc-gate abort --bolt B --reason r --approved-by h` and `xargs --max-l aidlc-gate ...` currently returns ALLOW instead of deny."
+}
