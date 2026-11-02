@@ -2,6 +2,7 @@
 // RU: `aidlc-run finish <bolt-id>`: одна запись запуска и завершение запуска в `run-state.json`.
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { isWorkerRole, workerRoleText } from "../gate/loop/worker-role.js";
 import { assertIdentifier } from "../git/ids/ids.js";
 import { loadLayers, relativeTo } from "../models/cli/context.js";
 import {
@@ -83,21 +84,30 @@ async function intentOf(root: string, bolt: string): Promise<string> {
  * EN: Ends the active run of a bolt: composes one `aidlc-model-run/v1` record of stage `construction.worker` with the
  * EN: backend as `executor`, the outcome and the note `backend-rule:<rule>`, appends it to
  * EN: `memory-bank/bolts/<bolt>/model-runs.jsonl` of the root, then integrates the run (`integrateRun`): a completed run
- * EN: completes the bolt record, merges the bolt branch from the topic worktree, becomes `integrated` and has its
- * EN: coordinator events committed; a conflict leaves it `finished`; a failed run becomes `failed`. A bolt without an
- * EN: active run is a `RunRefusedError` (exit 3) and nothing is written.
+ * EN: requires the bolt record completed and committed by the worker, merges the bolt branch from the topic worktree,
+ * EN: becomes `integrated` and has its coordinator events committed; a conflict leaves it `finished`; a failed run
+ * EN: becomes `failed`. No file of the bolt worktree is executed. A call under the worker role (`AIDLC_ROLE` of
+ * EN: `options.env`) and a bolt without an active run are a `RunRefusedError` (exit 3); the worker role is refused first,
+ * EN: before anything is read or written.
  * RU: Завершает активный запуск болта: составляет одну запись `aidlc-model-run/v1` стадии `construction.worker` с
  * RU: бэкендом в `executor`, итогом и примечанием `backend-rule:<rule>`, дописывает ее в
  * RU: `memory-bank/bolts/<bolt>/model-runs.jsonl` корня, затем интегрирует запуск (`integrateRun`): завершенный запуск
- * RU: завершает запись болта, сливает ветку болта из worktree topic, получает статус `integrated`, а события координатора
- * RU: коммитятся; конфликт оставляет его `finished`; неудачный запуск становится `failed`. Болт без активного запуска -
- * RU: `RunRefusedError` (код 3), ничего не пишется.
+ * RU: требует запись болта, завершенную и закоммиченную рабочим, сливает ветку болта из worktree topic, получает статус
+ * RU: `integrated`, а события координатора коммитятся; конфликт оставляет его `finished`; неудачный запуск становится
+ * RU: `failed`. Ни один файл worktree болта не исполняется. Вызов под ролью рабочего (`AIDLC_ROLE` из `options.env`) и
+ * RU: болт без активного запуска - `RunRefusedError` (код 3); роль рабочего отклоняется первой, до любого чтения или
+ * RU: записи.
  */
 export async function finishRun(
   options: FinishOptions,
   deps: RunDeps = {},
 ): Promise<FinishResult> {
   const { root, bolt } = options;
+  if (isWorkerRole(options.env)) {
+    throw new RunRefusedError(
+      `aidlc-run finish ${bolt} is refused under the worker role (${workerRoleText(options.env)}): the worker completes and commits its bolt record and reports done, the coordinator ends the run`,
+    );
+  }
   assertIdentifier(bolt, "bolt id");
   const intent = await intentOf(root, bolt);
   const ts = (deps.now ?? isoSeconds)();

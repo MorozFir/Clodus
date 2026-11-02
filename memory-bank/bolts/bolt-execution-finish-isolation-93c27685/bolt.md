@@ -29,6 +29,9 @@ owned_paths:
   - integrations/specsmd/src/run/brief.test.ts
   - integrations/specsmd/src/run/wiring-routing.test.ts
   - integrations/specsmd/src/run/launch.test.ts
+  - integrations/specsmd/src/run/integration-fixes.test.ts
+  - integrations/specsmd/src/run/findings-r2.test.ts
+  - integrations/specsmd/test/vendored-git-wiring-construction.test.ts
   - integrations/specsmd/testdata/bolt-execution-finish-isolation-93c27685/**
 requires_units: []
 blocks: true
