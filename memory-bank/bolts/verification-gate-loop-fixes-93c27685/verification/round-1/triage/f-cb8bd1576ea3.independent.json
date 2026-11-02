@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-cb8bd1576ea3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "node_modules/vitest/dist/chunks/index.VByaPkjc.js:129-138",
+      "note": "formatProjectName returns `|name| ` only when color is off; with color it returns the background label ` name ` plus a space, without pipes."
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/index.VByaPkjc.js:508-510",
+      "note": "The failed-test line is ` FAIL ` + space + formatProjectName(project) + `<file> > <test>`, so the colored form strips to ` FAIL   core  src/a.test.ts > splits`."
+    },
+    {
+      "ref": "node_modules/tinyrainbow/dist/chunk-BVHSVHOK.js:57-60",
+      "note": "Color is on for non-TTY output when FORCE_COLOR or CI is present in the environment."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/failing-tests.ts:25",
+      "note": "VITEST_FAIL accepts only the `|project|` label; after `FAIL\\s+` the token `(\\S+)` is `core`, which is followed by two spaces, not ` > `, so the line does not match."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/failing-tests.ts:60-80",
+      "note": "After ANSI removal the line also fails GO_TEST_FAIL and GO_PACKAGE_FAIL (`^FAIL` does not match the leading space), so nothing is recorded."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:98-112",
+      "note": "With no parsed tests the coverage detail falls back to `coverage command exited with status <n>` and names no test."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/coverage-failure-names-test.md:22",
+      "note": "AC-1 requires the report to name the failing test and its file."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the colored vitest project label, which has no pipes, is matched by VITEST_FAIL. vitest prints ` FAIL ` + formatProjectName + `<file> > <test>` (index.VByaPkjc.js:510), with color the label is ` core ` (lines 131-137), and in failing-tests.ts:25 `(\\S+)` then captures `core`, which is not followed by ` > `, so the line matches no pattern and green.ts:109-112 reports only the exit status. AC-1 is therefore not met for multi-project runs with CI or FORCE_COLOR set, and severity low fits because uncolored and single-project output is parsed and the step still fails with a reason."
+}

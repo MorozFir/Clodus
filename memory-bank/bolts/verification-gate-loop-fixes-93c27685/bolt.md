@@ -3,14 +3,14 @@ id: verification-gate-loop-fixes-93c27685
 unit: verification-gate
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - verify-loop-deadlock
   - stub-files-amend
   - coverage-failure-names-test
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-02T01:10:00.000Z
+completed: "2026-11-02T23:09:19Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -28,7 +28,10 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/gate/loop/advance.ts
+    - integrations/specsmd/src/gate/loop/commands-stub-files.ts
+    - integrations/specsmd/src/gate/tests/failing-tests.ts
 models:
   complexity:
     level: high
@@ -39,6 +42,12 @@ models:
     rationale: score 8 (2+2+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verification-gate-loop-fixes-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verification-gate-loop-fixes-93c27685
+  base_commit: d2e6da9df40c2a664d6c4f33ab5b587350cbd245
 ---
 
 # Bolt: verification-gate-loop-fixes-93c27685

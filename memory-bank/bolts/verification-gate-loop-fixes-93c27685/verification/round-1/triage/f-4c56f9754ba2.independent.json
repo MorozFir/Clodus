@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-4c56f9754ba2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/advance.ts:67-92",
+      "note": "extensionHolds checks only state.lock_pending, pendingAmendment and openExtensionWork; nothing compares the test files with the lock."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:315-333",
+      "note": "A failed red --findings leaves the edited test files in place, keeps lock_pending false and may escalate to awaiting-human."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:415",
+      "note": "finding accept (kind deferred) is allowed in awaiting-human, so the last finding of the extension work can be settled there."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:361-369",
+      "note": "resume to extending-tests checks only readExtensionStall and moves the loop to reporting when it reports a stall, with no tamper check."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:336-348",
+      "note": "phase --set reporting from extending-tests is likewise gated only by extensionStalled."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:700-716",
+      "note": "checkTamper fails on any modified or added file matching the lock globs."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:167-181",
+      "note": "lock-intact fails on a failed tamper result and complete-check exits with TAMPER."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:83-85",
+      "note": "Test files are write-guarded in every phase except the two test-authoring phases, including reporting."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/verify-loop-deadlock.md:18-22",
+      "note": "The story wants the loop to advance without a gate abort once the last finding is settled."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that the stall check, which the bolt adds, does not look at test files edited since the lock, so an extension whose repro test edits were never locked still advances to reporting. extensionHolds (advance.ts:67-92) checks only lock_pending, a pending amendment and open findings. A failed red --findings keeps lock_pending false (commands-gates.ts:315-333), finding accept is allowed in awaiting-human (commands-control.ts:415), and resume then moves the loop to reporting (commands-control.ts:361-369), where checkTamper fails on the modified file, lock-intact gives exit TAMPER (complete-check.ts:167-181) and path-rules.ts:83-85 blocks writes to the test file. The loop therefore advances into a state that complete-check cannot pass, which defeats the no-abort goal of verify-loop-deadlock AC-1; medium fits because this needs a specific but plausible sequence (escalate, then defer)."
+}

@@ -42,7 +42,12 @@ import {
   withHistoryReason,
   type Clock,
 } from "./context.js";
-import { transitionOwner } from "./phases.js";
+import {
+  extensionHolds,
+  extensionStalled,
+  readExtensionStall,
+} from "./advance.js";
+import { nextCommand, transitionOwner } from "./phases.js";
 import { decisionMarkOf } from "./report.js";
 import {
   createState,
@@ -248,6 +253,7 @@ export async function runStatus(
     (state.selected_for_fix ?? []).flatMap((item) => item.findings),
   );
   const open = openConflicts(conflicts).length;
+  const stall = extensionStalled(state, ledger, conflicts);
   // EN: Records written before the decision keys existed are shown as human decisions with level unknown.
   // RU: Записи, сделанные до появления ключей решения, показываются как решения человека с уровнем unknown.
   const checkpoints = Object.fromEntries(
@@ -261,7 +267,9 @@ export async function runStatus(
     ...decisionMarkOf(change),
   }));
   return reply(ctx, state, "status", {
+    next: nextCommand(state, stall),
     result: {
+      ...(stall === null ? {} : { advanceable: stall }),
       base_commit: state.base_commit,
       checkpoints,
       ...(isSingleRound(state.config.loop)
@@ -281,6 +289,7 @@ export async function runStatus(
       `round: ${String(state.round)}`,
       `open load-bearing: ${String(sets.loadBearing.length)}`,
       `open conflicts: ${String(open)}`,
+      ...(stall === null ? [] : [`advanceable: ${stall.reason}`]),
       ...budgetLines(state),
     ],
   });
@@ -298,8 +307,13 @@ export async function runPhase(
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     if (state.phase === target) {
+      const stall = await readExtensionStall(ctx.paths, state);
       return reply(ctx, state, "phase", {
-        lines: [`already in phase ${target}`],
+        lines: [
+          `already in phase ${target}`,
+          ...(stall === null ? [] : [`advanceable: ${stall.reason}`]),
+        ],
+        next: nextCommand(state, stall),
       });
     }
     const owner = transitionOwner(state.phase, target);
@@ -318,7 +332,21 @@ export async function runPhase(
         `phase ${target} needs CP-A: run aidlc-gate checkpoint --name plan first`,
       );
     }
-    const next = moveTo(state, target, nowOf(ctx), "phase");
+    let detail: string | undefined;
+    if (state.phase === "extending-tests" && target === "reporting") {
+      // EN: The extension advances only when nothing is left to extend; otherwise the holds are named.
+      // RU: Расширение продвигается, только если расширять нечего; иначе называются удерживающие причины.
+      const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+      const conflicts = await readConflicts(ctx.paths.conflictsPath, ctx.bolt);
+      const stall = extensionStalled(state, ledger, conflicts);
+      if (stall === null) {
+        throw new UsageError(
+          `phase extending-tests -> reporting is refused while the extension has work: ${extensionHolds(state, ledger, conflicts).join("; ")}`,
+        );
+      }
+      detail = stall.reason;
+    }
+    const next = moveTo(state, target, nowOf(ctx), "phase", detail);
     await saveState(ctx, next);
     return reply(ctx, next, "phase", {
       artifacts: [repoPath(ctx, ctx.paths.statePath)],

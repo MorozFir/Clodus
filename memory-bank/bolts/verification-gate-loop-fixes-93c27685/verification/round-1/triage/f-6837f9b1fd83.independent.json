@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-6837f9b1fd83",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-step.ts:69-74",
+      "note": "combined is stderr, then newline, then stdout; output is bounded(combined)."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-step.ts:35-39",
+      "note": "MAX_OUTPUT_CHARS is 1 MiB and bounded keeps only the last MAX_OUTPUT_CHARS characters, so a stdout of at least that length leaves no stderr text."
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/index.VByaPkjc.js:510",
+      "note": "vitest prints the ' FAIL ' line through ctx.logger.error."
+    },
+    {
+      "ref": "node_modules/vitest/dist/chunks/cli-api.DVe0nWUx.js:5463-5482",
+      "note": "logger.error writes to console.error bound to errorStream, which defaults to process.stderr."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:98-112",
+      "note": "parseFailingTests(result.output) finds nothing, so the reason falls back to 'coverage command exited with status <n>' with no failing_tests."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/failing-tests.ts:25",
+      "note": "Only the ' FAIL  <file> > <test>' line form is parsed, and vitest writes that form to stderr."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a stdout of at least 1 MiB pushes every vitest FAIL line, which goes to stderr, out of the bounded output, so the gate cannot name the failing test. In run-step.ts lines 69-74 stderr comes before stdout in the joined text and bounded() keeps only the end, while vitest writes FAIL lines through logger.error to process.stderr (index.VByaPkjc.js:510, cli-api.DVe0nWUx.js:5480-5482), and green.ts:99-111 then reports only the exit status. The bounding came in with this bolt (base_commit run-step.ts had no bounded output), so AC-1 of coverage-failure-names-test fails for runs with heavy stdout, and the rare trigger fits severity low."
+}

@@ -1,0 +1,272 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "5b169c5f30348e471e49b7620b8eda6032a89cf4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/advance.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "reviewed", "note": "resume redirect and resume --extra-round next" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "red --findings stall reply; lock refusal text in a stalled extension" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "reviewed", "note": "COMMANDS list gains stub-files; no assertion weakened" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/phases.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/failing-tests.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/failing-tests.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/bolt.md", "verdict": "reviewed", "note": "frontmatter only (status, stub_files, git block)" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "run log, no behavior" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-01-plan.md", "verdict": "reviewed", "note": "criteria and design decisions" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block resolved: every test id matches a test" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing; claims checked" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/green-0-1.json", "verdict": "skipped", "note": "superseded gate report" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/green-0-2.json", "verdict": "reviewed", "note": "steps, coverage, stability (26 tests, 3 runs) and special-casing signals; signals are plan-mandated interface literals" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate-written red report" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate-written red report" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-3.json", "verdict": "skipped", "note": "gate-written red report" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/state.json", "verdict": "skipped", "note": "gate-written snapshot; read only for the profile commands" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "gate-written lock" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/construction-log.md", "verdict": "skipped", "note": "one log row (branch-created)" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "verify-loop-deadlock#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-control.ts:361-369",
+        "integrations/specsmd/src/gate/loop/advance.ts:102-117",
+        "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:336-347",
+        "integrations/specsmd/src/gate/loop/phases.ts:44",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:157-183",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:185-211",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:213-238",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:240-263"
+      ]
+    },
+    {
+      "ref": "verify-loop-deadlock#AC-2",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:256",
+        "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:310-316",
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:239-253",
+        "integrations/specsmd/src/gate/loop/commands-control.ts:326-330",
+        "integrations/specsmd/src/gate/loop/context.ts:223",
+        "integrations/specsmd/src/gate/loop/commands-output.ts:36",
+        "integrations/specsmd/src/gate/loop/commands-gates.ts:554",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:272-301",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:303-339",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:341-362",
+        "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:364-516"
+      ]
+    },
+    {
+      "ref": "stub-files-amend#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-stub-files.ts:114-149",
+        "integrations/specsmd/src/gate/loop/commands-stub-files.ts:67-86",
+        "integrations/specsmd/src/gate/loop/gate-cli.ts:354-367",
+        "integrations/specsmd/src/hook/active.ts:147",
+        "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts:94-111",
+        "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts:113-131",
+        "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts:133-193",
+        "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts:195-242"
+      ]
+    },
+    {
+      "ref": "stub-files-amend#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-stub-files.ts:90-100",
+        "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts:246-304",
+        "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts:306-333"
+      ]
+    },
+    {
+      "ref": "coverage-failure-names-test#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/failing-tests.ts:25",
+        "integrations/specsmd/src/gate/tests/failing-tests.ts:43-86",
+        "integrations/specsmd/src/gate/tests/green.ts:98-108",
+        "integrations/specsmd/src/gate/tests/green.ts:526",
+        "integrations/specsmd/src/gate/tests/run-step.ts:69-74",
+        "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts:165-206",
+        "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts:208-236",
+        "integrations/specsmd/src/gate/tests/failing-tests.test.ts:49-130"
+      ]
+    },
+    {
+      "ref": "coverage-failure-names-test#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/green.ts:87-114",
+        "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts:240-266",
+        "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts:268-292",
+        "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts:294-310",
+        "integrations/specsmd/src/gate/tests/failing-tests.test.ts:149-207"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "verify-loop-deadlock#AC-2",
+      "title": "\"any gate command\" is met only by status, phase, resume and red --findings",
+      "claim": "verify-loop-deadlock#AC-2 says that in a stalled extending-tests any gate command reports the state as advanceable with the command to run; plan design decision 4 narrows this to status, phase, resume and red --findings, and the code implements that narrow reading, so render, report and budget still print next: aidlc-gate red --bolt <id> --findings and lock refuses with 'nothing to lock: run aidlc-gate red --findings' without naming the advance command.",
+      "trigger": "Bolt in extending-tests with every finding of the extension work settled, no lock or amendment pending (the state the stalled() helper of verify-loop-deadlock.test.ts builds); run aidlc-gate render --bolt <id>, aidlc-gate report --bolt <id>, aidlc-gate budget ... (legacy snapshot) or aidlc-gate lock --bolt <id>. Observed: next is the red --findings command (reply default at context.ts:223) or the lock refusal names red --findings; expected under the literal reading: next / message is aidlc-gate phase --bolt <id> --set reporting with the advanceable reason.",
+      "impact": "Readings: (A) literal - every gate command that runs in the stalled state names the advance command; (B) plan design decision 4 - the state-reporting commands status, phase, resume and red --findings do. The code implements (B). Under (A) a coordinator that follows next from render/report/budget or the lock refusal takes one extra hop: red --findings then refuses with exit 2 and names the advance command, so there is no dead end. Severity would rise if red --findings stopped redirecting.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/context.ts",
+        "line_start": 223,
+        "line_end": 223,
+        "symbol": "reply",
+        "snippet": "const next = extra.next === undefined ? nextCommand(state) : extra.next;"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/verify-loop-deadlock.md:23", "role": "spec", "note": "\"When any gate command runs\"" },
+        { "ref": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-01-plan.md:61-62", "role": "spec", "note": "design decision 4 lists status, phase, resume and red --findings" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:36", "role": "missing-guard", "note": "render replies with the default next" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:50", "role": "missing-guard", "note": "report replies with the default next" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:108", "role": "missing-guard", "note": "budget replies with the default next" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:552-556", "role": "missing-guard", "note": "lock refusal in extending-tests points to red --findings" },
+        { "ref": "integrations/specsmd/src/gate/loop/phases.ts:104-110", "role": "source", "note": "nextCommand without a stall record returns red --findings" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "verify-loop-deadlock#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"verify-loop-deadlock AC-2 every gate command that runs in a stalled extending-tests names the advance command\", async () => {\n  for (const rule of RULES) {\n    const project = await stalled(rule);\n    for (const command of [\"render\", \"report\"]) {\n      const run = await project.run(command, \"--bolt\", BOLT);\n      expect(run.json[\"next\"], `${rule} ${command}`).toBe(ADVANCE);\n    }\n    const lock = await project.run(\"lock\", \"--bolt\", BOLT);\n    expect(gateOutput(lock), `${rule} lock`).toContain(ADVANCE);\n  }\n});"
+      },
+      "recommendation": "Bolt owner decides which reading AC-2 means. Under reading (A), derive the stall for every reply in extending-tests (for example in reply or in the commands listed) and name the advance command in the lock refusal; under reading (B), tighten the criterion wording to the listed commands.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "verify-loop-deadlock#AC-1",
+      "title": "No test that a plain resume with open extension work still returns to extending-tests",
+      "claim": "The resume redirect to reporting is guarded by the stall check, but no test of the bolt or of the existing suite runs a plain resume whose escalation.resume_phase is extending-tests while a finding of the extension work is still OPEN, so a regression that always redirects to reporting would pass.",
+      "trigger": "Replace commands-control.ts:368-369 with `const target: Phase = escalation.resume_phase === \"extending-tests\" ? \"reporting\" : escalation.resume_phase;`; every mapped test still passes because the AC-1 resume tests settle the finding first and the refusal test uses phase --set reporting, not resume.",
+      "impact": "AC-1 requires the advance only when the last finding is settled; the regression would skip the repro tests of open load-bearing findings after any manual escalation in extending-tests. The main behavior (advance after settlement) is observed, so the gap is an untested clause.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-control.ts",
+        "line_start": 368,
+        "line_end": 369,
+        "symbol": "runResume",
+        "snippet": "stall === null ? escalation.resume_phase : \"reporting\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:157-211", "role": "test", "note": "both resume tests defer the finding before resume" },
+        { "ref": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:240-263", "role": "test", "note": "the open-finding refusal is checked for phase --set reporting only" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-control.test.ts:288-298", "role": "test", "note": "existing resume tests use resume_phase deciding or --extra-round" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "verify-loop-deadlock#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"verify-loop-deadlock AC-1 a plain resume with an open finding of the extension work returns to extending-tests\", async () => {\n  for (const rule of RULES) {\n    const { project } = await toExtension(rule);\n    await project.must(\"escalate\", \"--bolt\", BOLT, \"--reason\", \"manual\");\n    const resume = await project.run(\"resume\", \"--bolt\", BOLT, \"--approved-by\", \"hana\");\n    expect(resume.code, gateOutput(resume)).toBe(0);\n    expect(project.state().phase, rule).toBe(\"extending-tests\");\n    expect(resume.json[\"next\"], rule).toBe(RED_FINDINGS);\n  }\n});"
+      },
+      "recommendation": "Add a test where the extension work still has an OPEN finding at resume time and assert the bolt returns to extending-tests with red --findings as next.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": "coverage-failure-names-test#AC-2",
+      "title": "Fifth coverage reason is also reached when the command is killed by a signal",
+      "claim": "The notes state the reason 'coverage command did not report an exit status' is reached only when the runner fails for a reason other than a timeout or a spawn failure, but exec resolves a signal-terminated process with status null, so a coverage command killed by a signal (OOM kill, SIGSEGV) lands in this branch: the signal is not named and failing tests in its output are not parsed.",
+      "trigger": "Coverage stand-in prints ' FAIL  src/impl.test.ts > impl > rejects zero' and then calls process.kill(process.pid, 'SIGKILL'); exec's close handler resolves { status: null, signal: 'SIGKILL' } (exec.ts:133-137), runStep returns exitStatus null with timedOut false (run-step.ts:70-72), and coverageFailureDetail returns reason 'coverage command did not report an exit status' without failing_tests (green.ts:92-96).",
+      "impact": "The implementation notes misdescribe when the reason appears; the reason text is vague for a signal kill but invents no test name, so AC-2 still holds. A reader of the gate does not learn that the process was killed or which test had failed before the kill.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/green.ts",
+        "line_start": 92,
+        "line_end": 96,
+        "symbol": "coverageFailureDetail",
+        "snippet": "if (result.exitStatus === null) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-03-implementation-notes.md:90-91", "role": "spec", "note": "claim: reached only when the runner fails for a reason other than a timeout or a spawn failure" },
+        { "ref": "integrations/specsmd/src/shared/exec.ts:133-137", "role": "source", "note": "close handler resolves with status null and the signal" },
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:70-72", "role": "source", "note": "exitStatus copied from result.status; signal dropped" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "coverage-failure-names-test#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// coverage stand-in: writeSync(1, ' FAIL  src/impl.test.ts > impl > rejects zero\\n'); process.kill(process.pid, 'SIGKILL');\nconst step = coverageStep((await coverageGate({ output, exit: 0, lcov: null, kill: 'SIGKILL' })).report);\nexpect(step?.detail?.[\"timed_out\"]).toBe(false);\nexpect(step?.detail?.[\"reason\"]).toMatch(/SIGKILL|signal/);"
+      },
+      "recommendation": "Correct the notes, or carry the signal through StepRun and name it in the reason (and parse failing tests from the output in that case as well).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "criterion-wording",
+      "rule": "stub-files-amend#AC-1",
+      "title": "AC-1 says bolt state 'planned'; the command works in gate phase 'planning'",
+      "claim": "stub-files-amend#AC-1 names a bolt 'in planned', which is the bolt.md status before aidlc-gate init (no snapshot exists then), while the plan and the code allow the gate phase planning; the user story also says the command amends verification.stub_files, but only the state.json snapshot changes and bolt.md keeps the old list.",
+      "trigger": "Bolt with bolt.md status planned and no verification/state.json: aidlc-gate stub-files fails in loadState; after init the snapshot is amended while bolt.md verification.stub_files is unchanged.",
+      "impact": "No behavior defect under the plan reading; the wording should name the gate phase planning and state that only the snapshot is amended, so a later reinit or reader of bolt.md is not surprised.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts",
+        "line_start": 91,
+        "line_end": 91,
+        "symbol": "phaseRefusal",
+        "snippet": "if (state.phase === \"planning\") {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/stub-files-amend.md:22", "role": "spec", "note": "\"Given a bolt in `planned` or `test-authoring` before red\"" },
+        { "ref": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-01-plan.md:63-65", "role": "spec", "note": "design decision 5 uses phase planning" },
+        { "ref": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-03-implementation-notes.md:115-116", "role": "spec", "note": "bolt.md is not rewritten" }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "stub-files-amend#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "In the next inception, word the criterion as gate phase planning and state whether bolt.md verification.stub_files should follow the snapshot.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the 26 mapped tests pass on the reviewed tree when run directly?",
+      "why_unresolved": "The permission profile refused npx vitest for this role; the verdicts rely on green-0-2.json (test, stability with 26 tests over 3 runs, coverage all pass) and on reading the tests."
+    },
+    {
+      "question": "Is aidlc-gate stub-files meant to be callable by worker roles (test author) in test-authoring before red, given that a declared stub widens the writable production set for the hook?",
+      "why_unresolved": "Access policy is outside the functional scope; the notes (vc-03-implementation-notes.md:113-114) say the hook does not list it as human-only. For the security role."
+    },
+    {
+      "question": "Is the changed code prettier-formatted as coding-standards.md#code-formatting requires?",
+      "why_unresolved": "The notes (vc-03-implementation-notes.md:94-96) say prettier was not run; this role cannot run prettier --check, and the green gate has no format step in its report."
+    },
+    {
+      "question": "Does naming the Go package import path (not the _test.go file) satisfy 'names the test and its file' for Go output?",
+      "why_unresolved": "Plan design decision 6 chose the package; the bolt owner approved the plan, so it is not reported as a divergence, but the story text says file."
+    },
+    {
+      "question": "Should a coverage step that fails on the changed-line or changed-branch threshold (green.ts:536-547) carry detail.reason as well?",
+      "why_unresolved": "That step has no detail; the reason is visible only in report.coverage.changed_line/changed_branch. The plan treats AC-2 as failures of the coverage command itself, so this is not reported as a finding."
+    }
+  ]
+}

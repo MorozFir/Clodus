@@ -1,6 +1,7 @@
 // EN: Phase machine of the verification loop (design 4.3).
 // RU: Автомат фаз цикла проверки (дизайн 4.3).
 import { isSingleRound } from "../tests/config.js";
+import type { ExtensionStall } from "./advance.js";
 import { FINAL_PHASES, PHASES, type LoopState, type Phase } from "./types.js";
 
 export type TransitionOwner =
@@ -36,7 +37,11 @@ const DIRECT: Partial<Record<Phase, Partial<Record<Phase, TransitionOwner>>>> =
       "extending-tests": "decide",
       reporting: "decide",
     },
-    "extending-tests": { implementing: "lock" },
+    // EN: `extending-tests -> reporting`: `phase --set reporting` of a stalled extension (no open finding of the
+    // EN: extension work, no lock or test amendment pending); `runPhase` checks the stall.
+    // RU: `extending-tests -> reporting`: `phase --set reporting` остановившегося расширения (нет открытых замечаний
+    // RU: работы расширения, не ожидаются блокировка и поправка тестов); остановку проверяет `runPhase`.
+    "extending-tests": { implementing: "lock", reporting: "phase" },
     // EN: `reporting -> extending-tests`: `resume --extra-round` of a legacy snapshot, `fix-pass` of the single review round.
     // RU: `reporting -> extending-tests`: `resume --extra-round` снимка прежнего вида, `fix-pass` единственного раунда.
     reporting: { complete: "complete-check", "extending-tests": "resume" },
@@ -66,10 +71,15 @@ export function transitionOwner(
 }
 
 /**
- * EN: The command to run next for the current state, or `null` when the bolt is final.
- * RU: Команда для следующего шага в текущем состоянии или `null`, если болт завершен.
+ * EN: The command to run next for the current state, or `null` when the bolt is final. `stall` is the result of
+ * EN: `extensionStalled` for the state: a stalled `extending-tests` names its advance command.
+ * RU: Команда для следующего шага в текущем состоянии или `null`, если болт завершен. `stall` - результат
+ * RU: `extensionStalled` для состояния: остановившееся `extending-tests` называет свою команду продвижения.
  */
-export function nextCommand(state: LoopState): string | null {
+export function nextCommand(
+  state: LoopState,
+  stall: ExtensionStall | null = null,
+): string | null {
   const base = `aidlc-gate`;
   const bolt = `--bolt ${state.bolt}`;
   switch (state.phase) {
@@ -92,6 +102,9 @@ export function nextCommand(state: LoopState): string | null {
     case "deciding":
       return `${base} decide ${bolt}`;
     case "extending-tests":
+      if (stall !== null) {
+        return stall.command;
+      }
       return state.lock_pending
         ? `${base} lock ${bolt}`
         : `${base} red ${bolt} --findings`;

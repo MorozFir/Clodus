@@ -2,11 +2,11 @@
 id: coverage-failure-names-test
 unit: verification-gate
 intent: parallelisation-followups-93c27685
-status: draft
+status: complete
 priority: should
-created: 2026-10-30T15:00:00Z
+created: 2026-10-30T15:00:00.000Z
 assigned_bolt: verification-gate-loop-fixes-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: coverage-failure-names-test
