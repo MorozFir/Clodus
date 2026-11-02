@@ -8,7 +8,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { REPOSITORY_ROOT } from "../shared/test-helpers.js";
+import { HUMAN_ONLY_GATE_COMMANDS } from "../hook/types.js";
+import { REPOSITORY_ROOT, makeTempDir } from "../shared/test-helpers.js";
+import { buildPermissionProfile } from "./profile.js";
 import {
   B,
   BOLT_OF_TYPE,
@@ -115,7 +117,6 @@ describe("permission profile of a started run", () => {
       "aidlc-gate",
       "aidlc-models",
       "aidlc-run ask",
-      "aidlc-run finish",
       "git add",
       "git commit",
       "git status",
@@ -183,5 +184,76 @@ describe("permission profile of a started run", () => {
     expect(definition["name"]).toBe("aidlc-bolt-worker");
     expect(definition["permissionMode"]).toBe("dontAsk");
     expect(definition["tools"]).toBeDefined();
+  });
+});
+
+describe("worker allow list without aidlc-run finish", () => {
+  it("finish-refused-for-worker the worker allow list has no aidlc-run finish rule in any launcher form while the other allow and deny rules stay", async () => {
+    const root = makeTempDir("aidlc-profile-");
+    const worktree = join(root, "wt");
+    const bolt = "demo-unit-runner-1a2b3c4d";
+    // EN: The program forms of a toolkit launcher: bare name, repository-relative and absolute launcher paths.
+    // RU: Формы программы запускающего скрипта: голое имя, путь относительно репозитория и абсолютные пути.
+    const forms = (program: string): string[] => [
+      program,
+      `integrations/specsmd/bin/${program}`,
+      `./integrations/specsmd/bin/${program}`,
+      `${worktree}/integrations/specsmd/bin/${program}`,
+      `${root}/integrations/specsmd/bin/${program}`,
+    ];
+
+    const profile = await buildPermissionProfile({
+      root,
+      bolt,
+      intent: INTENT,
+      unit: "demo-unit",
+      type: "tdd-verified-construction-bolt",
+      worktree,
+      ownedPaths: ["src/**"],
+    });
+    const { allow, deny } = profile.permissions;
+
+    for (const form of forms("aidlc-run")) {
+      expect(allow, form).toContain(`Bash(${form} ask:*)`);
+      for (const command of ["start", "answer", "autonomy set"]) {
+        expect(deny, `${form} ${command}`).toContain(
+          `Bash(${form} ${command}:*)`,
+        );
+      }
+    }
+    for (const program of ["aidlc-git", "aidlc-gate", "aidlc-models"]) {
+      for (const form of forms(program)) {
+        expect(allow, form).toContain(`Bash(${form}:*)`);
+      }
+    }
+    for (const command of [
+      "git add",
+      "git commit",
+      "git status",
+      "git diff",
+      "git log",
+      "sed -n",
+      "git grep",
+    ]) {
+      expect(allow, command).toContain(`Bash(${command}:*)`);
+    }
+    expect(allow).toContain(`Edit(/${worktree}/src/**)`);
+    expect(allow).toContain(`Bash(cd ${worktree})`);
+    expect(deny).toContain("Bash(git push:*)");
+    expect(deny).toContain("Bash(gh:*)");
+    for (const command of HUMAN_ONLY_GATE_COMMANDS) {
+      for (const form of [
+        ...forms("aidlc-gate"),
+        "node integrations/specsmd/dist/bin/aidlc-gate.js",
+      ]) {
+        expect(deny, `${form} ${command}`).toContain(
+          `Bash(${form} ${command}:*)`,
+        );
+      }
+    }
+    for (const form of forms("aidlc-run")) {
+      expect(allow, form).not.toContain(`Bash(${form} finish ${bolt}:*)`);
+    }
+    expect(allow.filter((rule) => rule.includes("finish"))).toEqual([]);
   });
 });
