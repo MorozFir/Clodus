@@ -3,16 +3,16 @@ id: verification-gate-single-review-93c27685
 unit: verification-gate
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 review: end-of-bolt
 stories:
   - single-review-enforcement
   - checkpoint-recommendation-record
   - review-mode-removal
   - running-bolt-snapshot
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-10-30T17:00:00.000Z
+completed: "2026-11-02T01:05:53Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -62,6 +62,8 @@ complexity:
   testing_scope: 3
 verification:
   stub_files: []
+  production_globs:
+    - integrations/specsmd/src/**/*.ts
 models:
   complexity:
     level: high
@@ -73,6 +75,12 @@ models:
     rationale: score 11 (3+2+3+3), risk public-interface, security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verification-gate-single-review-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verification-gate-single-review-93c27685
+  base_commit: 2579bec5e537693958708917c384f7549287cc7f
 ---
 
 # Bolt: verification-gate-single-review-93c27685

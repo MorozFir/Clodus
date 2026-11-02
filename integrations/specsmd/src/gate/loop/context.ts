@@ -5,6 +5,7 @@ import { readdir } from "node:fs/promises";
 import {
   authorizeDecision,
   decisionLine,
+  recommendationFields,
   type DecisionFields,
 } from "../../autonomy/decisions.js";
 import { HumanDecisionError, RefusedError } from "../../autonomy/errors.js";
@@ -20,7 +21,12 @@ import {
 import {
   classifyGateCommand,
   DECIDERS,
+  isRecommendationRecord,
   mayDeclareProcedural,
+  RECOMMENDATION_APPROVER,
+  RECOMMENDATION_EXCLUSIVE_OPTIONS,
+  RECOMMENDATION_OPTION,
+  RECOMMENDATION_REASON,
   type AutonomyLevel,
   type BudgetSnapshot,
   type Decider,
@@ -39,7 +45,7 @@ import { EXIT_ERROR, GATE_EXIT } from "../../shared/exit-codes.js";
 import { withLock } from "../../shared/fs-atomic.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
 import { showToplevel } from "../../shared/git.js";
-import { ConfigError } from "../tests/config.js";
+import { ConfigError, isSingleRound } from "../tests/config.js";
 import { boltPaths, toRepoPath, type BoltPaths } from "./paths.js";
 import { nextCommand } from "./phases.js";
 import { moveTo, readLoopState, writeLoopState } from "./state.js";
@@ -334,6 +340,118 @@ export interface DecisionRequest {
   readonly command: string;
   readonly isBudgetRaise: boolean;
   readonly question: string | null;
+  // EN: Recorded by recommendation (`--recommendation`): decided by the coordinator under `RECOMMENDATION_RULE`.
+  // RU: Записано по рекомендации (`--recommendation`): решение координатора по правилу `RECOMMENDATION_RULE`.
+  readonly recommendation: boolean;
+}
+
+// EN: Commands whose decision the gate may record by recommendation, by the name used in messages.
+// RU: Команды, решение которых ворота могут записать по рекомендации, по имени в сообщениях.
+const RECOMMENDATION_FORMS =
+  "checkpoint --name plan|tests, resume (without --extra-round and --fix) and conflict resolve --as test-wrong|implementation-wrong";
+
+/**
+ * EN: Reads `--recommendation` before anything is read or written. Absent: `false`. Present together with
+ * EN: `--approved-by`, `--decided-by` or `--declared-kind`: usage error. Present on a form that `isRecommendationRecord`
+ * EN: does not accept (`what` names the command in the message): refused with exit 2, because that decision stays with
+ * EN: the human. Otherwise `true`.
+ * RU: Читает `--recommendation` до любого чтения и записи. Нет опции: `false`. Вместе с `--approved-by`,
+ * RU: `--decided-by` или `--declared-kind`: ошибка использования. Для формы, которую `isRecommendationRecord` не
+ * RU: принимает (`what` называет команду в сообщении): отказ с кодом 2, так как это решение остается за человеком.
+ * RU: Иначе `true`.
+ */
+export function readRecommendation(cmd: CommandContext, what: string): boolean {
+  if (!cmd.getFlag(RECOMMENDATION_OPTION)) {
+    return false;
+  }
+  const has = (name: string): boolean =>
+    cmd.getString(name) !== undefined || cmd.getFlag(name);
+  const exclusive = RECOMMENDATION_EXCLUSIVE_OPTIONS.find((name) => has(name));
+  if (exclusive !== undefined) {
+    throw new UsageError(
+      `--${RECOMMENDATION_OPTION} records the decision by the recommendation of the coordinator and cannot be combined with --${exclusive}`,
+    );
+  }
+  if (
+    !isRecommendationRecord(
+      cmd.command.join(" "),
+      (name) => cmd.getString(name),
+      has,
+    )
+  ) {
+    throw new UsageError(
+      `--${RECOMMENDATION_OPTION} is refused for aidlc-gate ${what}: this decision stays with the human and is recorded with --approved-by <name>; only ${RECOMMENDATION_FORMS} accept a recommendation record`,
+    );
+  }
+  return true;
+}
+
+/**
+ * EN: The `reason` key of the state records of a decision: `review after bolt end` for a recommendation record, else none.
+ * RU: Ключ `reason` записей состояния решения: `review after bolt end` для записи по рекомендации, иначе нет.
+ */
+export function recommendationReason(
+  request: DecisionRequest,
+): { reason?: string } {
+  return request.recommendation ? { reason: RECOMMENDATION_REASON } : {};
+}
+
+/**
+ * EN: Adds the `reason` of a recommendation record to the last history entry; the state is returned unchanged otherwise.
+ * RU: Добавляет `reason` записи по рекомендации в последнюю запись истории; иначе состояние возвращается без изменений.
+ */
+export function withHistoryReason(
+  state: LoopState,
+  reason: { reason?: string },
+): LoopState {
+  const last = state.history.at(-1);
+  if (reason.reason === undefined || last === undefined) {
+    return state;
+  }
+  return {
+    ...state,
+    history: [...state.history.slice(0, -1), { ...last, ...reason }],
+  };
+}
+
+/**
+ * EN: The approver of a decision: `recommendation` for a recommendation record, otherwise the non-blank `--approved-by`.
+ * RU: Утверждающий решения: `recommendation` для записи по рекомендации, иначе непустой `--approved-by`.
+ */
+export function approverOf(
+  cmd: CommandContext,
+  recommendation: boolean,
+): string {
+  return recommendation
+    ? RECOMMENDATION_APPROVER
+    : nonBlank(cmd.requireString("approved-by"), "--approved-by");
+}
+
+/**
+ * EN: Refuses a recommendation record for a legacy snapshot (exit 2): such a bolt keeps the decisions of its old loop.
+ * RU: Отклоняет запись по рекомендации для снимка прежнего вида (код 2): такой болт сохраняет решения прежнего цикла.
+ */
+export function refuseLegacyRecommendation(
+  state: LoopState,
+  request: DecisionRequest,
+): void {
+  if (request.recommendation && !isSingleRound(state.config.loop)) {
+    throw new UsageError(
+      `--${RECOMMENDATION_OPTION} is refused: bolt ${state.bolt} runs under the legacy rule of its snapshot (loop.max_rounds without loop.rule_version), which records ${request.command} with --approved-by <name>`,
+    );
+  }
+}
+
+/**
+ * EN: Refusal (exit 2) of a request that the single review round removed (`resume --extra-round`, `resume --fix`,
+ * EN: `budget`) for a snapshot with `rule_version: 2`; it names the replacement `aidlc-gate fix-pass`.
+ * RU: Отказ (код 2) в запросе, который единственный раунд проверки убрал (`resume --extra-round`, `resume --fix`,
+ * RU: `budget`), для снимка с `rule_version: 2`; называет замену `aidlc-gate fix-pass`.
+ */
+export function singleRoundRefusal(bolt: string, what: string): UsageError {
+  return new UsageError(
+    `${what} is refused: bolt ${bolt} runs the single review round (loop.rule_version 2 of its snapshot), so no round and no round budget can be added; fix confirmed load-bearing findings in the fix pass from phase reporting with aidlc-gate fix-pass --bolt ${bolt} --finding <f-id>[,<f-id>...] --approved-by <name>, and settle the others with aidlc-gate finding accept`,
+  );
 }
 
 /**
@@ -350,8 +468,11 @@ export function decisionRequest(
   cmd: CommandContext,
   name: GateDecisionCommand,
   args: readonly string[],
+  recommendation = false,
 ): DecisionRequest {
-  const decidedBy = cmd.getString("decided-by") ?? "human";
+  const decidedBy = recommendation
+    ? "coordinator"
+    : (cmd.getString("decided-by") ?? "human");
   if (!(DECIDERS as readonly string[]).includes(decidedBy)) {
     throw new UsageError(
       `invalid value "${decidedBy}" for --decided-by; expected one of ${DECIDERS.join(", ")}`,
@@ -394,6 +515,7 @@ export function decisionRequest(
     command: value.command,
     isBudgetRaise: value.isBudgetRaise,
     question,
+    recommendation,
   };
 }
 
@@ -471,14 +593,19 @@ export async function authorizeGateDecision(
   budget?: () => Promise<BudgetSnapshot>,
 ): Promise<AuthorizedDecision> {
   const intent = await boltIntent(ctx);
+  // EN: A recommendation record is allowed at every level, so its level resolves like a human decision.
+  // RU: Запись по рекомендации допустима на любом уровне, поэтому ее уровень определяется как у решения человека.
+  const byRule = request.decidedBy === "coordinator" && !request.recommendation;
   if (intent === null) {
     return {
       request,
-      fields: authorizeDecision({
-        decidedBy: request.decidedBy,
-        level: null,
-        kind: request.kind,
-      }),
+      fields: request.recommendation
+        ? recommendationFields(null)
+        : authorizeDecision({
+            decidedBy: request.decidedBy,
+            level: null,
+            kind: request.kind,
+          }),
       log: null,
     };
   }
@@ -491,7 +618,7 @@ export async function authorizeGateDecision(
     // RU: рабочий (runner-plan PC-5).
     const trusted = await resolveTrustedLevel(ctx.root, intent);
     if (trusted.status === "fail-closed") {
-      if (request.decidedBy === "coordinator") {
+      if (byRule) {
         throw new HumanDecisionError(
           `a ${request.kind} decision by the coordinator needs a trusted autonomy level of intent ${intent}: ${trusted.reason}`,
           null,
@@ -514,7 +641,7 @@ export async function authorizeGateDecision(
     if (await intentExists(root, intent)) {
       level = (await resolveLevel(root, intent)).level;
       log = { root, intent };
-    } else if (request.decidedBy === "coordinator") {
+    } else if (byRule) {
       throw new HumanDecisionError(
         `a ${request.kind} decision by the coordinator needs the autonomy level of intent ${intent}, and memory-bank/intents/${intent} does not exist in ${root}`,
         null,
@@ -522,6 +649,9 @@ export async function authorizeGateDecision(
     } else {
       level = (await resolveProjectLevel(root)).level;
     }
+  }
+  if (request.recommendation) {
+    return { request, fields: recommendationFields(level), log };
   }
   if (
     request.decidedBy === "coordinator" &&
@@ -574,6 +704,9 @@ export async function recordGateDecision(
     approver: input.approver,
     question: decision.request.question,
     at: input.at,
+    ...(decision.request.recommendation
+      ? { reason: RECOMMENDATION_REASON }
+      : {}),
   });
   try {
     await appendEvent(root, intent, { ...line });

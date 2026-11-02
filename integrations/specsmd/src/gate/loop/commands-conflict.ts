@@ -12,6 +12,7 @@ import {
   writeConflicts,
 } from "./conflicts.js";
 import {
+  approverOf,
   authorizeGateDecision,
   decisionRequest,
   escalated,
@@ -20,6 +21,10 @@ import {
   nonBlank,
   nowOf,
   openContext,
+  readRecommendation,
+  recommendationReason,
+  refuseLegacyRecommendation,
+  withHistoryReason,
   recordGateDecision,
   repoPath,
   reply,
@@ -92,13 +97,20 @@ export async function runConflictResolve(
       `unknown resolution "${as}"; expected ${CONFLICT_RESOLUTIONS.join(", ")}`,
     );
   }
-  const approvedBy = nonBlank(
-    cmd.requireString("approved-by"),
-    "--approved-by",
+  const recommendation = readRecommendation(
+    cmd,
+    `conflict resolve --as ${as}`,
   );
-  const request = decisionRequest(cmd, "conflict resolve", ["--as", as]);
+  const approvedBy = approverOf(cmd, recommendation);
+  const request = decisionRequest(
+    cmd,
+    "conflict resolve",
+    ["--as", as],
+    recommendation,
+  );
   return locked(ctx, async () => {
     const state = await loadState(ctx);
+    refuseLegacyRecommendation(state, request);
     requirePhase(state, ["awaiting-human"], "conflict resolve");
     const decision = await authorizeGateDecision(ctx, request);
     const now = nowOf(ctx);
@@ -129,12 +141,16 @@ export async function runConflictResolve(
       });
     }
     const target = as === "test-wrong" ? "extending-tests" : "implementing";
-    const next = moveTo(
-      { ...state, escalation: null },
-      target,
-      now,
-      "conflict-resolve",
-      `${id} ${as} by ${approvedBy}`,
+    const next = withHistoryReason(
+      moveTo(
+        { ...state, escalation: null },
+        target,
+        now,
+        "conflict-resolve",
+        `${id} ${as} by ${approvedBy}`,
+        request.recommendation ? decision.fields : undefined,
+      ),
+      recommendationReason(request),
     );
     await saveState(ctx, next);
     return reply(ctx, next, "conflict resolve", {

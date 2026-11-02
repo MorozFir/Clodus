@@ -10,16 +10,40 @@ import {
   TESTS_BASE,
   TEST_EMPTY,
   T_EMPTY,
+  V,
 } from "./harness.js";
 
 afterEach(cleanupTempDirs);
+
+// EN: Turns the snapshot into the legacy shape (round limits, no rule version): this scenario drives several rounds.
+// RU: Переводит снимок в прежний вид (лимиты раундов, без версии правила): сценарий проходит несколько раундов.
+function makeLegacy(fixture: Fixture): void {
+  const path = `${V}/state.json`;
+  const state = fixture.readJson(path) as {
+    config: Record<string, unknown>;
+  } & Record<string, unknown>;
+  state.config["loop"] = {
+    max_rounds: 3,
+    max_extra_rounds: 1,
+    max_red_attempts: 3,
+    max_green_attempts: 3,
+    max_fix_attempts: 2,
+    max_parallel_refuters: 4,
+    refuter_votes: { default: 1, security_high: 3 },
+  };
+  delete state["fix_passes_used"];
+  state["extra_rounds_used"] = 0;
+  fixture.write({ [path]: `${JSON.stringify(state, null, 2)}\n` });
+}
 
 describe("scenario no-progress", () => {
   it(
     "the same finding in round 2 escalates with no-progress; one extra round can be granted",
     async () => {
       const fixture = Fixture.create({ lean: true });
-      await fixture.toVerifying();
+      await fixture.toImplementing();
+      makeLegacy(fixture);
+      await fixture.toVerifyingFromImplementing();
       fixture.writeAllRoles(1, { functional: [fixture.acFinding("empty")] });
       const [id] = await fixture.triage(1);
       if (id === undefined) throw new Error("no finding to fix");

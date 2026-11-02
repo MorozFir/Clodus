@@ -85,8 +85,8 @@ const RUN_FORMS: readonly ((args: string) => string)[] = [
   (args) => `node integrations/specsmd/dist/bin/aidlc-run.js ${args}`,
 ];
 
-// EN: The seven human-only gate commands with valid arguments.
-// RU: Семь команд ворот только для человека с допустимыми аргументами.
+// EN: The human-only gate commands with valid arguments.
+// RU: Команды ворот только для человека с допустимыми аргументами.
 const HUMAN_ONLY: readonly { name: string; args: string }[] = [
   {
     name: "checkpoint",
@@ -109,6 +109,10 @@ const HUMAN_ONLY: readonly { name: string; args: string }[] = [
   {
     name: "lock --upstream",
     args: `lock --bolt ${BOLT} --upstream dev --approved-by me`,
+  },
+  {
+    name: "fix-pass",
+    args: `fix-pass --bolt ${BOLT} --finding f-3b9c0d1e2a4f --approved-by me`,
   },
 ];
 
@@ -394,6 +398,9 @@ it("worker-human-only-guard AC-8 HUMAN_ONLY_GATE_COMMANDS lists the seven comman
       "finding accept",
       "lock --upstream",
       "resume",
+      // EN: The single fix pass of a CP-C `fix` decision is a human decision too.
+      // RU: Единственный проход исправлений по решению `fix` на CP-C тоже решение человека.
+      "fix-pass",
     ].sort(),
   );
   const root = repo();

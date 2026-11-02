@@ -29,7 +29,12 @@ import {
 import { runGreenGate } from "../tests/green.js";
 import { runRedGate } from "../tests/red.js";
 import { resolveCommandTimeout } from "../tests/command-timeout.js";
-import type { GateOutcome, GateReport } from "../tests/types.js";
+import type { GateOutcome, GateReport, TestLock } from "../tests/types.js";
+import {
+  fixPassSelection,
+  inFixPass,
+  recheckFixPass,
+} from "./commands-fix-pass.js";
 import {
   consumeAmendments,
   pendingAmendment,
@@ -48,6 +53,7 @@ import {
   nonBlank,
   nowOf,
   openContext,
+  readRecommendation,
   repoPath,
   recordGateDecision,
   reply,
@@ -112,11 +118,16 @@ interface FindingLinks {
 
 // EN: Applies the result of the red gate in findings mode to the ledger (design 4.7 step 7, coordinator note 1).
 // RU: Применяет результат красных ворот в режиме замечаний к журналу (дизайн 4.7, шаг 7, замечание координатора 1).
+// EN: `fixPass` is the selection of the fix pass of the single review round, or `null` outside it: in a fix pass only the
+// EN: selected findings need a repro test, and a repro test of any other finding is a problem.
+// RU: `fixPass` - выборка прохода исправлений единственного раунда проверки либо `null` вне его: в проходе repro-тест
+// RU: нужен только выбранным замечаниям, а repro-тест любого другого замечания является проблемой.
 function applyFindingTests(
   ledger: Ledger,
   report: GateReport,
   now: string,
   selected: readonly string[] = [],
+  fixPass: readonly string[] | null = null,
 ): FindingLinks {
   const result: FindingLinks = {
     ledger,
@@ -136,9 +147,9 @@ function applyFindingTests(
   // EN: The stored selection for the fix round widens the required-repro set, as in the decision step.
   // RU: Сохраненная выборка раунда исправлений расширяет набор "требует repro", как на шаге решения.
   const sets = workSets(ledger, selected);
-  const required = [...sets.loadBearing, ...sets.reproRequired].map(
-    (finding) => finding.id,
-  );
+  const required =
+    fixPass ??
+    [...sets.loadBearing, ...sets.reproRequired].map((finding) => finding.id);
   for (const id of required) {
     if (!ids.includes(id)) {
       result.problems.push(
@@ -151,6 +162,10 @@ function applyFindingTests(
     if (found?.status !== "OPEN") {
       result.problems.push(
         `finding ${id} is not an OPEN finding of the ledger`,
+      );
+    } else if (fixPass !== null && !fixPass.includes(id)) {
+      result.problems.push(
+        `finding ${id} is not selected for the fix pass (aidlc-gate fix-pass selected ${fixPass.join(", ")})`,
       );
     }
   }
@@ -274,6 +289,7 @@ export async function runRed(
         outcome.report,
         now,
         (state.selected_for_fix ?? []).flatMap((item) => item.findings),
+        inFixPass(state) ? fixPassSelection(state) : null,
       );
       if (links.problems.length > 0) {
         ok = false;
@@ -477,6 +493,7 @@ export async function runLock(
   clock: Clock,
 ): Promise<CommandOutcome> {
   const upstream = cmd.getString("upstream");
+  readRecommendation(cmd, upstream === undefined ? "lock" : "lock --upstream");
   const approver = cmd.getString("approved-by");
   if (upstream !== undefined || approver !== undefined) {
     if (upstream === undefined || approver === undefined) {
@@ -577,6 +594,52 @@ export async function runLock(
         ...warnings.map((message) => `warning: ${message}`),
       ],
     });
+  });
+}
+
+/**
+ * EN: A passing green gate of the fix pass: no new review round. The selected findings are re-checked by their repro
+ * EN: tests (`recheckFixPass`), the ledger is written, and the bolt returns to `reporting` in the same round.
+ * RU: Пройденные зеленые ворота прохода исправлений: нового раунда проверки нет. Выбранные замечания перепроверяются
+ * RU: своими repro-тестами (`recheckFixPass`), журнал записывается, и болт возвращается в `reporting` в том же раунде.
+ */
+async function finishFixPass(
+  ctx: GateContext,
+  state: LoopState,
+  input: {
+    ref: GateRef;
+    lock: TestLock;
+    artifacts: string[];
+    details: Record<string, unknown>;
+    now: string;
+  },
+): Promise<CommandOutcome> {
+  const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+  const checked = recheckFixPass(ledger, {
+    selected: fixPassSelection(state),
+    lock: input.lock,
+    round: state.round,
+    now: input.now,
+  });
+  await writeLedger(ctx.paths.ledgerPath, checked.ledger);
+  const next = moveTo(
+    { ...state, last_green: input.ref },
+    "reporting",
+    input.now,
+    "green",
+    `fix pass re-check in round ${String(state.round)}: fixed ${checked.fixed.join(", ") || "none"}; not fixed ${checked.notFixed.join(", ") || "none"}`,
+  );
+  await saveState(ctx, next);
+  return reply(ctx, next, "green", {
+    artifacts: [repoPath(ctx, ctx.paths.ledgerPath), ...input.artifacts],
+    result: {
+      ...input.details,
+      reviewed_tree: input.ref.reviewed_tree,
+      fix_pass: { fixed: checked.fixed, not_fixed: checked.notFixed },
+    },
+    lines: [
+      `green gate passed in the fix pass; fixed ${checked.fixed.join(", ") || "none"}, not fixed ${checked.notFixed.join(", ") || "none"}; the bolt returns to reporting`,
+    ],
   });
 }
 
@@ -690,6 +753,9 @@ export async function runGreen(
           `green gate failed (attempt ${String(attempt)}): ${[...details.failing_tests, ...details.flaky_tests, ...details.problems].join("; ")}`,
         ],
       });
+    }
+    if (inFixPass(state)) {
+      return finishFixPass(ctx, state, { ref, lock, artifacts, details, now });
     }
     let next: LoopState = {
       ...state,

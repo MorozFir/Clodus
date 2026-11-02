@@ -96,6 +96,10 @@ export const AUTOMATIC_PHASES: readonly Phase[] = [
 // RU: Единый список команд `aidlc-gate`, фиксирующих решение человека; рабочие и запуски ролей их не выполняют, их выполняет
 // RU: сессия координатора (дизайн 6.3, история worker-human-only-guard). Запись из двух слов - пара подкоманд, кроме
 // RU: `lock --upstream`, то есть `lock` с опцией `--upstream`. `humanOnlyCommand` из `bash-rules.ts` читает этот список.
+// EN: A recommendation record (`isRecommendationRecord` of `autonomy/rules.ts`) of `checkpoint`, `resume` or `conflict
+// EN: resolve` is not a human decision; `fix-pass` (the fix pass of a CP-C `fix` decision) always is.
+// RU: Запись по рекомендации (`isRecommendationRecord` из `autonomy/rules.ts`) для `checkpoint`, `resume` или `conflict
+// RU: resolve` не является решением человека; `fix-pass` (проход исправлений по решению `fix` на CP-C) - всегда является.
 export const HUMAN_ONLY_GATE_COMMANDS: readonly string[] = [
   "checkpoint",
   "resume",
@@ -104,4 +108,5 @@ export const HUMAN_ONLY_GATE_COMMANDS: readonly string[] = [
   "lock --upstream",
   "finding accept",
   "conflict resolve",
+  "fix-pass",
 ];

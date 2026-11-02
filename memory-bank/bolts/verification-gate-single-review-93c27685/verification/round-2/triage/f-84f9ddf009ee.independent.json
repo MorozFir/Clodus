@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 2,
+  "finding": "f-84f9ddf009ee",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-94", "note": "the gate returns null with AIDLC_ROLE unset and, under AIDLC_ROLE=worker, returns null for every recommendation record; it has no input that identifies a role run (exemption added by this bolt, absent at base_commit)" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1653", "note": "named is false for a line that does not mention aidlc-gate or aidlc-run" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1684", "note": "a script file run by a shell is rejected only on a named line" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1721-1725", "note": "workerGateProblem with roleRun is reached only for aidlc-gate invocations found literally in the line" },
+    { "ref": "memory-bank/standards/coding-standards.md:143-145", "note": "a bolt that introduces an access restriction plans the tool-level enforcement point; until then a text-guard bypass stays a normal finding" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the role-run ban on recommendation records has any check outside the Bash line text. workerRefusal (worker-role.ts:87-94) accepts every recommendation record from an AIDLC_ROLE=worker process and refuses nothing without AIDLC_ROLE, and decisionGuard only reaches workerGateProblem for literal aidlc-gate invocations, skipping script files on lines that do not name the tools (bash-rules.ts:1653, 1684, 1721-1725). So a gate call made by a program the role run wrote and runs via a non-naming line is recorded, the restriction ships as a text guard alone against coding-standards.md:143-145, and medium fits a deliberate detour by a role run."
+}

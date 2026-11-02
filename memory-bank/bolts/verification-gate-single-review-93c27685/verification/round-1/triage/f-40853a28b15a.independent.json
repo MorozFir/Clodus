@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-40853a28b15a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:149-161",
+      "note": "fix-pass moves the bolt from reporting to extending-tests with escalation cleared"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/phases.ts:25-43",
+      "note": "the only direct transitions into reporting are deciding->reporting (decide) and implementing->reporting (green)"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:738-758",
+      "note": "a failing green calls failAttempt; only a passing green in the fix pass reaches finishFixPass, which moves to reporting"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:84-108",
+      "note": "attempt exhaustion escalates without resume_phase, so it defaults to the current phase implementing"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:247-256",
+      "note": "escalated sets resume_phase to input.resume_phase ?? state.phase"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:346-361",
+      "note": "resume clears the attempt counter and moves to escalation.resume_phase (implementing)"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:95-106",
+      "note": "decide in awaiting-human only evaluates and changes no phase"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:394-416",
+      "note": "finding accept is allowed in awaiting-human but only logs an event, the phase is unchanged"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143-154",
+      "note": "conflict resolve returns to extending-tests or implementing, so the path back still needs a passing green"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:86-90",
+      "note": "complete-check requires phase reporting or complete"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/requirements.md:182-185",
+      "note": "every finding is to be settled at CP-C as accepted or deferred; the fix pass is one pass followed by a re-check"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a fix-pass bolt in implementing or awaiting-human has any way back to reporting other than a passing green gate. The phase table allows reporting only from decide in deciding or green in implementing, attempt escalation resumes into implementing with the counter cleared, decide in awaiting-human changes nothing, finding accept leaves the phase as it is, and conflict resolve leads back to the same green gate. A fix pass whose locked repro test keeps failing therefore cycles between implementing and awaiting-human until abort, and complete-check stays blocked, although the requirement says such a finding should be settled at CP-C as accepted or deferred."
+}

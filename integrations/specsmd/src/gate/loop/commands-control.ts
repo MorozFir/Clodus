@@ -12,7 +12,9 @@ import {
   decideTermination,
   notWorkReason,
 } from "./decide.js";
+import { isSingleRound } from "../tests/config.js";
 import {
+  approverOf,
   authorizeGateDecision,
   decisionRequest,
   escalated,
@@ -21,15 +23,20 @@ import {
   nonBlank,
   nowOf,
   openContext,
+  readRecommendation,
+  recommendationReason,
+  refuseLegacyRecommendation,
+  singleRoundRefusal,
   repoPath,
   reply,
   recordGateDecision,
   requirePhase,
   saveState,
+  withHistoryReason,
   type Clock,
   type GateContext,
 } from "./context.js";
-import { logEvent, moveTo } from "./state.js";
+import { extraRoundsUsed, logEvent, moveTo } from "./state.js";
 import {
   FINAL_PHASES,
   PHASES,
@@ -50,11 +57,15 @@ export async function budgetSnapshot(
   state: LoopState,
 ): Promise<BudgetSnapshot> {
   const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+  const { loop } = state.config;
+  // EN: The single review round has one round and no extra round; its budget is never raised.
+  // RU: У единственного раунда проверки один раунд и нет дополнительных; его бюджет не увеличивается.
+  const single = isSingleRound(loop);
   return {
     round: state.round,
-    maxRounds: state.config.loop.max_rounds,
-    extraRoundsUsed: state.extra_rounds_used,
-    maxExtraRounds: state.config.loop.max_extra_rounds,
+    maxRounds: single ? 1 : loop.max_rounds,
+    extraRoundsUsed: extraRoundsUsed(state),
+    maxExtraRounds: single ? 0 : loop.max_extra_rounds,
     openLoadBearing: loadBearingSet(ledger).length,
   };
 }
@@ -76,7 +87,9 @@ export async function runDecide(
       reasons: decision.reasons,
       load_bearing: input.loadBearing,
       repro_required: input.reproRequired,
-      max_rounds: input.maxRounds,
+      ...(input.singleRound === true
+        ? { rule: "single-round" }
+        : { max_rounds: input.maxRounds }),
     };
     const line = `decision: ${decision.decision} (${decision.reasons.join(", ")})`;
     if (state.phase === "awaiting-human") {
@@ -192,23 +205,37 @@ export async function runResume(
   clock: Clock,
 ): Promise<CommandOutcome> {
   const ctx = await openContext(cmd, clock);
-  const approvedBy = nonBlank(
-    cmd.requireString("approved-by"),
-    "--approved-by",
-  );
   const extra = cmd.getFlag("extra-round");
   const fixOption = cmd.getString("fix");
-  if (fixOption !== undefined && !extra) {
-    throw new UsageError("--fix is valid only together with --extra-round");
-  }
-  const fixIds = fixOption === undefined ? null : parseFixList(fixOption);
+  const recommendation = readRecommendation(
+    cmd,
+    extra ? "resume --extra-round" : "resume --fix",
+  );
+  const approvedBy = approverOf(cmd, recommendation);
   const request = decisionRequest(
     cmd,
     "resume",
     extra ? ["--extra-round"] : [],
+    recommendation,
   );
   return locked(ctx, async () => {
     const state = await loadState(ctx);
+    // EN: The rule of the snapshot is checked first, so a removed request names its replacement.
+    // RU: Правило снимка проверяется первым, чтобы удаленный запрос назвал свою замену.
+    if (
+      (extra || fixOption !== undefined) &&
+      isSingleRound(state.config.loop)
+    ) {
+      throw singleRoundRefusal(
+        ctx.bolt,
+        extra ? "resume --extra-round" : "resume --fix",
+      );
+    }
+    refuseLegacyRecommendation(state, request);
+    if (fixOption !== undefined && !extra) {
+      throw new UsageError("--fix is valid only together with --extra-round");
+    }
+    const fixIds = fixOption === undefined ? null : parseFixList(fixOption);
     requirePhase(
       state,
       extra ? ["awaiting-human", "reporting"] : ["awaiting-human"],
@@ -219,7 +246,8 @@ export async function runResume(
     );
     const now = nowOf(ctx);
     const { escalation } = state;
-    if (extra) {
+    const { loop } = state.config;
+    if (extra && !isSingleRound(loop)) {
       if (state.phase === "awaiting-human" && escalation?.kind !== "decision") {
         throw new UsageError(
           "--extra-round continues only after a decide escalation or from reporting",
@@ -247,15 +275,16 @@ export async function runResume(
           }
         }
       }
-      if (state.extra_rounds_used >= state.config.loop.max_extra_rounds) {
+      const granted = extraRoundsUsed(state);
+      if (granted >= loop.max_extra_rounds) {
         throw new UsageError(
-          `no extra round left: ${String(state.extra_rounds_used)} of ${String(state.config.loop.max_extra_rounds)} used` +
+          `no extra round left: ${String(granted)} of ${String(loop.max_extra_rounds)} used` +
             (fixIds === null
               ? ""
               : `; raise the budget first: aidlc-gate budget --bolt ${ctx.bolt} --add-extra-rounds 1 --reason <text> --approved-by <name>`),
         );
       }
-      const used = state.extra_rounds_used + 1;
+      const used = granted + 1;
       const selection: FixSelection[] =
         fixIds === null
           ? []
@@ -296,7 +325,7 @@ export async function runResume(
         artifacts: [repoPath(ctx, ctx.paths.statePath)],
         result: {
           approved_by: approvedBy,
-          max_rounds: state.config.loop.max_rounds + used,
+          max_rounds: loop.max_rounds + used,
           epoch: state.lock_epoch + 1,
         },
       });
@@ -319,13 +348,16 @@ export async function runResume(
         ([key]) => key !== escalation.counter,
       ),
     );
-    const next = moveTo(
-      { ...state, attempts, escalation: null },
-      escalation.resume_phase,
-      now,
-      "resume",
-      `approved by ${approvedBy}`,
-      decision.fields,
+    const next = withHistoryReason(
+      moveTo(
+        { ...state, attempts, escalation: null },
+        escalation.resume_phase,
+        now,
+        "resume",
+        `approved by ${approvedBy}`,
+        decision.fields,
+      ),
+      recommendationReason(request),
     );
     await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await saveState(ctx, next);
@@ -341,6 +373,7 @@ export async function runFindingAccept(
   clock: Clock,
 ): Promise<CommandOutcome> {
   const ctx = await openContext(cmd, clock);
+  readRecommendation(cmd, "finding accept");
   const finding = cmd.requireString("finding");
   const kind = cmd.requireString("kind") as "accepted" | "deferred";
   const rationale = cmd.requireString("rationale");
@@ -429,6 +462,7 @@ export async function runAbort(
   clock: Clock,
 ): Promise<CommandOutcome> {
   const ctx = await openContext(cmd, clock);
+  readRecommendation(cmd, "abort");
   const reason = nonBlank(cmd.requireString("reason"), "--reason");
   const approvedBy = nonBlank(
     cmd.requireString("approved-by"),

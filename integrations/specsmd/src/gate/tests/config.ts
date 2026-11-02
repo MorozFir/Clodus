@@ -10,10 +10,15 @@ import { readFrontmatter } from "../../shared/frontmatter.js";
 import { canonicalJson } from "./canonical-json.js";
 import {
   COMMAND_NAMES,
+  SINGLE_ROUND_RULE_VERSION,
   type Command,
   type CommandName,
   type EffectiveConfig,
+  type EffectiveLoop,
+  type LoopAttemptLimits,
   type ProfileConfig,
+  type ProjectLoopLimits,
+  type SingleRoundLoop,
   type VerificationConfig,
 } from "./types.js";
 
@@ -60,14 +65,39 @@ const DEFAULT_THRESHOLDS = {
   stability_runs: 3,
 };
 const DEFAULT_LOOP = {
-  max_rounds: 3,
-  max_extra_rounds: 1,
+  max_fix_passes: 1,
   max_red_attempts: 3,
   max_green_attempts: 3,
   max_fix_attempts: 2,
   max_parallel_refuters: 4,
   refuter_votes: { default: 1, security_high: 3 },
 };
+// EN: Round limits of a legacy snapshot (written before the single review round), with their old defaults.
+// RU: Лимиты раундов снимка прежнего вида (записанного до единственного раунда проверки) с прежними значениями по умолчанию.
+const LEGACY_ROUND_LIMITS = { max_rounds: 3, max_extra_rounds: 1 };
+const ATTEMPT_KEYS = [
+  "max_red_attempts",
+  "max_green_attempts",
+  "max_fix_attempts",
+  "max_parallel_refuters",
+  "refuter_votes",
+];
+// EN: Loop keys removed with the per-round review; a configuration that sets one fails with a named error.
+// RU: Ключи цикла, удаленные вместе с проверкой по раундам; конфигурация с таким ключом дает именованную ошибку.
+const REMOVED_LOOP_KEYS = ["max_rounds", "max_extra_rounds"];
+const RULE_VERSION_KEY = "rule_version";
+const REMOVED_LOOP_KEY_MESSAGE =
+  "removed: every bolt runs one review round after the green gate; set loop.max_fix_passes (the fix passes after a CP-C fix decision) instead";
+const RULE_VERSION_MESSAGE =
+  "is not a configuration key: aidlc-gate init writes it into the snapshot of a new bolt; delete it";
+
+/**
+ * EN: True when the loop of a snapshot selects the single review round (`rule_version: 2`).
+ * RU: True, если цикл снимка выбирает единственный раунд проверки (`rule_version: 2`).
+ */
+export function isSingleRound(loop: EffectiveLoop): loop is SingleRoundLoop {
+  return loop.rule_version === SINGLE_ROUND_RULE_VERSION;
+}
 const DEFAULT_BLOCKING = {
   severities: ["critical", "high"],
   min_confidence: 0.7,
@@ -217,6 +247,11 @@ function validateProfile(
   unknownKeys(commandsRaw, COMMAND_NAMES, `${path}.commands`, issues);
   const commands: Partial<Record<CommandName, Command | null>> = {};
   for (const name of COMMAND_NAMES) {
+    // EN: The optional `list` stays absent when it is not given, so a snapshot parses back to the same value.
+    // RU: Необязательная `list` остается отсутствующей, если не задана, поэтому снимок разбирается в то же значение.
+    if (name === "list" && commandsRaw[name] === undefined) {
+      continue;
+    }
     commands[name] = validateCommand(
       commandsRaw[name],
       `${path}.commands.${name}`,
@@ -246,8 +281,8 @@ function validateProfile(
     test_globs: stringList(record.test_globs, `${path}.test_globs`, issues, {
       nonEmpty: true,
     }),
-    // EN: Every key of `COMMAND_NAMES` was assigned in the loop above.
-    // RU: Каждый ключ `COMMAND_NAMES` назначен в цикле выше.
+    // EN: Every key of `COMMAND_NAMES` except an absent `list` was assigned in the loop above.
+    // RU: Каждый ключ `COMMAND_NAMES`, кроме отсутствующей `list`, назначен в цикле выше.
     commands: commands as ProfileConfig["commands"],
     report_format: enumValue(
       record.report_format,
@@ -332,80 +367,29 @@ function section(
   return value;
 }
 
-interface ValidatedSections {
+interface ValidatedSections<L> {
   readonly thresholds: VerificationConfig["thresholds"];
   readonly mutation: VerificationConfig["mutation"];
-  readonly loop: VerificationConfig["loop"];
+  readonly loop: L;
   readonly blocking: VerificationConfig["blocking"];
   readonly checkpoints: VerificationConfig["checkpoints"];
   readonly exclusions: VerificationConfig["exclusions"];
 }
 
-function validateSections(raw: Json, issues: Issues): ValidatedSections {
-  const thresholdsRaw = section(
-    raw.thresholds,
-    "thresholds",
-    Object.keys(DEFAULT_THRESHOLDS),
-    issues,
-  );
-  const thresholds = {
-    changed_line_coverage: ratio(
-      thresholdsRaw,
-      "changed_line_coverage",
-      DEFAULT_THRESHOLDS.changed_line_coverage,
-      "thresholds",
-      issues,
-    ),
-    changed_branch_coverage: ratio(
-      thresholdsRaw,
-      "changed_branch_coverage",
-      DEFAULT_THRESHOLDS.changed_branch_coverage,
-      "thresholds",
-      issues,
-    ),
-    stability_runs: count(
-      thresholdsRaw,
-      "stability_runs",
-      DEFAULT_THRESHOLDS.stability_runs,
-      1,
-      "thresholds",
-      issues,
-    ),
-  };
-  const mutationRaw = section(raw.mutation, "mutation", ["mode"], issues);
-  const mutation = {
-    mode: enumValue(
-      mutationRaw.mode,
-      ["off", "advisory", "gate"],
-      "mutation.mode",
-      issues,
-      "advisory",
-    ),
-  };
-  const loopRaw = section(raw.loop, "loop", Object.keys(DEFAULT_LOOP), issues);
+// EN: Validates the `loop` section; one validator for the project config and one for snapshots.
+// RU: Проверяет раздел `loop`; один валидатор для конфигурации проекта и один для снимков.
+type LoopValidator<L> = (value: unknown, issues: Issues) => L;
+
+// EN: The attempt and refuter limits of a loop section.
+// RU: Лимиты попыток и рефьютеров раздела цикла.
+function attemptLimits(loopRaw: Json, issues: Issues): LoopAttemptLimits {
   const votesRaw = section(
     loopRaw.refuter_votes,
     "loop.refuter_votes",
     ["default", "security_high"],
     issues,
   );
-  const loop = {
-    max_rounds: count(
-      loopRaw,
-      "max_rounds",
-      DEFAULT_LOOP.max_rounds,
-      1,
-      "loop",
-      issues,
-    ),
-    max_extra_rounds: count(
-      loopRaw,
-      "max_extra_rounds",
-      DEFAULT_LOOP.max_extra_rounds,
-      0,
-      "loop",
-      issues,
-    ),
+  return {
     max_red_attempts: count(
       loopRaw,
       "max_red_attempts",
@@ -457,6 +441,153 @@ function validateSections(raw: Json, issues: Issues): ValidatedSections {
       ),
     },
   };
+}
+
+/**
+ * EN: `loop` of the project config or of a bolt override: the removed round limits and `rule_version` fail with named
+ * EN: messages that point to the replacement; `max_fix_passes` defaults to 1.
+ * RU: `loop` конфигурации проекта или переопределения болта: удаленные лимиты раундов и `rule_version` дают
+ * RU: именованные сообщения с указанием замены; `max_fix_passes` по умолчанию 1.
+ */
+function validateProjectLoop(
+  value: unknown,
+  issues: Issues,
+): ProjectLoopLimits {
+  let rest = value;
+  if (isRecord(value)) {
+    const kept: Json = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (REMOVED_LOOP_KEYS.includes(key)) {
+        issues.add(`loop.${key}`, REMOVED_LOOP_KEY_MESSAGE);
+      } else if (key === RULE_VERSION_KEY) {
+        issues.add(`loop.${key}`, RULE_VERSION_MESSAGE);
+      } else {
+        kept[key] = item;
+      }
+    }
+    rest = kept;
+  }
+  const loopRaw = section(rest, "loop", Object.keys(DEFAULT_LOOP), issues);
+  return {
+    max_fix_passes: count(
+      loopRaw,
+      "max_fix_passes",
+      DEFAULT_LOOP.max_fix_passes,
+      1,
+      "loop",
+      issues,
+    ),
+    ...attemptLimits(loopRaw, issues),
+  };
+}
+
+/**
+ * EN: `loop` of a snapshot: `rule_version: 2` is the single review round; without `rule_version` it is the legacy loop
+ * EN: with `max_rounds` and `max_extra_rounds`, validated as before the change.
+ * RU: `loop` снимка: `rule_version: 2` - единственный раунд проверки; без `rule_version` - прежний цикл с `max_rounds`
+ * RU: и `max_extra_rounds`, проверяемый как до изменения.
+ */
+function validateSnapshotLoop(value: unknown, issues: Issues): EffectiveLoop {
+  const version = isRecord(value) ? value[RULE_VERSION_KEY] : undefined;
+  if (version === undefined) {
+    const loopRaw = section(
+      value,
+      "loop",
+      [...Object.keys(LEGACY_ROUND_LIMITS), ...ATTEMPT_KEYS],
+      issues,
+    );
+    return {
+      max_rounds: count(
+        loopRaw,
+        "max_rounds",
+        LEGACY_ROUND_LIMITS.max_rounds,
+        1,
+        "loop",
+        issues,
+      ),
+      max_extra_rounds: count(
+        loopRaw,
+        "max_extra_rounds",
+        LEGACY_ROUND_LIMITS.max_extra_rounds,
+        0,
+        "loop",
+        issues,
+      ),
+      ...attemptLimits(loopRaw, issues),
+    };
+  }
+  if (version !== SINGLE_ROUND_RULE_VERSION) {
+    issues.add(
+      "loop.rule_version",
+      `must be ${String(SINGLE_ROUND_RULE_VERSION)} (single review round) or absent (legacy snapshot)`,
+    );
+  }
+  const loopRaw = section(
+    value,
+    "loop",
+    [RULE_VERSION_KEY, "max_fix_passes", ...ATTEMPT_KEYS],
+    issues,
+  );
+  return {
+    rule_version: SINGLE_ROUND_RULE_VERSION,
+    max_fix_passes: count(
+      loopRaw,
+      "max_fix_passes",
+      DEFAULT_LOOP.max_fix_passes,
+      1,
+      "loop",
+      issues,
+    ),
+    ...attemptLimits(loopRaw, issues),
+  };
+}
+
+function validateSections<L>(
+  raw: Json,
+  issues: Issues,
+  validateLoop: LoopValidator<L>,
+): ValidatedSections<L> {
+  const thresholdsRaw = section(
+    raw.thresholds,
+    "thresholds",
+    Object.keys(DEFAULT_THRESHOLDS),
+    issues,
+  );
+  const thresholds = {
+    changed_line_coverage: ratio(
+      thresholdsRaw,
+      "changed_line_coverage",
+      DEFAULT_THRESHOLDS.changed_line_coverage,
+      "thresholds",
+      issues,
+    ),
+    changed_branch_coverage: ratio(
+      thresholdsRaw,
+      "changed_branch_coverage",
+      DEFAULT_THRESHOLDS.changed_branch_coverage,
+      "thresholds",
+      issues,
+    ),
+    stability_runs: count(
+      thresholdsRaw,
+      "stability_runs",
+      DEFAULT_THRESHOLDS.stability_runs,
+      1,
+      "thresholds",
+      issues,
+    ),
+  };
+  const mutationRaw = section(raw.mutation, "mutation", ["mode"], issues);
+  const mutation = {
+    mode: enumValue(
+      mutationRaw.mode,
+      ["off", "advisory", "gate"],
+      "mutation.mode",
+      issues,
+      "advisory",
+    ),
+  };
+  const loop = validateLoop(raw.loop, issues);
   const blockingRaw = section(
     raw.blocking,
     "blocking",
@@ -523,7 +654,17 @@ function validateSections(raw: Json, issues: Issues): ValidatedSections {
   return { thresholds, mutation, loop, blocking, checkpoints, exclusions };
 }
 
-function validateConfig(raw: unknown, origin: string): VerificationConfig {
+// EN: A validated config whose `loop` has the shape `L` of its loop validator.
+// RU: Проверенная конфигурация, у которой `loop` имеет вид `L` своего валидатора цикла.
+type ValidatedConfig<L> = Omit<VerificationConfig, "loop"> & {
+  readonly loop: L;
+};
+
+function validateConfig<L>(
+  raw: unknown,
+  origin: string,
+  validateLoop: LoopValidator<L>,
+): ValidatedConfig<L> {
   const issues = new Issues();
   if (!isRecord(raw)) {
     throw new ConfigError(`${origin}: the config must be a YAML mapping`);
@@ -549,7 +690,7 @@ function validateConfig(raw: unknown, origin: string): VerificationConfig {
       );
     }
   }
-  const sections = validateSections(raw, issues);
+  const sections = validateSections(raw, issues, validateLoop);
   if (issues.list.length > 0) {
     throw new ConfigError(
       `${origin}: invalid verification config:\n- ${issues.list.join("\n- ")}`,
@@ -584,7 +725,7 @@ export function parseVerificationConfig(
       },
     );
   }
-  return validateConfig(raw, origin);
+  return validateConfig(raw, origin, validateProjectLoop);
 }
 
 /**
@@ -615,6 +756,16 @@ function mergeDeep(base: unknown, patch: unknown): unknown {
     return merged;
   }
   return patch;
+}
+
+// EN: The removed review-mode key of `bolt.md`.
+// RU: Удаленный ключ режима проверки в `bolt.md`.
+const REVIEW_KEY = "review";
+
+function reviewKeyError(where: string): ConfigError {
+  return new ConfigError(
+    `${where}: key "${REVIEW_KEY}" is removed: every bolt gets one review round, at the end of the bolt after the green gate; delete the key ${REVIEW_KEY}`,
+  );
 }
 
 const OVERRIDE_SECTIONS = [
@@ -658,8 +809,16 @@ function normalizeOverride(override: unknown): {
       // RU: Читается и проверяется в `command-timeout.ts`, в эффективную конфигурацию не входит.
     } else if (OVERRIDE_SECTIONS.includes(key)) {
       sections[key] = mergeDeep(sections[key] ?? {}, value);
-    } else if (key in DEFAULT_LOOP) {
+    } else if (
+      key in DEFAULT_LOOP ||
+      REMOVED_LOOP_KEYS.includes(key) ||
+      key === RULE_VERSION_KEY
+    ) {
+      // EN: Removed keys and `rule_version` are routed to `loop`, where validation names them.
+      // RU: Удаленные ключи и `rule_version` направляются в `loop`, где проверка их называет.
       sections.loop = mergeDeep(sections.loop ?? {}, { [key]: value });
+    } else if (key === REVIEW_KEY) {
+      throw reviewKeyError("override");
     } else if (key in DEFAULT_THRESHOLDS) {
       sections.thresholds = mergeDeep(sections.thresholds ?? {}, {
         [key]: value,
@@ -720,7 +879,7 @@ export function resolveEffectiveConfig(
     JSON.parse(JSON.stringify(config)) as Json,
     sections,
   ) as Json;
-  const validated = validateConfig(merged, "bolt override");
+  const validated = validateConfig(merged, "bolt override", validateProjectLoop);
   const name = pickProfile(validated, options.cwd, requested);
   const base = validated.profiles[name] as ProfileConfig;
   let profileConfig = base;
@@ -734,6 +893,7 @@ export function resolveEffectiveConfig(
         default_profile: name,
       },
       "bolt override",
+      validateProjectLoop,
     );
     profileConfig = withGlobs.profiles[name] as ProfileConfig;
   }
@@ -748,7 +908,9 @@ export function resolveEffectiveConfig(
     profile_config: profileConfig,
     thresholds: validated.thresholds,
     mutation: validated.mutation,
-    loop: validated.loop,
+    // EN: Every new snapshot selects the single review round; the version is never read from the configuration.
+    // RU: Каждый новый снимок выбирает единственный раунд проверки; версия никогда не берется из конфигурации.
+    loop: { ...validated.loop, rule_version: SINGLE_ROUND_RULE_VERSION },
     blocking: validated.blocking,
     checkpoints: validated.checkpoints,
     exclusions: validated.exclusions,
@@ -776,12 +938,18 @@ export async function loadEffectiveConfig(options: {
     "bolt.md",
   );
   let override: unknown;
+  let review: unknown;
   try {
-    override = (await readFrontmatter(boltPath)).get("verification");
+    const frontmatter = await readFrontmatter(boltPath);
+    override = frontmatter.get("verification");
+    review = frontmatter.get(REVIEW_KEY);
   } catch (error) {
     throw new ConfigError(`cannot read bolt file ${boltPath}`, {
       cause: error,
     });
+  }
+  if (review !== undefined) {
+    throw reviewKeyError(boltPath);
   }
   return resolveEffectiveConfig(config, { cwd: options.cwd, override });
 }
@@ -823,6 +991,7 @@ export function parseSnapshot(text: string): EffectiveConfig {
       exclusions: raw.exclusions,
     },
     "config snapshot",
+    validateSnapshotLoop,
   );
   const issues = new Issues();
   const stubs = stringList(raw.stub_files ?? [], "stub_files", issues);

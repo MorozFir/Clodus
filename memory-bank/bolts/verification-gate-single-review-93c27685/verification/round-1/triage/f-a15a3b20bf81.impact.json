@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-a15a3b20bf81",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:916-921",
+      "note": "isWorker is true for a role run (agentId set) as well as for an AIDLC_ROLE worker; the hook does not tell them apart"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1332",
+      "note": "workerGateProblem denies a human-only gate command only when isRecommendationArgs is false, so conflict resolve --recommendation from a role run passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:100-121",
+      "note": "readRecommendation accepts the form, approverOf returns the recommendation approver and the conflict is resolved and recorded with no check of the caller"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:596-598",
+      "note": "a recommendation record is allowed at every autonomy level, so supervised does not stop it"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:653-654",
+      "note": "the recommendation path returns recommendationFields with no further authorization"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/decisions.ts:171-178",
+      "note": "the record always says decided_by coordinator, so a role-run decision is attributed to the coordinator"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143-155",
+      "note": "test-wrong moves the bolt to extending-tests"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:107-118",
+      "note": "a caller with role null (the implementer) may write test files once the phase is extending-tests"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:524-559",
+      "note": "lock in extending-tests consumes the pending test-wrong amendment and re-locks the changed test"
+    },
+    {
+      "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:134-139",
+      "note": "by the spec a test-wrong conflict is already decided by recommendation with no human, and the human reviews these records at CP-C, which bounds the harm"
+    },
+    {
+      "ref": ".claude/agents/aidlc-implementer.md:78-79",
+      "note": "the implementer must stop after raising a conflict and another party decides, so the change removes that separation"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a role run that reaches conflict resolve --as test-wrong --recommendation can actually change its own locked oracle and have the change recorded as a coordinator decision. bash-rules.ts:1328 lets it through for any worker including agent_id callers, commands-conflict.ts:100-155 and context.ts:596-654 record it at every level with decided_by coordinator, and path-rules.ts:113 plus commands-gates.ts:524-559 let the implementer then edit the conflicting test and re-lock it, so the harm follows. Severity is high as reported but should be medium: the spec already lets a model decide test-wrong by recommendation without a human (bolt type lines 134-139), and the conflict and amendment stay on record for CP-C review, so what is lost is the separation of decider and implementer inside the session, with misattribution, and not a silent bypass of the human control."
+}

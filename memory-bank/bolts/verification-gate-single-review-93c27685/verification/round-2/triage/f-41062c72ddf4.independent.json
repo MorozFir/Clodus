@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 2,
+  "finding": "f-41062c72ddf4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332-1336",
+      "note": "the role-run ban on recommendation records (roleRun from caller.agentId) is applied only in the Bash text guard"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1679-1686",
+      "note": "script files and hidden scripts are inspected only when the line names a tool, so 'bash file.sh' carrying the gate call passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-94",
+      "note": "the gate refuses nothing without a worker AIDLC_ROLE and exempts every recommendation record under it; there is no caller identity"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:284-288",
+      "note": "conflict resolve --as test-wrong --recommendation counts as a recommendation record"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:590-598",
+      "note": "authorizeGateDecision takes no caller identity either"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143",
+      "note": "test-wrong moves the bolt to extending-tests"
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:140-145",
+      "note": "a new access restriction needs a tool-level point planned in the same bolt; without one a text-guard bypass stays a normal finding"
+    },
+    {
+      "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md:139-141",
+      "note": "the fix is hook-only and plans no tool-level enforcement"
+    }
+  ],
+  "rationale": "The claim is that the ban the fix adds on recommendation records from role runs exists only in the hook, and that the gate accepts those records from any worker process. workerGateProblem applies roleRun only to the Bash text (bash-rules.ts:1332), script files are inspected only on lines that name a tool (1684), and workerRefusal returns null either with no worker AIDLC_ROLE or for any recommendation record (worker-role.ts:87-94); neither it nor authorizeGateDecision receives a caller identity, so a test-wrong recommendation from a role run reaches commands-conflict.ts:143. Coding standards 143-145 require a tool-level point to be planned in the same bolt, vc-03 lines 139-141 plan none, so the bypass is a normal finding, and medium fits because it needs a deliberate detour."
+}

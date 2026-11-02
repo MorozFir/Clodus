@@ -88,9 +88,9 @@ aidlc-run cleanup --intent <intent-id>   # when no bolt is left
    `Bolt: <bolt-id>`, in dependency order), marks the run integrated and commits `events.jsonl`. A session bolt that
    ran on the topic branch needs no integration. Then repeat from `aidlc-run next`.
 8. **Cleanup**: `aidlc-run cleanup --intent <intent-id>` removes the worktrees and branches of integrated bolts.
-9. **Review mode**: a verified bolt may be configured to review once, after the bolt is finished
-   (`review: end-of-bolt` in `bolt.md`, see the tdd-verified bolt type); the coordinator then expects no checkpoints
-   during the bolt except CP-C and spec-wrong, scope and abort escalations.
+9. **Single review round**: every verified bolt is reviewed once, after the green gate; CP-A, CP-B, gate resumes and
+   procedural conflicts are recorded with `--recommendation` (reason `review after bolt end`), so the coordinator expects
+   no question during the bolt except CP-C and spec-wrong, scope and abort escalations (see the tdd-verified bolt type).
 
 ### Single bolt (`--bolt-id`)
 

@@ -27,6 +27,31 @@ const BASE_TESTS = ["splits by heading", "joins parts"];
 const ALL_PASS = (extra: string[] = []) =>
   [...BASE_TESTS, ...extra].map((name) => passing(name));
 
+// EN: Loop of a snapshot written before the single review round: round limits, no rule version, no fix passes. The
+// EN: multi-round fix loop exists only for such a snapshot.
+// RU: Цикл снимка, записанного до единственного раунда проверки: лимиты раундов, без версии правила и проходов
+// RU: исправлений. Многораундовый цикл исправлений существует только для такого снимка.
+const LEGACY_LOOP = {
+  max_rounds: 3,
+  max_extra_rounds: 1,
+  max_red_attempts: 3,
+  max_green_attempts: 3,
+  max_fix_attempts: 2,
+  max_parallel_refuters: 4,
+  refuter_votes: { default: 1, security_high: 3 },
+};
+
+// EN: Turns the snapshot of a running project into the legacy loop shape.
+// RU: Переводит снимок запущенного проекта в прежний вид цикла.
+function makeLegacy(project: Project): void {
+  project.patchState((state) => {
+    state.config = { ...state.config, loop: structuredClone(LEGACY_LOOP) };
+    const raw = state as unknown as Record<string, unknown>;
+    delete raw["fix_passes_used"];
+    raw["extra_rounds_used"] = 0;
+  });
+}
+
 function ledgerOf(project: Project): Ledger {
   return project.readJson(`${V}/findings.json`) as unknown as Ledger;
 }
@@ -185,6 +210,7 @@ describe("fix loop converges", () => {
   it("a confirmed finding is reproduced, fixed, marked FIXED by the gate and the loop ends done", async () => {
     const project = new Project();
     await project.toVerifying();
+    makeLegacy(project);
     project.writeAllRoles(1, { functional: [acFinding()] });
     const [id] = await confirmAll(project, 1);
     if (id === undefined) throw new Error("no finding");
@@ -238,6 +264,7 @@ describe("fix loop converges", () => {
 describe("repro-required (coordinator note 1)", () => {
   async function unverified(project: Project): Promise<string> {
     await project.toVerifying();
+    makeLegacy(project);
     project.writeAllRoles(1, { functional: [acFinding()] });
     await project.must("ingest", "--bolt", BOLT, "--round", "1");
     const id = ledgerOf(project).findings[0]?.id ?? "";
@@ -353,6 +380,7 @@ describe("no-progress escalation", () => {
   it("the same finding in round 2 escalates with no-progress and --extra-round continues", async () => {
     const project = new Project();
     await project.toVerifying();
+    makeLegacy(project);
     project.writeAllRoles(1, { functional: [acFinding()] });
     const [id] = await confirmAll(project, 1);
     if (id === undefined) throw new Error("no finding");
@@ -391,6 +419,7 @@ describe("oscillation", () => {
     const project = new Project();
     const memory = newMemory();
     await project.toVerifying();
+    makeLegacy(project);
     const findingC = acFinding({
       rule: "s#AC-1",
       title: "Second heading problem",

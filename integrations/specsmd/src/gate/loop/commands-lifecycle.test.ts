@@ -35,7 +35,13 @@ describe("init (AC-1)", () => {
       base_commit: head,
     });
     expect(state.config.profile).toBe("ts");
-    expect(state.config.loop.max_rounds).toBe(3);
+    // EN: A new snapshot selects the single review round: one fix pass, rule version 2, no round limits.
+    // RU: Новый снимок выбирает единственный раунд проверки: один проход исправлений, версия правила 2, без лимитов раундов.
+    const loop = state.config.loop as unknown as Record<string, unknown>;
+    expect(loop["max_fix_passes"]).toBe(1);
+    expect(loop["rule_version"]).toBe(2);
+    expect(loop).not.toHaveProperty("max_rounds");
+    expect(loop).not.toHaveProperty("max_extra_rounds");
     expect(state.config.exclusions).toEqual([
       { id: "dos-volume", role: "security", category: "^dos" },
     ]);
@@ -45,11 +51,16 @@ describe("init (AC-1)", () => {
   it("applies the verification block of bolt.md over the project config", async () => {
     const project = new Project();
     project.write({
-      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\ntype: tdd-verified-construction-bolt\nverification:\n  max_rounds: 5\n---\n`,
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\ntype: tdd-verified-construction-bolt\nverification:\n  loop:\n    max_fix_passes: 2\n---\n`,
     });
     project.commitAll();
     await project.must("init", "--bolt", BOLT);
-    expect(project.state().config.loop.max_rounds).toBe(5);
+    const loop = project.state().config.loop as unknown as Record<
+      string,
+      unknown
+    >;
+    expect(loop["max_fix_passes"]).toBe(2);
+    expect(loop["rule_version"]).toBe(2);
   });
 
   it("refuses an already initialized bolt with exit 2 (edge case)", async () => {

@@ -133,8 +133,7 @@ ts:
 | `thresholds.changed_branch_coverage` | `0.75` | Минимальное покрытие ветвлений этих строк, если формат содержит ветвления |
 | `thresholds.stability_runs` | `3` | Повторные запуски тестов, добавленных или измененных в bolt; любое изменение результата проваливает шлюз |
 | `mutation.mode` | `advisory` | `off` пропускает шаг; `advisory` перечисляет выживших мутантов в `gate_advisory`; `gate` проваливает шлюз при выживших |
-| `loop.max_rounds` | `3` | Раунды проверки до решения `budget` |
-| `loop.max_extra_rounds` | `1` | Раунды, которые человек может добавить через `resume --extra-round` |
+| `loop.max_fix_passes` | `1` | Проходы исправлений (`aidlc-gate fix-pass`) после решения `fix` на CP-C; каждый bolt выполняет один раунд проверки. Заменяет удаленные `loop.max_rounds` и `loop.max_extra_rounds`, которые дают именованную ошибку |
 | `loop.max_red_attempts` | `3` | Попытки красного шлюза за раунд до эскалации |
 | `loop.max_green_attempts` | `3` | Попытки зеленого шлюза за раунд до эскалации |
 | `loop.max_fix_attempts` | `2` | Попытки исправления на замечание до решения `no-progress` |
@@ -145,8 +144,11 @@ ts:
 | `blocking.min_confidence` | `0.7` | Минимальная уверенность такого замечания |
 | `checkpoints.implement` | `auto` | `human`: первое прохождение зеленого шлюза переводит в `awaiting-human` и ждет `resume` |
 
-Ответы ревью inception, определившие эти значения по умолчанию: мутационное тестирование рекомендательное; лимиты
-цикла 3 / 1 / 2; скрытые holdout-тесты выключены; этап 3 проверяется автоматически по зеленому шлюзу.
+Ответы ревью inception, определившие эти значения по умолчанию: мутационное тестирование рекомендательное;
+`max_fix_attempts` 2 (лимиты раундов этого ответа заменены единственным раундом проверки); скрытые holdout-тесты
+выключены; этап 3 проверяется автоматически по зеленому шлюзу. `aidlc-gate init` записывает `loop.rule_version: 2` в
+снимок нового bolt; `rule_version` не является ключом конфигурации и дает именованную ошибку, а снимок без него
+(записанный до единственного раунда проверки) сохраняет свои лимиты раундов.
 
 ### 3.5 Исключения
 
@@ -212,15 +214,17 @@ ts:
 | `stub_files` | Production-файлы, которые автор тестов может писать в тестовых фазах |
 | `loop`, `thresholds`, `mutation`, `blocking`, `checkpoints`, `profiles`, `exclusions` | Глубоко объединяются с разделами проекта |
 | `timeouts.command_ms` | Таймаут командных шагов шлюзов для этого болта; читается при каждом запуске (3.7) |
-| `max_rounds`, `max_extra_rounds`, `max_red_attempts`, `max_green_attempts`, `max_fix_attempts`, `max_parallel_refuters`, `refuter_votes` | Сокращение для того же ключа в `loop` |
+| `max_fix_passes`, `max_red_attempts`, `max_green_attempts`, `max_fix_attempts`, `max_parallel_refuters`, `refuter_votes` | Сокращение для того же ключа в `loop` |
 | `changed_line_coverage`, `changed_branch_coverage`, `stability_runs` | Сокращение для того же ключа в `thresholds` |
 
-Любой другой ключ проваливает `init` с `override: unknown key "<key>"` (код завершения `5`).
+Любой другой ключ проваливает `init` с `override: unknown key "<key>"` (код завершения `5`). Удаленные `max_rounds` и
+`max_extra_rounds` (в `loop` или сокращением) и `rule_version` дают именованную ошибку; ключ `review` верхнего уровня в
+`bolt.md` дает именованную ошибку с указанием удалить его, так как каждый bolt получает один раунд проверки.
 
 ```yaml
 verification:
   profile: ts
-  max_rounds: 2
+  max_fix_passes: 1
   stub_files: ["integrations/specsmd/src/index/chunker.ts"]
   checkpoints: { implement: human }
   thresholds: { changed_line_coverage: 0.9 }
@@ -257,27 +261,30 @@ Global options:
 | `aidlc-gate init` | `--bolt <id>`, `--reinit` | состояния еще нет; `--reinit` только в `aborted` | Создает `verification/`, `state.json` (`planning`, `base_commit`, снимок конфигурации); `--reinit` сохраняет старый каталог как `verification.aborted-<timestamp>/` |
 | `aidlc-gate status` | `--bolt <id>` | любая | Фаза, раунд, попытки, эскалация и следующая команда |
 | `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | переходы без команды-владельца | Только `planning -> test-authoring` (после CP-A) и `deciding -> extending-tests`; другие переходы завершаются с кодом `2` и называют команду-владельца; текущая фаза — без изменений |
-| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>`, необязательный `--reject` с `--reason <text>` | `planning`, `locking`, `reporting` | Записывает CP-A, CP-B (устанавливает `implementing`) или CP-C; с `--reject` записывает отказ (CP-B: возврат в `test-authoring`, см. раздел 12 руководства по циклу) |
+| `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>` или `--recommendation` (plan, tests), необязательный `--reject` с `--reason <text>` | `planning`, `locking`, `reporting` | Записывает CP-A, CP-B (устанавливает `implementing`) или CP-C; с `--reject` записывает отказ (CP-B: возврат в `test-authoring`, см. раздел 12 руководства по циклу) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` с `--findings` | Красный шлюз; пишет `gates/red-<round>-<attempt>.json` |
 | `aidlc-gate lock` | `--bolt <id>` | `locking` (после прохождения красного шлюза), `extending-tests` | Эпоха 1, расширение или исправление `test-lock.json`; расширение и исправление устанавливают `implementing`; результат содержит `warnings` (выводятся и строками `warning:`) и `names_sources` (число файлов блокировки по источнику имен) |
-| `aidlc-gate green` | `--bolt <id>` | `implementing` | Зеленый шлюз; пишет `gates/green-<round>-<attempt>.json`; прохождение устанавливает `verifying` |
+| `aidlc-gate green` | `--bolt <id>` | `implementing` | Зеленый шлюз; пишет `gates/green-<round>-<attempt>.json`; прохождение устанавливает `verifying`, а в проходе исправлений перепроверяет выбранные замечания и устанавливает `reporting` в том же раунде |
 | `aidlc-gate conflict` | `--bolt <id>`, `--test <test-id>`, `--ref <criterion>`, `--reason <text>` | `implementing` | Записывает конфликт спецификации и теста в `conflicts.json`; устанавливает `awaiting-human` |
-| `aidlc-gate conflict resolve` | `--bolt <id>`, `--conflict <c-id>`, `--as <test-wrong\|spec-wrong\|implementation-wrong>`, `--approved-by <name>` | `awaiting-human` | `test-wrong`: `extending-tests` с правом исправления; `spec-wrong`: прерывание, следующий шаг `bolt-replan`; `implementation-wrong`: `implementing` |
+| `aidlc-gate conflict resolve` | `--bolt <id>`, `--conflict <c-id>`, `--as <test-wrong\|spec-wrong\|implementation-wrong>`, `--approved-by <name>` или `--recommendation` (test-wrong, implementation-wrong) | `awaiting-human` | `test-wrong`: `extending-tests` с правом исправления; `spec-wrong`: прерывание, следующий шаг `bolt-replan`; `implementation-wrong`: `implementing` |
 | `aidlc-gate expect` | `--bolt <id>`, `--round <n>`, `--role <security\|functional\|edge-case\|refuter>`, `--agent-id <id>`, `--finding <f-id>`, `--lens <independent\|reachability\|impact\|defenses>` | `verifying`, `triaging` | Регистрирует путь выходного файла, который должен написать запуск роли (`pending_outputs`); `--finding` и `--lens` для опровергателя |
 | `aidlc-gate ingest` | `--bolt <id>`, `--round <n>`, `--failed-role <security\|functional\|edge-case>` (повторяемый) | `verifying` | Проверяет три отчета, обновляет журнал, помечает замечания FIXED; устанавливает `triaging` |
 | `aidlc-gate triage-plan` | `--bolt <id>` | `triaging` | Перечисляет замечание, ракурс и путь вердикта для каждого вердикта, который нужно написать |
 | `aidlc-gate tally` | `--bolt <id>`, `--round <n>` | `triaging` | Подсчитывает вердикты, обновляет журнал; устанавливает `deciding` |
-| `aidlc-gate decide` | `--bolt <id>` | `deciding`; только чтение в `awaiting-human` | Таблица завершения; устанавливает `reporting`, `extending-tests` или `awaiting-human` |
+| `aidlc-gate decide` | `--bolt <id>` | `deciding`; только чтение в `awaiting-human` | Таблица завершения снимка: `done` (`single-round`) или `escalate` при `rule_version: 2`; устанавливает `reporting` или `awaiting-human` (снимок прежнего вида может установить и `extending-tests`) |
 | `aidlc-gate escalate` | `--bolt <id>`, `--reason <text>` | любая, кроме `awaiting-human`, `complete`, `aborted` | Передает цикл человеку: `awaiting-human` |
-| `aidlc-gate resume` | `--bolt <id>`, `--approved-by <name>`, `--extra-round` | `awaiting-human`; `reporting` с `--extra-round` | Возвращает в фазу, записанную при эскалации; `--extra-round` (после эскалации `decide` или из `reporting`) добавляет один раунд, не более `loop.max_extra_rounds`, и устанавливает `extending-tests` |
+| `aidlc-gate resume` | `--bolt <id>`, `--approved-by <name>` или `--recommendation`, `--extra-round` и `--fix` (только снимок прежнего вида) | `awaiting-human`; `reporting` с `--extra-round` | Возвращает в фазу, записанную при эскалации; `--extra-round` и `--fix` отклоняются для единственного раунда проверки (код `2`, с указанием `aidlc-gate fix-pass`) и добавляют один раунд снимку прежнего вида |
+| `aidlc-gate fix-pass` | `--bolt <id>`, `--finding <f-id>[,<f-id>...]`, `--approved-by <name>` | `reporting` (`rule_version: 2`) | Единственный проход исправлений по решению `fix` на CP-C, не более `loop.max_fix_passes`; каждый идентификатор — OPEN подтвержденное замечание безопасности `high`/`critical` или несущее `ac-not-met`; записывает `selected_for_fix`, `fix_passes_used` и устанавливает `extending-tests` |
+| `aidlc-gate budget` | `--bolt <id>`, `--add-rounds <n>`, `--add-extra-rounds <m>`, `--reason <text>`, `--approved-by <name>` | любая, кроме `complete`, `aborted` | Увеличивает лимиты раундов снимка прежнего вида; для единственного раунда проверки отклоняется (код `2`) |
 | `aidlc-gate finding accept` | `--bolt <id>`, `--finding <f-id>`, `--kind <accepted\|deferred>`, `--rationale <text>`, `--approved-by <name>`, `--follow-up <text>`, `--force-critical` | `awaiting-human`, `reporting` | Переводит замечание OPEN в ACCEPTED (`accepted` или `deferred` с последующим действием); для замечания `critical` нужен `--force-critical` |
 | `aidlc-gate render` | `--bolt <id>` | любая | Пишет `review-findings.md` по журналу |
 | `aidlc-gate report` | `--bolt <id>` | любая | Данные для `vc-04-verification-report.md`: раунды, результаты шлюзов, замечания по статусам, эпохи и исправления блокировки, `gate_advisory` |
 | `aidlc-gate complete-check` | `--bolt <id>` | любая; проходит только в `reporting` или `complete` | Проверяет все условия завершения; при прохождении устанавливает `complete` |
 | `aidlc-gate abort` | `--bolt <id>`, `--reason <text>`, `--approved-by <name>` | любая, кроме `complete`, `aborted` | Устанавливает `aborted` и `status: blocked` в `bolt.md` |
 
-`checkpoint`, `resume`, `abort`, `finding accept` и `conflict resolve` записывают решения человека; хук запрещает их
-внутри запусков ролей.
+`checkpoint`, `resume`, `abort`, `budget`, `fix-pass`, `finding accept` и `conflict resolve` записывают решения
+человека; хук запрещает их внутри запусков ролей, кроме записей по рекомендации (`--recommendation`) для
+`checkpoint plan|tests`, `resume` и `conflict resolve test-wrong|implementation-wrong`.
 
 ### 5.3 Коды завершения
 

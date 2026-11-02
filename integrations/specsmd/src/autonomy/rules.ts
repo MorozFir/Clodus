@@ -221,8 +221,97 @@ export const GATE_DECISION_COMMANDS = [
   "finding accept",
   "conflict resolve",
   "lock --upstream",
+  "fix-pass",
 ] as const;
 export type GateDecisionCommand = (typeof GATE_DECISION_COMMANDS)[number];
+
+// ---------------------------------------------------------------------------
+// EN: Recommendation records of the single review round (story checkpoint-recommendation-record).
+// RU: Записи по рекомендации единственного раунда проверки (история checkpoint-recommendation-record).
+// ---------------------------------------------------------------------------
+
+// EN: Option of `aidlc-gate` that records a decision by the recommendation of the coordinator.
+// RU: Опция `aidlc-gate`, записывающая решение по рекомендации координатора.
+export const RECOMMENDATION_OPTION = "recommendation";
+// EN: `approved_by` (state records) and `approver` (decision line) of a recommendation record.
+// RU: `approved_by` (записи состояния) и `approver` (строка решения) записи по рекомендации.
+export const RECOMMENDATION_APPROVER = "recommendation";
+// EN: Rule of a recommendation record.
+// RU: Правило записи по рекомендации.
+export const RECOMMENDATION_RULE = "single-review.recommendation";
+// EN: Reason of every recommendation record: the human reviews the decision after the bolt ends, at CP-C.
+// RU: Причина каждой записи по рекомендации: человек проверяет решение после окончания болта, на CP-C.
+export const RECOMMENDATION_REASON = "review after bolt end";
+
+// EN: Options that name who decided; none of them goes with `--recommendation`.
+// RU: Опции, называющие принявшего решение; ни одна из них не сочетается с `--recommendation`.
+export const RECOMMENDATION_EXCLUSIVE_OPTIONS = [
+  "approved-by",
+  "decided-by",
+  "declared-kind",
+] as const;
+
+/**
+ * EN: True when a gate command is a recommendation record the gate accepts: `--recommendation` without the options of
+ * EN: `RECOMMENDATION_EXCLUSIVE_OPTIONS`, on `checkpoint --name plan|tests` (also `--reject`), `resume` without
+ * EN: `--extra-round` and `--fix`, or `conflict resolve --as test-wrong|implementation-wrong`. `command` is the command
+ * EN: path (`conflict resolve`), `value` reads a static option value (`undefined` when absent or known only at run time),
+ * EN: `has` tells whether an option is present. The gate, its worker refusal and the hook share this predicate.
+ * RU: True, если команда ворот - запись по рекомендации, которую ворота принимают: `--recommendation` без опций из
+ * RU: `RECOMMENDATION_EXCLUSIVE_OPTIONS`, для `checkpoint --name plan|tests` (и с `--reject`), `resume` без
+ * RU: `--extra-round` и `--fix` или `conflict resolve --as test-wrong|implementation-wrong`. `command` - путь команды
+ * RU: (`conflict resolve`), `value` читает статическое значение опции (`undefined`, если его нет или оно известно только
+ * RU: при запуске), `has` сообщает, задана ли опция. Этот предикат общий для ворот, их отказа по роли и хука.
+ */
+export function isRecommendationRecord(
+  command: string,
+  value: (name: string) => string | undefined,
+  has: (name: string) => boolean,
+): boolean {
+  if (
+    !has(RECOMMENDATION_OPTION) ||
+    RECOMMENDATION_EXCLUSIVE_OPTIONS.some((name) => has(name))
+  ) {
+    return false;
+  }
+  switch (command) {
+    case "checkpoint": {
+      const name = value("name");
+      return name === "plan" || name === "tests";
+    }
+    case "resume":
+      return !has("extra-round") && !has("fix");
+    case "conflict resolve": {
+      const resolution = value("as");
+      return (
+        resolution === "test-wrong" || resolution === "implementation-wrong"
+      );
+    }
+    default:
+      return false;
+  }
+}
+
+/**
+ * EN: `isRecommendationRecord` over the words after `aidlc-gate`: the command is the leading words, as the command line
+ * EN: of the gate resolves it, and option values known only at run time (`$`, backtick) never qualify.
+ * RU: `isRecommendationRecord` по словам после `aidlc-gate`: команда - начальные слова, как ее разрешает командная
+ * RU: строка ворот, а значения опций, известные только при запуске (`$`, обратная кавычка), не подходят.
+ */
+export function isRecommendationArgs(args: readonly string[]): boolean {
+  const command =
+    args[0] === "conflict" && args[1] === "resolve"
+      ? "conflict resolve"
+      : (args[0] ?? "");
+  return isRecommendationRecord(
+    command,
+    (name) => staticValue(args, name) ?? undefined,
+    (name) =>
+      name === RECOMMENDATION_OPTION
+        ? args.includes(`--${RECOMMENDATION_OPTION}`)
+        : hasOption(args, name),
+  );
+}
 
 // EN: Classification of one human-decision command: its kind and the facts the rules need.
 // RU: Классификация одной команды решения человека: ее вид и факты, нужные правилам.
@@ -334,6 +423,8 @@ export function classifyGateCommand(
       return make("finding accept", "disposition");
     case "abort":
       return make("abort", "abort");
+    case "fix-pass":
+      return make("fix-pass", "disposition");
     case "conflict resolve": {
       const resolution = optionValue(args, "as");
       if (

@@ -114,10 +114,11 @@ function questionLines(backend: Backend): string[] {
 /**
  * EN: Text of the brief: bolt, intent, unit, type, stories, worktree and backend; the worker marker of the backend;
  * EN: the rules (questions and out-of-profile actions go to the coordinator as an escalation, never a local prompt;
- * EN: human decisions stay with the coordinator); the stages of the bolt type in order.
+ * EN: human decisions stay with the coordinator; one review round at the end of the bolt); the stages of the bolt type
+ * EN: in order.
  * RU: Текст задания: болт, намерение, модуль, тип, истории, worktree и бэкенд; маркер рабочего для бэкенда; правила
  * RU: (вопросы и действия вне профиля уходят координатору как эскалация, никогда в локальный запрос; решения человека
- * RU: остаются за координатором); стадии типа болта по порядку.
+ * RU: остаются за координатором; один раунд проверки в конце болта); стадии типа болта по порядку.
  */
 export async function renderBrief(input: BriefInput): Promise<string> {
   const stages = await boltTypeStages(input.root, input.type);
@@ -152,6 +153,10 @@ export async function renderBrief(input: BriefInput): Promise<string> {
     "- An action outside the permission profile is denied without a prompt. Do not work around a denial: escalate it",
     "  to the coordinator with the action, the reason and what you need, and continue with the remaining work.",
     "- Checkpoints, approvals and other human decisions are taken by the coordinator; never record them yourself.",
+    "- A verified bolt runs a single review round, at the end of the bolt after the green gate: CP-A, CP-B, gate",
+    "  resumes and procedural conflicts are recorded by recommendation (`--recommendation`, reason `review after bolt",
+    "  end`); every finding is settled at CP-C; spec-wrong conflicts, scope changes and abort go to the coordinator at",
+    "  once.",
     "- Report the outcome of the bolt to the coordinator when the last stage is done; the coordinator integrates the",
     "  bolt and ends the run with `aidlc-run finish`.",
     "",

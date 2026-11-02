@@ -49,6 +49,9 @@ export const DECISION_MARK_KEYS = ["decided_by", "level", "rule"] as const;
 export interface Approval extends DecisionMark {
   approved_by: string;
   at: string;
+  // EN: Reason of a recommendation record (`review after bolt end`); absent for an approval by a named approver.
+  // RU: Причина записи по рекомендации (`review after bolt end`); отсутствует при одобрении названным лицом.
+  reason?: string;
 }
 
 export const ESCALATION_KINDS = [
@@ -127,6 +130,9 @@ export interface HistoryEntry extends DecisionMark {
   from?: Phase;
   to?: Phase;
   detail?: string;
+  // EN: Reason of a decision recorded by recommendation.
+  // RU: Причина решения, записанного по рекомендации.
+  reason?: string;
 }
 
 export interface AbortRecord extends DecisionMark {
@@ -145,8 +151,11 @@ export interface BudgetChange extends DecisionMark {
   max_extra_rounds: { from: number; to: number };
 }
 
-// EN: Findings a human selected for an extra fix round (`resume --extra-round --fix`).
-// RU: Замечания, выбранные человеком для дополнительного раунда исправлений (`resume --extra-round --fix`).
+// EN: Findings a human selected for a fix: the extra round of a legacy snapshot (`resume --extra-round --fix`, `round` is
+// EN: the new round) or the fix pass of the single review round (`fix-pass`, `round` is the review round).
+// RU: Замечания, выбранные человеком для исправления: дополнительный раунд снимка прежнего вида (`resume --extra-round
+// RU: --fix`, `round` - новый раунд) или проход исправлений единственного раунда проверки (`fix-pass`, `round` - раунд
+// RU: проверки).
 export interface FixSelection {
   round: number;
   findings: string[];
@@ -167,7 +176,13 @@ export interface LoopState {
   created: string;
   updated: string;
   config: EffectiveConfig;
-  extra_rounds_used: number;
+  // EN: Extra rounds granted to a legacy snapshot; required there, absent in a snapshot of the single review round.
+  // RU: Дополнительные раунды снимка прежнего вида; там обязателен, в снимке единственного раунда проверки отсутствует.
+  extra_rounds_used?: number;
+  // EN: Fix passes used by a snapshot of the single review round (default 0); never present in a legacy snapshot.
+  // RU: Израсходованные проходы исправлений снимка единственного раунда проверки (по умолчанию 0); в снимке прежнего вида
+  // RU: отсутствует.
+  fix_passes_used?: number;
   attempts: Record<string, number>;
   checkpoints: Partial<Record<CheckpointName, Approval>>;
   last_red: GateRef | null;

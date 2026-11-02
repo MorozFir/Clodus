@@ -87,7 +87,7 @@ A decision is one of seven kinds:
 | Kind | Meaning |
 |------|---------|
 | `checkpoint` | Approval of CP-A, CP-B or CP-C of a bolt |
-| `disposition` | Settlement of a finding (fix, accept, defer) and a raise of the loop budget |
+| `disposition` | Settlement of a finding (fix pass, accept, defer); the raise of the round budget of a legacy snapshot |
 | `procedural` | Lint, test-structure and consequent conflicts, gate resume and similar decisions without a change of scope |
 | `push-mr` | Push of a branch and creation of a MR/PR |
 | `spec-wrong` | A conflict that shows an error in the specification |
@@ -107,9 +107,9 @@ same table is printed by `aidlc-run autonomy get`.
 
 Exceptions that always go to the developer:
 
-- A raise of the loop budget (`aidlc-gate budget`, `resume --extra-round`) when no round is left and a load-bearing
-  finding is open (rule `always-human.budget-exhausted-load-bearing`); a budget raise is a coordinator decision only at
-  `autonomous`.
+- A raise of the round budget of a bolt with a legacy snapshot (`aidlc-gate budget`, `resume --extra-round`) when no
+  round is left and a load-bearing finding is open (rule `always-human.budget-exhausted-load-bearing`); such a raise is
+  a coordinator decision only at `autonomous`. A bolt of the single review round refuses both commands.
 - Any decision whose level cannot be read from a trusted source (rule `always-human.level-untrusted`): the level is read
   from the coordinator worktree, never from a file that a worker can change.
 
@@ -129,26 +129,33 @@ should proceed without checkpoints sets `autonomous` for that intent only.
 ### 4.2 Decision record
 
 Every decision command of `aidlc-gate` (`checkpoint`, `resume`, `abort`, `budget`, `finding accept`,
-`conflict resolve`, `lock --upstream`) writes the fields `decided_by` (`human` or `coordinator`), `level` (one of the
-levels or `unknown`) and `rule` (`human` for a human decision, else the rule of the table) into its record and a
-`decision` line into `events.jsonl`. `--approved-by <name>` names the person on whose behalf the decision is recorded.
-With the level `autonomous` the coordinator records a delegated decision with the rule `autonomous.<kind>` after
-`decide-allowed` returned `allow`.
+`conflict resolve`, `lock --upstream`, `fix-pass`) writes the fields `decided_by` (`human` or `coordinator`), `level`
+(one of the levels or `unknown`) and `rule` (`human` for a human decision, else the rule of the table) into its record
+and a `decision` line into `events.jsonl`. `--approved-by <name>` names the person on whose behalf the decision is
+recorded. With the level `autonomous` the coordinator records a delegated decision with the rule `autonomous.<kind>`
+after `decide-allowed` returned `allow`. A recommendation record also carries `reason` in the record and in the
+`decision` line.
 
-### 4.3 Review once at the end of a bolt
+### 4.3 Single review round and recommendation records
 
-A verified bolt may set `review: end-of-bolt` in `bolt.md`. The worker then decides checkpoints, conflicts and
-dispositions by its recommendation during the bolt, the coordinator records them with the reason `review after bolt
-end`, and the only question of the bolt is CP-C with the full summary. See [Verified construction
-loop](../verification/loop.md), section 12.
+Every verified bolt runs a single review round, at the end of the bolt, after the green gate. CP-A, CP-B, gate resumes
+and procedural conflicts (`conflict resolve --as test-wrong|implementation-wrong`) are decided by the recommendation of
+the worker and recorded with `--recommendation` instead of `--approved-by`, at every level and also by a worker
+(`AIDLC_ROLE=worker`): the record carries `approved_by: recommendation`, `decided_by: coordinator`, the level, the rule
+`single-review.recommendation` and the reason `review after bolt end`, and no question event is created. Spec-wrong
+conflicts, scope changes and abort are raised to the developer at once; CP-C is the question of the bolt with the full
+summary, including the recommendation records, and settles every finding (accepted, deferred, or the fix pass
+`aidlc-gate fix-pass` for a confirmed `high`/`critical` security finding or a load-bearing `ac-not-met` finding). See
+[Verified construction loop](../verification/loop.md), section 12.
 
 ## 5. Workers and the human-only guard
 
 The runner marks every worker process with `AIDLC_ROLE` (a worker role), `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT` and
 `AIDLC_BACKEND` (`orca` or `subagent`); a subagent carries its own `agent_id` in the hook input. For a marked caller:
 
-- `aidlc-gate` refuses the human-only commands listed in section 4.2 (exit `3`); the refusal is made by the program that
-  performs the action, so it does not depend on the text of a command line.
+- `aidlc-gate` refuses the human-only commands listed in section 4.2 (exit `3`), except the recommendation records of
+  section 4.3; the refusal is made by the program that performs the action, so it does not depend on the text of a
+  command line.
 - `aidlc-run` refuses `answer`, `inbox` and `autonomy set` (exit `3`); `finish` is allowed only for the bolt of the
   worker; `start`, `cleanup` and the other scheduling commands are denied by the permission profile.
 - `aidlc-hook pre-tool-use` denies the same commands in subagents as defense in depth.
@@ -158,14 +165,15 @@ coordinator runs the decision command in the bolt worktree after the answer.
 
 ## 6. Example
 
-A worker of the bolt `indexer-core-chunking-87d7fac1` reaches CP-B and runs `aidlc-run ask --kind checkpoint ...` with
-the options `approve` and `need changes` and the recommendation `approve`. The coordinator, at the level `assisted`, sees
-`needs human (assisted.checkpoint)` in `inbox`, shows the summary to the developer, and records the answer with
-`aidlc-run answer <question-id> --option approve --approved-by "<name>"`. The reply reaches the worker, which is woken
-if idle, and the coordinator runs `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name tests
---approved-by "<name>"` in the bolt worktree. At the level `autonomous` the same question is answered by the
-coordinator with the recommendation, and the decision line carries `decided_by: coordinator` and
-`rule: autonomous.checkpoint`.
+A worker of the bolt `indexer-core-chunking-87d7fac1` reaches CP-B; its recommendation is `approve`. At every level it
+is recorded without a question: `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name tests
+--recommendation` sets phase `implementing`, and the decision line carries `approver: recommendation`,
+`decided_by: coordinator`, `rule: single-review.recommendation` and `reason: review after bolt end`. At CP-C the
+worker runs `aidlc-run ask --kind checkpoint ...` with the options `approve` and `need changes` and the recommendation
+`approve`. The coordinator, at the level `assisted`, sees `needs human (assisted.checkpoint)` in `inbox`, shows the
+summary to the developer, and records the answer with `aidlc-run answer <question-id> --option approve --approved-by
+"<name>"`; then it runs `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name report --approved-by
+"<name>"` in the bolt worktree.
 
 ## 7. Operational notes
 

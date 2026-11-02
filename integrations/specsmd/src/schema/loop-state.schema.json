@@ -14,7 +14,6 @@
     "created",
     "updated",
     "config",
-    "extra_rounds_used",
     "attempts",
     "checkpoints",
     "last_red",
@@ -40,7 +39,16 @@
       "type": "object",
       "description": "Effective configuration (project config merged with the bolt override, one resolved profile); validated by the verification-config rules."
     },
-    "extra_rounds_used": { "type": "integer", "minimum": 0 },
+    "extra_rounds_used": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Extra rounds granted to a legacy snapshot (config.loop without rule_version), where it is required; unused by the single review round."
+    },
+    "fix_passes_used": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Fix passes used by a snapshot of the single review round (config.loop.rule_version 2); default 0. Not valid in a legacy snapshot."
+    },
     "attempts": {
       "type": "object",
       "description": "Failed gate attempts per <gate>-<round>.",
@@ -114,8 +122,14 @@
         "at": { "type": "string", "minLength": 1 },
         "decided_by": { "$ref": "#/$defs/decided-by" },
         "level": { "$ref": "#/$defs/recorded-level" },
-        "rule": { "type": "string", "minLength": 1 }
+        "rule": { "type": "string", "minLength": 1 },
+        "reason": { "$ref": "#/$defs/recommendation-reason" }
       }
+    },
+    "recommendation-reason": {
+      "description": "Reason of a decision recorded by recommendation (rule single-review.recommendation): review after bolt end.",
+      "type": "string",
+      "minLength": 1
     },
     "decided-by": {
       "description": "Who took a human decision: the human, or the coordinator within the autonomy level (story decision-record).",
@@ -226,7 +240,8 @@
         "detail": { "type": "string" },
         "decided_by": { "$ref": "#/$defs/decided-by" },
         "level": { "$ref": "#/$defs/recorded-level" },
-        "rule": { "type": "string", "minLength": 1 }
+        "rule": { "type": "string", "minLength": 1 },
+        "reason": { "$ref": "#/$defs/recommendation-reason" }
       }
     },
     "conflicts-file": {
