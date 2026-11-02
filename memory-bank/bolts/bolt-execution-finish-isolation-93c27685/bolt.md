@@ -23,6 +23,12 @@ owned_paths:
   - integrations/specsmd/src/run/integration.ts
   - integrations/specsmd/src/run/integration.test.ts
   - .specsmd/aidlc/scripts/bolt-complete.cjs
+  - integrations/specsmd/src/run/cli.ts
+  - integrations/specsmd/src/run/cli.test.ts
+  - integrations/specsmd/src/run/brief.ts
+  - integrations/specsmd/src/run/brief.test.ts
+  - integrations/specsmd/src/run/wiring-routing.test.ts
+  - integrations/specsmd/src/run/launch.test.ts
   - integrations/specsmd/testdata/bolt-execution-finish-isolation-93c27685/**
 requires_units: []
 blocks: true
@@ -33,6 +39,9 @@ complexity:
   testing_scope: 3
 verification:
   stub_files: []
+  production_globs:
+    - integrations/specsmd/src/**/*.ts
+    - .specsmd/aidlc/scripts/bolt-complete.cjs
 models:
   complexity:
     level: high
@@ -43,6 +52,12 @@ models:
     rationale: score 10 (3+2+2+3), risk security -> high+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-finish-isolation-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-finish-isolation-93c27685
+  base_commit: d2e6da9df40c2a664d6c4f33ab5b587350cbd245
 ---
 
 # Bolt: bolt-execution-finish-isolation-93c27685
