@@ -32,6 +32,22 @@ export interface MergeRequestFile {
   readonly title: string;
   readonly body: string;
   readonly tag?: string;
+  /**
+   * EN: Full per-file list (`<kind> <path>` per change, in diff order) of a condensed body; absent otherwise.
+   * RU: Полный список файлов (`<kind> <path>` на изменение, в порядке diff) сжатого тела; иначе отсутствует.
+   */
+  readonly files?: readonly string[];
+}
+
+/**
+ * EN: Size limits of the generated body: maximum length in UTF-16 code units and the file count above which a module
+ * EN: is listed as counts per status.
+ * RU: Ограничения размера создаваемого тела: максимальная длина в единицах UTF-16 и число файлов, выше которого модуль
+ * RU: выводится как количества по статусам.
+ */
+export interface MergeRequestLimits {
+  readonly bodyMaxLength: number;
+  readonly moduleFilesThreshold: number;
 }
 
 export interface ComposeInput {
@@ -43,6 +59,21 @@ export interface ComposeInput {
   readonly breaking: readonly string[];
   readonly verification: readonly string[];
   readonly changes: readonly Change[];
+  /** EN: Defaults: `DEFAULT_GIT_CONFIG.merge_request`. RU: По умолчанию: `DEFAULT_GIT_CONFIG.merge_request`. */
+  readonly limits?: MergeRequestLimits;
+}
+
+/**
+ * EN: Composed text: `condensed` tells whether the changes section was shortened; `files` is the full per-file list of
+ * EN: a condensed body and is absent when the body holds the full list.
+ * RU: Составленный текст: `condensed` показывает, сокращен ли раздел изменений; `files` - полный список файлов сжатого
+ * RU: тела, отсутствует, если тело содержит полный список.
+ */
+export interface ComposedMergeRequest {
+  readonly title: string;
+  readonly body: string;
+  readonly condensed: boolean;
+  readonly files?: readonly string[];
 }
 
 /**
@@ -67,10 +98,9 @@ const bullets = (items: readonly string[]): string =>
  * EN: Title `merge(<scope>): merge <source> into <target>` and the body with the four sections.
  * RU: Заголовок `merge(<scope>): merge <source> into <target>` и тело с четырьмя разделами.
  */
-export function composeMergeRequest(input: ComposeInput): {
-  title: string;
-  body: string;
-} {
+export function composeMergeRequest(
+  input: ComposeInput,
+): ComposedMergeRequest {
   const summary = input.summary?.trim() ?? "";
   const list = renderChangeList(input.changes);
   const sections: [string, string][] = [
@@ -85,6 +115,8 @@ export function composeMergeRequest(input: ComposeInput): {
   return {
     title: `merge(${input.scope}): merge ${input.source} into ${input.target}`,
     body: `${sections.map(([name, text]) => `## ${name}\n\n${text}`).join("\n\n")}\n`,
+    // EN: Stub: the size limit is not applied yet. RU: Заглушка: ограничение размера пока не применяется.
+    condensed: false,
   };
 }
 

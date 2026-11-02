@@ -20,6 +20,10 @@ owned_paths:
   - integrations/specsmd/src/git/finish/publish-plan.test.ts
   - integrations/specsmd/src/git/finish/pull-request-file.ts
   - integrations/specsmd/src/git/finish/pull-request-file.test.ts
+  - integrations/specsmd/src/git/commands/topic-file.ts
+  - integrations/specsmd/src/git/commands/topic-file.test.ts
+  - integrations/specsmd/src/git/commands/flow.ts
+  - integrations/specsmd/src/git/commands/flow.test.ts
   - integrations/specsmd/src/git/config/**
   - integrations/specsmd/src/schema/git-config.schema.json
   - memory-bank/git.yaml

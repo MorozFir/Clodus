@@ -33,6 +33,17 @@ export interface CommitRules {
 }
 
 /**
+ * EN: Size limits of the generated MR/PR body of the `merge_request:` section.
+ * RU: Ограничения размера создаваемого тела MR/PR из секции `merge_request:`.
+ */
+export interface MergeRequestRules {
+  /** EN: Maximum body length in UTF-16 code units. RU: Максимальная длина тела в единицах UTF-16. */
+  readonly body_max_length: number;
+  /** EN: A module with more files is listed as counts per status. RU: Модуль с большим числом файлов выводится как количества по статусам. */
+  readonly module_files_threshold: number;
+}
+
+/**
  * EN: Effective git configuration after defaults are applied.
  * RU: Действующая конфигурация git после применения значений по умолчанию.
  */
@@ -51,6 +62,7 @@ export interface GitConfig {
   readonly pr_tool: string;
   readonly name_max_length: number;
   readonly commit: CommitRules;
+  readonly merge_request: MergeRequestRules;
 }
 
 const SCHEMA = "aidlc-git/v1";
@@ -105,6 +117,11 @@ export const DEFAULT_GIT_CONFIG: GitConfig = {
     forbidden_patterns: ["Co-[Aa]uthored-[Bb]y:", "[Gg]enerated (with|by)"],
     language: "en",
     style: DEFAULT_STYLE,
+  },
+  // EN: Stub: zero values until the section is implemented. RU: Заглушка: нулевые значения до реализации секции.
+  merge_request: {
+    body_max_length: 0,
+    module_files_threshold: 0,
   },
 };
 
@@ -427,6 +444,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
       "pr_tool",
       "name_max_length",
       "commit",
+      "merge_request",
     ],
     "",
     issues,
@@ -538,6 +556,8 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     pr_tool: prTool,
     name_max_length: nameMaxLength,
     commit,
+    // EN: Stub: the section is not parsed yet. RU: Заглушка: секция пока не разбирается.
+    merge_request: { ...defaults.merge_request },
   };
 }
 
