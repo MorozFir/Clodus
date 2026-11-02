@@ -3,15 +3,15 @@ id: verification-gate-loop-fixes-93c27685
 unit: verification-gate
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - verify-loop-deadlock
   - stub-files-amend
   - coverage-failure-names-test
-created: 2026-10-30T15:00:00Z
-started: 2026-11-02T01:10:00Z
-completed: null
-current_stage: plan
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-02T01:10:00.000Z
+completed: "2026-11-02T23:09:19Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - verification-gate-single-review-93c27685
