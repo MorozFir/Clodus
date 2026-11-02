@@ -36,6 +36,12 @@ models:
     rationale: score 6 (2+1+1+2) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-effort-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-effort-93c27685
+  base_commit: d2e6da9df40c2a664d6c4f33ab5b587350cbd245
 ---
 
 # Bolt: bolt-execution-effort-93c27685
