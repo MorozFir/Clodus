@@ -6,15 +6,15 @@
 
 - **Bolt:** `verification-gate-single-review-93c27685`
 - **Rounds:** 2
-- **Last decision:** escalate (decision-needed)
+- **Last decision:** done (clean)
 - **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 7 |
+| OPEN | 0 |
 | FIXED | 1 |
 | REFUTED | 2 |
-| ACCEPTED | 11 |
+| ACCEPTED | 18 |
 
 | Severity | Count |
 |---|---|
@@ -29,7 +29,7 @@
 | Round | Roles | Decision | Reasons | Load-bearing open | Oscillation |
 |---|---|---|---|---|---|
 | 1 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 1 | none |
-| 2 | security: ok, functional: ok, edge-case: ok | escalate | decision-needed | 0 | none |
+| 2 | security: ok, functional: ok, edge-case: ok | done | clean | 0 | none |
 
 ## Open load-bearing
 
@@ -37,91 +37,11 @@ none
 
 ## Needs decision
 
-### f-41062c72ddf4
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/gate/loop/worker-role.ts:87 (workerRefusal)`
-- **Title:** Role-run ban on recommendation records exists only in the text guard
-- **Spec:** `checkpoint-recommendation-record#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-84f9ddf009ee
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/gate/loop/worker-role.ts:92 (workerRefusal)`
-- **Title:** The role-run rule is enforced only on the Bash line; a gate call from code run by a role run is accepted
-- **Spec:** `checkpoint-recommendation-record#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-de4aa0fa5223
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.65
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1584 (runTimeProblem)`
-- **Title:** The subagent-backend bolt worker counts as a role run and loses recommendation records
-- **Spec:** `checkpoint-recommendation-record#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-39b6aa0ca278
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:57 (checkpoint-recommendation-record AC-2 role runs do not record > a %s role run is denied every recommendation record, with and without the worker environment)`
-- **Title:** Repro tests accept any deny, not the role-run deny
-- **Spec:** `checkpoint-recommendation-record#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-5813a5ef7aaa
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1332 (workerGateProblem)`
-- **Title:** Role-run deny of a recommendation record says it records a human decision
-- **Spec:** `checkpoint-recommendation-record#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6a6fe0230510
-
-- **Status:** OPEN
-- **Severity:** high -> low
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1724 (decisionGuard)`
-- **Title:** The subagent bolt worker is treated as a role run and is denied every recommendation record
-- **Spec:** `checkpoint-recommendation-record#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-78113e72b0cc
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1333 (workerGateProblem)`
-- **Title:** The role-run deny reason calls a recommendation record a human decision and sends the role to aidlc-run ask
-- **Spec:** `checkpoint-recommendation-record#AC-2`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -177,6 +97,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by coordinator (disposition, autonomous) in round 1: Fix pass without a passing green has no exit back to reporting; rare path. (follow-up: Follow-up bolt bolt-execution/verification-gate-limits: add exit from fix-pass to reporting.)
 
+### f-41062c72ddf4
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/gate/loop/worker-role.ts:87 (workerRefusal)`
+- **Title:** Role-run ban on recommendation records exists only in the text guard
+- **Spec:** `checkpoint-recommendation-record#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by coordinator (disposition, autonomous) in round 2: Role-run ban lives only in the Bash text guard; the gate CLI accepts --recommendation from any worker-role caller. Medium; the coordinator runs the records. (follow-up: verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs)
+
 ### f-7877117b8848
 
 - **Status:** ACCEPTED
@@ -188,6 +120,18 @@ none
 - **Spec:** `checkpoint-recommendation-record#AC-1`
 - **Tests:** none
 - **Resolution:** accepted by coordinator (disposition, autonomous) in round 1: Known gap documented in vc-03 notes: locked profile.test.ts requires the deny rules; the coordinator records the decision.
+
+### f-84f9ddf009ee
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/gate/loop/worker-role.ts:92 (workerRefusal)`
+- **Title:** The role-run rule is enforced only on the Bash line; a gate call from code run by a role run is accepted
+- **Spec:** `checkpoint-recommendation-record#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by coordinator (disposition, autonomous) in round 2: Same as f-41062c72ddf4. (follow-up: verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs)
 
 ### f-d531d55fa649
 
@@ -201,6 +145,18 @@ none
 - **Tests:** none
 - **Resolution:** deferred by coordinator (disposition, autonomous) in round 1: Fix-pass red requires a repro for selected findings no longer OPEN; rare path. (follow-up: verification-gate-limits: skip non-open findings in fix-pass red.)
 
+### f-39b6aa0ca278
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:57 (checkpoint-recommendation-record AC-2 role runs do not record > a %s role run is denied every recommendation record, with and without the worker environment)`
+- **Title:** Repro tests accept any deny, not the role-run deny
+- **Spec:** `checkpoint-recommendation-record#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by coordinator (disposition, autonomous) in round 2: Low/advisory: repro tests match any deny.
+
 ### f-4132b6f98a94
 
 - **Status:** ACCEPTED
@@ -212,6 +168,30 @@ none
 - **Spec:** `review-mode-removal#AC-3`
 - **Tests:** none
 - **Resolution:** deferred by coordinator (disposition, autonomous) in round 1: Planned sibling bolts keep review: end-of-bolt in bolt.md and fail init/start; fixed at intent level by deleting the key. (follow-up: Coordinator deletes the key in sibling bolt.md files on the topic branch before wave 2.)
+
+### f-5813a5ef7aaa
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1332 (workerGateProblem)`
+- **Title:** Role-run deny of a recommendation record says it records a human decision
+- **Spec:** `checkpoint-recommendation-record#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by coordinator (disposition, autonomous) in round 2: Low/advisory: wording of the role-run deny message.
+
+### f-6a6fe0230510
+
+- **Status:** ACCEPTED
+- **Severity:** high -> low
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1724 (decisionGuard)`
+- **Title:** The subagent bolt worker is treated as a role run and is denied every recommendation record
+- **Spec:** `checkpoint-recommendation-record#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by coordinator (disposition, autonomous) in round 2: High lowered to low by the impact lens; same cause as f-de4aa0fa5223. (follow-up: verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs)
 
 ### f-6b0ee3060968
 
@@ -236,6 +216,18 @@ none
 - **Spec:** `checkpoint-recommendation-record#AC-3`
 - **Tests:** none
 - **Resolution:** accepted by coordinator (disposition, autonomous) in round 1: Low/advisory: the scope-change clause of AC-3 has no test or manual entry; wording is covered by review.
+
+### f-78113e72b0cc
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1333 (workerGateProblem)`
+- **Title:** The role-run deny reason calls a recommendation record a human decision and sends the role to aidlc-run ask
+- **Spec:** `checkpoint-recommendation-record#AC-2`
+- **Tests:** none
+- **Resolution:** accepted by coordinator (disposition, autonomous) in round 2: Low/advisory: wording of the role-run deny message.
 
 ### f-80f04556763f
 
@@ -284,6 +276,18 @@ none
 - **Spec:** `review-mode-removal#AC-3`
 - **Tests:** none
 - **Resolution:** deferred by coordinator (disposition, autonomous) in round 1: Same as f-4132b6f98a94. (follow-up: Coordinator deletes the key in sibling bolt.md files on the topic branch before wave 2.)
+
+### f-de4aa0fa5223
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.65
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/bash-rules.ts:1584 (runTimeProblem)`
+- **Title:** The subagent-backend bolt worker counts as a role run and loses recommendation records
+- **Spec:** `checkpoint-recommendation-record#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by coordinator (disposition, autonomous) in round 2: Under the subagent backend the bolt worker is an agentId caller and is also blocked; the coordinator runs the records (same as the accepted profile.ts gap). (follow-up: verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs)
 
 ### f-ff5773da0c73
 
