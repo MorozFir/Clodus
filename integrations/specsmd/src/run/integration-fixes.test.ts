@@ -131,15 +131,17 @@ describe("integration fixes of review round 1", () => {
       (error: unknown) => `rejected: ${String(error)}`,
     );
 
-    // EN: Assert: one script run, from the coordinator root, none from the worktree.
-    // RU: Проверка: один запуск скрипта, из корня координатора, ни одного из worktree.
+    // EN: Assert: no script runs, neither the copy of the worktree nor the one of the coordinator root; the record that
+    // EN: is not complete is refused and the run is not integrated.
+    // RU: Проверка: ни один скрипт не запускается, ни копия worktree, ни скрипт корня координатора; незавершенная запись
+    // RU: отклоняется, запуск не интегрируется.
     const scripts = scriptCalls(fake.calls);
-    expect(scripts).not.toContain(join(worktree, SCRIPT));
+    expect(scripts).toEqual([]);
     expect(scripts.filter((path) => path.startsWith(worktree + sep))).toEqual(
       [],
     );
-    expect(scripts).toEqual([join(root, SCRIPT)]);
-    expect(outcome).toBe("integrated");
+    expect(outcome).toMatch(/^rejected: /);
+    expect(outcome).not.toBe("integrated");
   });
 
   it("f-17a739ca29b0 aidlc-run-wiring#AC-4 a session run on its own bolt branch is integrated with aidlc-git integrate", async () => {
@@ -289,19 +291,18 @@ describe("integration fixes of review round 1", () => {
       }
     }
 
-    // EN: Assert: the one script run carries AIDLC_GIT_BIN of the topic root launcher, never one in the worktree.
-    // RU: Проверка: единственный запуск скрипта получает AIDLC_GIT_BIN лаунчера корня topic, а не из worktree.
+    // EN: Assert: whatever AIDLC_GIT_BIN the caller carries, no process is started from a path of the bolt worktree
+    // EN: and no completion script runs; the record that is not complete is refused.
+    // RU: Проверка: какой бы AIDLC_GIT_BIN ни был у вызывающего, ни один процесс не запускается из пути worktree
+    // RU: болта и ни один скрипт завершения не выполняется; незавершенная запись отклоняется.
     const scriptRuns = calls.filter((call) =>
       call.argv.some((arg) => arg.endsWith("bolt-complete.cjs")),
     );
-    expect(scriptRuns.map((call) => call.argv[1])).toEqual([
-      join(root, SCRIPT),
-    ]);
-    const pinned = scriptRuns.map((call) => call.env.AIDLC_GIT_BIN);
-    expect(pinned).toEqual([join(root, launcher)]);
-    expect(
-      pinned.filter((path) => path?.startsWith(worktree + sep) === true),
-    ).toEqual([]);
-    expect(outcome).toBe("integrated");
+    expect(scriptRuns).toEqual([]);
+    const fromWorktree = calls.filter((call) =>
+      call.argv.some((arg) => arg.startsWith(worktree + sep)),
+    );
+    expect(fromWorktree).toEqual([]);
+    expect(outcome).toMatch(/^rejected: /);
   });
 });
