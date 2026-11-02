@@ -23,6 +23,8 @@ owned_paths:
   - integrations/specsmd/src/run/integration.ts
   - integrations/specsmd/src/run/integration.test.ts
   - .specsmd/aidlc/scripts/bolt-complete.cjs
+  - third_party/specsmd/patches/coordinator-loop-skills.patch
+  - third_party/specsmd/UPSTREAM.yaml
   - integrations/specsmd/src/run/cli.ts
   - integrations/specsmd/src/run/cli.test.ts
   - integrations/specsmd/src/run/brief.ts
