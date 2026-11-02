@@ -1,6 +1,6 @@
 import { RefusalError } from "../errors.js";
 import { defaultGitRun } from "../worktree/git-run.js";
-import type { GitRun } from "../worktree/types.js";
+import type { GitRun, GitRunResult } from "../worktree/types.js";
 
 // EN: Integration state of a bolt derived from the history of the topic branch: the newest commit reachable from the
 // EN: reference ref whose `Bolt` trailer equals the bolt id exactly, or whose subject is the historical integration
@@ -142,6 +142,12 @@ export class IntegrationHistory {
     ref: string,
     run: GitRun = defaultGitRun,
   ): Promise<IntegrationHistory> {
+    // EN: The `--grep` filters (combined with OR) keep only the commits with a line starting with `Bolt:` or the
+    // EN: integration subject, so the output is bounded by the integrations, not by the whole history; `find`
+    // EN: still compares the trailer and the subject exactly.
+    // RU: Фильтры `--grep` (объединяются по ИЛИ) оставляют только коммиты со строкой, начинающейся с `Bolt:`, или с
+    // RU: заголовком интеграции, поэтому вывод ограничен интеграциями, а не всей историей; `find` по-прежнему
+    // RU: точно сравнивает трейлер и заголовок.
     // EN: `--no-show-signature` overrides `log.showSignature`: with it set, git log prints the verification lines of
     // EN: signed commits on stdout ahead of each record. The explicit `--format` already overrides `format.pretty`,
     // EN: and that format prints no decoration, notes or colour, so the records depend only on the history.
@@ -152,11 +158,21 @@ export class IntegrationHistory {
       "log",
       "--no-show-signature",
       "--topo-order",
+      "--grep=^Bolt:",
+      "--grep=^merge(.*): integrate bolt ",
       "--format=%H%x00%P%x00%s%x00%(trailers:only,unfold)%x00",
       ref,
       "--",
     ];
-    const result = await run(args, { cwd: root });
+    let result: GitRunResult;
+    try {
+      result = await run(args, { cwd: root });
+    } catch (error) {
+      throw new RefusalError(
+        `cannot walk the history of ${ref} in ${root}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
     if (result.status !== 0) {
       const detail = result.stderr.trim();
       throw new RefusalError(

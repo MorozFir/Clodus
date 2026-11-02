@@ -4,12 +4,17 @@ import { formatError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
 import type { IntegrationTarget } from "../messages/templates.js";
 import { buildBranchName, type Stage } from "../rules/branch-names.js";
-import { readGitBlock, type GitBlock } from "../state/git-state.js";
+import {
+  isStateV2,
+  readGitBlock,
+  type GitBlock,
+} from "../state/git-state.js";
 import { integrationOf } from "../state/integration.js";
 import { listGitWorktrees } from "../worktree/git-provider.js";
 import { branchExists, defaultGitRun } from "../worktree/git-run.js";
 import type { ProviderName } from "../worktree/types.js";
 import { readBoltRecord } from "./commit-files.js";
+import { orderHolders } from "./status-sources.js";
 import { readIntentGit, type StartEnvironment } from "./start-context.js";
 
 // EN: Resolution of the work branch, its worktree and the topic worktree of an integration.
@@ -82,7 +87,12 @@ export async function readIntegrationIntent(
     if (!(error instanceof RefusalError)) {
       throw error;
     }
-    const found: { block: GitBlock; topic: string }[] = [];
+    const found: {
+      block: GitBlock;
+      topic: string;
+      path: string;
+      branch: string | null;
+    }[] = [];
     const skipped: string[] = [];
     const entries = await listGitWorktrees(defaultGitRun, environment.root);
     for (const entry of entries) {
@@ -90,9 +100,14 @@ export async function readIntegrationIntent(
         continue;
       }
       try {
-        found.push(
-          await readIntentGit({ ...environment, root: entry.path }, intent),
-        );
+        found.push({
+          ...(await readIntentGit(
+            { ...environment, root: entry.path },
+            intent,
+          )),
+          path: entry.path,
+          branch: entry.branch,
+        });
       } catch (inner) {
         // EN: A worktree whose record cannot be read is skipped and named when no record is found.
         // RU: Worktree с нечитаемой записью пропускается и называется, если запись не найдена.
@@ -102,11 +117,16 @@ export async function readIntegrationIntent(
       }
     }
     const key = `${target.id}_branch`;
+    // EN: The candidates are ordered by the content of their records (the worktree named by the record, then the
+    // EN: path), never by the order of `git worktree list`.
+    // RU: Кандидаты упорядочиваются по содержимому записей (worktree, названный записью, затем путь), а не по порядку
+    // RU: `git worktree list`.
+    const ordered = orderHolders(found, isStateV2);
     const chosen =
       target.kind === "stage"
-        ? (found.find((item) => filled(item.block[key]) !== undefined) ??
-          found[0])
-        : found[0];
+        ? (ordered.find((item) => filled(item.block[key]) !== undefined) ??
+          ordered[0])
+        : ordered[0];
     if (chosen === undefined) {
       throw skipped.length === 0
         ? error
@@ -115,7 +135,7 @@ export async function readIntegrationIntent(
             { cause: error },
           );
     }
-    return { ...chosen, skipped };
+    return { block: chosen.block, topic: chosen.topic, skipped };
   }
 }
 
