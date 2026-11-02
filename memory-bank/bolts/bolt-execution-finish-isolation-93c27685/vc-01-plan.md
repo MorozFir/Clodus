@@ -38,9 +38,8 @@ Scope).
 
 Profile: `ts`
 
-- `production_globs`: `integrations/specsmd/src/**/*.ts` plus the override `.specsmd/aidlc/scripts/bolt-complete.cjs`
-  (declared under `verification.production_globs` in `bolt.md`, reason: the script is an owned production file outside
-  the profile default).
+- `production_globs`: profile default `integrations/specsmd/src/**/*.ts`; `bolt-complete.cjs` is owned but outside the
+  globs.
 - `test_globs`: profile defaults.
 - `stub_files`: none.
 - Public interfaces touched: `finishRun` / `runFinishCommand` / `finishSpec` (`aidlc-run finish`), `IntegrationSteps.complete`
@@ -92,7 +91,7 @@ Profile: `ts`
 
 | Key | Value | Reason |
 |-----|-------|--------|
-| `production_globs` | `integrations/specsmd/src/**/*.ts`, `.specsmd/aidlc/scripts/bolt-complete.cjs` | the script is an owned production file outside the profile default |
+none (a `production_globs` override for `bolt-complete.cjs` was rejected by the coordinator: a non-instrumented `.cjs` fails the changed-line coverage gate; a write denied by the hook in phase `implementing` is escalated).
 
 ## Prior Decisions
 

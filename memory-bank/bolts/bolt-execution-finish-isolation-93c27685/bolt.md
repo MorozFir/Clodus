@@ -39,9 +39,6 @@ complexity:
   testing_scope: 3
 verification:
   stub_files: []
-  production_globs:
-    - integrations/specsmd/src/**/*.ts
-    - .specsmd/aidlc/scripts/bolt-complete.cjs
 models:
   complexity:
     level: high
