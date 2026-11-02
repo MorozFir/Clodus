@@ -10,8 +10,11 @@ stories:
 created: 2026-10-30T15:00:00Z
 started: 2026-11-03T09:00:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-03T09:30:00Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - verification-gate-loop-fixes-93c27685
 enables_bolts:
