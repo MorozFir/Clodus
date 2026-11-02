@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-residuals-93c27685",
+  "round": 1,
+  "finding": "f-2e71875c0f78",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-sources.ts:275-286",
+      "note": "readFile failure with a code other than ENOENT/ENOTDIR pushes a 'cannot read' problem for the path"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-sources.ts:319-323",
+      "note": "separate parse-failure branch pushes a 'cannot parse' problem"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:506-511",
+      "note": "refusal appends problemsOf(file), falling back to the bare convert instruction when empty"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts:43-61",
+      "note": "only test of the refusal text uses an unterminated frontmatter and asserts the parse error; no read-error case"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/git-model/stories/git-integration-robustness.md:24",
+      "note": "AC-3 clause: refusal reasons name the real cause"
+    }
+  ],
+  "rationale": "The claim turns on whether any test makes readFile of requirements.md fail with a code other than ENOENT/ENOTDIR and asserts the resulting 'cannot read' text in the status refusal. The read branch at status-sources.ts:282-283 is distinct from the parse branch at 319-321, and the only refusal-text test (status-unreadable-record.test.ts:43-61, not 96-113 as cited; the file has 63 lines) covers the parse branch only, while a grep of src finds no other test producing a read error for this path. A regression that drops the push at line 283 would leave the refusal as the bare convert instruction with no failing test, an untested clause of AC-3 whose parse-error behavior is asserted, so low fits."
+}

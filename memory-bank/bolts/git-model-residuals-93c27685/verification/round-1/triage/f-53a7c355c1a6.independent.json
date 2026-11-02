@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-residuals-93c27685",
+  "round": 1,
+  "finding": "f-53a7c355c1a6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:157-166",
+      "note": "The walk passes \"--grep=^Bolt:\" and \"--grep=^merge(.*): integrate bolt \" with no --basic-regexp, -E, -F or -P, so the pattern type is whatever git's configuration sets."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:8-24",
+      "note": "defaultGitRun only adds -c core.quotepath=off and GIT_TERMINAL_PROMPT/LC_ALL; it does not pin grep.patternType or isolate global/system config."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-65",
+      "note": "The child environment is process.env plus the overrides, so HOME and the user's global git config remain in effect."
+    },
+    {
+      "ref": "/usr/share/doc/git/RelNotes/2.9.3.txt:139-141",
+      "note": "Release notes of the installed git: \"git -c grep.patternType=extended log --basic-regexp\" misbehaved, showing that git log's --grep reads grep.patternType and that --basic-regexp is the override."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:81-110",
+      "note": "Empty log output parses to zero entries without any refusal."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:191-198",
+      "note": "find returns null when no entry matches, so an empty filtered walk reports every bolt as not integrated."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:381-395",
+      "note": "notIntegrated pushes every required bolt into missing when history.find returns null."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:515-525",
+      "note": "assertNotStarted refuses only when integrationOf finds a commit, so an empty walk lets an already integrated bolt start again."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the new --grep filters of IntegrationHistory.read are interpreted with the user's grep.patternType instead of as basic regular expressions. The arguments at integration.ts:161-162 carry no pattern-type flag, defaultGitRun and exec keep the user's environment and global config, and the installed git's release notes (2.9.3.txt:139-141) show that git log --grep honours grep.patternType with --basic-regexp as the override; under `fixed`, the literal strings `^Bolt:` and `^merge(.*): integrate bolt ` occur in no commit message, so the walk is empty and find returns null for every bolt. The base_commit walk had no --grep, so the bolt introduced this config dependency, and the low severity fits a rare user setting that makes status, intent finish and the bolt start checks report every bolt as not integrated and lets the assertNotStarted guard fail open."
+}
