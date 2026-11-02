@@ -47,6 +47,12 @@ models:
     rationale: score 8 (2+2+2+2) -> medium
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/git-model-residuals-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-git-model-residuals-93c27685
+  base_commit: d2e6da9df40c2a664d6c4f33ab5b587350cbd245
 ---
 
 # Bolt: git-model-residuals-93c27685
