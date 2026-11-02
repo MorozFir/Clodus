@@ -109,4 +109,33 @@ describe("brief of a started run", () => {
       `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${String(subagent["worktree"])} && `,
     );
   });
+
+  it("worker-completes-record-order#AC-1 the brief of a worker states that the worker completes the bolt record before the coordinator ends the run with aidlc-run finish", async () => {
+    for (const backend of ["orca", "subagent"]) {
+      // EN: Arrange and act: a started verified bolt on a worker backend.
+      // RU: Подготовка и действие: запущенный проверяемый болт на бэкенде рабочего.
+      const fixture = makeRunFixture();
+      const result = await startBolt(
+        fixture,
+        BOLT_OF_TYPE["tdd-verified-construction-bolt"],
+        backend,
+      );
+      // EN: Line breaks of the brief do not split a statement.
+      // RU: Переносы строк задания не разрывают утверждение.
+      const brief = readBrief(result["brief"]).replace(/\s+/g, " ");
+
+      // EN: Assert: the completion of the bolt record comes first, then the coordinator ends the run with finish.
+      // RU: Проверка: сначала завершение записи болта, затем координатор завершает запуск через finish.
+      const completion = brief.search(
+        /\bcomplete(?:s)? (?:the |your |its )?bolt record\b/i,
+      );
+      expect(completion, `${backend}: completion of the bolt record`).not.toBe(
+        -1,
+      );
+      expect(
+        brief.slice(completion),
+        `${backend}: the coordinator ends the run with aidlc-run finish after the completion`,
+      ).toMatch(/coordinator[^.]*aidlc-run finish/i);
+    }
+  });
 });
