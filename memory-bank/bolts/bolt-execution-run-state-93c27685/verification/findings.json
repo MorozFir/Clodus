@@ -1,0 +1,934 @@
+{
+  "bolt": "bolt-execution-run-state-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "30e9c3d79503de420128b3f28ccc8cf32d96c290ac698b514f2b9df27b496118",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f77ae0a24ac2",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-30e9c3d79503",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "non-idempotent-retry",
+        "claim": "integrableRun deliberately retries a run left finished by the earlier version, but that version wrote its record without the run-started note, so recordOfRun finds nothing and a second construction.worker record is appended for the same run.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard snippet: for a run with ended !== null, also accept a worker record of the bolt without any run-started note whose ts is not before run.started, e.g. `|| (run.ended !== null && !record.notes.some((n) => n.startsWith(\"run-started:\")) && record.ts >= run.started)`.",
+            "ref": "integrations/specsmd/src/run/finish.ts:106-111",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The latest finished run is integrable, documented as covering runs left by an earlier version.",
+            "ref": "integrations/specsmd/src/run/integration.ts:420-429",
+            "role": "source"
+          }
+        ],
+        "impact": "Duplicate worker record and double-counted usage for runs carried over from the earlier version; one-time and limited to runs created before this change.",
+        "location": {
+          "file": "integrations/specsmd/src/run/finish.ts",
+          "line_end": 111,
+          "line_start": 106,
+          "snippet": "record.notes.includes(note),",
+          "symbol": "recordOfRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Recognise the record of a finished run written without the run-started note, or document the duplicate as an accepted one-time limit.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "run-start-admission-lock#AC-2",
+        "severity": "low",
+        "spec_ref": "run-start-admission-lock#AC-2",
+        "title": "Retry of a finished run left by the earlier version appends a second record",
+        "trigger": "A run that hit a conflict under the previous finish code has status finished and a record without run-started:<started>. After the conflict is resolved with aidlc-git integrate --continue, aidlc-run finish B --outcome completed selects it through integrableRun (integration.ts:429), recordOfRun matches on the note only (finish.ts:110), and appendRunRecord writes a second record."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "3ee20d1ab55b33afec8b5069b698a82b86503be280b6e472cfa55ef50bb7967c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ce042e121cd0",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-3ee20d1ab55b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "lock-scope",
+        "claim": "The deciding admission runs inside the run-state lock and calls integratedSet, which spawns git rev-parse per bolt of the intent (and reads files), while every other run-state writer waits with a 10 s lock timeout.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "admitRun is called inside the recordRun callback.",
+            "ref": "integrations/specsmd/src/run/start.ts:635-657",
+            "role": "source"
+          },
+          {
+            "note": "isIntegrated spawns git per bolt.",
+            "ref": "integrations/specsmd/src/run/scheduler/ports.ts:384-392",
+            "role": "sink"
+          },
+          {
+            "note": "DEFAULT_LOCK_TIMEOUT_MS = 10_000.",
+            "ref": "integrations/specsmd/src/shared/fs-atomic.ts:81",
+            "role": "source"
+          }
+        ],
+        "impact": "No failure demonstrated; the history cache warmed by the preliminary admission keeps the work small. The integrated set does not depend on the run state and could be computed before the lock.",
+        "location": {
+          "file": "integrations/specsmd/src/run/admission.ts",
+          "line_end": 63,
+          "line_start": 63,
+          "snippet": "const integrated = await integratedSet(root, intent, nodes, resolved, true);",
+          "symbol": "admitRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Compute the integrated set, limits and free memory before taking the lock and pass them in, leaving only the state-dependent decision inside the critical section.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "run-start-admission-lock#AC-1",
+        "title": "Locked admission runs git subprocesses inside the run-state lock",
+        "trigger": "An intent with many bolts on a slow disk or busy repository; concurrent setHandle/markFinished calls of other workers wait for the lock and may hit NamedLockTimeoutError after 10 s."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "40e4e5b997e583a578fa797d72214d037b4edd2df5d630275d9d54a91e89952f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "faf8be62313d",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-40e4e5b997e5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "In pr mode aidlc-git integrate exits 0, and integrateLocked passes that exit code through, so aidlc-run finish exits 0 for a run that is not merged and stays active.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "finishOutcome uses integration.exitCode as the command exit code.",
+            "ref": "integrations/specsmd/src/run/finish.ts:273-274",
+            "role": "sink"
+          },
+          {
+            "note": "Guard snippet: `exitCode: integrate.exitCode !== 0 ? integrate.exitCode : EXIT_REFUSED` for mode pr, if a non-zero code is the chosen contract.",
+            "ref": "integrations/specsmd/src/run/integration.ts:626",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A caller that branches on the exit code (script or coordinator step) takes the bolt as finished; the text and JSON do say not merged, which is what keeps this low. Raise if the coordinator skill decides on the exit code alone.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 636,
+          "line_start": 636,
+          "snippet": "exitCode: integrate.exitCode,",
+          "symbol": "integrateLocked"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide the exit-code contract for a not-merged pr finish and make it distinguishable from a merged finish.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "run-finish-integration-state#AC-1",
+        "severity": "low",
+        "spec_ref": "run-finish-integration-state#AC-1",
+        "title": "finish exits 0 in pr mode although nothing was merged",
+        "trigger": "bolt_integration: pr; aidlc-run finish B --outcome completed prints the MR/PR text and exits 0 (integration.ts:636 copies integrate.exitCode = 0)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5869c566ed4fbbfe22faf9953bff9d3abca42000d75f77d405356ed613b0e816",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e65ff2f797c3",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-5869c566ed4f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The implementation notes settle f-912a58adb5b4 partly with finish.test.ts 'aidlc-run-wiring#AC-4 finish integrates ...' as the test for 'exit 0 without JSON counts as merged', but the real integrate step always passes `--json` and the in-process aidlc-git prints a JSON result with mode local-merge, so that test exercises the JSON path, not the no-JSON clause.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the claim",
+            "ref": "memory-bank/bolts/bolt-execution-run-state-93c27685/vc-03-implementation-notes.md:135",
+            "role": "spec"
+          },
+          {
+            "note": "real aidlc-git with --json",
+            "ref": "integrations/specsmd/src/run/finish.test.ts:374-397",
+            "role": "test"
+          },
+          {
+            "note": "--json output is one JSON line",
+            "ref": "integrations/specsmd/src/shared/cli.ts:334-346",
+            "role": "source"
+          }
+        ],
+        "impact": "The settlement record overstates its basis; the clause remains covered by integration-fixes.test.ts f-17a739ca29b0 (recorded steps with empty stdout), so behavior is unaffected.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 341,
+          "line_start": 341,
+          "snippet": "\"--json\",",
+          "symbol": "defaultIntegrationSteps"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name integration-fixes.test.ts f-17a739ca29b0 (and only tests that send exit 0 without JSON) as the basis for that clause in the settlement table.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "run-named-causes#AC-2",
+        "severity": "low",
+        "spec_ref": "run-named-causes#AC-2",
+        "title": "Settlement of f-912a58adb5b4 cites a test that never sees exit 0 without JSON",
+        "trigger": "Real-git finish test: integrate step argv includes `--json` (integration.ts:341), stdout is a JSON document with `result.mode: \"local-merge\"`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "6ed28ae05bf96c1020dd5a4d285caa8440069d7ad593308c543fd91fbd114b19",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1b3b2129add4",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-6ed28ae05bf9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "aidlc-git integrate exits non-zero after it has committed the merge when only the worktree/branch removal fails, but notMergedReason states 'nothing merged' for every non-zero exit, and the run is left active although its branch is in the topic.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Removal failure after the merge commit is thrown as RefusalError/AidlcError, a non-zero exit.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:353-359",
+            "role": "source"
+          },
+          {
+            "note": "Guard: before taking the not-merged branch on a non-zero exit, check whether the topic history now contains the bolt (IntegrationHistory.read(topicRoot, \"HEAD\").find(bolt, intent) !== null) and report 'merged, removal pending' instead of 'nothing merged'.",
+            "ref": "integrations/specsmd/src/run/integration.ts:626",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Misleading reason for the operator; a retried finish integrates the run via the history short-circuit, but that short-circuit (integration.ts:313-320) also skips the pending removal, so the bolt worktree and branch stay behind.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 685,
+          "line_start": 685,
+          "snippet": "return `aidlc-git integrate exited ${String(integrate.exitCode)}${line === \"\" ? \"\" : `: ${line}`}; nothing merged, the run stays active`;",
+          "symbol": "notMergedReason"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish a non-zero exit that left a merge commit in the topic from one that merged nothing, and word the reason accordingly.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "run-finish-integration-state#AC-2",
+        "severity": "low",
+        "spec_ref": "run-finish-integration-state#AC-2",
+        "title": "Non-zero integrate after a committed merge is reported as nothing merged",
+        "trigger": "Removal of the bolt worktree fails after the merge commit (integrate.ts:353-359, e.g. a locked or busy worktree): aidlc-git integrate exits 3 or 1 with 'the merge <sha> is committed in <topic>; only the removal remains'. integrateLocked takes the not-merged branch and the finish output says 'aidlc-git integrate exited 3: ...; nothing merged, the run stays active'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "7f3f64fe1887db5789c9bb1078c0f8c5eaba1bf32f47c1142a201553e13036b7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bf867d2cadca",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T02:08:23Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-7f3f64fe1887",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "finishRun appends the run record to memory-bank/bolts/<bolt>/model-runs.jsonl of the root before integrateRun takes the finish lock, so a second finish in the same topic worktree can make the worktree dirty while the first one, holding the lock, runs aidlc-git integrate, which refuses an unclean topic worktree.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: take the finish lock (finishLockDir(topicRoot)) around the record lookup/append in finishRun as well, e.g. resolve topicRoot first and run `recordOfRun ?? appendRunRecord` and `integrateLocked` in one withLock, so no write to the topic worktree happens outside the critical section.",
+            "ref": "integrations/specsmd/src/run/integration.ts:558-562",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Inside the lock, A commits only its own files and then spawns aidlc-git integrate.",
+            "ref": "integrations/specsmd/src/run/integration.ts:325-344",
+            "role": "source"
+          },
+          {
+            "note": "assertClean on the topic worktree refuses any modified or untracked file.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:667",
+            "role": "sink"
+          },
+          {
+            "note": "Status uses --untracked-files=all.",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-63",
+            "role": "source"
+          }
+        ],
+        "impact": "In exactly the parallel-finish case the lock is meant to serialize, one finish fails with a misleading reason and its run stays active; a retry succeeds, so there is no data loss. Raise if the coordinator does not retry automatically; lower if finishes are always issued from a root other than the topic worktree.",
+        "location": {
+          "file": "integrations/specsmd/src/run/finish.ts",
+          "line_end": 215,
+          "line_start": 210,
+          "snippet": "(await appendRunRecord(",
+          "symbol": "finishRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bring every write a finish makes into the topic worktree, including the run record, under the finish lock, so a waiting finish cannot change the worktree the lock holder is integrating in.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a record appended by a waiting finish does not break the integration that holds the lock\", async () => {\n  const fixture = makeRunFixture();\n  const fake = makeFakeExec(fixture, { gitStart: \"simulated\" });\n  await startBolt(fixture, A.short, \"subagent\", fake);\n  await startBolt(fixture, B.short, \"subagent\", fake);\n  let release!: () => void;\n  const gate = new Promise<void>((r) => (release = r));\n  // A's integrate waits until B has appended its record, then checks the topic worktree is clean\n  const stepsA = withIntegrate(recordedSteps({ topicRoot: fixture.root }), async () => {\n    await gate;\n    const dirty = (await gitStatus(fixture.root)).trim();\n    return dirty === \"\" ? { exitCode: 0, stdout: \"\", stderr: \"\" } : { exitCode: 3, stdout: \"\", stderr: `topic worktree has uncommitted changes (${dirty})` };\n  });\n  const a = finish(fixture, A.short, [\"--outcome\", \"completed\"], stepsA);\n  const b = finish(fixture, B.short, [\"--outcome\", \"completed\"], recordedSteps({ topicRoot: fixture.root }));\n  await waitFor(() => existsSync(runsLog(fixture.root, B.short)));\n  release();\n  expect((await a).code).toBe(0);\n  expect((await b).code).toBe(0);\n});"
+        },
+        "rule": "run-finish-integration-state#AC-4",
+        "severity": "medium",
+        "spec_ref": "run-finish-integration-state#AC-4",
+        "title": "Run record appended outside the finish lock dirties the topic worktree",
+        "trigger": "Coordinator in the topic worktree (root == topicRoot, the normal setup) runs aidlc-run finish A and aidlc-run finish B in parallel. A holds the finish lock and has committed its own model-runs.jsonl and events (integration.ts:325-331); B, still before the lock, appends to the tracked memory-bank/bolts/B/model-runs.jsonl (finish.ts:212). A's aidlc-git integrate runs assertClean on the topic worktree (integrate.ts:667, status includes modified and untracked files) and exits 3 'topic worktree ... has uncommitted changes (memory-bank/bolts/B/model-runs.jsonl)'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7f3f64fe1887.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "bee4faf61de5125b4e87bde8134170d407879e163cfbed19b8683ab4395cfac7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ee8486fa81da",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T02:08:23Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T02:08:23Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-bee4faf61de5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "After the platform merges the MR/PR, a new aidlc-run finish still goes through aidlc-git integrate in pr mode, which refuses with exit 3 'nothing to integrate' because the bolt branch has no diff against the topic, so the run stays active forever although the reason text promises it ends once the merge reaches the topic branch.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard snippet before calling aidlc-git integrate: `if (run.branch !== null && (await git(exec, input.topicRoot, [\"merge-base\", \"--is-ancestor\", `refs/heads/${branch}`, \"HEAD\"]).then(() => true, () => false))) return { exitCode: 0, stdout: `bolt ${input.bolt} is contained in ${input.topicRoot}\\n`, stderr: \"\" };` (the step needs the bolt branch in its input).",
+            "ref": "integrations/specsmd/src/run/integration.ts:313-320",
+            "role": "missing-guard"
+          },
+          {
+            "note": "pr branch runs before containedInTopic and refuses an empty diff with 'nothing to integrate'.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:602-614",
+            "role": "sink"
+          },
+          {
+            "note": "History recognises only an exact Bolt trailer or the exact integration subject.",
+            "ref": "integrations/specsmd/src/git/state/integration.ts:194",
+            "role": "source"
+          },
+          {
+            "note": "The MR/PR title is the integration subject and the body carries no Bolt trailer; platform merge or squash commits do not keep the subject exactly.",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:210",
+            "role": "source"
+          },
+          {
+            "note": "A non-zero exit leaves the run active with the reason.",
+            "ref": "integrations/specsmd/src/run/integration.ts:626-641",
+            "role": "sink"
+          }
+        ],
+        "impact": "Every bolt of a pr-mode intent stays an active run: it occupies a parallelism slot, its worktree is never removed, and the only exit is finish --outcome failed, which records a merged bolt as failed. Lower to low if pr-mode merges are required to keep the integration subject or the Bolt trailer exactly.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 679,
+          "line_start": 679,
+          "snippet": "return `bolt_integration is pr: aidlc-git integrate merged nothing; open the MR/PR${mergeRequest === null ? \"\" : ` \"${mergeRequest.title}\"`} for bolt ${bolt}, the run stays active until the merge reaches the topic branch and aidlc-run finish runs again`;",
+          "symbol": "notMergedReason"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give pr mode a terminal path: when the bolt branch tip is already contained in the topic branch, treat the run as merged (commit events, mark integrated) instead of calling aidlc-git integrate again; otherwise change the reason text so it does not promise a path that does not exist.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"pr mode: finish after the MR/PR merge reached the topic branch integrates the run\", async () => {\n  // real repo: topic worktree, bolt worktree with one commit on bolt/X, bolt_integration: pr\n  const env = await makeRealIntegrationRepo({ boltIntegration: \"pr\" });\n  const first = await integrateRun({ root: env.root, intent: env.intent, bolt: env.bolt, outcome: \"completed\" });\n  expect(first.status).toBe(\"active\");\n  // platform-style merge without the Bolt trailer\n  await git(env.topicRoot, [\"merge\", \"--no-ff\", \"-m\", `Merge branch 'bolt/${env.bolt}' into '${env.topic}'`, `bolt/${env.bolt}`]);\n  const second = await integrateRun({ root: env.root, intent: env.intent, bolt: env.bolt, outcome: \"completed\" });\n  expect(second.status).toBe(\"integrated\");\n});"
+        },
+        "rule": "run-finish-integration-state#AC-1",
+        "severity": "medium",
+        "spec_ref": "run-finish-integration-state#AC-1",
+        "title": "pr mode run can never reach integrated after the MR/PR is merged",
+        "trigger": "bolt_integration: pr. finish returns status active with the MR/PR text. The human merges the MR/PR on GitLab/GitHub (merge commit subject 'Merge branch 'bolt/X' into ...' or squash subject 'merge(<intent>): integrate bolt X (#12)', no 'Bolt:' trailer, since the PR body has none) and pulls the topic branch. aidlc-run finish X --outcome completed: the integrate step's history check (integration.ts:313-314) finds no trailer and no exact subject, aidlc-git integrate takes the pr branch (integrate.ts:602) before any containment check, branchChanges topic...bolt is empty, and it throws 'nothing to integrate' (integrate.ts:610-614); integrateLocked returns active with 'nothing merged, the run stays active'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-bee4faf61de5.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "e7d1a5dcaecc6f65b7a93dbf6ce7c1882072d79f827fbb809f4a2d6b3cd282fe",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5719cc188aeb",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T02:08:23Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e7d1a5dcaecc",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "non-idempotent-retry",
+        "claim": "finishRun deduplicates the construction.worker record by stage, bolt and the run-started note only, so a later finish with --outcome failed (or with fresh Orca usage) reuses the record written by an earlier not-merged completed finish, and model-runs.jsonl keeps outcome completed for a run that ends failed.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Guard snippet: match also on outcome, e.g. `record.outcome === options.outcome && record.notes.includes(note)`; when an existing record of the run has a different outcome, append a new record (or refuse with a named cause) instead of reusing it.",
+            "ref": "integrations/specsmd/src/run/finish.ts:101-111",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The outcome is fixed into the record when it is composed on the first finish.",
+            "ref": "integrations/specsmd/src/run/finish.ts:149",
+            "role": "source"
+          },
+          {
+            "note": "--outcome failed selects the same active run through activeRun.",
+            "ref": "integrations/specsmd/src/run/finish.ts:200-203",
+            "role": "source"
+          },
+          {
+            "note": "The missing-worktree refusal tells the coordinator to end the run with --outcome failed, the exact trigger.",
+            "ref": "integrations/specsmd/src/run/integration.ts:245",
+            "role": "source"
+          },
+          {
+            "note": "The failed outcome marks the run failed while the reused record says completed.",
+            "ref": "integrations/specsmd/src/run/integration.ts:537-538",
+            "role": "sink"
+          }
+        ],
+        "impact": "The model-run log (cost and outcome analytics, model selection) reports a failed run as completed, and the usage of a run retried after more worker work is frozen at the first attempt. No data is lost in the run state. Raise to high if model selection reads outcome from these records to choose models.",
+        "location": {
+          "file": "integrations/specsmd/src/run/finish.ts",
+          "line_end": 215,
+          "line_start": 210,
+          "snippet": "(await recordOfRun(file, run)) ??",
+          "symbol": "finishRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the record reuse key include the outcome (and keep the reuse for a retry with the same outcome), so the final record of a run always carries the outcome the run was ended with.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a failed finish after a refused completed finish records outcome failed\", async () => {\n  const fixture = makeRunFixture();\n  const fake = makeFakeExec(fixture, { gitStart: \"simulated\" });\n  await startBolt(fixture, B.short, \"subagent\", fake);\n  const recorded = recordedSteps({ topicRoot: fixture.root });\n  const steps: RecordedSteps = {\n    ...recorded,\n    steps: { ...recorded.steps, complete: () => Promise.resolve({ exitCode: 1, stdout: \"\", stderr: \"not complete\\n\" }) },\n  };\n  const first = await finish(fixture, B.short, [\"--outcome\", \"completed\"], steps);\n  expect(first.code).toBe(3);\n  const second = await finish(fixture, B.short, [\"--outcome\", \"failed\"], steps);\n  expect(second.code, second.stderr).toBe(0);\n  const records = jsonLines(runsLog(fixture.root, B.short));\n  // expected: the run's final record says failed\n  expect(records.at(-1)).toMatchObject({ stage: WORKER_STAGE, outcome: \"failed\" });\n  expect((await schedulerRuns(fixture.root)).at(-1)).toMatchObject({ status: \"failed\" });\n});"
+        },
+        "rule": "run-start-admission-lock#AC-2",
+        "severity": "medium",
+        "spec_ref": "run-start-admission-lock#AC-2",
+        "title": "Retried finish reuses the first record even when the outcome changed",
+        "trigger": "aidlc-run finish B --outcome completed is refused by the completion check, hits a conflict, or runs in bolt_integration pr (the record is appended at finish.ts:212 before integrateRun, and the run stays active). The coordinator then follows the tool's own advice at integration.ts:245 and runs aidlc-run finish B --outcome failed: activeRun returns the same run, recordOfRun finds the completed record, no new record is written, and markFinished(failed) ends the run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e7d1a5dcaecc.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "eb506d2f9f628c887d9846950fd5839963836e03e22736f0c201f53994b77cf3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "68781b8e1a38",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T02:08:23Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-eb506d2f9f62",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "integrateRun maps a LockTimeoutError of the finish lock to a NamedLockTimeoutError naming the topic worktree and the lock directory, but no test holds the finish lock, so the lock-timeout clause of the criterion is observed only for the run-state lock (start and state).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "mapping without a test",
+            "ref": "integrations/specsmd/src/run/integration.ts:558-571",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the AC-4 test checks serialization, not the timeout message",
+            "ref": "integrations/specsmd/src/run/integration.test.ts:854",
+            "role": "test"
+          }
+        ],
+        "impact": "A regression that drops the mapping (raw `lock ... is held` text without `lock timeout` or the finish lock directory) would pass the gate; the main behavior of the criterion stays observed through the run-state lock tests.",
+        "location": {
+          "file": "integrations/specsmd/src/run/integration.ts",
+          "line_end": 571,
+          "line_start": 563,
+          "snippet": "`the finish lock of topic worktree ${topicRoot}`,",
+          "symbol": "integrateRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a test that holds the finish lock (with a short timeout seam if needed) and asserts the class and the lock directory.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a held finish lock names the lock timeout and the lock directory', async () => {\n  const topic = makeRepo(); const root = rootWithRun();\n  const dir = await finishLockDir(topic);\n  mkdirSync(dir, { recursive: true });\n  writeFileSync(join(dir, '.lock'), JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString(), token: 'held' }));\n  const error = await integrateRun({ root, intent: INTENT, bolt: BOLT, outcome: 'completed', now: clock }, { steps: recordedSteps({ topicRoot: topic }).steps }).catch((e: unknown) => e);\n  expect(String((error as Error).message)).toMatch(/lock timeout/i);\n  expect(String((error as Error).message)).toContain(dir);\n});"
+        },
+        "rule": "run-named-causes#AC-1",
+        "severity": "low",
+        "spec_ref": "run-named-causes#AC-1",
+        "title": "Lock timeout of the finish lock is not tested",
+        "trigger": "Two finishes in one topic worktree where the first holds `<git-common-dir>/aidlc/finish-<hash>.lock` longer than FINISH_LOCK_TIMEOUT_MS; the second's message is never asserted."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-eb506d2f9f62.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "f0f7adb1f9c7beab7914c9f0c5831b3725758ec8e664cf336464122cac379f59",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "be96c871b2a4",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T02:08:23Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-f0f7adb1f9c7",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "A failing `git worktree list` during `aidlc-run start --resume` throws the scheduler port message `git worktree list --porcelain in <root> exited with <n>: ...` without the class `git failure`, so this start failure path does not name its class as the criterion requires, which also contradicts the implementation-notes summary claim that known classes of start are named (vc-03-implementation-notes.md:16-17).",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "gitOk throws a RefusalError without the class prefix",
+            "ref": "integrations/specsmd/src/run/scheduler/ports.ts:101-108",
+            "role": "missing-guard"
+          },
+          {
+            "note": "registeredWorktrees of runResume calls ports.git.worktreeList",
+            "ref": "integrations/specsmd/src/run/start.ts:729-736",
+            "role": "source"
+          },
+          {
+            "note": "the convention the bolt applies elsewhere: `git failure:` prefix",
+            "ref": "integrations/specsmd/src/run/start.ts:520",
+            "role": "spec"
+          }
+        ],
+        "impact": "The coordinator gets the command and the path but no class label, unlike the other git failures of start (start.ts:520) and finish (integration.ts git helper); the message stays actionable, so the harm is limited to the missing class. Would rise if other start paths through the scheduler git port (admission isIntegrated checks) are also unlabelled. Origin: the message text predates the bolt, but the criterion assigned to this bolt asks for it.",
+        "location": {
+          "file": "integrations/specsmd/src/run/scheduler/ports.ts",
+          "line_end": 106,
+          "line_start": 104,
+          "snippet": "`git ${args.join(\" \")} in ${cwd} exited with ${String(result.status)}: ${result.stderr.trim()}`,",
+          "symbol": "gitOk"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give git failures of the scheduler git port reached by start (and state) the `git failure:` class with the command and the work tree, as the gitStart and integration helpers already do.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('start --resume names a failing git worktree list as a git failure', async () => {\n  const fixture = makeRunFixture();\n  writeSchedulerRuns(fixture.root, [schedulerRun(B.short, { backend: 'subagent', worktree: worktreeOf(fixture, B.short), branch: `bolt/${B.short}`, handle: 'agent-1' })]);\n  const run = await start(fixture, B.short, ['--backend', 'subagent', '--resume'], makeFakeExec(fixture), cleanEnv(), { scheduler: { git: { worktreeList: () => Promise.reject(new RefusalError(`git worktree list --porcelain in ${fixture.root} exited with 128: fatal: bad`)) } } });\n  expect(run.code).not.toBe(0);\n  expect(run.stderr).toMatch(/git failure/i);\n  expect(run.stderr).toContain('git worktree list');\n});"
+        },
+        "rule": "run-named-causes#AC-1",
+        "severity": "low",
+        "spec_ref": "run-named-causes#AC-1",
+        "title": "git worktree list failure on start --resume does not name the class git failure",
+        "trigger": "`aidlc-run start <bolt> --resume` for a bolt with a recorded run while `git worktree list --porcelain` in the coordinator root exits non-zero (for example a corrupt `.git/worktrees` entry): runResume -> registeredWorktrees (start.ts:734) -> realGit.worktreeList -> gitOk (scheduler/ports.ts:105)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f0f7adb1f9c7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f95058a2686c9651ee9eca7d1cf9731a365a00b92da6ffe8d81ca2de095c35a8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "aa7372f908e9",
+      "history": [
+        {
+          "at": "2026-11-03T02:05:36Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-f95058a2686c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The criterion reads 'a retry of a failed start ... one run record exists', while the traceability block maps it only to a retried finish (model-runs record); the test of the literal reading, a start retried after a failed git step leaves one run entry, exists but is not mapped, so the gate does not tie it to the criterion.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "unmapped test of the literal reading",
+            "ref": "integrations/specsmd/src/run/start.test.ts:1226",
+            "role": "test"
+          },
+          {
+            "note": "the only mapped test",
+            "ref": "integrations/specsmd/src/run/finish.test.ts:1065",
+            "role": "test"
+          },
+          {
+            "note": "traceability entry",
+            "ref": "memory-bank/bolts/bolt-execution-run-state-93c27685/vc-02-test-plan.md:131-133",
+            "role": "spec"
+          }
+        ],
+        "impact": "Both readings are implemented (rollback removes the starting entry; the finish reuses its record by `run-started:<started>`), so no behavior is wrong; a later rename or removal of the unmapped start test would go unnoticed by the traceability gate. The bolt owner may also want the criterion wording tightened to name the finish record.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start.test.ts",
+          "line_end": 1226,
+          "line_start": 1226,
+          "snippet": "expect(runs.filter((entry) => entry.bolt === B.short)).toHaveLength(1);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Map the start-retry regression test to run-start-admission-lock#AC-2 as well, or tighten the criterion wording at the next inception.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "run-start-admission-lock#AC-2",
+        "severity": "low",
+        "spec_ref": "run-start-admission-lock#AC-2",
+        "title": "Literal start-retry scenario of AC-2 is tested but not in the traceability",
+        "trigger": "Traceability `run-start-admission-lock#AC-2` in vc-02-test-plan.md lists only `finish.test.ts::... a finish retried after a refused completion ...`; `start.test.ts` 'run-start-admission-lock AC-2 regression: a start retried after a failed git step leaves one run entry of the bolt' is absent."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

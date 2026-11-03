@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-run-state-93c27685",
+  "round": 1,
+  "finding": "f-eb506d2f9f62",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:558-571",
+      "note": "integrateRun maps a LockTimeoutError of withLock on finishLockDir(topicRoot) to NamedLockTimeoutError naming the finish lock of the topic worktree and lockDir."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.test.ts:852-867",
+      "note": "The only test touching the finish lock checks serialization (most === 1, one finish-*.lock entry, both integrated); it never holds the lock until timeout or asserts the message."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.test.ts:1312",
+      "note": "Lock-timeout clause is asserted for the run-state lock on start (and state-causes.test.ts:97 for state --set-handle), not for the finish lock."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/stories/run-named-causes.md:22",
+      "note": "AC-1 requires a failing start/finish/state call with a lock timeout to name the class and the path."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test makes the finish lock time out and asserts the named lock-timeout message with the finish lock directory. A search of src for finishLockDir, FINISH_LOCK and 'finish lock' finds only integration.ts and the serialization test at integration.test.ts:852-867, which asserts mutual exclusion and never a timeout, while the lock-timeout assertions in start.test.ts:1312 and state-causes.test.ts:97 cover the run-state lock only; the mapping is new in this bolt (absent at base 4d86d6f7). The finish clause of the lock-timeout class is therefore untested while the main behavior of AC-1 is observed elsewhere, so low under the coverage rule fits."
+}

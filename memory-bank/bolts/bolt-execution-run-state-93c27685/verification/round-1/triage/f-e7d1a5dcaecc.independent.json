@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-run-state-93c27685",
+  "round": 1,
+  "finding": "f-e7d1a5dcaecc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:101-111",
+      "note": "recordOfRun matches on stage, bolt and the run-started note only; the outcome is not part of the key."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:144-149",
+      "note": "The outcome of the finish that first composes the record is fixed into it."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:200-215",
+      "note": "--outcome failed selects the same run through activeRun, and an existing record of that run is reused instead of appending a new one; the record is written before integrateRun runs."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:600-605",
+      "note": "A refused completion check throws after the record was appended and leaves the run active, so run.started and the note stay the same."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:244-245",
+      "note": "The missing-worktree refusal tells the coordinator to end the run with --outcome failed."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:537-538",
+      "note": "The failed finish marks the run failed while the reused record still says completed."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a failed finish that follows a refused completed finish of the same active run writes a record of its own. finishRun appends the completed record before integrateRun (finish.ts:210-216), the completion refusal leaves the run active (integration.ts:600-605), and the later failed finish gets the same run from activeRun, finds that record through recordOfRun, which ignores outcome (finish.ts:101-111), and appends nothing before markFinished(failed) (integration.ts:537-538). At base_commit 4d86d6f every finish appended its own record, so the bolt introduced this: model-runs.jsonl keeps outcome completed for a run that ended failed, a silent analytics error that fits medium."
+}
