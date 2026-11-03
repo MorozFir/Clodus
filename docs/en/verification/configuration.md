@@ -137,7 +137,7 @@ what the tests prove, so they are written only in the test phases and are hashed
 | `loop.max_red_attempts` | `3` | Red gate attempts per round before escalation |
 | `loop.max_green_attempts` | `3` | Green gate attempts per round before escalation |
 | `loop.max_fix_attempts` | `2` | Fix attempts per finding before decision `no-progress` |
-| `loop.max_parallel_refuters` | `4` | Refuter runs started at the same time |
+| `loop.max_parallel_refuters` | `4` | Refuter runs started at the same time; `max_parallel_refuters` of `memory-bank/execution.yaml` wins over the bolt override, which wins over this file; `aidlc-gate` prints the effective value with its source and a warning for each conflict |
 | `loop.refuter_votes.default` | `1` | Verdicts per finding |
 | `loop.refuter_votes.security_high` | `3` | Verdicts (lenses) per security finding of severity `high` or `critical` |
 | `blocking.severities` | `[critical, high]` | Severities that make a confirmed finding load-bearing |
@@ -257,7 +257,8 @@ Global options:
 |---------|---------|------------------|--------|
 | `aidlc-gate init` | `--bolt <id>`, `--reinit` | no state yet; `--reinit` only in `aborted` | Creates `verification/`, `state.json` (`planning`, `base_commit`, configuration snapshot); `--reinit` keeps the old directory as `verification.aborted-<timestamp>/` |
 | `aidlc-gate status` | `--bolt <id>` | any | Phase, round, attempts, escalation and the next command |
-| `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | transitions without an owning command | Only `planning -> test-authoring` (after CP-A) and `deciding -> extending-tests`; other transitions exit `2` naming the owning command; the current phase is a no-op |
+| `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | transitions without an owning command | `planning -> test-authoring` (after CP-A), `deciding -> extending-tests` and `extending-tests -> reporting` (only when the extension is stalled, loop guide section 15); other transitions exit `2` naming the owning command; the current phase is a no-op |
+| `aidlc-gate stub-files` | `--bolt <id>`, `--files <path>[,<path>...]` | `planning`; `test-authoring` before the red gate | Replaces `verification.stub_files` of the snapshot; exit `2` after red or in another phase |
 | `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>` or `--recommendation` (plan, tests), optional `--reject` with `--reason <text>` | `planning`, `locking`, `reporting` | Records CP-A, CP-B (sets `implementing`) or CP-C; with `--reject` records a rejection (CP-B: back to `test-authoring`, see loop guide section 12) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` with `--findings` | Red gate; writes `gates/red-<round>-<attempt>.json` |
 | `aidlc-gate lock` | `--bolt <id>` | `locking` (after a red pass), `extending-tests` | Epoch 1, extension or amendment of `test-lock.json`; extension and amendment set `implementing`; the result has `warnings` (also printed as `warning:` lines) and `names_sources` (count of locked files per name source) |

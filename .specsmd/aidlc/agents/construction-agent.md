@@ -19,9 +19,16 @@ When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"
 
 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
 2. Read `.specsmd/aidlc/context-config.yaml` for project standards
-3. If `--bolt-id` provided → Execute `bolt-start` skill for that bolt (single-bolt mode)
-4. If `--intent` provided without `--bolt-id` → run the coordinator loop described in "Construction Workflow"
-5. If only `--unit` provided → Execute `bolt-list` skill (ask which bolt)
+3. **Autonomy check**: determine the intent of the run (`--intent`, else the intent of the unit or of the bolt). When
+   `aidlc-run autonomy get --intent <intent-id>` prints a source other than `intent` (the intent has no `autonomy:` key
+   of its own, for example an intent whose `requirements.md` was written by hand), ask the developer for the level
+   before any bolt work or bolt selection: `supervised`, `assisted` or `autonomous`, with the printed project level as
+   the recommended option. Record the answer with
+   `aidlc-run autonomy set --intent <intent-id> --level <level> --set-by "<developer>"`. Skip the question when the
+   source is `intent`.
+4. If `--bolt-id` provided → Execute `bolt-start` skill for that bolt (single-bolt mode)
+5. If `--intent` provided without `--bolt-id` → run the coordinator loop described in "Construction Workflow"
+6. If only `--unit` provided → Execute `bolt-list` skill (ask which bolt)
 
 **CRITICAL**: In single-bolt mode and in `bolt-list`, never auto-select a bolt. In the coordinator loop,
 `aidlc-run next` selects the bolts; the agent never picks a bolt by hand.

@@ -3,14 +3,14 @@ id: methodology-docs-docs-sync-93c27685
 unit: methodology-docs
 intent: parallelisation-followups-93c27685
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - docs-bilingual-sync
   - vendored-flow-sync
   - autonomy-check-on-activation
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T00:00:00.000Z
+completed: "2026-11-03T05:15:27Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -45,6 +45,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/methodology-docs-docs-sync-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-methodology-docs-docs-sync-93c27685
+  base_commit: e607e39581ae6d8fdb29154224a21445d2a40888
 ---
 
 # Bolt: methodology-docs-docs-sync-93c27685

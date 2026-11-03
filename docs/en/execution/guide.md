@@ -119,9 +119,9 @@ aidlc-run cleanup --intent <intent-id>   # when no bolt is left
 |---------|--------|
 | `plan --intent <id>` | Builds the dependency graph of the bolts from `requires_bolts` and prints the waves; a cycle is refused |
 | `next --intent <id>` | Lists the bolts that can start now and, for the others, the reasons: unmet dependency, overlapping `owned_paths`, `max_parallel_bolts`, free memory |
-| `start <bolt-id>` | Selects the backend (section 3.3), checks the admission of the scheduler, creates the worktree and branch of an isolated bolt, writes the brief and the profile and prints the launch; `--dry-run` prints the result and creates nothing |
+| `start <bolt-id>` | Selects the backend (section 3.3), checks the admission of the scheduler, creates the worktree and branch of an isolated bolt, writes the brief and the profile and prints the launch; `--dry-run` prints the result and creates nothing. The admission is repeated on the run state read under the run-state lock, and the run is appended in the same critical section (section 6) |
 | `state --intent <id>` | Prints the recorded runs and classifies them after a restart (running, awaiting integration, ended); `--bolt <id> --set-handle <handle>` stores the worker handle of a run |
-| `finish <bolt-id> --outcome <completed\|failed>` | Ends the run: appends the run record with the backend and the rule, integrates an isolated bolt into the topic branch with `aidlc-git integrate` from the topic worktree, marks the run integrated and commits `events.jsonl`; an integration conflict leaves the run finished and not integrated and prints the continue procedure |
+| `finish <bolt-id> --outcome <completed\|failed>` | Ends the run (coordinator only, section 4.1): for `completed` it requires a bolt record that is complete and committed on the bolt branch, appends one run record of the run, integrates an isolated bolt into the topic branch with `aidlc-git integrate --json` from the topic worktree, commits `events.jsonl` and then marks the run `integrated`; a result that is not a merge leaves the run active with the reason (section 4.2) |
 | `cleanup --intent <id>` | Stops the Orca workers of ended runs, removes their worktrees and deletes their merged branches; a run that is still running, a dirty worktree, an unmerged or checked-out branch and a worker that cannot be stopped are kept and listed |
 
 A bolt run on the topic branch (backend `session`) needs no integration. Sync of the topic branch with the target
@@ -144,6 +144,51 @@ aidlc-run next --intent rag-indexing-87d7fac1     # ready: indexer-docs-usage-87
 `finish` is run only after the worker reported the end of its bolt; the exact output of each command comes from its
 `--json` result.
 
+### 4.1 Order of the completion: the worker completes, the coordinator finishes
+
+The worker completes the record of its bolt and the coordinator ends the run:
+
+1. The worker completes the bolt record in its own worktree (`bolt-complete.cjs`, status `complete`), commits the
+   completion on the bolt branch and reports the end of the bolt.
+2. The coordinator runs `aidlc-run finish <bolt-id> --outcome completed` from the topic worktree.
+
+`finish` never runs code of the bolt worktree: it does not call `bolt-complete.cjs`, a launcher or a dist file from
+there, and it neither stages nor commits in the bolt worktree. For the outcome `completed` it checks the bolt record and
+refuses, naming the missing completion, when the record is not `complete` or is not committed on the bolt branch (a
+record that is not committed does not reach the topic branch through the merge). `finish` called under
+`AIDLC_ROLE=worker` is refused with exit `3` before the bolt record, the run state or the run records are read or
+written, and `finish <bolt>` is no longer on the worker allow list of the permission profile. `aidlc-git integrate` runs
+from the program of the running `aidlc-run`, with the topic worktree as working directory.
+
+### 4.2 Outcome of the integration and run status
+
+| Result of `aidlc-git integrate --json` | Run after `finish` | Output |
+|----------------------------------------|--------------------|--------|
+| Merge (including an exit `0` without a JSON line) | `finished` while `events.jsonl` is committed, then `integrated` | `integration.status` `integrated` |
+| `mode: pr` (`bolt_integration: pr`) | stays `active` | The reason, the MR/PR title and body; the bolt is not taken as merged |
+| Non-zero exit (conflict, refusal) | stays `active` (`finished` when a retry of an ended run fails again) | The exit code of `integrate`, the `--continue` procedure, the reason |
+| Refused commit of `events.jsonl` | `finished`, not `integrated` | `events-commit` error naming the log, the step, the git command and its output; a later `finish --outcome completed` retries the commit and the integration |
+
+The JSON `integration` block carries `status`, `mode`, `reason` and `merge_request`; the exit code of `finish` is the
+exit code of `integrate`. A retried `finish` finds the run record of its run (note `run-started:<started>`) and appends
+no second record. Finishes of one topic worktree run their integration one after the other under a lock in the git
+common directory (`<git-common-dir>/aidlc/finish-<hash>.lock`), so parallel finishes do not interleave in the topic
+worktree.
+
+### 4.3 Named causes
+
+The known failure classes of `start`, `finish` and `state` start with a fixed prefix and name the file, the path or the
+command:
+
+| Prefix | Cause | Exit |
+|--------|-------|------|
+| `bad record:` | `run-state.json` or a run record has invalid content (file, position and key are named) | `5` |
+| `lock timeout:` | The run-state lock or the finish lock was not acquired in time (lock directory, holder pid and timeout are named) | `1` |
+| `git failure:` | A git command failed or could not start, including `git worktree list`; for `aidlc-git bolt start` the planned branch and worktree are named, may exist and are left in place | the exit code of the command, else `3` |
+| `missing worktree:` | The worktree of the bolt is not registered or absent (`start --resume`, `finish`) | `3` |
+
+A failing rollback of a refused `start` is appended to the original message and never replaces it.
+
 ## 5. Stage delegation
 
 A worker runs the whole bolt, so the stages of the bolt are not delegated one by one by the session any more. The model
@@ -157,7 +202,13 @@ The scheduler reads `memory-bank/execution.yaml` (see [Configuration](configurat
 when `max_parallel_bolts` bolts are already started and not integrated, when the free memory is below
 `min_free_memory_mb`, when the `owned_paths` overlap, or when a dependency is not integrated. Test runs of all worktrees
 of the repository share the slots of `tests.max_parallel_runs` and use `tests.max_workers` workers per run; a run that
-finds no free slot waits and says so. Do not write polling loops or private lock files around test commands.
+finds no free slot waits and says so. Do not write polling loops or private lock files around test commands. The red,
+green, stability and coverage runs of `aidlc-gate` take a slot of the same lock and pass the worker limit to vitest
+(see [Verified construction loop](../verification/loop.md)).
+
+The admission is checked twice: once before the plan, so that a refused bolt stops before the backend probe and a dry run
+reports it, and once on the run state read under the run-state lock, where the run is also recorded. Two concurrent
+starts at the limit therefore admit exactly one; N concurrent starts above a limit L admit exactly L.
 
 ## 7. Resume after a restart
 
@@ -187,6 +238,12 @@ reported done, and runs `cleanup` after the last one. The developer pushes the t
   message and wait for the developer.
 - Do not read worker terminals; the question channel and the result of the run carry everything the coordinator needs.
 - Worker markers and the human-only guard are described in [Human interface](human-interface.md).
+- The command prefix of a subagent worker exports `AIDLC_ROLE=worker AIDLC_BACKEND=subagent AIDLC_BOLT=<bolt>`; the
+  earlier prefix without `AIDLC_BOLT` is still accepted by the hook.
+- Accepted limits: git hooks and repository-local git configuration of the bolt worktree apply to the git queries that
+  read the bolt record, and they are written outside the worker profile; a `run-state.json` in the format of the
+  unreleased runner is reported as `bad record:` and is not converted; the permission profile rule
+  `Bash(export AIDLC_ROLE=worker AIDLC_BACKEND=subagent)` keeps the prefix without `AIDLC_BOLT`.
 
 ## 10. Troubleshooting
 
@@ -197,6 +254,10 @@ reported done, and runs `cleanup` after the last one. The developer pushes the t
 | `the coordinator permission mode acceptEdits lets a subagent prompt` | Coordinator mode `acceptEdits` or `auto` | Change the mode, or set `accept_coordinator_prompts: true` |
 | `start` refused for overlapping `owned_paths` | Another started bolt owns the same paths | Integrate that bolt first, or replan the paths |
 | `cleanup` lists `worker-alive`, `dirty`, `unmerged` | The item is kept on purpose | Resolve the item and run `cleanup` again |
+| `finish` refuses: record not complete or not committed | The worker did not complete and commit the bolt record | Ask the worker to run `bolt-complete.cjs` and commit it on the bolt branch, then run `finish` again |
+| `finish` prints the MR/PR text and the run stays `active` | `bolt_integration: pr`, or `integrate` exited non-zero | Merge by the printed procedure (`aidlc-git integrate --continue` after a conflict), then run `finish` again |
+| `finish` reports `events-commit` | `events.jsonl` could not be committed; the run is `finished`, not `integrated` | Fix the cause named in the message and run `finish --outcome completed` again |
+| `finish` refused under a worker | `AIDLC_ROLE=worker` | Run `finish` from the coordinator terminal |
 
 ## 11. Related documents
 

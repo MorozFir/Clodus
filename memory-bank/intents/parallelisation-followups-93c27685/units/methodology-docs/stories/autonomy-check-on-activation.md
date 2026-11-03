@@ -2,11 +2,11 @@
 id: autonomy-check-on-activation
 unit: methodology-docs
 intent: parallelisation-followups-93c27685
-status: draft
+status: complete
 priority: must
-created: 2026-10-30T16:00:00Z
+created: 2026-10-30T16:00:00.000Z
 assigned_bolt: methodology-docs-docs-sync-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: autonomy-check-on-activation

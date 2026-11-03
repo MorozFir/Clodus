@@ -190,6 +190,13 @@ Each field takes the value of the last layer that sets it, and the layer is reco
   (provenance `tier_effort`). The project map may hold any subset of `low`, `medium`, `high`. The effort is chosen
   after the final tier is known, so a fallback to another tier also changes a `tier_effort` default. `resolve` prints
   the provenance of the tier, the model and the effort (`resolve --json`: `provenance`).
+  Support for the effort is decided per model: when the resolved model has a non-empty `effort` list in the project
+  layer (`clients.<client>.models.<id>.effort`), only that list decides which efforts the model accepts; an empty list
+  is no list, and the client-wide effort map decides. An effort outside the supported efforts is replaced by the nearest
+  supported effort (equal distance takes the higher one unless the project sets `on_unavailable: nearest-lower`) and a
+  note names the model, or the client when the client map decided. The client map still supplies `client_effort` for the
+  chosen effort, so `client_effort` is `null` when the replacement effort has no entry in the map. The rule is one shared
+  function for both lists. The personal layer carries no per-model lists.
 
 A bolt pin without `stages` applies to every stage; with `stages` it applies only to the listed keys. The bolt level
 comes from `models.complexity.level` of `bolt.md`; without it the level is `medium` with source `defaulted`.
