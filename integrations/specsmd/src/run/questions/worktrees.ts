@@ -50,7 +50,11 @@ async function currentBranch(root: string): Promise<string | null> {
   }
 }
 
-async function topicBranch(
+/**
+ * EN: `git.topic_branch` of the intent's `requirements.md` under `root`, or `null` when the key is not a string.
+ * RU: `git.topic_branch` из `requirements.md` намерения внутри `root` либо `null`, если ключ не строка.
+ */
+export async function topicBranch(
   root: string,
   intent: string,
 ): Promise<string | null> {

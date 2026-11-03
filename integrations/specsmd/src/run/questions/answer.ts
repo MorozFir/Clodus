@@ -13,7 +13,12 @@ import { resolveLevel } from "../../autonomy/level.js";
 import { decide, type AutonomyLevel } from "../../autonomy/rules.js";
 import { UsageError } from "../../shared/errors.js";
 import { oneLine, type RunContext } from "./context.js";
-import { deliverThroughOrca, type DeliveryOutcome } from "./bridge-orca.js";
+import {
+  deliverThroughOrca,
+  isTerminalHandle,
+  wakeAsker,
+  type DeliveryOutcome,
+} from "./bridge-orca.js";
 import {
   deliverToSubagent,
   subagentResume,
@@ -142,6 +147,26 @@ const failed = (method: string, error: string): DeliveryOutcome => ({
   extra: {},
 });
 
+// EN: Failed outcome when the bolt of the question cannot receive an answer (aborted, or an Orca question without a live
+// EN: run), otherwise `null`.
+// RU: Неудачный результат, если болт вопроса не может получить ответ (прерван или вопрос Orca без активного запуска),
+// RU: иначе `null`.
+async function runRefusal(
+  root: string,
+  question: QuestionState,
+): Promise<DeliveryOutcome | null> {
+  if (question.bolt === null) {
+    return null;
+  }
+  const bolt = await new BoltStates(root, question.intent).of(question.bolt);
+  if (bolt.status === "aborted") {
+    return failed("none", "bolt aborted");
+  }
+  return question.source.backend === "orca" && !bolt.hasLiveRun
+    ? failed("none", "no run record")
+    : null;
+}
+
 async function deliver(
   root: string,
   run: RunContext,
@@ -156,17 +181,12 @@ async function deliver(
   if (backend === "hook") {
     return { status: "delivered", method: "none", error: null, extra: {} };
   }
-  const bolt =
-    question.bolt === null
-      ? null
-      : await new BoltStates(root, question.intent).of(question.bolt);
-  if (bolt?.status === "aborted") {
-    return failed("none", "bolt aborted");
+  const refusal = await runRefusal(root, question);
+  if (refusal !== null) {
+    return refusal;
   }
   if (backend === "orca") {
-    return bolt !== null && !bolt.hasLiveRun
-      ? failed("none", "no run record")
-      : deliverThroughOrca(run.env, question, answer);
+    return deliverThroughOrca(run.env, question, answer);
   }
   const chosen =
     method ?? ((await subagentResume(root)) ? "resume" : "handoff");
@@ -177,7 +197,10 @@ async function recordDelivery(
   run: RunContext,
   root: string,
   question: QuestionState,
-  outcome: Pick<DeliveryOutcome, "status" | "method" | "error">,
+  outcome: Pick<
+    DeliveryOutcome,
+    "status" | "method" | "error" | "replied" | "asker" | "final"
+  >,
 ): Promise<void> {
   const line: DeliveryEvent = {
     v: 1,
@@ -187,6 +210,9 @@ async function recordDelivery(
     method: outcome.method,
     at: run.stamp(),
     error: outcome.error,
+    ...(outcome.replied === undefined ? {} : { replied: outcome.replied }),
+    ...(outcome.asker === undefined ? {} : { asker: outcome.asker }),
+    ...(outcome.final === undefined ? {} : { final: outcome.final }),
   };
   await withLog(root, question.intent, (_snapshot, append) => append(line));
 }
@@ -195,10 +221,8 @@ async function deliverAndRecord(
   run: RunContext,
   root: string,
   question: QuestionState,
-  answer: AnsweredEvent,
-  method: SubagentMethod | null,
+  outcome: DeliveryOutcome,
 ): Promise<AnswerResult> {
-  const outcome = await deliver(root, run, question, answer, method);
   await recordDelivery(run, root, question, outcome);
   const printed = {
     id: question.id,
@@ -210,11 +234,22 @@ async function deliverAndRecord(
     ...outcome.extra,
   };
   const stdout = `${JSON.stringify(printed)}\n`;
+  if (outcome.status === "failed" && outcome.final === true) {
+    run.warn(
+      `answer of ${question.id} recorded, the reply was posted, delivery to the worker terminal failed: ${outcome.error ?? "not deliverable"}; a redelivery cannot deliver it`,
+    );
+    return { exitCode: 3, stdout };
+  }
   if (outcome.status === "failed") {
     run.warn(
       `answer of ${question.id} recorded, delivery failed: ${outcome.error ?? "unknown"}; retry with: aidlc-run answer ${question.id} --redeliver --intent ${question.intent}`,
     );
     return { exitCode: 1, stdout };
+  }
+  if (outcome.status === "pending" && outcome.asker !== undefined) {
+    run.stderr(
+      `note: reply of ${question.id} posted; terminal ${oneLine(outcome.asker)} is not known to be idle and was not woken; confirm with: aidlc-run answer ${question.id} --confirm-delivery --intent ${question.intent} once the worker has the answer, or wake it with --redeliver\n`,
+    );
   }
   return { exitCode: 0, stdout };
 }
@@ -240,17 +275,62 @@ async function redeliver(
 ): Promise<AnswerResult> {
   const { question, answer } = await answeredQuestion(root, request);
   // EN: A `reply` delivery may have reached a worker that went idle afterwards and was never woken, so it can be
-  // EN: redelivered (the reply is repeated and the worker woken when idle); other delivered answers are final.
+  // EN: redelivered; other delivered answers and final failures are not redelivered.
   // RU: Доставка `reply` могла дойти до рабочего, который затем простаивал и не был разбужен, поэтому ее можно
-  // RU: повторить (ответ повторяется, простаивающий рабочий пробуждается); прочие доставленные ответы окончательны.
+  // RU: повторить; прочие доставленные ответы и окончательные сбои повторно не доставляются.
   const last = lastDelivery(question);
+  if (last?.final === true) {
+    throw new RefusedError(
+      `the answer of ${request.id} cannot be redelivered: ${last.error ?? "not deliverable"}`,
+    );
+  }
   if (last?.status === "delivered" && last.method !== "reply") {
     throw new RefusedError(`the answer of ${request.id} is already delivered`);
   }
   if (request.method !== null && question.source.backend !== "subagent") {
     throw new UsageError("--method applies to subagent questions only");
   }
-  return deliverAndRecord(run, root, question, answer, request.method);
+  if (last?.replied === true && question.source.backend === "orca") {
+    return deliverAndRecord(
+      run,
+      root,
+      question,
+      await wakeOnly(root, run, question, answer, last),
+    );
+  }
+  // EN: A line without `replied` (a failed reply, or a `delivered` / `reply` line written before the field) keeps the
+  // EN: earlier redelivery: the reply is posted (again) and the worker woken when idle.
+  // RU: Строка без `replied` (неудачный ответ или строка `delivered` / `reply`, записанная до появления поля) сохраняет
+  // RU: прежнюю повторную доставку: ответ отправляется (снова), простаивающий рабочий пробуждается.
+  return deliverAndRecord(
+    run,
+    root,
+    question,
+    await deliver(root, run, question, answer, request.method),
+  );
+}
+
+// EN: Redelivery after a posted reply: wakes the asker recorded from the Orca reply result and never posts the reply
+// EN: again; without a recorded asker in the handle form the redelivery is refused.
+// RU: Повторная доставка после отправленного ответа: будит спрашивающего, записанного из результата ответа Orca, и
+// RU: никогда не отправляет ответ снова; без записанного спрашивающего в форме дескриптора повтор отклоняется.
+async function wakeOnly(
+  root: string,
+  run: RunContext,
+  question: QuestionState,
+  answer: AnsweredEvent,
+  last: DeliveryEvent,
+): Promise<DeliveryOutcome> {
+  const asker = last.asker;
+  if (asker === undefined || !isTerminalHandle(asker)) {
+    throw new RefusedError(
+      `the reply of ${question.id} was posted and no asking terminal named by Orca is recorded; a redelivery would repeat the reply`,
+    );
+  }
+  const refusal = await runRefusal(root, question);
+  return refusal === null
+    ? wakeAsker(run.env, question, answer, asker)
+    : { ...refusal, replied: true, asker };
 }
 
 async function confirm(
@@ -265,10 +345,15 @@ async function confirm(
       `question ${request.id} has no pending delivery to confirm`,
     );
   }
+  // EN: The confirmed line keeps `replied` and the asker, so a later redelivery wakes only and never repeats the reply.
+  // RU: Подтвержденная строка сохраняет `replied` и спрашивающего, поэтому поздняя повторная доставка только будит и
+  // RU: никогда не повторяет ответ.
   await recordDelivery(run, root, question, {
     status: "delivered",
     method: last.method,
     error: null,
+    ...(last.replied === undefined ? {} : { replied: last.replied }),
+    ...(last.asker === undefined ? {} : { asker: last.asker }),
   });
   const printed = {
     id: question.id,
@@ -296,5 +381,10 @@ export async function runAnswer(
     return redeliver(run, root, request);
   }
   const { question, answer } = await recordAnswer(run, root, request);
-  return deliverAndRecord(run, root, question, answer, request.method);
+  return deliverAndRecord(
+    run,
+    root,
+    question,
+    await deliver(root, run, question, answer, request.method),
+  );
 }

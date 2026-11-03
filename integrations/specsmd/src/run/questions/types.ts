@@ -88,8 +88,10 @@ export interface AnsweredEvent {
 // RU: Статус попытки доставки.
 export type DeliveryStatus = "delivered" | "failed" | "pending";
 
-// EN: `delivery` line of the log.
-// RU: Строка `delivery` журнала.
+// EN: `delivery` line of the log. The optional fields are absent on lines written before them, which keeps the earlier
+// EN: redelivery of such lines.
+// RU: Строка `delivery` журнала. Необязательные поля отсутствуют в строках, записанных до их появления, что сохраняет
+// RU: прежнюю повторную доставку таких строк.
 export interface DeliveryEvent {
   readonly v: 1;
   readonly type: "delivery";
@@ -98,6 +100,16 @@ export interface DeliveryEvent {
   readonly method: string;
   readonly at: string;
   readonly error: string | null;
+  // EN: The Orca reply was posted, so a redelivery must not post it again.
+  // RU: Ответ Orca отправлен, поэтому повторная доставка не должна отправлять его снова.
+  readonly replied?: boolean;
+  // EN: Handle of the asking terminal named by Orca in the reply result; the only wake target of a redelivery.
+  // RU: Дескриптор терминала спрашивающего, названный Orca в результате ответа; единственная цель пробуждения при
+  // RU: повторной доставке.
+  readonly asker?: string;
+  // EN: The answer cannot be delivered by any redelivery (`error` names the reason).
+  // RU: Ответ не может быть доставлен никакой повторной доставкой (`error` называет причину).
+  readonly final?: boolean;
 }
 
 // EN: Channel of a notification.
