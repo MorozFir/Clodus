@@ -471,15 +471,23 @@ interface GitPlace {
   readonly branch: string;
 }
 
-// EN: Runs `aidlc-git bolt start` (`--isolated` unless the backend is `session`); a non-zero exit is an error with the
-// EN: same exit code.
-// RU: Выполняет `aidlc-git bolt start` (`--isolated`, если бэкенд не `session`); ненулевой код - ошибка с тем же кодом.
+// EN: Runs `aidlc-git bolt start` (`--isolated` unless the backend is `session`). Every failure names the class
+// EN: `git failure` and the command: a non-zero exit keeps its exit code; a timeout, a spawn failure or an output
+// EN: without the JSON result also names the planned branch and worktree, which the command may have created and which
+// EN: are left in place.
+// RU: Выполняет `aidlc-git bolt start` (`--isolated`, если бэкенд не `session`). Каждый сбой называет класс
+// RU: `git failure` и команду: ненулевой код сохраняет свой код завершения; тайм-аут, сбой запуска процесса или вывод
+// RU: без JSON-результата также называют планируемые ветку и worktree, которые команда могла создать и которые
+// RU: остаются на месте.
 async function gitStart(
   options: StartOptions,
   deps: RunDeps,
   backend: Backend,
+  planned: GitPlace,
 ): Promise<GitPlace> {
   const run = deps.exec ?? defaultExec;
+  const command = `aidlc-git bolt start ${options.bolt}`;
+  const leftInPlace = `it may have created branch ${planned.branch} and worktree ${planned.worktree}, which are left in place: check them and remove them before the next start`;
   const argv = [
     process.execPath,
     GIT_ENTRY,
@@ -493,6 +501,12 @@ async function gitStart(
     cwd: options.root,
     env: options.env,
     timeoutMs: GIT_STEP_TIMEOUT_MS,
+  }).catch((error: unknown) => {
+    throw new AidlcError(
+      "run-git-step",
+      `git failure: ${command} did not complete: ${formatError(error)}; ${leftInPlace}`,
+      { cause: error, exitCode: exitCodeOf(error) },
+    );
   });
   const status = result.status ?? 1;
   if (status !== 0) {
@@ -503,7 +517,7 @@ async function gitStart(
         .find((text) => text !== "") ?? "";
     throw new AidlcError(
       "run-git-step",
-      `aidlc-git bolt start ${options.bolt} exited ${String(status)}${line === "" ? "" : `: ${line}`}; the run was rolled back`,
+      `git failure: ${command} exited ${String(status)}${line === "" ? "" : `: ${line}`}`,
       { exitCode: status },
     );
   }
@@ -517,7 +531,7 @@ async function gitStart(
     parsed = JSON.parse(json ?? "");
   } catch (error) {
     throw new RunConfigError(
-      `aidlc-git bolt start ${options.bolt} printed no JSON result`,
+      `git failure: ${command} exited 0 but printed no JSON result; ${leftInPlace}`,
       { cause: error },
     );
   }
@@ -526,7 +540,7 @@ async function gitStart(
   ).result;
   if (typeof inner?.worktree !== "string" || typeof inner.branch !== "string") {
     throw new RunConfigError(
-      `aidlc-git bolt start ${options.bolt} printed no worktree and branch`,
+      `git failure: ${command} exited 0 but printed no worktree and branch; ${leftInPlace}`,
     );
   }
   return { worktree: inner.worktree, branch: inner.branch };
@@ -571,15 +585,19 @@ const isoSeconds = (): string =>
  * EN: its message for the limits, the free memory, overlapping `owned_paths` and unmet dependencies), the model of
  * EN: `construction.worker`, the backend of the decision table with one Orca probe; without `--dry-run` the run is
  * EN: recorded `starting` with the limits snapshot, then `aidlc-git bolt start`, the brief and the profile follow, and
- * EN: `--handle` sets the worker handle (the run is then `running`). A failure after the run was recorded rolls back the
- * EN: brief, the profile and the run. `--resume` continues the recorded run instead (see `runResume`).
+ * EN: `--handle` sets the worker handle (the run is then `running`). The admission is repeated on the state read under
+ * EN: the run-state lock and the run is recorded in the same critical section. A failure after the run was recorded
+ * EN: rolls back the brief, the profile and the run; the original error is thrown and a failing rollback is appended to
+ * EN: its message. `--resume` continues the recorded run instead (see `runResume`).
  * RU: Выполняет запуск болта и возвращает `result`: проверка (код 3 для неизвестного, выполняющегося или не
  * RU: запланированного болта, небезопасных `owned_paths`, неинтегрированных требуемых болтов), допуск планировщиком
  * RU: (код 3 с его сообщением для лимитов, свободной памяти, пересекающихся `owned_paths` и невыполненных зависимостей),
  * RU: модель `construction.worker`, бэкенд по таблице решений с одной проверкой Orca; без `--dry-run` запуск
  * RU: записывается как `starting` со снимком лимитов, затем идут `aidlc-git bolt start`, задание и профиль, а `--handle`
- * RU: задает handle рабочего (запуск становится `running`). Сбой после записи запуска откатывает задание, профиль и
- * RU: запуск. `--resume` вместо этого продолжает записанный запуск (см. `runResume`).
+ * RU: задает handle рабочего (запуск становится `running`). Допуск повторяется над состоянием, прочитанным под
+ * RU: блокировкой состояния запусков, и запуск записывается в той же критической секции. Сбой после записи запуска
+ * RU: откатывает задание, профиль и запуск; бросается исходная ошибка, а сбой отката дописывается к ее сообщению.
+ * RU: `--resume` вместо этого продолжает записанный запуск (см. `runResume`).
  */
 export async function runStart(
   options: StartOptions,
@@ -597,10 +615,9 @@ export async function runStart(
     return runResume(options, deps, bolt);
   }
   await validate(root, bolt);
-  const admission = await admitRun(
-    { root, intent: bolt.intent, bolt: bolt.id },
-    deps.scheduler,
-  );
+  // EN: Preliminary admission: a refused bolt stops before the backend probe; a dry run reports this decision.
+  // RU: Предварительный допуск: отклоненный болт останавливается до проверки бэкенда; пробный запуск сообщает это решение.
+  await admitRun({ root, intent: bolt.intent, bolt: bolt.id }, deps.scheduler);
   const plan = await makePlan(options, deps, bolt);
   const backend = plan.selection.backend;
   const planned = await plannedPlace(root, bolt.id, backend, deps);
@@ -610,19 +627,31 @@ export async function runStart(
   }
   const started = (deps.now ?? isoSeconds)();
   const clock = { now: (): Date => new Date(started) };
+  // EN: The admission above is preliminary; the deciding one runs again on the state read under the run-state lock and
+  // EN: the run is appended in the same critical section, so concurrent starts never exceed a limit.
+  // RU: Допуск выше предварительный; решающий выполняется повторно над состоянием, прочитанным под блокировкой
+  // RU: состояния запусков, и запуск добавляется в той же критической секции, поэтому одновременные запуски никогда не
+  // RU: превышают лимит.
   await recordRun(
     root,
     bolt.intent,
-    {
-      bolt: bolt.id,
-      backend,
-      rule: plan.selection.rule,
-      model: plan.model,
-      effort: plan.effort,
-      worktree: planned.worktree,
-      branch: planned.branch,
-      limits: admission.limits,
-      notes: [...admission.notes, ...plan.notes],
+    async (state) => {
+      const admitted = await admitRun(
+        { root, intent: bolt.intent, bolt: bolt.id },
+        deps.scheduler,
+        state,
+      );
+      return {
+        bolt: bolt.id,
+        backend,
+        rule: plan.selection.rule,
+        model: plan.model,
+        effort: plan.effort,
+        worktree: planned.worktree,
+        branch: planned.branch,
+        limits: admitted.limits,
+        notes: [...admitted.notes, ...plan.notes],
+      };
     },
     clock,
   );
@@ -633,7 +662,7 @@ export async function runStart(
     // RU: Задание и профиль вычисляются для планируемого worktree до создания чего-либо, поэтому ошибка конфигурации
     // RU: останавливает запуск до шага git.
     await runFilesFor(options, deps, plan, bolt, planned.worktree);
-    const place = await gitStart(options, deps, backend);
+    const place = await gitStart(options, deps, backend, planned);
     created = place;
     await writeRunFiles(options, deps, plan, bolt, place.worktree);
     const result = resultOf(plan, root, place, false);
@@ -648,17 +677,51 @@ export async function runStart(
     }
     return { result: { result }, text: textOf(result) };
   } catch (error) {
-    await removeRunFiles(root, bolt.id);
-    await removeStartingRun(root, bolt.intent, bolt.id, started);
+    const failedRollback = await rollBack(root, bolt, started);
     if (created === null) {
-      throw error;
+      if (failedRollback === null) {
+        throw error;
+      }
+      throw new AidlcError(
+        error instanceof AidlcError ? error.code : "run-start",
+        `${formatError(error)}; ${failedRollback}`,
+        { cause: error, exitCode: exitCodeOf(error) },
+      );
     }
     throw new AidlcError(
       "run-after-git-step",
-      `start of bolt ${bolt.id} failed after aidlc-git created branch ${created.branch} and worktree ${created.worktree}: ${formatError(error)}; the brief, the profile and the run entry were rolled back, remove the branch and the worktree before the next start`,
+      `start of bolt ${bolt.id} failed after aidlc-git created branch ${created.branch} and worktree ${created.worktree}: ${formatError(error)}; ${failedRollback ?? "the brief, the profile and the run entry were rolled back"}; remove the branch and the worktree before the next start`,
       { cause: error, exitCode: exitCodeOf(error) },
     );
   }
+}
+
+// EN: Rolls back the brief, the profile and the starting run entry of a failed start. Resolves with `null` when the
+// EN: rollback succeeded, else with the text of the failed rollback step, which the caller appends to the original
+// EN: error instead of replacing it.
+// RU: Откатывает задание, профиль и запись запуска `starting` неудавшегося запуска. Разрешается `null`, если откат
+// RU: удался, иначе текстом сбойного шага отката, который вызывающий дописывает к исходной ошибке, а не заменяет ее.
+async function rollBack(
+  root: string,
+  bolt: PlannedBolt,
+  started: string,
+): Promise<string | null> {
+  const failures: string[] = [];
+  await removeRunFiles(root, bolt.id).catch((error: unknown) => {
+    failures.push(
+      `the brief and the profile in ${runFiles(root, bolt.id).dir} were not removed: ${formatError(error)}`,
+    );
+  });
+  await removeStartingRun(root, bolt.intent, bolt.id, started).catch(
+    (error: unknown) => {
+      failures.push(
+        `the starting run entry of bolt ${bolt.id} was not removed from memory-bank/intents/${bolt.intent}/run-state.json: ${formatError(error)}`,
+      );
+    },
+  );
+  return failures.length === 0
+    ? null
+    : `the rollback failed: ${failures.join("; ")}`;
 }
 
 // EN: The worktrees registered in `git worktree list` of `root`, as resolved paths.
@@ -704,7 +767,7 @@ async function runResume(
   const registered = await registeredWorktrees(root, ports);
   if (last.worktree === null || !registered.has(resolve(last.worktree))) {
     throw new RunRefusedError(
-      `cannot resume bolt ${bolt.id}: worktree ${last.worktree ?? "(none recorded)"} is not registered in git worktree list of ${root}`,
+      `missing worktree: cannot resume bolt ${bolt.id}: worktree ${last.worktree ?? "(none recorded)"} is not registered in git worktree list of ${root}`,
     );
   }
   const place = { worktree: last.worktree, branch: last.branch ?? "" };

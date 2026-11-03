@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-run-state-93c27685",
+  "round": 1,
+  "finding": "f-bee4faf61de5",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "already-handled",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:313-320",
+      "note": "Before aidlc-git integrate runs, the integrate step reads the topic history at HEAD and returns exit 0 'already integrated' when history.find matches the bolt; integrateLocked then takes the merged path (no JSON, mode null) to markFinished, commitEvents and markIntegrated."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:157-166",
+      "note": "The history walk keeps every commit with a line starting with 'Bolt:' reachable from the ref, not only integration merges."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.ts:191-196",
+      "note": "find matches any reachable commit whose Bolt trailer equals the bolt id."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:68-74",
+      "note": "withCompletionTrailers appends 'Bolt: <bolt>' and 'Intent: <intent>' to the completion commit message."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:142-148",
+      "note": "The stage 'complete' commit of a bolt is rendered through withCompletionTrailers."
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:662-669",
+      "note": "The worker completion runs aidlc-git commit --stage complete in the bolt worktree, so the bolt branch tip carries the Bolt trailer."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:235-258",
+      "note": "finish requires the completed bolt.md committed on the bolt branch, the commit made by the step above."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on the topic history holding no Bolt trailer after the MR/PR merge, because the PR body has none. But the bolt branch tip is the completion commit, which carries 'Bolt: <bolt>' (commit.ts:68-74, 142-148; bolt-complete.cjs:662-669). A merge commit or rebase makes that commit reachable from topic HEAD, so the history check at integration.ts:313-320 returns exit 0 before aidlc-git integrate runs, and the run goes on to integrated; this includes the repro's 'git merge --no-ff' without an integration trailer, and the empty-diff 'nothing to integrate' refusal is never reached."
+}

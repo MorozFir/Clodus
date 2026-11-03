@@ -10,7 +10,7 @@ import { readIntentBolts } from "./scheduler/dag.js";
 import { loadExecutionLimits } from "./scheduler/limits.js";
 import { resolvePorts, type SchedulerPorts } from "./scheduler/ports.js";
 import { readRunState } from "./scheduler/state.js";
-import type { ExecutionLimits } from "./scheduler/types.js";
+import type { ExecutionLimits, RunState } from "./scheduler/types.js";
 import { RunRefusedError } from "./types.js";
 
 /**
@@ -42,19 +42,24 @@ export interface Admission {
 
 /**
  * EN: Asks the scheduler whether `bolt` may start now; resolves with the limits snapshot when admitted, rejects with a
- * EN: `RunRefusedError` (exit 3) whose message carries the `admitStart` message when refused. Read-only.
+ * EN: `RunRefusedError` (exit 3) whose message carries the `admitStart` message when refused. Read-only. `state` is the
+ * EN: loop state read by the caller under the run-state lock (`recordRun` with an admission callback); without it the
+ * EN: state is read here, which is a preliminary check only.
  * RU: Спрашивает планировщик, можно ли запустить `bolt` сейчас; при допуске возвращает снимок лимитов, при отказе
  * RU: отклоняется с `RunRefusedError` (код 3), сообщение которого содержит сообщение `admitStart`. Только чтение.
+ * RU: `state` - состояние цикла, прочитанное вызывающим под блокировкой состояния запусков (`recordRun` с функцией
+ * RU: допуска); без него состояние читается здесь, и это лишь предварительная проверка.
  */
 export async function admitRun(
   request: AdmissionRequest,
   ports: AdmissionPorts = {},
+  given?: RunState,
 ): Promise<Admission> {
   const { root, intent, bolt } = request;
   const resolved = resolvePorts(ports);
   const nodes = await readIntentBolts(root, intent);
   const loaded = await loadExecutionLimits(root);
-  const state = await readRunState(root, intent);
+  const state = given ?? (await readRunState(root, intent));
   const integrated = await integratedSet(root, intent, nodes, resolved, true);
   // EN: The free memory is read only when a threshold applies, as in `aidlc-run next`.
   // RU: Свободная память читается, только когда действует порог, как в `aidlc-run next`.

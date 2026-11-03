@@ -16,6 +16,12 @@
 // RU: болта, не завершенная и не закоммиченная, отклоняется, `aidlc-git integrate` берется из запущенного инструментария
 // RU: даже при заданном `AIDLC_GIT_BIN`, а рабочий получает отказ до любой записи (истории finish-no-worktree-code AC-1,
 // RU: AC-2, AC-3, finish-refused-for-worker AC-1, worker-completes-record-order AC-1).
+// EN: One run record per run on a retried finish, the pr mode and a conflict leave the run active, named causes of a
+// EN: missing bolt worktree and a bad run entry (stories run-start-admission-lock AC-2, run-finish-integration-state
+// EN: AC-1, AC-2, run-named-causes AC-1).
+// RU: Одна запись запуска на запуск при повторном finish, режим pr и конфликт оставляют запуск активным, именованные
+// RU: причины отсутствующего worktree болта и плохой записи запуска (истории run-start-admission-lock AC-2,
+// RU: run-finish-integration-state AC-1, AC-2, run-named-causes AC-1).
 import {
   appendFileSync,
   existsSync,
@@ -42,6 +48,8 @@ import { runModelsCli } from "../models/cli/main.js";
 import { serializeRunRecord, validateRunRecord } from "../models/runs/log.js";
 import { makeRecord } from "../models/runs/test-helpers.js";
 import { finishRun } from "./finish.js";
+import type { IntegrationSteps } from "./integration.js";
+import type { RunEntry as SchedulerRunEntry } from "./scheduler/types.js";
 import { GIT_ENTRY } from "./start.js";
 import { RunRefusedError, type Env, type RunExec } from "./types.js";
 import {
@@ -56,8 +64,10 @@ import {
   makeFakeExec,
   makeRunFixture,
   recordedSteps,
+  resultOf,
   runEntryOf,
   runRun,
+  runStateFile,
   runStateText,
   runsLog,
   schedulerRuns,
@@ -377,7 +387,13 @@ describe("aidlc-run finish integration on real git repositories", () => {
       .filter((call) => call.args[0] === "integrate");
     expect(integrations).toHaveLength(1);
     expect(integrations[0]?.args).toEqual(
-      expect.arrayContaining(["--bolt", B.simple, "--intent", INTENT]),
+      expect.arrayContaining([
+        "--bolt",
+        B.simple,
+        "--intent",
+        INTENT,
+        "--json",
+      ]),
     );
     expect(integrations[0]?.args).not.toContain("--continue");
     expect(real(integrations[0]?.cwd ?? "")).toBe(real(fixture.root));
@@ -454,7 +470,9 @@ function conflictText(fixture: RunFixture, bolt: string): string {
 }
 
 describe("aidlc-run finish integration with injected steps", () => {
-  it("aidlc-run-wiring#AC-4 an integration conflict leaves the run finished and not integrated, commits no events, prints the --continue procedure and exits with the integrate code", async () => {
+  it("run-finish-integration-state#AC-2 an integration conflict leaves the run active and not integrated, commits no events, prints the --continue procedure and exits with the integrate code", async () => {
+    // EN: Arrange: a started bolt whose integration conflicts.
+    // RU: Подготовка: запущенный болт, чья интеграция конфликтует.
     const fixture = makeRunFixture();
     const fake = makeFakeExec(fixture, { gitStart: "simulated" });
     await startBolt(fixture, B.short, "subagent", fake);
@@ -465,6 +483,8 @@ describe("aidlc-run finish integration with injected steps", () => {
       eventsCommitted: true,
     });
 
+    // EN: Act.
+    // RU: Действие.
     const run = await finish(
       fixture,
       B.short,
@@ -472,6 +492,8 @@ describe("aidlc-run finish integration with injected steps", () => {
       steps,
     );
 
+    // EN: Assert: the integrate code and the procedure; the run keeps `ended: null`; one run record.
+    // RU: Проверка: код интеграции и процедура; запуск сохраняет `ended: null`; одна запись запуска.
     expect(run.code).toBe(6);
     expect(`${run.stdout}\n${run.stderr}`).toContain(
       `aidlc-git integrate --intent ${INTENT} --bolt ${B.short} --continue`,
@@ -480,12 +502,14 @@ describe("aidlc-run finish integration with injected steps", () => {
       { topicRoot: fixture.root, intent: INTENT, bolt: B.short },
     ]);
     expect(steps.eventsInputs).toEqual([]);
+    expect(resultOf(run)["ended"]).toBeNull();
+    expect(resultOf(run)["status"]).not.toBe("integrated");
     const runs = await schedulerRuns(fixture.root);
-    expect(runs.at(-1)).toMatchObject({
-      bolt: B.short,
-      status: "finished",
-      ended: NOW,
-    });
+    expect(runs).toHaveLength(1);
+    expect(runs.at(-1)?.ended).toBeNull();
+    expect(["finished", "integrated", "failed"]).not.toContain(
+      runs.at(-1)?.status,
+    );
     expect(jsonLines(runsLog(fixture.root, B.short))).toHaveLength(1);
   });
 
@@ -976,4 +1000,192 @@ describe("finish under the worker role", () => {
       );
     }
   }, 60_000);
+});
+
+// EN: Recorded steps of a finish with the integrate step replaced.
+// RU: Записанные шаги finish с подмененным шагом интеграции.
+function withIntegrate(
+  recorded: RecordedSteps,
+  integrate: IntegrationSteps["integrate"],
+): RecordedSteps {
+  return { ...recorded, steps: { ...recorded.steps, integrate } };
+}
+
+describe("aidlc-run finish run record and integration outcome", () => {
+  it("run-start-admission-lock#AC-2 a finish retried after a refused completion leaves one run record of the run, noted run-started with the start time of the run", async () => {
+    // EN: Arrange: a started bolt whose completion is refused on the first finish and accepted on the second.
+    // RU: Подготовка: запущенный болт, чье завершение отклоняется при первом finish и принимается при втором.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+    await startBolt(fixture, B.short, "subagent", fake);
+    const started = runEntryOf(fixture.root, B.short)?.["started"];
+    expect(typeof started).toBe("string");
+    const recorded = recordedSteps({ topicRoot: fixture.root });
+    let attempts = 0;
+    const steps: RecordedSteps = {
+      ...recorded,
+      steps: {
+        ...recorded.steps,
+        complete: () => {
+          attempts += 1;
+          return Promise.resolve(
+            attempts === 1
+              ? {
+                  exitCode: 1,
+                  stdout: "",
+                  stderr: `bolt ${B.short}: its bolt record is not marked complete\n`,
+                }
+              : { exitCode: 0, stdout: "", stderr: "" },
+          );
+        },
+      },
+    };
+    const first = await finish(
+      fixture,
+      B.short,
+      ["--outcome", "completed"],
+      steps,
+    );
+    expect(first.code, first.stdout).toBe(3);
+    expect(runEntryOf(fixture.root, B.short)?.["ended"] ?? null).toBeNull();
+
+    // EN: Act: the retry.
+    // RU: Действие: повтор.
+    const second = await finish(
+      fixture,
+      B.short,
+      ["--outcome", "completed"],
+      steps,
+    );
+
+    // EN: Assert: the run is integrated and has exactly one run record, which names the start of the run.
+    // RU: Проверка: запуск интегрирован и имеет ровно одну запись запуска, которая называет начало запуска.
+    expect(second.code, second.stderr).toBe(0);
+    const records = jsonLines(runsLog(fixture.root, B.short));
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({
+      stage: WORKER_STAGE,
+      executor: "subagent",
+      outcome: "completed",
+    });
+    expect(notesOf(records[0])).toContain(`run-started:${String(started)}`);
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs.at(-1)).toMatchObject({ bolt: B.short, status: "integrated" });
+  });
+
+  it("run-finish-integration-state#AC-1 finish with bolt_integration pr reports the MR/PR text, does not report the run integrated and leaves it active", async () => {
+    // EN: Arrange: `aidlc-git integrate --json` answers in mode pr with the MR/PR text and merges nothing.
+    // RU: Подготовка: `aidlc-git integrate --json` отвечает в режиме pr текстом MR/PR и ничего не сливает.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+    await startBolt(fixture, B.short, "subagent", fake);
+    const title = `feat(${INTENT}): integrate bolt ${B.short}`;
+    const output = `${JSON.stringify({
+      command: "integrate",
+      ok: true,
+      exit_code: 0,
+      result: {
+        intent: INTENT,
+        target: { kind: "bolt", id: B.short },
+        topic: TOPIC,
+        branch: `bolt/${B.short}`,
+        mode: "pr",
+        title,
+        body: "Merge request of the bolt branch.",
+      },
+    })}\n`;
+    const steps = withIntegrate(
+      recordedSteps({ topicRoot: fixture.root, eventsCommitted: true }),
+      () => Promise.resolve({ exitCode: 0, stdout: output, stderr: "" }),
+    );
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await finish(
+      fixture,
+      B.short,
+      ["--outcome", "completed"],
+      steps,
+    );
+
+    // EN: Assert: the MR/PR text in the result, no integrated status, the run keeps `ended: null`.
+    // RU: Проверка: текст MR/PR в результате, статуса integrated нет, запуск сохраняет `ended: null`.
+    expect(run.stdout, run.stderr).toContain(title);
+    const result = resultOf(run);
+    expect(result["status"]).not.toBe("integrated");
+    expect(result["ended"]).toBeNull();
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs.at(-1)?.ended).toBeNull();
+    expect(["finished", "integrated", "failed"]).not.toContain(
+      runs.at(-1)?.status,
+    );
+    expect(jsonLines(runsLog(fixture.root, B.short))).toHaveLength(1);
+  });
+});
+
+describe("aidlc-run finish named causes", () => {
+  it("run-named-causes#AC-1 finish of a run whose bolt worktree is missing names the missing worktree and its path and leaves the run active", async () => {
+    // EN: Arrange: a run recorded with a bolt worktree that does not exist (the git step was simulated).
+    // RU: Подготовка: запуск, записанный с несуществующим worktree болта (шаг git был имитирован).
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+    const started = await startBolt(fixture, B.short, "subagent", fake);
+    const worktree = String(started["worktree"]);
+    expect(existsSync(worktree)).toBe(false);
+
+    // EN: Act: the real completion step, the topic worktree is the fixture root.
+    // RU: Действие: настоящий шаг завершения, worktree topic - корень фикстуры.
+    const run = await runRun(
+      fixture,
+      ["finish", B.short, "--outcome", "completed", "--json"],
+      {
+        exec: fake.exec,
+        env: cleanEnv(),
+        ports: {
+          integration: { topicRoot: () => Promise.resolve(fixture.root) },
+        },
+      },
+    );
+
+    // EN: Assert: the class and the path; the run is still active and nothing was integrated.
+    // RU: Проверка: класс и путь; запуск по-прежнему активен и ничего не интегрировано.
+    expect(run.code).not.toBe(0);
+    expect(run.stderr).toMatch(/missing worktree/i);
+    expect(run.stderr).toContain(worktree);
+    expect(fake.gitCalls().filter((call) => call[0] === "integrate")).toEqual(
+      [],
+    );
+    expect(runEntryOf(fixture.root, B.short)?.["ended"] ?? null).toBeNull();
+  });
+
+  it("run-named-causes#AC-1 finish with an invalid run entry in run-state.json names the bad record and the file", async () => {
+    // EN: Arrange: a started bolt whose run entry was damaged afterwards.
+    // RU: Подготовка: запущенный болт, чья запись запуска затем повреждена.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+    await startBolt(fixture, B.short, "subagent", fake);
+    const state = JSON.parse(
+      readFileSync(runStateFile(fixture.root), "utf8"),
+    ) as { runs: SchedulerRunEntry[] };
+    writeFileSync(
+      runStateFile(fixture.root),
+      `${JSON.stringify({
+        ...state,
+        runs: state.runs.map((entry) => ({ ...entry, status: "lost" })),
+      })}\n`,
+    );
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await finish(fixture, B.short, ["--outcome", "completed"]);
+
+    // EN: Assert: the class and the file; no run record written.
+    // RU: Проверка: класс и файл; запись запуска не создана.
+    expect(run.code).not.toBe(0);
+    expect(run.stderr).toMatch(/bad record/i);
+    expect(run.stderr).toContain(
+      `memory-bank/intents/${INTENT}/run-state.json`,
+    );
+    expect(existsSync(runsLog(fixture.root, B.short))).toBe(false);
+  });
 });

@@ -13,17 +13,31 @@
 // RU: закоммиченная, отклоняется, скрипт завершения не запускается и коммит в worktree болта не создается;
 // RU: `bolt-complete.cjs` при `AIDLC_GIT_BIN`, указывающем на лаунчер, запускает dist рядом с этим лаунчером (истории
 // RU: finish-no-worktree-code AC-2, AC-3, worker-completes-record-order AC-1).
+// EN: The integration outcome is recorded exactly: `bolt_integration: pr` and a non-zero exit of `aidlc-git integrate`
+// EN: leave the run active with the reason, a merged run is marked integrated after the events commit, a refused events
+// EN: commit is reported, finishes in one topic worktree are serialized and git failures are named (stories
+// EN: run-finish-integration-state AC-1..AC-4, run-named-causes AC-1).
+// RU: Итог интеграции записывается точно: `bolt_integration: pr` и ненулевой код `aidlc-git integrate` оставляют запуск
+// RU: активным с причиной, слитый запуск помечается integrated после коммита событий, отказ коммита событий сообщается,
+// RU: завершения в одном worktree topic выполняются последовательно, сбои git называются (истории
+// RU: run-finish-integration-state AC-1..AC-4, run-named-causes AC-1).
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { exec as realExec, type ExecOptions } from "../shared/exec.js";
+import { RefusalError } from "../git/errors.js";
+import {
+  exec as realExec,
+  type ExecOptions,
+  type ExecResult,
+} from "../shared/exec.js";
 import {
   PACKAGE_ROOT,
   REPOSITORY_ROOT,
@@ -34,7 +48,7 @@ import {
   makeTempDir,
   writeFiles,
 } from "../shared/test-helpers.js";
-import { integrateRun } from "./integration.js";
+import { integrateRun, type IntegrationSteps } from "./integration.js";
 import {
   B,
   INTENT,
@@ -141,7 +155,9 @@ describe("integration of a finished run", () => {
     expect(result.run).toEqual(runs[0]);
   });
 
-  it("aidlc-run-wiring#AC-4 an integration conflict leaves the run finished and not integrated, commits no events and returns the integrate code with the --continue procedure", async () => {
+  it("run-finish-integration-state#AC-2 an integration conflict leaves the run active and not integrated, commits no events and returns the integrate code with the --continue procedure", async () => {
+    // EN: Arrange: `aidlc-git integrate` exits 6 with the conflict procedure.
+    // RU: Подготовка: `aidlc-git integrate` завершается с кодом 6 и процедурой конфликта.
     const root = rootWithRun();
     const recorded = recordedSteps({
       topicRoot: TOPIC_ROOT,
@@ -150,21 +166,31 @@ describe("integration of a finished run", () => {
       eventsCommitted: true,
     });
 
+    // EN: Act.
+    // RU: Действие.
     const result = await integrateRun(
       { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
       { steps: recorded.steps },
     );
 
+    // EN: Assert: the run keeps `ended: null` and its status, the reason is the --continue procedure.
+    // RU: Проверка: запуск сохраняет `ended: null` и свой статус, причина - процедура --continue.
     expect(recorded.order).toContain("integrate");
     expect(recorded.eventsInputs).toEqual([]);
-    expect(result.status).toBe("finished");
+    expect(result.status).not.toBe("integrated");
     expect(result.exitCode).toBe(6);
     expect(result.events).toBeNull();
     expect(result.procedure).toContain(
       `aidlc-git integrate --intent ${INTENT} --bolt ${BOLT} --continue`,
     );
+    expect(result.run.ended).toBeNull();
     const runs = await schedulerRuns(root);
-    expect(runs[0]).toMatchObject({ status: "finished", ended: NOW });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({
+      bolt: BOLT,
+      status: "running",
+      ended: null,
+    });
   });
 
   it("aidlc-run-wiring#EC-3 a failed run is marked failed without completion, integration or events commit", async () => {
@@ -500,5 +526,391 @@ describe("bolt-complete.cjs and AIDLC_GIT_BIN", () => {
     ]);
     expect(realpathSync(topicRun.cwd)).toBe(realpathSync(tree));
     expect(run.status, output).toBe(0);
+  });
+});
+
+// EN: MR/PR text that `aidlc-git integrate --json` prints with `bolt_integration: pr`.
+// RU: Текст MR/PR, который `aidlc-git integrate --json` печатает при `bolt_integration: pr`.
+const PR_TITLE = `feat(${INTENT}): integrate bolt ${BOLT}`;
+const PR_SUMMARY = "Merge request of the bolt branch, nothing merged locally.";
+
+// EN: Standard output of `aidlc-git integrate --json` in mode `pr`: exit 0, no merge commit, the MR/PR title and body.
+// RU: Стандартный вывод `aidlc-git integrate --json` в режиме `pr`: код 0, коммита слияния нет, заголовок и тело MR/PR.
+const PR_OUTPUT = `${JSON.stringify({
+  command: "integrate",
+  ok: true,
+  exit_code: 0,
+  result: {
+    intent: INTENT,
+    target: { kind: "bolt", id: BOLT },
+    topic: "feature/x",
+    branch: BRANCH,
+    mode: "pr",
+    title: PR_TITLE,
+    body: `${PR_SUMMARY}\n\n## Changes\n\n- src/short/a.ts`,
+  },
+})}\n`;
+
+// EN: Statuses a run has after it ended; an active run has none of them and `ended: null`.
+// RU: Статусы запуска после его завершения; у активного запуска нет ни одного из них и `ended: null`.
+const ENDED_STATUSES = ["finished", "integrated", "failed"];
+
+// EN: A process result of a fake process runner.
+// RU: Результат процесса поддельного запуска процессов.
+function processResult(
+  argv: readonly string[],
+  status: number,
+  stdout = "",
+  stderr = "",
+): ExecResult {
+  return {
+    argv,
+    status,
+    signal: null,
+    stdout,
+    stderr,
+    stdoutBytes: Buffer.from(stdout),
+    durationMs: 0,
+  };
+}
+
+// EN: Recorded steps whose integrate step returns the given output.
+// RU: Записанные шаги, чей шаг интеграции возвращает заданный вывод.
+function stepsWithIntegrate(
+  topicRoot: string,
+  output: { exitCode: number; stdout: string; stderr: string },
+): { steps: IntegrationSteps; order: string[]; eventsInputs: unknown[] } {
+  const recorded = recordedSteps({ topicRoot, eventsCommitted: true });
+  return {
+    order: recorded.order,
+    eventsInputs: recorded.eventsInputs,
+    steps: {
+      ...recorded.steps,
+      integrate: () => {
+        recorded.order.push("integrate");
+        return Promise.resolve(output);
+      },
+    },
+  };
+}
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
+
+describe("integration outcome of a finished run", () => {
+  it("run-finish-integration-state#AC-1 with bolt_integration pr the bolt is not taken as merged: the run stays active, is not integrated and the MR/PR text is reported", async () => {
+    // EN: Arrange: `aidlc-git integrate --json` exits 0 in mode pr and merges nothing.
+    // RU: Подготовка: `aidlc-git integrate --json` завершается с кодом 0 в режиме pr и ничего не сливает.
+    const root = rootWithRun();
+    const recorded = stepsWithIntegrate(TOPIC_ROOT, {
+      exitCode: 0,
+      stdout: PR_OUTPUT,
+      stderr: "",
+    });
+
+    // EN: Act.
+    // RU: Действие.
+    const result = await integrateRun(
+      { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+      { steps: recorded.steps },
+    );
+
+    // EN: Assert: no integrated status, the run keeps `ended: null`, the MR/PR text is in the result.
+    // RU: Проверка: статуса integrated нет, запуск сохраняет `ended: null`, текст MR/PR есть в результате.
+    expect(recorded.order).toContain("integrate");
+    expect(result.status).not.toBe("integrated");
+    expect(result.run.ended).toBeNull();
+    expect(JSON.stringify(result)).toContain(PR_TITLE);
+    expect(JSON.stringify(result)).toContain(PR_SUMMARY);
+    const runs = await schedulerRuns(root);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]?.ended).toBeNull();
+    expect(ENDED_STATUSES).not.toContain(runs[0]?.status);
+  });
+
+  it("run-finish-integration-state#AC-1 the real integrate step runs aidlc-git integrate with --json and its pr result leaves the run active and not integrated", async () => {
+    // EN: Arrange: a real topic repository; the process runner answers `aidlc-git integrate` with the pr result and
+    // EN: every other git call with an empty success.
+    // RU: Подготовка: настоящий репозиторий topic; запуск процессов отвечает на `aidlc-git integrate` результатом pr, а
+    // RU: на остальные вызовы git - пустым успехом.
+    const topic = makeRepo();
+    const root = rootWithRun();
+    const recorded = recordedSteps({ topicRoot: topic, eventsCommitted: true });
+    const calls: string[][] = [];
+    const exec: RunExec = (argv) => {
+      calls.push([...argv]);
+      return Promise.resolve(
+        argv.includes("integrate")
+          ? processResult(argv, 0, PR_OUTPUT)
+          : processResult(argv, 0),
+      );
+    };
+
+    // EN: Act: the real integrate step.
+    // RU: Действие: настоящий шаг интеграции.
+    const result = await integrateRun(
+      { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+      {
+        steps: {
+          topicRoot: recorded.steps.topicRoot,
+          complete: recorded.steps.complete,
+          commitEvents: recorded.steps.commitEvents,
+        },
+        exec,
+      },
+    );
+
+    // EN: Assert: one `aidlc-git integrate ... --json`; the run is active and not integrated.
+    // RU: Проверка: один вызов `aidlc-git integrate ... --json`; запуск активен и не интегрирован.
+    const integrations = calls.filter((argv) => argv.includes("integrate"));
+    expect(integrations).toHaveLength(1);
+    expect(integrations[0]).toEqual(
+      expect.arrayContaining(["--bolt", BOLT, "--intent", INTENT, "--json"]),
+    );
+    expect(result.status).not.toBe("integrated");
+    expect(JSON.stringify(result)).toContain(PR_TITLE);
+    const runs = await schedulerRuns(root);
+    expect(runs[0]?.ended).toBeNull();
+    expect(ENDED_STATUSES).not.toContain(runs[0]?.status);
+  });
+
+  it("run-finish-integration-state#AC-2 a non-zero exit of aidlc-git integrate leaves the run active with the reason, for a conflict and for a refusal", async () => {
+    const cases: readonly {
+      label: string;
+      exitCode: number;
+      stderr: string;
+      reason: string;
+    }[] = [
+      {
+        label: "conflict",
+        exitCode: 6,
+        stderr: CONFLICT_TEXT,
+        reason: `aidlc-git integrate --intent ${INTENT} --bolt ${BOLT} --continue`,
+      },
+      {
+        label: "refusal",
+        exitCode: 3,
+        stderr: `error: work branch ${BRANCH} has no worktree in git worktree list; nothing merged\n`,
+        reason: `work branch ${BRANCH} has no worktree in git worktree list; nothing merged`,
+      },
+    ];
+    for (const { label, exitCode, stderr, reason } of cases) {
+      // EN: Arrange: `aidlc-git integrate` exits non-zero.
+      // RU: Подготовка: `aidlc-git integrate` завершается с ненулевым кодом.
+      const root = rootWithRun();
+      const recorded = stepsWithIntegrate(TOPIC_ROOT, {
+        exitCode,
+        stdout: "",
+        stderr,
+      });
+
+      // EN: Act.
+      // RU: Действие.
+      const result = await integrateRun(
+        { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+        { steps: recorded.steps },
+      );
+
+      // EN: Assert: the integrate code, the reason, no events commit, the run active with its status.
+      // RU: Проверка: код интеграции, причина, коммита событий нет, запуск активен со своим статусом.
+      expect(result.exitCode, label).toBe(exitCode);
+      expect(result.status, label).not.toBe("integrated");
+      expect(JSON.stringify(result), label).toContain(reason);
+      expect(recorded.eventsInputs, label).toEqual([]);
+      expect(result.run.ended, label).toBeNull();
+      const runs = await schedulerRuns(root);
+      expect(runs, label).toHaveLength(1);
+      expect(runs[0], label).toMatchObject({
+        bolt: BOLT,
+        status: "running",
+        ended: null,
+      });
+    }
+  });
+
+  it("run-finish-integration-state#AC-3 a merged run is marked integrated only after the events commit", async () => {
+    // EN: Arrange: the events step records the status of the run at the moment of the events commit.
+    // RU: Подготовка: шаг событий записывает статус запуска в момент коммита событий.
+    const root = rootWithRun();
+    const recorded = recordedSteps({ topicRoot: TOPIC_ROOT });
+    const seen: string[] = [];
+    const commitEvents: IntegrationSteps["commitEvents"] = async () => {
+      const runs = await schedulerRuns(root);
+      seen.push(String(runs[0]?.status));
+      return { committed: true, sha: "1".repeat(40) };
+    };
+
+    // EN: Act.
+    // RU: Действие.
+    const result = await integrateRun(
+      { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+      { steps: { ...recorded.steps, commitEvents } },
+    );
+
+    // EN: Assert: finished during the events commit, integrated after it.
+    // RU: Проверка: finished во время коммита событий, integrated после него.
+    expect(seen).toEqual(["finished"]);
+    expect(result).toMatchObject({
+      status: "integrated",
+      events: { committed: true, sha: "1".repeat(40) },
+    });
+    const runs = await schedulerRuns(root);
+    expect(runs[0]).toMatchObject({ status: "integrated", ended: NOW });
+  });
+
+  it("run-finish-integration-state#AC-3 a refused events commit is reported with its cause and the run stays finished, not integrated", async () => {
+    // EN: Arrange: the events commit is refused by git.
+    // RU: Подготовка: коммит событий отклонен git.
+    const root = rootWithRun();
+    const recorded = recordedSteps({ topicRoot: TOPIC_ROOT });
+    const cause = `fatal: Unable to create '${TOPIC_ROOT}/.git/index.lock': File exists.`;
+    const commitEvents: IntegrationSteps["commitEvents"] = () =>
+      Promise.reject(
+        new RefusalError(
+          `commit the event log: git commit --quiet --only -m chore(${INTENT}): record coordinator events -- memory-bank/intents/${INTENT}/events.jsonl exited with 128: ${cause}`,
+        ),
+      );
+
+    // EN: Act.
+    // RU: Действие.
+    const outcome = await integrateRun(
+      { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+      { steps: { ...recorded.steps, commitEvents } },
+    ).then(
+      (result): unknown => result,
+      (error: unknown) => error,
+    );
+
+    // EN: Assert: an error naming the cause; the run is finished and retryable, never integrated.
+    // RU: Проверка: ошибка с причиной; запуск finished и может быть повторен, но не integrated.
+    expect(outcome, messageOf(outcome)).toBeInstanceOf(Error);
+    expect(messageOf(outcome)).toContain("index.lock");
+    expect(messageOf(outcome)).toMatch(/event/i);
+    const runs = await schedulerRuns(root);
+    expect(runs[0]).toMatchObject({
+      bolt: BOLT,
+      status: "finished",
+      ended: NOW,
+    });
+  });
+
+  it("run-finish-integration-state#AC-4 two finishes in one topic worktree run their integrations one after the other under a lock in the git common dir", async () => {
+    // EN: Arrange: two active runs of two bolts with one topic worktree; the integrate step counts the integrations in
+    // EN: flight and lists the lock entries of the git common dir while it runs.
+    // RU: Подготовка: два активных запуска двух болтов с одним worktree topic; шаг интеграции считает одновременные
+    // RU: интеграции и перечисляет записи блокировок общего каталога git во время работы.
+    const topic = makeRepo();
+    const root = rootWithRun();
+    const other = B.long;
+    writeFiles(root, {
+      [`memory-bank/bolts/${other}/bolt.md`]: `---\nid: ${other}\nunit: core\nintent: ${INTENT}\ntype: simple-construction-bolt\nstatus: planned\nstories: []\n---\n\n# Bolt\n`,
+    });
+    writeSchedulerRuns(root, [
+      schedulerRun(BOLT, {
+        backend: "subagent",
+        worktree: WORKTREE,
+        branch: BRANCH,
+        handle: "agent-1",
+        status: "running",
+        started: STARTED,
+      }),
+      schedulerRun(other, {
+        backend: "subagent",
+        worktree: `/work/trees/bolt-${other}`,
+        branch: `bolt/${other}`,
+        handle: "agent-2",
+        status: "running",
+        started: STARTED,
+      }),
+    ]);
+    const recorded = recordedSteps({ topicRoot: topic });
+    const locks = join(topic, ".git", "aidlc");
+    let inFlight = 0;
+    let most = 0;
+    const seenLocks: string[][] = [];
+    const integrate: IntegrationSteps["integrate"] = async () => {
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      seenLocks.push(existsSync(locks) ? readdirSync(locks) : []);
+      await sleep(300);
+      inFlight -= 1;
+      return { exitCode: 0, stdout: "", stderr: "" };
+    };
+    const steps = { ...recorded.steps, integrate };
+
+    // EN: Act: both finishes at once.
+    // RU: Действие: оба завершения одновременно.
+    const results = await Promise.all(
+      [BOLT, other].map((bolt) =>
+        integrateRun(
+          { root, intent: INTENT, bolt, outcome: "completed", now: clock },
+          { steps },
+        ),
+      ),
+    );
+
+    // EN: Assert: never two integrations at once; each ran while a finish lock existed; both integrated.
+    // RU: Проверка: никогда двух интеграций одновременно; каждая шла при существующей блокировке finish; обе интегрированы.
+    expect(most).toBe(1);
+    expect(seenLocks).toHaveLength(2);
+    for (const entries of seenLocks) {
+      expect(
+        entries.filter(
+          (name) => name.startsWith("finish-") && name.endsWith(".lock"),
+        ),
+        `entries of ${locks}: ${entries.join(", ")}`,
+      ).toHaveLength(1);
+    }
+    expect(results.map((result) => result.status)).toEqual([
+      "integrated",
+      "integrated",
+    ]);
+  });
+});
+
+describe("named causes of the integration of a finished run", () => {
+  it("run-named-causes#AC-1 a failing git command of the integration names the git failure, the command and the topic worktree and leaves the run active", async () => {
+    // EN: Arrange: a real topic repository whose `git status` fails in the integrate step.
+    // RU: Подготовка: настоящий репозиторий topic, чей `git status` в шаге интеграции завершается сбоем.
+    const topic = makeRepo();
+    const root = rootWithRun();
+    const recorded = recordedSteps({ topicRoot: topic });
+    const exec: RunExec = (argv, options?: ExecOptions) =>
+      argv[0] === "git" && argv[1] === "status"
+        ? Promise.resolve(
+            processResult(
+              argv,
+              128,
+              "",
+              "fatal: index file smaller than expected\n",
+            ),
+          )
+        : realExec(argv, options);
+
+    // EN: Act: the real integrate step.
+    // RU: Действие: настоящий шаг интеграции.
+    const outcome = await integrateRun(
+      { root, intent: INTENT, bolt: BOLT, outcome: "completed", now: clock },
+      {
+        steps: {
+          topicRoot: recorded.steps.topicRoot,
+          complete: recorded.steps.complete,
+          commitEvents: recorded.steps.commitEvents,
+        },
+        exec,
+      },
+    ).then(
+      (result): unknown => result,
+      (error: unknown) => error,
+    );
+
+    // EN: Assert: the class, the command and the path are named; the run is still active.
+    // RU: Проверка: названы класс, команда и путь; запуск по-прежнему активен.
+    expect(outcome, messageOf(outcome)).toBeInstanceOf(Error);
+    expect(messageOf(outcome)).toMatch(/git failure/i);
+    expect(messageOf(outcome)).toContain("git status");
+    expect(messageOf(outcome)).toContain(topic);
+    const runs = await schedulerRuns(root);
+    expect(runs[0]).toMatchObject({ bolt: BOLT, ended: null });
   });
 });
