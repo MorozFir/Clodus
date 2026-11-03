@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-questions-93c27685",
+  "round": 1,
+  "finding": "f-9f449d436aa2",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/time.ts:6",
+      "note": "NO_OFFSET requires hyphen-separated YYYY-MM-DD, so '2026/11/03 04:00:00' and RFC 2822 text without a zone do not match"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/time.ts:21-26",
+      "note": "non-matching text is passed unchanged to Date.parse with no allowlist or refusal; the result is whatever the engine returns"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:31-32",
+      "note": "bolt started/completed frontmatter values reach parseInstant directly"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/questions/events.ts:72-81",
+      "note": "asked_at, shown_at and answered_at reach parseInstant directly"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/metrics-accuracy.test.ts:244-264",
+      "note": "the TZ test covers only the ISO no-offset form '2026-10-11T10:00:00', not non-ISO zone-less forms"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/process-metrics/stories/metrics-accuracy-fixes.md:23",
+      "note": "AC-2 requires local-time timestamps to be parsed as UTC or refused"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a zone-less non-ISO string such as '2026/11/03 04:00:00', which fails NO_OFFSET, comes back from parseInstant as neither UTC nor null. The code at time.ts:21-26 neither forces UTC nor refuses such text and leaves the outcome to Date.parse, whose handling of non-ISO strings is engine-defined and not in the repository, and the commands that would run it are outside this role's permission profile. If the engine reads it as local time, AC-2 ('parsed as UTC or refused') is not met for frontmatter and event-log times; if it returns NaN, the text is refused and the claim fails. Repro: with process.env.TZ='Asia/Tokyo', expect parseInstant('2026/11/03 04:00:00') to be null or Date.UTC(2026, 10, 3, 4, 0, 0); the defect is confirmed if it equals that value minus 9 hours."
+}

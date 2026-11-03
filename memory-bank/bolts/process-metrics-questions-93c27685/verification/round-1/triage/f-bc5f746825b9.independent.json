@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-questions-93c27685",
+  "round": 1,
+  "finding": "f-bc5f746825b9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:189-196",
+      "note": "the walk keeps only entries where `entry.isDirectory()` or `entry.isFile() && entry.name.endsWith(\".md\")`; a symbolic-link Dirent from readdir withFileTypes is neither, so it falls through with no branch and no error"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:217-221",
+      "note": "readIntent passes only the files returned by markdownFiles to readText, so the symlink refusal in readText (lines 71-75) is never reached for a symlinked .md below the intent directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:71-75",
+      "note": "the refusal exists only inside readText, which is called per collected file"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/process-metrics/stories/metrics-accuracy-fixes.md:23",
+      "note": "AC-2: given symlinked inputs, symlinks are refused"
+    },
+    {
+      "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-01-plan.md:92",
+      "note": "the plan lists memory-bank/intents/<id>/*.md as metrics inputs, so these files are inputs under AC-2"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a symlinked .md file or directory below an intent directory is refused or skipped during the git events walk. markdownFiles (intent-data.ts:189-196) only recurses into isDirectory() entries and collects isFile() entries, so a symbolic-link Dirent is dropped without error and never reaches the readText refusal at lines 71-75. AC-2 requires symlinked inputs to be refused and the plan lists intent *.md files as inputs, so the bolt, which rewrote this function's error handling, leaves that clause unmet for this input class; the same skip existed at base_commit, but the requirement belongs to this bolt's own story, and low severity fits a rare trigger."
+}
