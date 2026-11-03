@@ -18,6 +18,14 @@ requires_bolts:
 enables_bolts:
   - human-interface-question-path-93c27685
 owned_paths:
+  - integrations/specsmd/src/run/finish.ts
+  - integrations/specsmd/src/run/finish.test.ts
+  - integrations/specsmd/src/run/integration.ts
+  - integrations/specsmd/src/run/integration.test.ts
+  - integrations/specsmd/src/run/brief.ts
+  - integrations/specsmd/src/run/brief.test.ts
+  - integrations/specsmd/src/hook/worker-profile.ts
+  - integrations/specsmd/src/hook/worker-profile.test.ts
   - integrations/specsmd/src/run/start.ts
   - integrations/specsmd/src/run/start.test.ts
   - integrations/specsmd/src/run/admission.ts
