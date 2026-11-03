@@ -10,8 +10,14 @@ stories:
 created: 2026-10-30T15:00:00Z
 started: 2026-11-03T02:20:00Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-03T02:40:00Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-03T03:30:00Z
+    artifact: vc-02-test-plan.md
 requires_bolts:
   - bolt-execution-run-state-93c27685
 enables_bolts:

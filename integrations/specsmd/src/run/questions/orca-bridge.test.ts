@@ -526,11 +526,14 @@ describe("coordinator delivery through Orca", () => {
       env: coordinatorOrcaEnv(orca),
     });
 
+    // EN: A reply to a worker that is not known to be idle stays pending until it is confirmed (f-f689a887a0ae).
+    // RU: Ответ рабочему, о простое которого неизвестно, остается в ожидании до подтверждения (f-f689a887a0ae).
     expect(parseJson(result)).toMatchObject({
       id: "q-0a1b2c3d",
-      delivered: true,
+      delivered: false,
       backend: "orca",
       method: "reply",
+      status: "pending",
     });
     const calls = orca.calls();
     const replies = calls.filter((argv) =>
@@ -557,15 +560,17 @@ describe("coordinator delivery through Orca", () => {
     );
     expect(calls.some((argv) => isCall(argv, "terminal", "send"))).toBe(false);
     expect(eventsOfType(root, "delivery")).toEqual([
-      {
+      expect.objectContaining({
         v: 1,
         type: "delivery",
         id: "q-0a1b2c3d",
-        status: "delivered",
+        status: "pending",
         method: "reply",
         at: "2026-10-20T15:00:00Z",
         error: null,
-      },
+        replied: true,
+        asker: WORKER_HANDLE,
+      }),
     ]);
   });
 
@@ -727,9 +732,14 @@ describe("coordinator delivery through Orca", () => {
     );
     expect(again.exitCode, again.stderr).toBe(0);
     expect(eventsOfType(root, "answered")).toHaveLength(1);
+    // EN: The worker still blocked in ask is not known to be idle: the reply is pending, not delivered (f-f689a887a0ae).
+    // RU: О простое рабочего, все еще блокированного в ask, неизвестно: ответ в ожидании, а не доставлен
+    // RU: (f-f689a887a0ae).
     expect(eventsOfType(root, "delivery")[1]).toMatchObject({
-      status: "delivered",
+      status: "pending",
       method: "reply",
+      replied: true,
+      asker: WORKER_HANDLE,
     });
   });
 
