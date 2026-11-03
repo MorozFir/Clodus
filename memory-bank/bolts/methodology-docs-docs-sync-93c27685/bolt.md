@@ -27,6 +27,8 @@ owned_paths:
   - README.md
   - README.ru.md
   - .specsmd/**
+  - third_party/specsmd/**
+  - .claude/**
 requires_units: []
 blocks: true
 complexity:
