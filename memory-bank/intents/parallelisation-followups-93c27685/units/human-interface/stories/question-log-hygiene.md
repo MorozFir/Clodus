@@ -2,11 +2,11 @@
 id: question-log-hygiene
 unit: human-interface
 intent: parallelisation-followups-93c27685
-status: draft
+status: complete
 priority: must
-created: 2026-10-30T15:00:00Z
+created: 2026-10-30T15:00:00.000Z
 assigned_bolt: human-interface-question-path-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: question-log-hygiene
