@@ -3,14 +3,14 @@ id: process-metrics-questions-93c27685
 unit: process-metrics
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - question-events-end-to-end
   - metrics-accuracy-fixes
-created: 2026-10-30T15:00:00Z
-started: 2026-11-03T04:00:00Z
-completed: null
-current_stage: plan
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T04:00:00.000Z
+completed: "2026-11-03T05:04:20Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - human-interface-question-path-93c27685
