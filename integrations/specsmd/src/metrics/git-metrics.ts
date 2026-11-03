@@ -1,5 +1,6 @@
 // EN: Git metrics: classification of merge and record commits by subject, attribution to intents, branches and worktrees.
 // RU: Метрики git: классификация коммитов слияний и записей по теме, отнесение к интентам, ветки и рабочие каталоги.
+import { resolve } from "node:path";
 import type { LogCommit } from "./git-history.js";
 import type { IntentDoc } from "./intent-data.js";
 import { okMetric, round4, unavailableMetric } from "./metric.js";
@@ -27,6 +28,7 @@ export interface Counts {
 const BASE_BRANCHES: ReadonlySet<string> = new Set(["dev", "main", "master"]);
 const BRANCH_NAME = /^[\w./-]+$/;
 const CONSTRUCTION_MARKER = "--construction--";
+const TOPIC_PLACEHOLDER = "topic";
 
 const SCOPED_MERGE = /^merge\(([^()\s]+)\): (.*)$/;
 const PULL_REQUEST = /^Merge pull request #\d+ from (\S+)\s*$/;
@@ -58,11 +60,15 @@ function mergeKindOf(rest: string): MergeKind {
 // RU: Имена веток, упомянутые в теме слияния с областью.
 function branchesOfScopedMerge(rest: string): string[] {
   const names: string[] = [];
-  // EN: The word after `integrate` in `integrate <x> with` is a placeholder, not a branch name.
-  // RU: Слово после `integrate` в `integrate <x> with` - заполнитель, а не имя ветки.
   const merged = /^merge (\S+) into (\S+)/.exec(rest);
   if (merged !== null) {
     names.push(merged[1] ?? "", merged[2] ?? "");
+  }
+  // EN: The word after `integrate` in `integrate <x> with` names a branch unless it is the placeholder `topic`.
+  // RU: Слово после `integrate` в `integrate <x> with` называет ветку, если это не заполнитель `topic`.
+  const integrated = /^integrate (\S+) with\b/.exec(rest);
+  if (integrated !== null && integrated[1] !== TOPIC_PLACEHOLDER) {
+    names.push(integrated[1] ?? "");
   }
   return names.filter(isBranch);
 }
@@ -110,11 +116,13 @@ function declaredBranches(intent: IntentDoc): Set<string> {
   return names;
 }
 
-function declaredWorktrees(intent: IntentDoc): Set<string> {
+// EN: Declared worktree paths as absolute paths resolved against the work tree root, so two spellings of one path count once.
+// RU: Объявленные пути рабочих каталогов как абсолютные пути относительно корня дерева: два написания одного пути считаются один раз.
+function declaredWorktrees(intent: IntentDoc, root: string): Set<string> {
   const paths = new Set<string>();
   const add = (path: string | null | undefined): void => {
     if (path !== null && path !== undefined && path !== "") {
-      paths.add(path);
+      paths.add(resolve(root, path));
     }
   };
   add(intent.git?.topic_worktree);
@@ -348,15 +356,18 @@ export function commitMetrics(counts: Counts, bolts: number | null): Metric[] {
 }
 
 /**
- * EN: Branch and worktree metrics of one intent from its documents and the names its merge subjects mention.
- * RU: Метрики веток и рабочих каталогов одного интента по его документам и именам из тем слияний.
+ * EN: Branch and worktree metrics of one intent from its documents and the names its merge subjects mention; relative
+ * EN: worktree paths are resolved against the work tree `root`.
+ * RU: Метрики веток и рабочих каталогов одного интента по его документам и именам из тем слияний; относительные пути
+ * RU: рабочих каталогов разрешаются относительно корня дерева `root`.
  */
 export function layoutMetrics(
   intent: IntentDoc,
   branches: IntentBranches,
+  root: string,
 ): Metric[] {
   const names = new Set([...branches.declared, ...branches.mentioned]);
-  const worktrees = declaredWorktrees(intent);
+  const worktrees = declaredWorktrees(intent, root);
   const hasSource = intent.git !== null || intent.events.length > 0;
   const metrics: Metric[] = [
     okMetric("git.branches", names.size, "count", "git-block"),

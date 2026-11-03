@@ -1,9 +1,10 @@
 // EN: Reader of the intent and bolt documents of `memory-bank` in the work tree.
-// EN: Documents with unreadable frontmatter are left out: they carry no metric.
+// EN: Documents with unreadable frontmatter, symbolic links and read errors are refused, not left out.
 // RU: Чтение документов интентов и болтов `memory-bank` в рабочем дереве.
-// RU: Документы с нечитаемым frontmatter пропускаются: метрик они не дают.
-import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+// RU: Документы с нечитаемым frontmatter, символические ссылки и ошибки чтения отклоняются, а не пропускаются.
+import { lstat, readFile, readdir } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
+import { MetricsRefusalError } from "./errors.js";
 import { parseGitEvents, type GitEvent } from "../git/state/git-events.js";
 import { FrontmatterDocument } from "../shared/frontmatter.js";
 
@@ -44,36 +45,74 @@ const record = (value: unknown): Readonly<Record<string, unknown>> | null =>
     ? (value as Readonly<Record<string, unknown>>)
     : null;
 
-async function readText(path: string): Promise<string | null> {
+// EN: Path of `path` below `root` in the form that messages name it: relative, with `/` separators.
+// RU: Путь `path` внутри `root` в том виде, в каком его называют сообщения: относительный, с разделителями `/`.
+function displayPath(root: string, path: string): string {
+  return relative(root, path).split(sep).join("/");
+}
+
+// EN: A path that does not exist, or whose parent is not a directory, is absent; any other failure is an error.
+// RU: Путь, которого нет или чей родитель не каталог, отсутствует; любой другой сбой - ошибка.
+const isAbsent = (error: unknown): boolean => {
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "ENOENT" || code === "ENOTDIR";
+};
+
+function unreadable(display: string, error: unknown): MetricsRefusalError {
+  const detail = error instanceof Error ? error.message : String(error);
+  return new MetricsRefusalError(`cannot read ${display}: ${detail}`, {
+    cause: error,
+  });
+}
+
+async function readText(root: string, path: string): Promise<string | null> {
+  const display = displayPath(root, path);
   try {
+    if ((await lstat(path)).isSymbolicLink()) {
+      throw new MetricsRefusalError(
+        `${display} is a symbolic link, symbolic links are not read`,
+      );
+    }
     return await readFile(path, "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (error instanceof MetricsRefusalError) {
+      throw error;
+    }
+    if (isAbsent(error)) {
       return null;
     }
-    throw error;
+    throw unreadable(display, error);
   }
 }
 
-async function readDirectory(path: string): Promise<string[]> {
+async function readDirectory(root: string, path: string): Promise<string[]> {
   try {
     return (await readdir(path, { withFileTypes: true }))
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort();
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (isAbsent(error)) {
       return [];
     }
-    throw error;
+    throw unreadable(displayPath(root, path), error);
   }
 }
 
-function parseDocument(content: string): Record<string, unknown> | null {
+// EN: Frontmatter data of a document; a document that does not parse is refused, naming the file.
+// RU: Данные frontmatter документа; документ, который не разбирается, отклоняется с названием файла.
+function parseDocument(
+  root: string,
+  path: string,
+  content: string,
+): Record<string, unknown> {
   try {
     return FrontmatterDocument.parse(content, { allowMissing: true }).data;
-  } catch {
-    return null;
+  } catch (error) {
+    throw new MetricsRefusalError(
+      `cannot parse the frontmatter of ${displayPath(root, path)}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
+    );
   }
 }
 
@@ -96,41 +135,31 @@ function toGitBlock(value: unknown): GitBlock | null {
  * RU: Идентификаторы интентов, у которых есть каталог в `memory-bank/intents`, по возрастанию.
  */
 export function listIntentIds(root: string): Promise<string[]> {
-  return readDirectory(join(root, "memory-bank", "intents"));
-}
-
-// EN: A bolt id usable as one path segment: a slug without separators or parent segments.
-// RU: Идентификатор болта, пригодный как один сегмент пути: slug без разделителей и родительских сегментов.
-const SAFE_BOLT_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-
-function boltIdOf(declared: string | null, directory: string): string {
-  return declared !== null &&
-    SAFE_BOLT_ID.test(declared) &&
-    !declared.includes("..")
-    ? declared
-    : directory;
+  return readDirectory(root, join(root, "memory-bank", "intents"));
 }
 
 /**
- * EN: Bolt documents of `memory-bank/bolts`, sorted by id.
- * RU: Документы болтов из `memory-bank/bolts`, по возрастанию идентификатора.
+ * EN: Bolt documents of `memory-bank/bolts`, sorted by directory name; a bolt is addressed by its directory name, which
+ * EN: is also the name of its run record directory. A document with unparseable frontmatter is refused.
+ * RU: Документы болтов из `memory-bank/bolts`, по возрастанию имени каталога; болт адресуется именем своего каталога,
+ * RU: которое же служит именем каталога его записей запусков. Документ с нечитаемым frontmatter отклоняется.
  */
 export async function readAllBolts(root: string): Promise<BoltDoc[]> {
   const bolts: BoltDoc[] = [];
   for (const directory of await readDirectory(
+    root,
     join(root, "memory-bank", "bolts"),
   )) {
-    const content = await readText(
-      join(root, "memory-bank", "bolts", directory, "bolt.md"),
-    );
-    const data = content === null ? null : parseDocument(content);
+    const path = join(root, "memory-bank", "bolts", directory, "bolt.md");
+    const content = await readText(root, path);
+    const data = content === null ? null : parseDocument(root, path, content);
     const intent = text(data?.["intent"]);
     if (data === null || intent === null) {
       continue;
     }
     const git = record(data["git"]);
     bolts.push({
-      id: boltIdOf(text(data["id"]), directory),
+      id: directory,
       intent,
       status: text(data["status"]),
       started: data["started"],
@@ -143,21 +172,24 @@ export async function readAllBolts(root: string): Promise<BoltDoc[]> {
   return bolts;
 }
 
-async function markdownFiles(directory: string): Promise<string[]> {
+async function markdownFiles(
+  root: string,
+  directory: string,
+): Promise<string[]> {
   const files: string[] = [];
   let entries;
   try {
     entries = await readdir(directory, { withFileTypes: true });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+    if (isAbsent(error)) {
       return files;
     }
-    throw error;
+    throw unreadable(displayPath(root, directory), error);
   }
   for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      files.push(...(await markdownFiles(path)));
+      files.push(...(await markdownFiles(root, path)));
     } else if (entry.isFile() && entry.name.endsWith(".md")) {
       files.push(path);
     }
@@ -175,11 +207,15 @@ export async function readIntent(
   allBolts: readonly BoltDoc[],
 ): Promise<IntentDoc> {
   const directory = join(root, "memory-bank", "intents", id);
-  const requirements = await readText(join(directory, "requirements.md"));
-  const data = requirements === null ? null : parseDocument(requirements);
+  const requirementsPath = join(directory, "requirements.md");
+  const requirements = await readText(root, requirementsPath);
+  const data =
+    requirements === null
+      ? null
+      : parseDocument(root, requirementsPath, requirements);
   const events: GitEvent[] = [];
-  for (const file of await markdownFiles(directory)) {
-    const content = await readText(file);
+  for (const file of await markdownFiles(root, directory)) {
+    const content = await readText(root, file);
     if (content !== null) {
       events.push(...parseGitEvents(content));
     }
@@ -193,9 +229,14 @@ export async function readIntent(
 }
 
 /**
- * EN: Text of a file below the work tree, or `null` when it does not exist.
- * RU: Текст файла в рабочем дереве либо `null`, если его нет.
+ * EN: Text of a file below the work tree `root`, or `null` when it does not exist. A symbolic link and any other read
+ * EN: error are refused (exit 3), naming the path and the cause.
+ * RU: Текст файла в рабочем дереве `root` либо `null`, если его нет. Символическая ссылка и любая другая ошибка чтения
+ * RU: отклоняются (код 3) с названием пути и причины.
  */
-export function readOptionalText(path: string): Promise<string | null> {
-  return readText(path);
+export function readOptionalText(
+  root: string,
+  path: string,
+): Promise<string | null> {
+  return readText(root, path);
 }
