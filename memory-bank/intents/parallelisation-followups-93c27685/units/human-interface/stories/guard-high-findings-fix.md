@@ -2,11 +2,11 @@
 id: guard-high-findings-fix
 unit: human-interface
 intent: parallelisation-followups-93c27685
-status: planned
+status: complete
 priority: must
 created: 2026-11-03T08:00:00.000Z
 assigned_bolt: human-interface-guard-high-fixes-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: guard-high-findings-fix
