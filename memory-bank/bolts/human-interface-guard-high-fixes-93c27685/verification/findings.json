@@ -1,0 +1,582 @@
+{
+  "bolt": "human-interface-guard-high-fixes-93c27685",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "0ebf1edd39f9a80e00dc24692037a60267eb245cf1628e4fd640bde16e0a6db6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "064566f19ded",
+      "history": [
+        {
+          "at": "2026-11-03T16:17:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:19:28Z",
+          "detail": "predates",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:20:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-0ebf1edd39f9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Neither the earliest label end (stops ' \\t;\\n}') nor the new GNU label end (stops ' \\t;\\n') treats the other C isspace characters \\r, \\v and \\f as a label terminator, while GNU sed's read_label ends a label at any ISSPACE character, so a write or run command after such a character is read as part of the label and the script is allowed.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: this.gnuLabelStops ??= nextStopTable(this.script, \" \\t\\n\\v\\f\\r;\"); and in labelEnd (line 170) search(/[ \\t\\n\\v\\f\\r;}]/). Alternatively report any script containing \\r, \\v or \\f as a problem.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:212",
+            "role": "missing-guard"
+          },
+          {
+            "note": "labelEnd stops only at blank, tab, ';', newline or '}'.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:168-171",
+            "role": "missing-guard"
+          },
+          {
+            "note": "earliest === gnu === script.length for ':x\\rwout', so no second reading starts and the reading ends with null.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-324",
+            "role": "sink"
+          },
+          {
+            "note": "Single-quoted text is copied verbatim into the word, including a raw CR, VT or FF.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:770",
+            "role": "source"
+          },
+          {
+            "note": "Allow rule `sed -n:*` matches by `startsWith(prefix + ' ')`; control characters later in the line do not affect the match.",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:580-584",
+            "role": "source"
+          },
+          {
+            "note": "`sed -n` is a worker read command.",
+            "ref": "integrations/specsmd/src/run/profile.ts:83",
+            "role": "spec"
+          },
+          {
+            "note": "Tests cover only '}' after the label; no \\r, \\v, \\f terminator.",
+            "ref": "integrations/specsmd/src/hook/guard-high-fixes.test.ts:23",
+            "role": "test"
+          }
+        ],
+        "impact": "The worker read rule `sed -n` lets a worker create or overwrite any file it can reach, or run the pattern space as a command with `e`: the same harm as f-b2cca47e5002 that this bolt closes. The gap sits in the stop set of the new ScriptIndex.gnuLabelEnd, which the change added to model where GNU sed ends a label, so AC-1's 'every reading of where the label ends' is not met for these terminators. Lower to low if the human reviewer treats a raw control character as the 'deliberate obfuscation' limit of coding-standards.md 'Security and Enforcement' and a tool-level write enforcement for workers exists; the gap was also present in labelEnd at base_commit.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 212,
+          "line_start": 212,
+          "snippet": "this.gnuLabelStops ??= nextStopTable(this.script, \" \\t;\\n\");",
+          "symbol": "ScriptIndex.gnuLabelEnd"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make both label readings end at every character GNU sed treats as space (blank, tab, newline, CR, VT, FF) and ';' (the earliest reading also at '}'), or refuse scripts that contain CR, VT or FF outside a text or file-name argument, so no terminator GNU accepts can hide a command.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { sedReadProblem, sedScriptProblem } from \"./worker-read-forms.js\";\n\n// GNU sed ends a label at any isspace character (read_label: !ISSPACE(ch) && ch != ';').\nconst HIDDEN = [\"\\r\", \"\\v\", \"\\f\"].flatMap((space) => [\n  `:x${space}wout`,\n  `b${space}wout`,\n  `t${space}Wout`,\n  `T${space}s/a/b/wout`,\n  `p;:x${space}e`,\n]);\n\nit(\"reports a write or run after a label ended by CR, VT or FF\", () => {\n  const missed = HIDDEN.filter((script) => sedScriptProblem(script) === null);\n  expect(missed).toEqual([]);\n  for (const script of HIDDEN) {\n    expect(sedReadProblem([\"-n\", script, \"src/x.ts\"]), JSON.stringify(script)).not.toBeNull();\n  }\n  // print-only scripts with the same terminators stay allowed\n  expect(sedScriptProblem(\":a\\rp\")).toBeNull();\n});"
+        },
+        "rule": "guard-high-findings-fix#AC-1",
+        "severity": "high",
+        "spec_ref": "guard-high-findings-fix#AC-1",
+        "title": "sed label ended by CR, VT or FF hides a write under both readings",
+        "trigger": "A worker runs `sed -n ':x<CR>wout' src/x.ts` with a literal carriage return inside the single-quoted script (also `b<CR>wout`, `T<CR>s/a/b/wout`, `:x<CR>e`, or \\v/\\f in place of CR). shell.ts:770 keeps the quoted text verbatim, the allow rule `sed -n` matches by prefix, and sedScriptProblem(':x\\rwout') sees one label 'x\\rwout' running to the end of the script under both readings (labelEnd and gnuLabelEnd both return script.length, so no second reading is queued) and returns null. GNU sed ends the label at \\r and compiles `wout`, writing every input line to ./out (the file is created or truncated at compile time)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Bolt: end both sed label readings at every isspace character and ';' (or reject CR/VT/FF in sed scripts) with repro and named-label cases",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Same class existed at base; GNU read_label isspace behavior for CR/VT/FF unverified; not eligible for fix-pass",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "predates",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0ebf1edd39f9.independent.json",
+            "verdict": "predates"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "45c73cae041158c484d2a29531deea52fadc44ccbe89a120c2df4aaec79fa26b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "49e1c20cfaef",
+      "history": [
+        {
+          "at": "2026-11-03T16:17:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:20:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-45c73cae0411",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "resolveCoordinatorRoot returns trusted.coordinatorRoot without checking that it lies outside the bolt worktree, while topicLevel resolves a relative git.topic_worktree against the bolt worktree root and returns it as coordinatorRoot when the topic branch is read from the branch instead of a listed topic worktree.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: const coordinator = await canonical(trusted.coordinatorRoot); const inside = relative(await canonical(root), coordinator); if (inside === \"\" || (!inside.startsWith(\"..\") && !isAbsolute(inside))) throw new AidlcError(\"coordinator-root\", `the coordinator work tree of intent ${intent} named by ${trusted.source} lies inside ${root}`);",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:101-107",
+            "role": "missing-guard"
+          },
+          {
+            "note": "topic_worktree is resolved against root (the bolt worktree), so '.' or a relative path becomes a path inside it.",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+            "role": "source"
+          },
+          {
+            "note": "Branch-read fallthrough returns coordinatorRoot: topicWorktree even when no listed worktree on the topic ref has that path.",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+            "role": "source"
+          },
+          {
+            "note": "Docstring promises the bolt worktree is never returned.",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:75-76",
+            "role": "spec"
+          },
+          {
+            "note": "A committed relative topic_worktree value exists in the repository.",
+            "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11",
+            "role": "spec"
+          },
+          {
+            "note": "The returned root receives the question append through withLog.",
+            "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80",
+            "role": "sink"
+          },
+          {
+            "note": "answer reads notify settings and records the answer under the returned root.",
+            "ref": "integrations/specsmd/src/run/questions/commands.ts:300-304",
+            "role": "sink"
+          }
+        ],
+        "impact": "ask, inbox and answer read and append memory-bank/intents/<intent>/events.jsonl of the bolt worktree, a tree the worker can write, which is the outcome f-4964e6c868b2 and the new docstring ('the bolt worktree is never returned', worktrees.ts:75-76) rule out. Needs a relative topic_worktree in the committed requirements; aidlc-git intent start writes an absolute path, so the trigger is a hand-edited or adopted value. The same value was returned at base_commit (`trusted.coordinatorRoot ?? root`).",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+          "line_end": 107,
+          "line_start": 107,
+          "snippet": "return trusted.coordinatorRoot;",
+          "symbol": "resolveCoordinatorRoot"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Reject a coordinator root that equals or lies inside the bolt worktree (compared by real paths) with the coordinator-root error, or have topicLevel accept only an absolute topic_worktree that is a listed work tree on the topic ref.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in integrations/specsmd/src/run/questions/guard-high-fixes.test.ts, reusing boltFixture\nit(\"never returns the bolt worktree when the trusted topic_worktree resolves into it\", async () => {\n  const { worktree } = boltFixture({ topicWorktree: () => \".\" });\n  await expect(resolveCoordinatorRoot(worktree, INTENT)).rejects.toBeInstanceOf(AidlcError);\n});"
+        },
+        "rule": "guard-high-findings-fix#AC-2",
+        "severity": "medium",
+        "spec_ref": "guard-high-findings-fix#AC-2",
+        "title": "Trusted coordinatorRoot may be the bolt worktree itself",
+        "trigger": "requirements.md at base_commit has `topic_worktree: .` (or another relative path naming a directory that exists inside the bolt worktree; relative values occur in this repository, e.g. memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11). From the bolt worktree, `aidlc-run inbox --intent <intent>` (session role): worktreeKind is bolt, topicLevel resolves '.' to the bolt worktree (trusted-root.ts:339-342), no listed worktree on the topic ref has that path, the branch read succeeds and returns { status: 'trusted', coordinatorRoot: <bolt worktree> } (trusted-root.ts:384-389), and line 107 returns it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Bolt: reject a coordinator root inside the bolt worktree by real-path comparison",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Predates the bolt; advisory",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "72362571037ba4f3455559a642aa5283c2a202f12537b2073291c350b656f92b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f42eb6f3a9f4",
+      "history": [
+        {
+          "at": "2026-11-03T16:17:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:19:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:20:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-72362571037b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "Every AC-1 script is built as `<label letter>}` with no label name and no blank, so the clause \"label is followed by `}`\" is never tested with a named label (`bx}a;w f`) or a blank before the label (`b x}a;w f`).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only the label letter is followed by `}`; no label name, no blank",
+            "ref": "integrations/specsmd/src/hook/guard-high-fixes.test.ts:34",
+            "role": "test"
+          },
+          {
+            "note": "the code handles named labels, but no test pins that down",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-323",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"whose b, t, T or : label is followed by }\"",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/guard-high-findings-fix.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "A later change can bring back the hidden write for named labels and the gate stays green. The current code handles these cases: by trace, worker-read-forms.ts:318-322 queues the GNU end at `;` for `bx}a;w f`. Low, because an assertion already covers the main behavior for the empty-label form.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/guard-high-fixes.test.ts",
+          "line_end": 37,
+          "line_start": 31,
+          "snippet": "WRITERS.map((writer) => `${prefix}${label}}${text};${writer}`),",
+          "symbol": "HIDDEN_WRITES"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Extend the AC-1 table with label names (one character and several) and with a blank between the command letter and the label, for every label command.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reports a write after a named label ended at a closing brace\", () => {\n  for (const script of [\"bx}a;w f\", \"b x}i;W f\", \"tend}c;e ls\", \":x}a;s/x/y/w f\", \"1d;T lbl}a;w f\"]) {\n    expect(sedScriptProblem(script), script).not.toBeNull();\n    expect(sedReadProblem([\"-n\", script, \"src/x.ts\"]), script).not.toBeNull();\n  }\n});"
+        },
+        "rule": "guard-high-findings-fix#AC-1",
+        "severity": "low",
+        "spec_ref": "guard-high-findings-fix#AC-1",
+        "title": "AC-1 tests use only empty labels; named labels before } are untested",
+        "trigger": "Change the second reading so it runs only when the character right after the command letter is `}` (for example `if (script[at + 1] === \"}\")` around worker-read-forms.ts:320). Both AC-1 tests still pass, but sedScriptProblem(\"bx}a;w f\") and sedScriptProblem(\"b x}a;w f\") return null."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Bolt: end both sed label readings at every isspace character and ';' (or reject CR/VT/FF in sed scripts) with repro and named-label cases",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Same class existed at base; GNU read_label isspace behavior for CR/VT/FF unverified; not eligible for fix-pass",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-72362571037b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "9ce8d7674a9664067be5e7788aed9faa9756da75ffda8b8d3a7de82ae4f37818",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "06835fe65549",
+      "history": [
+        {
+          "at": "2026-11-03T16:17:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:19:28Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:20:13Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9ce8d7674a96",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-3 requires \"the topic worktree\" for every trusted topic, but resolveTrustedLevel can return trusted with coordinatorRoot null (topic read from the branch alone). The code refuses that case, and the criterion can be read in at least two ways that behave differently.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "\"whose topic is trusted ... it is the topic worktree, unchanged\"",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/guard-high-findings-fix.md:24",
+            "role": "spec"
+          },
+          {
+            "note": "topicWorktree is null when the named directory does not exist",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+            "role": "source"
+          },
+          {
+            "note": "trusted result read from the branch alone, coordinatorRoot may be null",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+            "role": "source"
+          },
+          {
+            "note": "the non-bolt path finds the topic work tree through git worktree list; the bolt path does not",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:109-116",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the AC-3 test encodes reading A (AidlcError for the branch-only case)",
+            "ref": "integrations/specsmd/src/run/questions/guard-high-fixes.test.ts:236-240",
+            "role": "test"
+          }
+        ],
+        "impact": "Reading A (implemented, and named in the plan design table vc-01-plan.md:29): a trusted topic with no named existing topic worktree is refused. Reading B: the topic worktree is the work tree on which `git worktree list` shows the trusted topic branch checked out, as the non-bolt path does at worktrees.ts:109-116; under B the commands succeed and write the topic log. Reading C: \"unchanged\" keeps the old fallback, which is ruled out by the story goal (\"never ... a tree it can write\"). Under A, coordinator commands fail where under B they reach the real topic log. Neither A nor B writes the bolt worktree, so this is a scope decision for the bolt owner, not a defect.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+          "line_end": 106,
+          "line_start": 101,
+          "snippet": "if (trusted.coordinatorRoot === null) {",
+          "symbol": "resolveCoordinatorRoot"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner choose between reading A (refuse) and reading B (use the work tree that git lists for the trusted topic branch) for a trusted topic without a named existing topic worktree, then record the choice in the story wording.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// Under reading B: topic branch checked out in fx.topic, git.topic_worktree at base names a removed directory.\nconst fx = boltFixture({ topicWorktree: (topic) => join(topic, \"removed-topic-worktree\") });\nawait expect(resolveCoordinatorRoot(fx.worktree, INTENT)).resolves.toBe(fx.topic); // reading A throws instead"
+        },
+        "rule": "guard-high-findings-fix#AC-3",
+        "severity": "low",
+        "spec_ref": "guard-high-findings-fix#AC-3",
+        "title": "AC-3 is ambiguous when the topic is trusted but no named topic worktree exists",
+        "trigger": "In a bolt worktree with valid gate state, `git.topic_worktree` at base_commit names a directory that no longer exists (or the key is absent), while the topic branch is checked out in another work tree. trusted-root.ts:384-389 returns `trusted` with `coordinatorRoot: null`. resolveCoordinatorRoot then throws `coordinator-root` (worktrees.ts:101-106), and `aidlc-run ask` (session) and `aidlc-run answer` exit 1."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Intended behavior per plan design table (refuse a trusted topic without a named existing worktree); story wording to be amended",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9ce8d7674a96.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "e85a0b50b3c93a6f7267bd7a608d77fe3d033fbca92601255a39f3f11eaed3bf",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "064566f19ded",
+      "history": [
+        {
+          "at": "2026-11-03T16:17:17Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T16:20:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-e85a0b50b3c9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the worker model of a bolt (or content steering it) issuing Bash calls under the worker permission profile",
+          "gain": "arbitrary file write and program execution outside the profile through an allowed `sed -n` call"
+        },
+        "category": "parser-differential",
+        "claim": "The checker ends a sed label only at space, tab, `;`, newline (and `}` in the earliest reading), while GNU sed's read_label ends it at any isspace character, so a label followed by a carriage return, vertical tab or form feed and then `w`/`e` is read by the checker as one long label and the write or run command is never checked.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "words of the worker's Bash command reach readFormProblem; the allow rule `sed -n` already matched at line 830",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:834",
+            "role": "source"
+          },
+          {
+            "note": "`sed -n` is a worker read command; only the structural check stands between it and sed",
+            "ref": "integrations/specsmd/src/run/profile.ts:83",
+            "role": "source"
+          },
+          {
+            "note": "earliest label end: /[ \\t;\\n}]/ does not include \\r, \\v, \\f",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:168-172",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the 'GNU end' model uses stops \" \\t;\\n\" only, so it agrees with the earliest reading and no second reading is pushed",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211-216",
+            "role": "missing-guard"
+          },
+          {
+            "note": "label command continues at `earliest`; gnu === earliest, so the w/e after the CR/FF is never reached and line 368 returns null",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:313-325",
+            "role": "sink"
+          },
+          {
+            "note": "single-quoted text is copied verbatim, so raw control characters survive into the sed script word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:752-772",
+            "role": "source"
+          }
+        ],
+        "impact": "A worker writes any file (locked tests, hook or settings files outside owned_paths) or runs any program through `e`, bypassing the permission profile and writeProblem; this is the same capability escape as f-b2cca47e5002, which this bolt was meant to close 'under every reading of where the label ends'. Severity drops to info if the installed GNU sed's read_label stops only at blanks (space/tab), not at isspace.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 216,
+          "line_start": 211,
+          "snippet": "this.gnuLabelStops ??= nextStopTable(this.script, \" \\t;\\n\");",
+          "symbol": "ScriptIndex.gnuLabelEnd"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Model the GNU label end with every isspace character (space, \\t, \\n, \\v, \\f, \\r) plus `;`, in both labelEnd and gnuLabelEnd, or simpler: treat any control character in a sed script as a problem, so the checker and GNU sed cannot disagree on whitespace.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { sedScriptProblem, sedReadProblem } from \"./worker-read-forms.js\";\nit(\"reports a write or run after a label ended by \\\\r, \\\\v or \\\\f\", () => {\n  for (const script of [\":x\\rwout.txt\", \":x\\vwout.txt\", \":x\\fwout.txt\", \"t\\fe id\", \"t\\re id\", \"bx\\r:x\\rW out\"]) {\n    expect(sedScriptProblem(script), JSON.stringify(script)).not.toBeNull();\n    expect(sedReadProblem([\"-n\", script, \"src/x.ts\"]), JSON.stringify(script)).not.toBeNull();\n  }\n});"
+        },
+        "rule": "CWE-436",
+        "severity": "high",
+        "spec_ref": "guard-high-findings-fix#AC-1",
+        "title": "sed label ended by \\r, \\v or \\f hides a w or e command from the worker read rule",
+        "trigger": "A worker runs `sed -n ':x<CR>wpath/to/locked.test.ts' input` or `sed -n 't<FF>e id' input` (raw CR/FF bytes inside single quotes). parseCommandLine keeps them in the word (shell.ts:770); the allow rule `sed -n` matches (profile.ts:83); sedScriptProblem(':x\\rwout') -> labelEnd (line 170) finds no stop and returns script.length, gnuLabelEnd (line 212) finds none either, so no second reading starts and the result is null (allowed). For 't\\fe id' labelEnd stops at the space after `e`, the reading resumes at `id` and `i` swallows the rest of the line as text: null. GNU sed ends the label at the CR/FF, then skips it as whitespace and runs `w`/`e`."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Bolt: end both sed label readings at every isspace character and ';' (or reject CR/VT/FF in sed scripts) with repro and named-label cases",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Same class existed at base; GNU read_label isspace behavior for CR/VT/FF unverified; not eligible for fix-pass",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

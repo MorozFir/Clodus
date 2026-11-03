@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guard-high-fixes-93c27685",
+  "round": 1,
+  "finding": "f-9ce8d7674a96",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/guard-high-findings-fix.md:24",
+      "note": "AC-3 requires 'the topic worktree, unchanged' for every trusted topic and does not say what happens when the trusted topic has no named, existing topic worktree."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+      "note": "topicWorktree is null when git.topic_worktree at base_commit is absent, null or names a directory that does not exist."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+      "note": "In that case the level is read from the topic branch alone and the result is status trusted with coordinatorRoot null."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:101-106",
+      "note": "The bolt change throws coordinator-root for a trusted result with coordinatorRoot null, so ask and answer fail for a trusted topic."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:109-116",
+      "note": "The non-bolt path treats the work tree that has the topic branch checked out as the coordinator work tree, which supports reading B."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-sources.ts:45-65",
+      "note": "Elsewhere the project treats a worktree that has the topic branch checked out as the topic worktree, so 'the topic worktree' in AC-3 has more than one reading."
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-guard-high-fixes-93c27685/vc-01-plan.md:29",
+      "note": "The plan picks refusal (reading A) for the case without coordinatorRoot, but the story wording does not record that choice."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-3 ('whose topic is trusted ... it is the topic worktree, unchanged') covers a trusted topic for which resolveTrustedLevel gives no coordinatorRoot. trusted-root.ts:338-342 and 384-389 return trusted with coordinatorRoot null when git.topic_worktree at base_commit is null, absent (null for legacy intents such as model-selection) or missing on disk, and worktrees.ts:101-106 then throws, while worktrees.ts:109-116 and status-sources.ts:57-65 count a worktree with the topic branch checked out as the topic worktree. The criterion therefore supports at least refusal (implemented, chosen only in vc-01-plan.md:29) and use of the listed topic-branch worktree; literal 'unchanged' would keep the old bolt-worktree fallback that the story goal rules out, so the scope decision is still open in the story and low severity fits."
+}

@@ -3,12 +3,12 @@ id: human-interface-guard-high-fixes-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - guard-high-findings-fix
 created: 2026-11-03T08:00:00.000Z
-started: null
-completed: null
+started: 2026-11-03T15:10:00.000Z
+completed: "2026-11-03T16:20:33Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -39,6 +39,12 @@ models:
     rationale: score 7 (2+2+1+2), risk security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-guard-high-fixes-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-guard-high-fixes-93c27685
+  base_commit: 185a2bc2ef442d815e18e4fd5c8f71445e672f1a
 ---
 
 # Bolt: human-interface-guard-high-fixes-93c27685

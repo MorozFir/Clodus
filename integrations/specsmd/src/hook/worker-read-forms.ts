@@ -159,30 +159,117 @@ function commandEnd(script: string, at: number): number {
   return rest === -1 ? script.length : at + rest;
 }
 
-// EN: Index after the label of a `:`, `b`, `t` or `T` command whose letter ends before `at`: blanks are skipped, then the
-// EN: label runs up to a blank, `;`, newline or `}` (GNU sed ends a label at a blank or `;`; ending it at the earliest of
-// EN: these characters reads every possible next command, so a write or run command after a label is never hidden).
-// RU: Индекс после метки команды `:`, `b`, `t` или `T`, чья буква заканчивается перед `at`: пробелы пропускаются, затем
-// RU: метка идет до пробела, `;`, перевода строки или `}` (GNU sed заканчивает метку на пробеле или `;`; окончание на
-// RU: самом раннем из этих символов читает каждую возможную следующую команду, поэтому запись или запуск после метки
-// RU: никогда не скрыты).
+// EN: Index after the label of a `:`, `b`, `t` or `T` command whose letter ends before `at`, at its earliest end: blanks
+// EN: are skipped, then the label runs up to a blank, `;`, newline or `}`. This reading treats a `}` right after the
+// EN: label as the end of a block; `ScriptIndex.gnuLabelEnd` gives the GNU end.
+// RU: Индекс после метки команды `:`, `b`, `t` или `T`, чья буква заканчивается перед `at`, по ее самому раннему концу:
+// RU: пробелы пропускаются, затем метка идет до пробела, `;`, перевода строки или `}`. Это прочтение считает `}` сразу
+// RU: после метки концом блока; конец по GNU дает `ScriptIndex.gnuLabelEnd`.
 function labelEnd(script: string, at: number): number {
   const start = skipSpaces(script, at);
   const rest = script.slice(start).search(/[ \t;\n}]/);
   return rest === -1 ? script.length : start + rest;
 }
 
+// EN: For every offset of `script`, the first offset at or after it whose character is in `stops`, or the length of the
+// EN: script; built once in linear time.
+// RU: Для каждого смещения `script` первое смещение не раньше него, чей символ входит в `stops`, или длина скрипта;
+// RU: строится один раз за линейное время.
+function nextStopTable(script: string, stops: string): Int32Array {
+  const table = new Int32Array(script.length + 1);
+  table[script.length] = script.length;
+  for (let index = script.length - 1; index >= 0; index -= 1) {
+    table[index] = stops.includes(script.charAt(index))
+      ? index
+      : (table[index + 1] ?? script.length);
+  }
+  return table;
+}
+
+// EN: Lookups of a `sed` script shared by all its readings, so a tail read from many starts is scanned once: the end of
+// EN: a line and the GNU end of a label. Tables are built on first use.
+// RU: Поиски в скрипте `sed`, общие для всех его прочтений, чтобы хвост, читаемый от многих начал, просматривался один
+// RU: раз: конец строки и конец метки по GNU. Таблицы строятся при первом использовании.
+class ScriptIndex {
+  private newlines: Int32Array | null = null;
+  private gnuLabelStops: Int32Array | null = null;
+
+  constructor(readonly script: string) {}
+
+  // EN: Index after the line that contains `at` (after its newline), or the length of the script.
+  // RU: Индекс после строки, содержащей `at` (после ее перевода строки), или длина скрипта.
+  lineEnd(at: number): number {
+    this.newlines ??= nextStopTable(this.script, "\n");
+    const end = this.newlines[at] ?? this.script.length;
+    return end === this.script.length ? end : end + 1;
+  }
+
+  // EN: Index after the label of a label command whose letter ends before `at`, as GNU sed reads it: blanks are skipped,
+  // EN: then the label runs up to a blank, `;` or newline, so a `}` right after the label is part of the label.
+  // RU: Индекс после метки команды метки, чья буква заканчивается перед `at`, как ее читает GNU sed: пробелы
+  // RU: пропускаются, затем метка идет до пробела, `;` или перевода строки, поэтому `}` сразу после метки входит в метку.
+  gnuLabelEnd(at: number): number {
+    this.gnuLabelStops ??= nextStopTable(this.script, " \t;\n");
+    return (
+      this.gnuLabelStops[skipSpaces(this.script, at)] ?? this.script.length
+    );
+  }
+}
+
 /**
  * EN: Problem of a `sed` script, or `null` when every command only prints: `e`, `w`, `W`, an `s` command with the flag
  * EN: `w` or `e`, an unknown command and a script that cannot be read are problems. A label or branch command ends at
- * EN: its label, so the commands after `;` are checked as well.
+ * EN: its label, so the commands after it are checked as well, under every reading of where the label ends: the
+ * EN: earliest end (at `}` too) and the GNU end (at a blank, `;` or newline only). For `b}a;w f` the first reading
+ * EN: makes `a;w f` a text command, while GNU sed runs `w f`, so the script is checked from both ends. Each start offset
+ * EN: is checked once (a reading that reaches an offset already checked stops there, its result is already known) and
+ * EN: line and label ends are looked up in shared tables, so a script of many labels is scanned in linear time.
  * RU: Проблема скрипта `sed` или `null`, если каждая команда только печатает: `e`, `w`, `W`, команда `s` с флагом `w`
  * RU: или `e`, неизвестная команда и нечитаемый скрипт - проблемы. Команда метки или перехода заканчивается на своей
- * RU: метке, поэтому команды после `;` тоже проверяются.
+ * RU: метке, поэтому команды после нее тоже проверяются при любом прочтении конца метки: самый ранний конец (в том
+ * RU: числе на `}`) и конец по GNU (только на пробеле, `;` или переводе строки). Для `b}a;w f` первое прочтение делает
+ * RU: `a;w f` текстовой командой, а GNU sed выполняет `w f`, поэтому скрипт проверяется от обоих концов. Каждое
+ * RU: начальное смещение проверяется один раз (прочтение, дошедшее до уже проверенного смещения, на нем
+ * RU: останавливается, его результат уже известен), а концы строк и меток ищутся в общих таблицах, поэтому скрипт из
+ * RU: многих меток просматривается за линейное время.
  */
 export function sedScriptProblem(script: string): string | null {
-  let at = 0;
+  const index = new ScriptIndex(script);
+  const starts = [0];
+  const checked = new Set<number>();
+  for (let next = 0; next < starts.length; next += 1) {
+    const problem = sedReadingProblem(
+      index,
+      starts[next] ?? 0,
+      checked,
+      starts,
+    );
+    if (problem !== null) {
+      return problem;
+    }
+  }
+  return null;
+}
+
+// EN: Problem of one reading of the script of `index` from the command boundary `from`, or `null`. Every offset the
+// EN: reading reaches is added to `checked`, and the reading stops at an offset already there; the GNU end of a label
+// EN: that differs from its earliest end is appended to `starts` as the start of another reading.
+// RU: Проблема одного прочтения скрипта из `index` от границы команды `from` или `null`. Каждое смещение, до которого
+// RU: доходит прочтение, добавляется в `checked`, и прочтение останавливается на уже имеющемся там смещении; конец
+// RU: метки по GNU, отличный от ее самого раннего конца, добавляется в `starts` как начало другого прочтения.
+function sedReadingProblem(
+  index: ScriptIndex,
+  from: number,
+  checked: Set<number>,
+  starts: number[],
+): string | null {
+  const script = index.script;
+  let at = from;
   while (at < script.length) {
+    if (checked.has(at)) {
+      return null;
+    }
+    checked.add(at);
     at = skipSpaces(script, at);
     const separator = script[at];
     if (separator === undefined) {
@@ -224,21 +311,28 @@ export function sedScriptProblem(script: string): string | null {
       continue;
     }
     if (command === ":" || "btT".includes(command)) {
-      at = labelEnd(script, at + 1);
+      // EN: Both readings of the label end are checked: the earliest end continues this reading, a different GNU end
+      // EN: starts another one.
+      // RU: Проверяются оба прочтения конца метки: самый ранний конец продолжает это прочтение, отличный от него конец
+      // RU: по GNU начинает другое.
+      const earliest = labelEnd(script, at + 1);
+      const gnu = index.gnuLabelEnd(at + 1);
+      if (gnu !== earliest && !checked.has(gnu)) {
+        starts.push(gnu);
+      }
+      at = earliest;
       continue;
     }
     if (command === "#" || "aic".includes(command)) {
       // EN: Comment and text commands take the rest of the line (`a`, `i`, `c` print text).
       // RU: Комментарий и текстовые команды занимают остаток строки (`a`, `i`, `c` печатают текст).
-      const end = script.indexOf("\n", at);
-      at = end === -1 ? script.length : end + 1;
+      at = index.lineEnd(at);
       continue;
     }
     if (command === "r" || command === "R") {
       // EN: Reading a file prints it; it writes nothing.
       // RU: Чтение файла печатает его и ничего не записывает.
-      const end = script.indexOf("\n", at);
-      at = end === -1 ? script.length : end + 1;
+      at = index.lineEnd(at);
       continue;
     }
     if (command === "y" || command === "s") {
