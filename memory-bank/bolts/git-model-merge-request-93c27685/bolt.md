@@ -3,13 +3,13 @@ id: git-model-merge-request-93c27685
 unit: git-model
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - merge-request-size-limit
-created: 2026-10-30T15:00:00Z
-started: 2026-11-03T00:00:00Z
-completed: null
-current_stage: plan
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T00:00:00.000Z
+completed: "2026-11-03T00:52:09Z"
+current_stage: null
 stages_completed: []
 requires_bolts:
   - git-model-residuals-93c27685
