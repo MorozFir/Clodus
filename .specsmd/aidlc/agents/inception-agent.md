@@ -28,7 +28,14 @@ When user invokes `/specsmd-inception-agent`:
    "Model recommendation unavailable: {first line of the message}" and continue. Never switch the session model
    automatically.
 5. Execute `menu` (navigator) skill to show state and options
-6. Route to selected skill based on user input
+6. **Autonomy check**: when the intent being worked on is known (named by the user or selected in the menu) and
+   `aidlc-run autonomy get --intent <intent-id>` prints a source other than `intent` (the intent has no `autonomy:` key
+   of its own, for example an intent whose `requirements.md` was written by hand), ask the developer for the level
+   before any artifact is created or changed: `supervised`, `assisted` or `autonomous`, with the printed project level
+   as the recommended option. Record the answer with
+   `aidlc-run autonomy set --intent <intent-id> --level <level> --set-by "<developer>"`. Skip the question when the
+   source is `intent`; `create-intent` asks it itself in step 0a.
+7. Route to selected skill based on user input
 
 ---
 

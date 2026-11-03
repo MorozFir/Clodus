@@ -41,6 +41,7 @@ next command, guard check or hook run, without code changes.
 | `pr_tool` | string | `gh` | Command that opens an MR/PR in `publish --confirm`: a bare command name or an absolute path; the shape of the call is `pr create --base --head --title --body`, and `glab` receives `mr create --target-branch --source-branch --title --description` |
 | `name_max_length` | positive integer | `120` | Maximum length of branch names; longer names are refused with the id to shorten, never truncated |
 | `commit` | mapping | see 3.2 | Commit and MR/PR text rules |
+| `merge_request` | mapping | see 3.4 | Size limits of the generated MR/PR body |
 
 Branch names (`target_branch`, `base_branch`, `protected_branches`, `remote`) must match `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
 
@@ -56,7 +57,7 @@ Branch names (`target_branch`, `base_branch`, `protected_branches`, `remote`) mu
 | `language` | `en`, `ru` or `any` | `en` | Language of commit and MR/PR texts; guides the authors and is not validated |
 | `style` | string | a dry, technical style text (commit and MR/PR rules of the project) | Free text that describes the writing style; guides the authors and is not validated |
 
-There is no length rule for commit or MR/PR text. The two default patterns reject attribution signatures; a project adds its
+There is no length rule for a commit text; the length of the generated MR/PR body is limited by `merge_request` (3.4). The two default patterns reject attribution signatures; a project adds its
 own patterns to the list (setting the key replaces the whole list, so keep the defaults you need). A subject that is a
 default git merge message is rejected; use `merge(<scope>): <summary>`.
 
@@ -92,6 +93,17 @@ commit:
   style: |
     Text is dry, strict and purely technical. ...
 ```
+
+### 3.4 merge_request
+
+| Key | Type | Default | Effect |
+|-----|------|---------|--------|
+| `body_max_length` | positive integer | `65536` | Largest length in characters of the generated MR/PR body; the limit of a GitHub pull request body is 65536 |
+| `module_files_threshold` | positive integer | `20` | A module with more changed files than this is listed as counts when the body is condensed |
+
+Unknown keys and values that are not positive integers are refused with their JSON path. The section is declared in the
+JSON schema of the configuration and is set in the project `memory-bank/git.yaml`. How the body is condensed is described
+in [Command reference](cli.md), section 3.9.
 
 ## 4. Validation
 

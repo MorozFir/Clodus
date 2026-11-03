@@ -137,7 +137,7 @@ ts:
 | `loop.max_red_attempts` | `3` | Попытки красного шлюза за раунд до эскалации |
 | `loop.max_green_attempts` | `3` | Попытки зеленого шлюза за раунд до эскалации |
 | `loop.max_fix_attempts` | `2` | Попытки исправления на замечание до решения `no-progress` |
-| `loop.max_parallel_refuters` | `4` | Запуски опровергателя, стартующие одновременно |
+| `loop.max_parallel_refuters` | `4` | Запуски опровергателя, стартующие одновременно; `max_parallel_refuters` из `memory-bank/execution.yaml` приоритетнее переопределения болта, а оно — приоритетнее этого файла; `aidlc-gate` выводит действующее значение с источником и предупреждение о каждом конфликте |
 | `loop.refuter_votes.default` | `1` | Вердиктов на замечание |
 | `loop.refuter_votes.security_high` | `3` | Вердиктов (ракурсов) на замечание безопасности серьезности `high` или `critical` |
 | `blocking.severities` | `[critical, high]` | Серьезности, при которых подтвержденное замечание блокирующее |
@@ -260,7 +260,8 @@ Global options:
 |---------|-----------|-----------------|----------|
 | `aidlc-gate init` | `--bolt <id>`, `--reinit` | состояния еще нет; `--reinit` только в `aborted` | Создает `verification/`, `state.json` (`planning`, `base_commit`, снимок конфигурации); `--reinit` сохраняет старый каталог как `verification.aborted-<timestamp>/` |
 | `aidlc-gate status` | `--bolt <id>` | любая | Фаза, раунд, попытки, эскалация и следующая команда |
-| `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | переходы без команды-владельца | Только `planning -> test-authoring` (после CP-A) и `deciding -> extending-tests`; другие переходы завершаются с кодом `2` и называют команду-владельца; текущая фаза — без изменений |
+| `aidlc-gate phase` | `--bolt <id>`, `--set <phase>` | переходы без команды-владельца | `planning -> test-authoring` (после CP-A), `deciding -> extending-tests` и `extending-tests -> reporting` (только когда расширение остановилось, раздел 15 руководства по циклу); другие переходы завершаются с кодом `2` и называют команду-владельца; текущая фаза — без изменений |
+| `aidlc-gate stub-files` | `--bolt <id>`, `--files <path>[,<path>...]` | `planning`; `test-authoring` до шлюза red | Заменяет `verification.stub_files` снимка; после red или в другой фазе — код `2` |
 | `aidlc-gate checkpoint` | `--bolt <id>`, `--name <plan\|tests\|report>`, `--approved-by <name>` или `--recommendation` (plan, tests), необязательный `--reject` с `--reason <text>` | `planning`, `locking`, `reporting` | Записывает CP-A, CP-B (устанавливает `implementing`) или CP-C; с `--reject` записывает отказ (CP-B: возврат в `test-authoring`, см. раздел 12 руководства по циклу) |
 | `aidlc-gate red` | `--bolt <id>`, `--findings` | `test-authoring`; `extending-tests` с `--findings` | Красный шлюз; пишет `gates/red-<round>-<attempt>.json` |
 | `aidlc-gate lock` | `--bolt <id>` | `locking` (после прохождения красного шлюза), `extending-tests` | Эпоха 1, расширение или исправление `test-lock.json`; расширение и исправление устанавливают `implementing`; результат содержит `warnings` (выводятся и строками `warning:`) и `names_sources` (число файлов блокировки по источнику имен) |

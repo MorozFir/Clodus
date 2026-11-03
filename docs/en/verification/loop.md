@@ -130,7 +130,7 @@ stateDiagram-v2
 | `deciding` | `aidlc-gate tally` | none |
 | `extending-tests` | `aidlc-gate fix-pass` (CP-C `fix`), or `conflict resolve --as test-wrong` | test globs (additive only at the next lock), bolt documents |
 | `awaiting-human` | escalation, conflict, used-up attempts, `checkpoints.implement: human` | none until `aidlc-gate resume` or a resolution command |
-| `reporting` | `aidlc-gate decide` with decision `done`, or the green gate of the fix pass | bolt documents |
+| `reporting` | `aidlc-gate decide` with decision `done`, the green gate of the fix pass, or `aidlc-gate phase --set reporting` / a plain `resume` from a stalled `extending-tests` (section 15) | bolt documents |
 | `complete` | `aidlc-gate complete-check` pass after CP-C | none |
 | `aborted` | `aidlc-gate abort` | none |
 
@@ -406,7 +406,11 @@ Known limitations (deferred to a follow-up fix of the gate):
    is flaky; a rerun without a report fails the step with `stability rerun <n> produced no test report`.
 5. `coverage`: the profile `coverage` command writes `lcov` (TypeScript) or a Go cover profile; it is intersected with
    the added and changed lines of `production_globs` since `base_commit`. Thresholds `changed_line_coverage` (default
-   0.8) and, where the format has branches, `changed_branch_coverage` (default 0.75).
+   0.8) and, where the format has branches, `changed_branch_coverage` (default 0.75). When the step yields no
+   coverage data, its detail in the report keeps `timed_out` and `output_tail` and adds a `reason`: `timed out`;
+   `tests failed` with `failing_tests` (`<file> > <test path>` pairs read from vitest `FAIL` lines or Go `--- FAIL:`
+   lines of the whole bounded output, at most 50, the rest counted in `failing_tests_omitted`); `coverage command exited
+   with status <n>`; `coverage command did not report an exit status`; or `no coverage data` (exit `0` and no data file).
 6. `mutation`: `mutation.mode` is `advisory` in this project and no mutation command is configured, so the step is
    recorded as `skipped`. With a configured command, surviving mutants on changed files are listed under
    `gate_advisory` of `aidlc-gate report` in `advisory` mode and fail the gate in `gate` mode.
@@ -432,6 +436,14 @@ run is `tests.max_workers` in `memory-bank/execution.yaml` (defaults 1 and 2; se
 waited; a lock whose holder is gone is taken over. Polling loops and private lock files around test commands are not
 used.
 
+The gate itself runs under this lock: the test command of the red, green and stability steps and the `coverage` step
+take a slot, and a command that runs vitest receives `--maxWorkers=<tests.max_workers>` unless its profile already
+passes `--maxWorkers`, `--max-workers` or `--poolOptions*`. A slot reclaimed from a dead or unreadable holder is
+logged. A process that runs inside a slot (the holder exports `AIDLC_TEST_RUN_SLOT=<pid>:<common dir>`) takes no second
+slot, so nested test runs do not deadlock; a marker of another repository or of a dead holder is ignored. A lock that is
+not acquired in time is a configuration error (exit `5`). Outside a git repository there is no shared lock domain and the
+command runs without a lock.
+
 ## 9. Verify round
 
 A bolt runs a single review round, `r` = 1, after the green gate (a legacy snapshot keeps its rounds, section 12).
@@ -451,7 +463,10 @@ A bolt runs a single review round, `r` = 1, after the green gate (a legacy snaps
    unverified and of severity `>= medium` or with a repro. One `independent` verdict by default; three lens verdicts
    (`reachability`, `impact`, `defenses`) for security findings of severity `high` or `critical`. The orchestrator
    starts the refuter role per finding and lens, up to `loop.max_parallel_refuters` (default 4) at a time; each run
-   writes `verification/round-<r>/triage/<finding-id>.<lens>.json`.
+   writes `verification/round-<r>/triage/<finding-id>.<lens>.json`. The limit is resolved with the precedence
+   `memory-bank/execution.yaml`, the bolt override, `memory-bank/verification.yaml`, the default 4; the effective value
+   and its source are printed on stderr (`max_parallel_refuters: <n> (<source>)`) and each conflict warning once per
+   process.
 5. `aidlc-gate tally --bolt <id> --round <r>` counts the votes (2 of 3 for a lens panel, the single verdict otherwise),
    may only lower severity, and updates the ledger. Phase `deciding`.
 6. `aidlc-gate decide --bolt <id>` returns `done` with reason `single-round` or `escalate` (section 11); phase
@@ -806,6 +821,18 @@ The commands use the launcher name `aidlc-gate`; from the repository root it is
   7. A verifier failure of the single review round escalates with `verifier-failure`; the round cannot be repeated,
      and `decide` escalates again after `resume`, so such a bolt is stopped with `abort` and started again with
      `init --reinit`.
+- Stalled extension: a bolt in `extending-tests` with no pending lock, no unconsumed test-wrong amendment and no OPEN
+  finding in the extension work (in the fix pass: the OPEN findings of the latest selection) has nothing left to do.
+  `aidlc-gate status` reports it as `advanceable` with the reason and the command; `aidlc-gate phase --set reporting`
+  performs the transition `extending-tests -> reporting` and records the reason, and a plain `resume` whose resume phase
+  is a stalled extension goes to `reporting`. `aidlc-gate phase --set reporting` in an extension that still has work
+  exits `2` and names the holds (open finding ids, a pending lock, a pending amendment). `red --findings` in a stalled
+  extension does not run the gate, counts no attempt and exits `2` with `next` set to the advance command.
+- Stub files: `aidlc-gate stub-files --bolt <id> --files <path>[,<path>...]` replaces `verification.stub_files` of the
+  snapshot (the list the hook reads; `bolt.md` is not rewritten) in `planning`, and in `test-authoring` while no red
+  report exists; later it exits `2` naming the phase. Entries are trimmed, deduplicated with their order kept, and
+  refused when they hold control characters, an absolute prefix (`/`, `\` or a drive letter), `..`, `.` or empty
+  segments. An unchanged list writes nothing; a change records the history event `stub-files`.
 - Calibration of the verifier roles against seeded defects is described in [Verifier and worker roles](roles.md).
 
 ## 16. Related documents

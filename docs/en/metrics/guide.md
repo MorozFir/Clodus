@@ -73,10 +73,10 @@ Each metric has a name, a value, a unit, a source, a status and, when the status
 | `exec.runs_skipped_lines` | count | run records | Unreadable run record lines |
 | `questions.count_by_kind` | count | event log | Questions per decision kind |
 | `questions.pending` | count | event log | Questions without an answer |
-| `questions.latency_shown_s` | s | event log | Time from the first display to the answer (median and maximum) |
-| `questions.latency_answered_s` | s | event log | Time from the question to the answer (median and maximum) |
-| `questions.worker_idle_s` | s | event log | Time a worker waited for an answer |
-| `questions.skipped_lines` | count | event log | Unreadable event log lines |
+| `questions.latency_shown_s` | s | event log | Time from the first display to the answer (median and maximum), whole seconds |
+| `questions.latency_answered_s` | s | event log | Time from the question to the answer (median and maximum), whole seconds |
+| `questions.worker_idle_s` | s | event log | Time a worker waited for an answer, the sum of the rounded latencies |
+| `questions.skipped_lines` | count | event log | Event log lines that are not read: malformed lines, unknown line types, lines the question writer rejects, and questions with unparseable or inverted times (such a question is also left out of the latencies) |
 | `decisions.human_by_level` | count | event log | Decisions taken by the developer, per autonomy level |
 | `decisions.coordinator_by_level` | count | event log | Decisions taken by the coordinator, per autonomy level |
 
@@ -140,6 +140,24 @@ checked before the intent is measured; on an error nothing is written.
 - Bolts that are not complete are excluded from the execution metrics and listed in `exec.excluded_bolts`.
 - Questions and decisions exist only for runs made with the question commands of `aidlc-run`; older intents report the
   question metrics as `unavailable`.
+- The event log is read with the same record schema as the question writer: the lines `question`, `shown`, `answered`,
+  `delivery`, `notified`, `orca-message` and `orca-bind` written by `aidlc-run ask`, `inbox` and `answer` give the
+  question latency without any conversion. A repeated `answered` line is legal and not counted as skipped.
+- Times without an offset (bolt `started` and `completed`, question times) are read as UTC. Durations are whole seconds.
+- A bolt is addressed by the name of its directory under `memory-bank/bolts/`, not by the `id` of its front matter; run
+  records and waves follow the directory. Declared worktree paths are resolved against the work tree root, so a relative
+  and an absolute spelling of one worktree count once.
+- A symbolic link as bolt document, event log or run record, an input that cannot be read, and front matter that cannot
+  be parsed (in the bolt or requirements document of any intent) are refused with exit `3`, naming the relative path and
+  the cause; they are not read as missing data.
+- A shallow clone is refused only when the range reaches a shallow commit (a commit listed in the shallow file); a range
+  inside the fetched history is measured. The subject `integrate <branch> with ...` counts the named branch among the
+  branches the intent mentioned.
+- Accepted limits: a bolt with zero duration has no wave and is listed in `exec.excluded_bolts` with the reason
+  `zero duration`; `git.branches` counts the names the intent documents declare plus the names its merge subjects mention;
+  a merge through a pull request is attributed to the first intent (in id order) that declares the branch, because a
+  branch declared by two intents cannot be split from the subject alone; the proposed targets of the baseline report are
+  superseded by `metrics/targets.yaml` and the comparison report.
 
 ## 8. Troubleshooting
 
@@ -147,6 +165,8 @@ checked before the intent is measured; on an error nothing is written.
 |---------|-------|--------|
 | Exit `3`, `intent ... not found` | The intent directory does not exist at the revision | Check the id and `--ref` |
 | Exit `3`, revision not found | `--ref` or the range does not resolve to a commit | Check the revision |
+| Exit `3`, a path and a cause | A symbolic link, an unreadable file or directory, or front matter that cannot be parsed | Fix the named file |
+| Exit `3`, `shallow clone` | The range reaches a shallow commit | Fetch the full history (`git fetch --unshallow`) or narrow the range |
 | Exit `2`, path outside the work tree | `--out` points outside the repository | Use a path below the work tree |
 | Exit `2`, `baseline file ... ` or `targets file ...` | The file is missing, malformed, has another `schema` or `kind`, or an unknown `operator` | Fix the named file |
 | Metric `unavailable` | The source file is missing or has no usable data | Read the reason column |

@@ -13,8 +13,9 @@ The repository currently provides:
 - The AI-DLC flow of specs.md, vendored as a pinned upstream copy plus a recorded patch set, materialized into
   `.specsmd/aidlc/` and verified by the `aidlc-sync` command.
 - The verified construction loop: the bolt type `tdd-verified-construction-bolt` with test-first stages, deterministic
-  red and green gates, a test lock, three parallel verifier roles, a refutation pass, a findings ledger and bounded
-  fix rounds, driven by the `aidlc-gate` command and guarded by the `aidlc-hook` command.
+  red and green gates under the shared test-run lock, a test lock, three parallel verifier roles, a refutation pass, a
+  findings ledger, a single review round at the end of the bolt and at most one fix pass, driven by the `aidlc-gate`
+  command and guarded by the `aidlc-hook` command.
 - Model selection: a model and an effort level for every built-in AI-DLC stage and verification role, computed from
   abstract tiers, the complexity level of the bolt and three configuration layers (built-in catalogue, project rules,
   personal settings), with delegation of stages to Orca workers or native delegated runs and run records for cost
@@ -133,12 +134,15 @@ Model selection:
 Parallel execution:
 
 - [Parallel bolt execution](docs/en/execution/guide.md): backends `orca`, `subagent`, `session`, selection order,
-  coordinator loop, limits, permission profile, resume.
+  coordinator loop, order of completion and `finish`, run status after integration, named failure causes, limits,
+  permission profile, resume.
 - [Human interface and autonomy levels](docs/en/execution/human-interface.md): questions in the coordinator terminal,
-  delivery of answers, event log, levels `supervised`, `assisted`, `autonomous`, decision record.
+  delivery of answers, event log, levels `supervised`, `assisted`, `autonomous` and where the level is asked, decision
+  record, worker guards.
 - [Execution configuration](docs/en/execution/configuration.md): `memory-bank/execution.yaml`,
   `memory-bank/autonomy.yaml`, intent and personal keys, `aidlc-run` options and exit codes.
-- [Process metrics](docs/en/metrics/guide.md): `aidlc-metrics intent`, `range`, `report`, metric list, baseline report.
+- [Process metrics](docs/en/metrics/guide.md): `aidlc-metrics intent`, `range`, `report`, metric list, question
+  latency, baseline report.
 
 ## Git workflow
 
@@ -149,7 +153,8 @@ protected branch) and is delivered to the target branch (`target_branch`, defaul
 bolts are committed on the topic branch; an isolated bolt works on `bolt/<bolt-id>` in its own worktree and returns with one
 `--no-ff` merge commit that carries the trailers `Bolt:` and `Intent:`. `aidlc-git sync` merges the target branch into the
 topic branch while no verify loop of the intent is active. Push and MR/PR creation happen only with
-`aidlc-git publish --confirm`.
+`aidlc-git publish --confirm`. The MR/PR body written by `aidlc-git intent finish` is kept within
+`merge_request.body_max_length` (default 65536 characters) by condensing the per-file lists.
 
 Id format: an intent id is `<intent-slug>-<hash>` with 8 lowercase hex characters (`rag-indexing-87d7fac1`), a bolt id is
 `<unit-slug>-<bolt-slug>-<intent-hash>`, units and stories are plain slugs. A bolt branch is named `bolt/<bolt-id>`.

@@ -232,7 +232,19 @@ requirements:
 побайтные копии командных файлов без него. `aidlc-sync doctor` проверяет `name` и `description` в каждом
 `.claude/agents/*.md`.
 
-### 6.5 Известные проблемы upstream, не исправленные патчами
+### 6.5 `autonomy-check-on-activation`
+
+Зарегистрирован после `coordinator-loop-skills`; цели — `.specsmd/aidlc/agents/inception-agent.md` и
+`.specsmd/aidlc/agents/construction-agent.md`. В оба определения агентов добавлен шаг в разделе «On Activation»: он
+выполняет `aidlc-run autonomy get --intent <intent-id>` для intent, с которым идёт работа, и, если выведенный источник не
+`intent` (у intent нет собственного ключа `autonomy:`, как у `requirements.md`, написанного вручную), спрашивает
+разработчика об уровне `supervised`, `assisted` или `autonomous` до любой работы с артефактами или bolt и записывает
+ответ командой `aidlc-run autonomy set --intent`. Формы `.claude/agents/` и `.claude/commands/` лишь ссылаются на эти
+определения и не изменяются патчем. Обоснование: уровень спрашивал только шаг 0a навыка `create-intent`, поэтому intent,
+созданный вручную, выполнялся на уровне проекта по умолчанию без вопроса ([Интерфейс разработчика](../execution/human-interface.md),
+раздел 4.1). После изменения патча `aidlc-sync verify` должен сообщать об отсутствии дрейфа.
+
+### 6.6 Известные проблемы upstream, не исправленные патчами
 
 | Проблема | Последствие | Обработка |
 |----------|-------------|-----------|

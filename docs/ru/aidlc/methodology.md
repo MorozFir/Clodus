@@ -224,7 +224,10 @@ Inception проходит четыре контрольные точки с у�
 Bolts intent выполняются параллельно циклом координатора `aidlc-run plan` -> `next` -> `start` -> `finish` -> `cleanup`:
 каждый bolt выполняется рабочим на бэкенде `orca`, `subagent` или `session` (бэкенд исполнения — способ запуска рабочего),
 вопросы доходят только до терминала координатора, а уровень автономности intent (`supervised`, `assisted`, `autonomous`)
-определяет, какие решения координатор принимает без разработчика. См. [Параллельное выполнение bolt](../execution/guide.md)
+определяет, какие решения координатор принимает без разработчика. Уровень запрашивается при создании intent и, для intent
+без собственного уровня (например, написанного вручную), при активации агента инициации и агента конструирования.
+Рабочий завершает и фиксирует запись bolt командой `bolt-complete.cjs` в собственном worktree; координатор интегрирует
+bolt командой `aidlc-run finish`. См. [Параллельное выполнение bolt](../execution/guide.md)
 и [Человеческий интерфейс](../execution/human-interface.md).
 
 ## 8. Operations
@@ -362,7 +365,8 @@ node .specsmd/aidlc/scripts/status-integrity.cjs
 node .specsmd/aidlc/scripts/artifact-validator.cjs
 ```
 
-4. Коммит завершения и слияние `bolt/indexer-core-chunking-87d7fac1` в `feature/rag-indexer` выполняет скрипт. Когда все
+4. Коммит завершения в `bolt/indexer-core-chunking-87d7fac1` выполняет скрипт; слияние в `feature/rag-indexer` выполняет
+   координатор командой `aidlc-run finish`. Когда все
    bolts интегрированы и документация intent есть в `docs/en/` и `docs/ru/`, выполнить `aidlc-git intent finish` и открыть
    merge request из `feature/rag-indexer` в целевую ветку.
 

@@ -449,6 +449,12 @@ in-progress bolts, unknown-model launch failures from run records, unreadable ru
 model column is `-` and no stage is flagged. Result fields: `rows`, `warnings`. Exit codes: `0` (every stage
 resolves), `3` (at least one stage fails), `5`.
 
+The effort replacement note (the effort was replaced by the nearest supported effort of the model, or of the client when
+the client map decided) is shown in the flags cell of every row that carries one, and in the notes of error rows. The
+layer row of `doctor` is computed before a model is chosen, so it uses the client map only and its note says `not
+supported by client <id>`. The catalogue coverage check lists a stale orphan exemption (an exempt key that is absent from
+the catalogue or that a source now maps) as `stale orphan exemption: <key>`; the shipped exemption list is empty.
+
 ### 12.7 discover
 
 ```sh
