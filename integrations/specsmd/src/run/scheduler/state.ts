@@ -5,8 +5,9 @@
 // RU: перезапуска.
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
+import { LockTimeoutError } from "../../shared/errors.js";
 import { withLock, writeAtomic } from "../../shared/fs-atomic.js";
-import { ConfigError, RefusalError } from "./errors.js";
+import { ConfigError, NamedLockTimeoutError, RefusalError } from "./errors.js";
 import type { SchedulerPorts } from "./ports.js";
 import type {
   Backend,
@@ -102,6 +103,15 @@ export function runStateLockDir(root: string, intent: string): string {
   return join(root, "memory-bank", "intents", intent, ".run-lock");
 }
 
+// EN: A run state whose content is not a valid record of the schema: the class `bad record`, then the file and the
+// EN: position or key (exit 5).
+// RU: Состояние запусков, содержимое которого не является корректной записью схемы: класс `bad record`, затем файл и
+// RU: позиция или ключ (код 5).
+const badRecord = (
+  message: string,
+  options: { readonly cause?: unknown } = {},
+): ConfigError => new ConfigError(`bad record: ${message}`, options);
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -113,10 +123,10 @@ const stringOrNull = (value: unknown): value is string | null =>
 function parseRun(value: unknown, index: number, file: string): RunEntry {
   const where = `${file}: runs[${String(index)}]`;
   if (!isRecord(value)) {
-    throw new ConfigError(`${where} must be an object`);
+    throw badRecord(`${where} must be an object`);
   }
   const bad = (key: string, expected: string): never => {
-    throw new ConfigError(`${where}.${key} must be ${expected}`);
+    throw badRecord(`${where}.${key} must be ${expected}`);
   };
   const { bolt, backend, rule, model, effort, worktree, branch, handle } =
     value;
@@ -189,9 +199,9 @@ function parseRun(value: unknown, index: number, file: string): RunEntry {
 
 /**
  * EN: The loop state; a missing file is an empty state; invalid JSON or an invalid shape is a `ConfigError` (exit 5)
- * EN: naming the file.
- * RU: Состояние цикла; отсутствующий файл - пустое состояние; неверный JSON или неверная форма - `ConfigError` (код 5)
- * RU: с именем файла.
+ * EN: whose message starts with the class `bad record` and names the file.
+ * RU: Состояние цикла; отсутствующий файл - пустое состояние; неверный JSON или неверная форма - `ConfigError` (код 5),
+ * RU: сообщение которой начинается с класса `bad record` и называет файл.
  */
 export async function readRunState(
   root: string,
@@ -214,20 +224,20 @@ export async function readRunState(
   try {
     document = JSON.parse(text);
   } catch (error) {
-    throw new ConfigError(`${file}: invalid JSON`, { cause: error });
+    throw badRecord(`${file}: invalid JSON`, { cause: error });
   }
   if (!isRecord(document)) {
-    throw new ConfigError(`${file}: the document must be an object`);
+    throw badRecord(`${file}: the document must be an object`);
   }
   if (document["schema"] !== RUN_STATE_SCHEMA) {
-    throw new ConfigError(`${file}: schema must be ${RUN_STATE_SCHEMA}`);
+    throw badRecord(`${file}: schema must be ${RUN_STATE_SCHEMA}`);
   }
   if (document["intent"] !== intent) {
-    throw new ConfigError(`${file}: intent must be ${intent}`);
+    throw badRecord(`${file}: intent must be ${intent}`);
   }
   const runs = document["runs"];
   if (!Array.isArray(runs)) {
-    throw new ConfigError(`${file}: runs must be a list`);
+    throw badRecord(`${file}: runs must be a list`);
   }
   return {
     schema: RUN_STATE_SCHEMA,
@@ -245,17 +255,20 @@ interface Change<T> {
 }
 
 // EN: Reads the state under the lock, applies `change` and writes the result atomically; the file is untouched when
-// EN: `change` or the read throws.
+// EN: `change` or the read throws. A lock held for longer than the timeout is a `NamedLockTimeoutError` naming the class
+// EN: `lock timeout` and the lock directory.
 // RU: Читает состояние под блокировкой, применяет `change` и атомарно записывает результат; файл не меняется, если
-// RU: `change` или чтение бросает исключение.
+// RU: `change` или чтение бросает исключение. Блокировка, занятая дольше тайм-аута, - `NamedLockTimeoutError` с классом
+// RU: `lock timeout` и каталогом блокировки.
 async function update<T>(
   root: string,
   intent: string,
   options: StateOptions | undefined,
   change: (state: RunState) => Change<T> | Promise<Change<T>>,
 ): Promise<T> {
+  const lockDir = runStateLockDir(root, intent);
   return withLock(
-    runStateLockDir(root, intent),
+    lockDir,
     async () => {
       const state = await readRunState(root, intent);
       const { runs, value } = await change(state);
@@ -268,7 +281,15 @@ async function update<T>(
     options?.lockTimeoutMs === undefined
       ? {}
       : { timeoutMs: options.lockTimeoutMs },
-  );
+  ).catch((error: unknown) => {
+    throw error instanceof LockTimeoutError
+      ? new NamedLockTimeoutError(
+          `the run-state lock of intent ${intent}`,
+          lockDir,
+          error,
+        )
+      : error;
+  });
 }
 
 // EN: Index of the latest run of `bolt` when it has no `ended`, else a refusal.
@@ -301,16 +322,29 @@ function latestRunIndex(state: RunState, bolt: string): number {
 }
 
 /**
- * EN: Appends a run with status `starting`, `handle: null`, `started` now and `ended: null`.
- * RU: Добавляет запуск со статусом `starting`, `handle: null`, `started` - сейчас и `ended: null`.
+ * EN: Admission of a new run under the run-state lock: given the state read under the lock, it returns the run to
+ * EN: record or throws the refusal; nothing is written when it throws.
+ * RU: Допуск нового запуска под блокировкой состояния запусков: получив состояние, прочитанное под блокировкой, он
+ * RU: возвращает запуск для записи или бросает отказ; при исключении ничего не записывается.
+ */
+export type AdmitUnderLock = (state: RunState) => Promise<NewRun>;
+
+/**
+ * EN: Appends a run with status `starting`, `handle: null`, `started` now and `ended: null`. When `run` is an admission
+ * EN: callback, the admission and the append are one critical section under the run-state lock, so concurrent starts
+ * EN: see each other's runs and never exceed a limit.
+ * RU: Добавляет запуск со статусом `starting`, `handle: null`, `started` - сейчас и `ended: null`. Если `run` - функция
+ * RU: допуска, допуск и добавление образуют одну критическую секцию под блокировкой состояния запусков, поэтому
+ * RU: одновременные запуски видят запуски друг друга и никогда не превышают лимит.
  */
 export function recordRun(
   root: string,
   intent: string,
-  run: NewRun,
+  given: NewRun | AdmitUnderLock,
   options?: StateOptions,
 ): Promise<RecordedRun> {
-  return update(root, intent, options, (state) => {
+  return update(root, intent, options, async (state) => {
+    const run = typeof given === "function" ? await given(state) : given;
     const entry: RunEntry = {
       bolt: run.bolt,
       backend: run.backend,
@@ -532,7 +566,7 @@ export function resumeRun(
     }
     if (last.worktree === null || !(await exists(last.worktree))) {
       throw new RefusalError(
-        `cannot resume bolt ${bolt}: worktree ${last.worktree ?? "(none recorded)"} does not exist`,
+        `missing worktree: cannot resume bolt ${bolt}: worktree ${last.worktree ?? "(none recorded)"} does not exist`,
       );
     }
     const entry: RunEntry = {

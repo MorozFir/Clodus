@@ -81,7 +81,7 @@ function markerSection(input: BriefInput): string[] {
       "of their input. Subagents share the environment and the working directory of the coordinator, so every Bash",
       "command must start with this literal prefix (the hook denies any other command):",
       "",
-      `    ${subagentCommandPrefix(input.worktree)}`,
+      `    ${subagentCommandPrefix(input.worktree, input.bolt)}`,
       "",
       "Never unset or override `AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT` or `AIDLC_COORDINATOR_ROOT`.",
     ];

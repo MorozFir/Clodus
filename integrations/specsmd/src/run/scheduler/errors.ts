@@ -2,7 +2,11 @@
 // EN: sentinel of bodies that are not written yet.
 // RU: Типизированные ошибки планировщика `aidlc-run`: отказ (код 3), конфигурация или поврежденное состояние (код 5) и
 // RU: сигнальная ошибка еще не написанных тел функций.
-import { AidlcError, type AidlcErrorOptions } from "../../shared/errors.js";
+import {
+  AidlcError,
+  type AidlcErrorOptions,
+  type LockTimeoutError,
+} from "../../shared/errors.js";
 
 /** EN: Exit code of a refusal. RU: Код завершения отказа. */
 export const EXIT_REFUSED = 3;
@@ -37,5 +41,24 @@ export class RefusalError extends AidlcError {
 export class ConfigError extends AidlcError {
   constructor(message: string, options: AidlcErrorOptions = {}) {
     super("config", message, { exitCode: EXIT_CONFIG, ...options });
+  }
+}
+
+/**
+ * EN: A lock of the runner stayed held for longer than its timeout; the message names the class `lock timeout`, the
+ * EN: lock (`what`), its directory and the holder; exit code 1. The original `LockTimeoutError` is the cause.
+ * RU: Блокировка исполнителя оставалась занятой дольше тайм-аута; сообщение называет класс `lock timeout`, блокировку
+ * RU: (`what`), ее каталог и владельца; код завершения 1. Исходная `LockTimeoutError` - причина.
+ */
+export class NamedLockTimeoutError extends AidlcError {
+  readonly lockDir: string;
+
+  constructor(what: string, lockDir: string, cause: LockTimeoutError) {
+    super(
+      "lock-timeout",
+      `lock timeout: ${what} ${lockDir} is held${cause.holder === undefined ? "" : ` by pid ${String(cause.holder.pid)}`}; gave up after ${String(cause.timeoutMs)} ms, retry when the other writer is done`,
+      { cause },
+    );
+    this.lockDir = lockDir;
   }
 }
