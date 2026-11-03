@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-questions-93c27685",
+  "round": 1,
+  "finding": "f-59554502c96e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:88-100",
+      "note": "readDirectory keeps only entries whose Dirent isDirectory() is true; a symbolic-link entry is neither refused nor reported, only filtered out."
+    },
+    {
+      "ref": "node_modules/@types/node/fs.d.ts:200-226",
+      "note": "Dirent from readdir withFileTypes describes the entry itself, with isSymbolicLink() separate from isDirectory(); integrations/specsmd/src/vendor/pristine.ts:48-50 relies on the same split, so a linked directory is not isDirectory()."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:147-158",
+      "note": "readAllBolts iterates only the filtered names, so a symlinked memory-bank/bolts/<id> never reaches readText and its lstat refusal at lines 71-75."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:137-139",
+      "note": "listIntentIds uses the same filter, so a symlinked memory-bank/intents/<id> is omitted from readIntents at intent-metrics.ts:70-77."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/process-metrics/stories/metrics-accuracy-fixes.md:23",
+      "note": "AC-2: given symlinked inputs, symlinks are refused."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a symbolic link in memory-bank/bolts or memory-bank/intents is refused or silently dropped when the directory is listed. readDirectory filters readdir entries by Dirent.isDirectory(), which describes the link entry itself, and no lstat or isSymbolicLink check exists on that path, so readAllBolts and listIntentIds skip the link while the only symlink refusal (readText, lines 71-75) is never reached for it. AC-2 asks that symlinked inputs be refused, so a linked bolt directory silently changes the counts with exit 0, which is a real medium gap even though the same filter already existed at base_commit, because this bolt's story is the one assigned to deliver the refusal."
+}

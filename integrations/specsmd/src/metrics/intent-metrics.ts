@@ -1,5 +1,6 @@
 // EN: Metric set of an intent or of a range of history: git, execution and question metrics.
 // RU: Набор метрик интента или диапазона истории: метрики git, выполнения и вопросов.
+import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { UsageError } from "../shared/errors.js";
@@ -46,9 +47,19 @@ export async function assertIntentExists(
   if (!SAFE_ID.test(id)) {
     throw new UsageError(`invalid intent id "${id}"`);
   }
-  const info = await stat(join(root, "memory-bank", "intents", id)).catch(
-    () => null,
-  );
+  const path = join(root, "memory-bank", "intents", id);
+  let info: Stats | null = null;
+  try {
+    info = await stat(path);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT" && code !== "ENOTDIR") {
+      throw new MetricsRefusalError(
+        `intent ${id} cannot be inspected: memory-bank/intents/${id}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+  }
   if (info?.isDirectory() !== true) {
     throw new MetricsRefusalError(
       `intent ${id} not found: memory-bank/intents/${id}/ does not exist`,
@@ -94,7 +105,7 @@ export async function buildIntentMetrics(
         countAttributions(attributions, intent),
         doc.bolts.length,
       ),
-      ...(layout === undefined ? [] : layoutMetrics(doc, layout)),
+      ...(layout === undefined ? [] : layoutMetrics(doc, layout, options.root)),
       ...waveMetrics(doc.bolts),
       ...(await runRecordMetrics(options.root, intent, doc.bolts)),
       ...(await eventLogMetrics(options.root, intent)),

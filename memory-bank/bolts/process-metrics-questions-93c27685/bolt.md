@@ -3,13 +3,13 @@ id: process-metrics-questions-93c27685
 unit: process-metrics
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - question-events-end-to-end
   - metrics-accuracy-fixes
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T04:00:00.000Z
+completed: "2026-11-03T05:04:20Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -37,6 +37,12 @@ models:
     rationale: score 9 (2+2+2+3) -> medium
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/process-metrics-questions-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-process-metrics-questions-93c27685
+  base_commit: d97dc05b96744dbbb6176a3f836c9840ce6209c2
 ---
 
 # Bolt: process-metrics-questions-93c27685

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-questions-93c27685",
+  "round": 1,
+  "finding": "f-2aacfdb149d5",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:53",
+      "note": "reviewed tree: stat(path) follows a symbolic link, so line 63 isDirectory() is true for a linked intent directory and the guard passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:88-93",
+      "note": "reviewed tree: readdir withFileTypes keeps only entry.isDirectory(), so a symlink entry is dropped from listIntentIds"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:91-95",
+      "note": "reviewed tree: the linked id is absent from readIntents and the refusal reads `intent ${intent} not found` without naming the link"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:49-52",
+      "note": "base_commit d97dc05b: the same stat(...) plus isDirectory() check passes a linked directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:58-63",
+      "note": "base_commit d97dc05b: the same readdir withFileTypes filter on entry.isDirectory() drops symlink entries"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:80-84",
+      "note": "base_commit d97dc05b: the same `intent ${intent} not found` refusal for an id missing from readIntents"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/process-metrics/stories/metrics-accuracy-fixes.md:23",
+      "note": "AC-2 asks that symlinks are refused; the linked intent is refused with exit 3, only the message is misleading"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a symlinked memory-bank/intents/<id> passes the stat-based existence guard but is dropped by the Dirent isDirectory filter, so that it ends in the generic `intent <id> not found` refusal. In the reviewed tree stat at intent-metrics.ts:53 follows the link, readDirectory at intent-data.ts:88-93 drops the symlink entry, and line 94 throws the message that does not name the link, so the claim is true as stated. At base_commit d97dc05b the same three pieces exist in the same form (intent-metrics.ts:49-52 and 80-84, intent-data.ts:58-63), so the bolt changed the error handling around stat but did not introduce this behavior."
+}

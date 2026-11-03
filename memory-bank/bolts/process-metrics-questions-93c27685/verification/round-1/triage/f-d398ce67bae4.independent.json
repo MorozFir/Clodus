@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-questions-93c27685",
+  "round": 1,
+  "finding": "f-d398ce67bae4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:71-76",
+      "note": "lstat(path) inspects only the final component; a regular file reached through a symlinked memory-bank, intents or bolts directory passes and readFile reads it"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:88-93",
+      "note": "readDirectory calls readdir on join(root, memory-bank, intents|bolts) with no lstat of the directory or its parents, so a symlinked directory is listed through the link"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:137-139",
+      "note": "listIntentIds feeds those link-target entries to readIntent"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:209-221",
+      "note": "readIntent reads requirements.md and every regular .md file below the out-of-tree intent directory via readText"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:50-53",
+      "note": "assertIntentExists uses stat, which follows the link, so the intent passes the existence check"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/process-metrics/stories/metrics-accuracy-fixes.md:23",
+      "note": "AC-2: symlinked inputs ... symlinks are refused"
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/metrics-accuracy.test.ts:468-472",
+      "note": "the AC-2 test links only the leaf file, never a parent directory"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a symbolic link in a parent directory of a read document (memory-bank, memory-bank/intents, memory-bank/bolts) is refused like a symlinked leaf file. readText at intent-data.ts:71 lstats only the final path, and readDirectory, listIntentIds, readIntent and assertIntentExists (stat) contain no lstat or realpath check of the directories, so a linked memory-bank/intents is listed and its .md files are read and parsed into metrics with exit 0. AC-2 asks that symlinked inputs be refused, the bolt only covers leaf links (its test at metrics-accuracy.test.ts:468-472 links files only), and harm is limited to metrics computed from out-of-tree files, so low fits."
+}

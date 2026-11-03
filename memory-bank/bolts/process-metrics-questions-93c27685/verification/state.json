@@ -1,0 +1,401 @@
+{
+  "abort": null,
+  "attempts": {
+    "red-0": 1
+  },
+  "base_commit": "d97dc05b96744dbbb6176a3f836c9840ce6209c2",
+  "bolt": "process-metrics-questions-93c27685",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "recommendation",
+      "at": "2026-11-03T03:57:52Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "reason": "review after bolt end",
+      "rule": "single-review.recommendation"
+    },
+    "report": {
+      "approved_by": "coordinator (checkpoint, autonomous)",
+      "at": "2026-11-03T05:04:15Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "rule": "autonomous.checkpoint"
+    },
+    "tests": {
+      "approved_by": "recommendation",
+      "at": "2026-11-03T04:13:30Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "reason": "review after bolt end",
+      "rule": "single-review.recommendation"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_fix_attempts": 2,
+      "max_fix_passes": 1,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      },
+      "rule_version": 2
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-11-03T03:57:33Z",
+  "escalation": null,
+  "fix_passes_used": 0,
+  "history": [
+    {
+      "at": "2026-11-03T03:57:33Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-11-03T03:57:52Z",
+      "detail": "plan approved by recommendation (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-11-03T03:57:57Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-11-03T04:11:26Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-11-03T04:13:17Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-11-03T04:13:30Z",
+      "detail": "tests approved by recommendation (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-11-03T04:13:30Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-11-03T04:13:45Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-03T04:19:45Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-11-03T04:19:48Z",
+      "detail": "c-6b1cf22ec425 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-11-03T04:19:51Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-03T04:22:18Z",
+      "detail": "epoch 2",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-11-03T04:51:17Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-11-03T04:52:05Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-03T05:00:56Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-11-03T05:01:12Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-03T05:03:27Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-11-03T05:03:29Z",
+      "detail": "done: single-round",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-11-03T05:04:12Z",
+      "detail": "f-56de01159c23 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:12Z",
+      "detail": "f-59554502c96e deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:12Z",
+      "detail": "f-d398ce67bae4 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:12Z",
+      "detail": "f-bc5f746825b9 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:13Z",
+      "detail": "f-9f449d436aa2 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:13Z",
+      "detail": "f-9735be37963b deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:13Z",
+      "detail": "f-d6766433911f deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:13Z",
+      "detail": "f-ea18779ffbaa deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:14Z",
+      "detail": "f-e0a70932f7a6 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:14Z",
+      "detail": "f-2aacfdb149d5 accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:14Z",
+      "detail": "f-79b17192c9e0 accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:14Z",
+      "detail": "f-c38fe2ff19cf accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:14Z",
+      "detail": "f-9da8dc1ca141 accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-03T05:04:15Z",
+      "detail": "report approved by coordinator (checkpoint, autonomous)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-11-03T05:04:15Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-11-03T04:51:17.328Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/process-metrics-questions-93c27685/verification/gates/green-0-1.json",
+    "reviewed_tree": "9f3f467efdad55605fc9f93fb0ca96c6be36f5f0",
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 2,
+    "created": "2026-11-03T04:20:54.775Z",
+    "exit_code": 3,
+    "ok": false,
+    "path": "memory-bank/bolts/process-metrics-questions-93c27685/verification/gates/red-0-2.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-11-03T04:11:26.859Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/process-metrics-questions-93c27685/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 2,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 1,
+  "round_stats": [
+    {
+      "decision": "done",
+      "load_bearing": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "repro_required": 1,
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [],
+  "updated": "2026-11-03T05:04:15Z"
+}

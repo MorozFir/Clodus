@@ -350,30 +350,61 @@ export function runRecordLine(
 
 export interface QuestionLine {
   readonly id: string;
-  readonly kind: string;
+  /** EN: `null` for a question without a kind. RU: `null` для вопроса без вида. */
+  readonly kind: string | null;
   readonly asked_at: string;
   readonly shown_at?: string;
   readonly answered_at?: string;
 }
 
-// EN: One question line of `events.jsonl`.
-// RU: Одна строка вопроса в `events.jsonl`.
+// EN: Lines of one question in the shape the question commands append: a `question` line with `asked_at`, then a
+// EN: `shown` line and an `answered` line with `at` when the question has these times. The lines are joined with `\n`.
+// RU: Строки одного вопроса в форме, которую дописывают команды вопросов: строка `question` с `asked_at`, затем
+// RU: строка `shown` и строка `answered` с `at`, если у вопроса есть эти времена. Строки соединены через `\n`.
 export function questionLine(question: QuestionLine): string {
-  return JSON.stringify({
-    v: 1,
-    type: "question",
-    id: question.id,
-    kind: question.kind,
-    bolt: "fx-q-a-0000abcd",
-    stage: "plan",
-    options: ["approve", "reject"],
-    recommendation: "approve",
-    asked_at: question.asked_at,
-    ...(question.shown_at === undefined ? {} : { shown_at: question.shown_at }),
-    ...(question.answered_at === undefined
-      ? {}
-      : { answered_at: question.answered_at }),
-  });
+  const lines = [
+    JSON.stringify({
+      v: 1,
+      type: "question",
+      id: question.id,
+      intent: "fx-q-0000abcd",
+      kind: question.kind,
+      bolt: "fx-q-a-0000abcd",
+      stage: "plan",
+      question: "Approve the plan?",
+      options: ["approve", "reject"],
+      recommendation: "approve",
+      asked_at: question.asked_at,
+      source: { backend: "session", ref: null },
+    }),
+  ];
+  if (question.shown_at !== undefined) {
+    lines.push(
+      JSON.stringify({
+        v: 1,
+        type: "shown",
+        id: question.id,
+        at: question.shown_at,
+      }),
+    );
+  }
+  if (question.answered_at !== undefined) {
+    lines.push(
+      JSON.stringify({
+        v: 1,
+        type: "answered",
+        id: question.id,
+        at: question.answered_at,
+        option: "approve",
+        text: null,
+        decided_by: "human",
+        level: "supervised",
+        rule: "human",
+        approver: "Developer",
+      }),
+    );
+  }
+  return lines.join("\n");
 }
 
 // EN: One decision line of `events.jsonl`.
