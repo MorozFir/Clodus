@@ -2,8 +2,19 @@
 // RU: Чтение журнала событий координатора: записи вопросов и решений, пропущенные строки.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { DECISION_KINDS } from "../../autonomy/rules.js";
+import { foldLog } from "../../run/questions/log.js";
+import {
+  answeredLine as writerAnswered,
+  at,
+  deliveryLine as writerDelivery,
+  NOW,
+  questionLine as writerQuestion,
+  shownLine as writerShown,
+  type Json,
+} from "../../run/questions/test-helpers.js";
 import { decisionLine, questionLine } from "../test-helpers.js";
-import { readEventLog } from "./events.js";
+import { readEventLog, type QuestionEntry } from "./events.js";
 
 const KINDS = ["checkpoint", "procedural", "disposition", "push-mr"] as const;
 const LEVELS = ["supervised", "assisted", "autonomous"] as const;
@@ -41,24 +52,41 @@ const isoArbitrary = fc
       .replace(".000Z", "Z"),
   );
 
+// EN: Time `seconds` after `iso` in the seconds format.
+// RU: Время через `seconds` секунд после `iso` в формате с секундами.
+const after = (iso: string, seconds: number): string =>
+  new Date(Date.parse(iso) + seconds * 1000)
+    .toISOString()
+    .replace(".000Z", "Z");
+
+// EN: A question with ordered times: shown and answered are not before asked, answered is not before shown.
+// RU: Вопрос с упорядоченными временами: показ и ответ не раньше вопроса, ответ не раньше показа.
 const questionArbitrary: fc.Arbitrary<GeneratedLine> = fc
   .record({
     kind: fc.constantFrom(...KINDS),
     asked: isoArbitrary,
-    shown: fc.option(isoArbitrary, { nil: undefined }),
-    answered: fc.option(isoArbitrary, { nil: undefined }),
+    shown: fc.option(fc.integer({ min: 0, max: 3600 }), { nil: undefined }),
+    answered: fc.option(fc.integer({ min: 0, max: 3600 }), { nil: undefined }),
   })
-  .map((item) => ({
-    kind: "question" as const,
-    line: (index: number) =>
-      questionLine({
-        id: `q-${String(index).padStart(8, "0")}`,
-        kind: item.kind,
-        asked_at: item.asked,
-        ...(item.shown === undefined ? {} : { shown_at: item.shown }),
-        ...(item.answered === undefined ? {} : { answered_at: item.answered }),
-      }),
-  }));
+  .map((item) => {
+    const shown =
+      item.shown === undefined ? undefined : after(item.asked, item.shown);
+    const answered =
+      item.answered === undefined
+        ? undefined
+        : after(shown ?? item.asked, item.answered);
+    return {
+      kind: "question" as const,
+      line: (index: number) =>
+        questionLine({
+          id: `q-${String(index).padStart(8, "0")}`,
+          kind: item.kind,
+          asked_at: item.asked,
+          ...(shown === undefined ? {} : { shown_at: shown }),
+          ...(answered === undefined ? {} : { answered_at: answered }),
+        }),
+    };
+  });
 
 const decisionArbitrary: fc.Arbitrary<GeneratedLine> = fc
   .record({
@@ -204,6 +232,181 @@ describe("readEventLog", () => {
           expect(log.skipped_lines).toBe(count("unusable"));
           expect(log.questions).toHaveLength(count("question"));
           expect(log.decisions).toHaveLength(count("decision"));
+        },
+      ),
+      { numRuns: 200, includeErrorInReport: true },
+    );
+  });
+});
+
+type Times = Pick<
+  QuestionEntry,
+  "id" | "kind" | "asked_at" | "shown_at" | "answered_at"
+>;
+
+// EN: Identity, kind and times of a question entry, without any other member.
+// RU: Идентификатор, вид и времена записи вопроса без прочих членов.
+const timesOf = (entry: Times): Times => ({
+  id: entry.id,
+  kind: entry.kind,
+  asked_at: entry.asked_at,
+  shown_at: entry.shown_at,
+  answered_at: entry.answered_at,
+});
+
+const jsonl = (records: readonly Json[]): string =>
+  records.map((record) => `${JSON.stringify(record)}\n`).join("");
+
+// EN: Lines of one question as the question commands append them, each with its time for ordering.
+// RU: Строки одного вопроса в том виде, в каком их дописывают команды вопросов, каждая со временем для упорядочения.
+interface WriterQuestion {
+  readonly kind: string | null;
+  readonly asked: number;
+  readonly shown: readonly number[];
+  readonly answered: readonly number[];
+  readonly deliveries: number;
+}
+
+const writerQuestionArbitrary: fc.Arbitrary<WriterQuestion> = fc.record({
+  kind: fc.constantFrom<string | null>(...DECISION_KINDS, null),
+  asked: fc.integer({ min: -3600, max: 3600 }),
+  shown: fc.array(fc.integer({ min: 0, max: 600 }), { maxLength: 2 }),
+  answered: fc.array(fc.integer({ min: 0, max: 600 }), { maxLength: 2 }),
+  deliveries: fc.integer({ min: 0, max: 2 }),
+});
+
+// EN: Writer lines of the questions: per question the `question` line, then `shown`, `answered` and `delivery` lines
+// EN: at non-decreasing times; the questions follow each other in the log.
+// RU: Строки писателя для вопросов: для каждого вопроса строка `question`, затем строки `shown`, `answered` и
+// RU: `delivery` в неубывающие моменты; вопросы идут в журнале друг за другом.
+function writerLog(questions: readonly WriterQuestion[]): string {
+  const records: Json[] = [];
+  questions.forEach((item, index) => {
+    const id = `q-${index.toString(16).padStart(8, "0")}`;
+    let time = item.asked;
+    records.push(
+      writerQuestion({ id, kind: item.kind, asked_at: at(item.asked) }),
+    );
+    for (const step of item.shown) {
+      time += step;
+      records.push(writerShown(id, at(time)));
+    }
+    for (const step of item.answered) {
+      time += step;
+      records.push(writerAnswered(id, at(time)));
+    }
+    for (let count = 0; count < item.deliveries; count += 1) {
+      records.push(
+        writerDelivery(id, at(time), {
+          status: "delivered",
+          method: "session",
+          error: null,
+        }),
+      );
+    }
+  });
+  return jsonl(records);
+}
+
+describe("readEventLog and the question writer", () => {
+  it("folds shown and answered lines of the writer into asked, shown and answered times", () => {
+    const text = jsonl([
+      writerQuestion({ id: "q-0000000a", asked_at: NOW }),
+      writerQuestion({
+        id: "q-0000000b",
+        kind: "procedural",
+        asked_at: at(10),
+      }),
+      writerShown("q-0000000a", at(30)),
+      writerShown("q-0000000b", at(20)),
+      writerAnswered("q-0000000a", at(90)),
+      writerDelivery("q-0000000a", at(90), {
+        status: "delivered",
+        method: "session",
+        error: null,
+      }),
+      writerQuestion({ id: "q-0000000c", kind: null, asked_at: at(40) }),
+    ]);
+
+    const log = readEventLog(text);
+
+    expect(log.questions.map(timesOf)).toEqual([
+      {
+        id: "q-0000000a",
+        kind: "checkpoint",
+        asked_at: NOW,
+        shown_at: at(30),
+        answered_at: at(90),
+      },
+      {
+        id: "q-0000000b",
+        kind: "procedural",
+        asked_at: at(10),
+        shown_at: at(20),
+        answered_at: null,
+      },
+      {
+        id: "q-0000000c",
+        kind: "unclassified",
+        asked_at: at(40),
+        shown_at: null,
+        answered_at: null,
+      },
+    ]);
+    expect(log.skipped_lines).toBe(0);
+  });
+
+  it("property: every line shape that the writer appends parses to the same state as foldLog", () => {
+    fc.assert(
+      fc.property(
+        fc.array(writerQuestionArbitrary, { maxLength: 12 }),
+        (questions) => {
+          const text = writerLog(questions);
+          const folded = foldLog(text).questions.map((state) => ({
+            id: state.id,
+            kind: state.kind ?? "unclassified",
+            asked_at: state.asked_at,
+            shown_at: state.shown_at,
+            answered_at: state.answered_at,
+          }));
+
+          const log = readEventLog(text);
+
+          expect(log.questions.map(timesOf)).toEqual(folded);
+          expect(log.skipped_lines).toBe(0);
+        },
+      ),
+      { numRuns: 200, includeErrorInReport: true },
+    );
+  });
+
+  it("property: a question asked, shown and answered at t1 <= t2 <= t3 is read with exactly these times", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -86_400, max: 86_400 }),
+        fc.integer({ min: 0, max: 86_400 }),
+        fc.integer({ min: 0, max: 86_400 }),
+        (asked, toShown, toAnswered) => {
+          const t1 = at(asked);
+          const t2 = at(asked + toShown);
+          const t3 = at(asked + toShown + toAnswered);
+          const text = jsonl([
+            writerQuestion({ id: "q-0000abcd", asked_at: t1 }),
+            writerShown("q-0000abcd", t2),
+            writerAnswered("q-0000abcd", t3),
+          ]);
+
+          const log = readEventLog(text);
+
+          expect(log.questions.map(timesOf)).toEqual([
+            {
+              id: "q-0000abcd",
+              kind: "checkpoint",
+              asked_at: t1,
+              shown_at: t2,
+              answered_at: t3,
+            },
+          ]);
         },
       ),
       { numRuns: 200, includeErrorInReport: true },
