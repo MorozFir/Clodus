@@ -2,9 +2,12 @@
 // EN: type, stories, the stages of the bolt type, escalation to the coordinator and the worker marker per backend.
 // RU: Тесты задания, которое пишет `aidlc-run start` (история bolt-runner-contract AC-4; интерпретация I-5): болт, worktree,
 // RU: тип, истории, стадии типа болта, эскалация координатору и признак рабочего для каждого бэкенда.
+// EN: The command prefix of a subagent worker exports AIDLC_BOLT of its bolt (story run-start-admission-lock AC-3).
+// RU: Префикс команд рабочего-субагента экспортирует AIDLC_BOLT его болта (история run-start-admission-lock AC-3).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { subagentCommandPrefix } from "../hook/worker-profile.js";
 import { REPOSITORY_ROOT } from "../shared/test-helpers.js";
 import {
   BOLT_OF_TYPE,
@@ -106,8 +109,24 @@ describe("brief of a started run", () => {
     const brief = readBrief(subagent["brief"]);
     expect(brief).toContain("agent_id");
     expect(brief).toContain(
-      `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${String(subagent["worktree"])} && `,
+      `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent AIDLC_BOLT=${BOLT_OF_TYPE["simple-construction-bolt"]}; cd ${String(subagent["worktree"])} && `,
     );
+  });
+
+  it("run-start-admission-lock#AC-3 the brief of a subagent worker gives the command prefix that exports AIDLC_BOLT of its bolt next to AIDLC_ROLE and AIDLC_BACKEND", async () => {
+    // EN: Arrange and act: a started subagent bolt.
+    // RU: Подготовка и действие: запущенный болт субагента.
+    const fixture = makeRunFixture();
+    const bolt = BOLT_OF_TYPE["tdd-verified-construction-bolt"];
+    const result = await startBolt(fixture, bolt, "subagent");
+    const worktree = String(result["worktree"]);
+
+    // EN: Assert: the literal prefix with AIDLC_BOLT, the same text the hook checks.
+    // RU: Проверка: буквальный префикс с AIDLC_BOLT, тот же текст, который проверяет хук.
+    const brief = readBrief(result["brief"]);
+    const prefix = `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent AIDLC_BOLT=${bolt}; cd ${worktree} && `;
+    expect(brief).toContain(`    ${prefix}`);
+    expect(subagentCommandPrefix(worktree, bolt)).toBe(prefix);
   });
 
   it("worker-completes-record-order#AC-1 the brief of a worker states that the worker completes the bolt record before the coordinator ends the run with aidlc-run finish", async () => {
