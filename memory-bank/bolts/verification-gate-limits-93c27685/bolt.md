@@ -3,15 +3,18 @@ id: verification-gate-limits-93c27685
 unit: verification-gate
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - gate-test-run-limits
   - refuter-limit-precedence
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T09:00:00.000Z
+completed: "2026-11-03T03:17:10Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-11-03T09:30:00.000Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - verification-gate-loop-fixes-93c27685
 enables_bolts:
@@ -28,7 +31,9 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/gate/tests/test-run-limits.ts
+    - integrations/specsmd/src/gate/tests/refuter-precedence.ts
 models:
   complexity:
     level: medium
@@ -38,6 +43,12 @@ models:
     rationale: score 7 (2+1+2+2) -> medium
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verification-gate-limits-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verification-gate-limits-93c27685
+  base_commit: 3fcd746086ab91623961b50180079d2c11b1244c
 ---
 
 # Bolt: verification-gate-limits-93c27685

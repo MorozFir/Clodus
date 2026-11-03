@@ -2,11 +2,11 @@
 unit: verification-gate
 intent: parallelisation-followups-93c27685
 phase: inception
-status: draft
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-10-30T15:00:00Z
-updated: 2026-10-30T15:00:00Z
+created: 2026-10-30T15:00:00.000Z
+updated: 2026-10-30T15:00:00.000Z
 ---
 
 # Unit Brief: verification-gate

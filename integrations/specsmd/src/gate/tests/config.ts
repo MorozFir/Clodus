@@ -2,12 +2,13 @@
 // RU: Загрузка, проверка и слияние `memory-bank/verification.yaml` (п. 4.15 дизайна).
 import { accessSync, constants, existsSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { delimiter, isAbsolute, join, resolve } from "node:path";
+import { delimiter, isAbsolute, join, relative, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { AidlcError } from "../../shared/errors.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
 import { canonicalJson } from "./canonical-json.js";
+import { resolveGateRefuters } from "./refuter-precedence.js";
 import {
   COMMAND_NAMES,
   SINGLE_ROUND_RULE_VERSION,
@@ -951,7 +952,75 @@ export async function loadEffectiveConfig(options: {
   if (review !== undefined) {
     throw reviewKeyError(boltPath);
   }
-  return resolveEffectiveConfig(config, { cwd: options.cwd, override });
+  const effective = resolveEffectiveConfig(config, {
+    cwd: options.cwd,
+    override,
+  });
+  const refuters = await resolveGateRefuters({
+    root: options.cwd,
+    project: {
+      file: relativeFile(options.cwd, configPath),
+      value: await projectRefuters(configPath),
+    },
+    bolt: {
+      file: `memory-bank/bolts/${options.bolt}/bolt.md`,
+      value: boltRefuters(override),
+    },
+  });
+  writeOnce(`max_parallel_refuters: ${String(refuters.value)} (${refuters.source})`, false);
+  for (const text of refuters.warnings) {
+    writeOnce(text, true);
+  }
+  return {
+    ...effective,
+    loop: { ...effective.loop, max_parallel_refuters: refuters.value },
+  };
+}
+
+// EN: Lines already written by this process (each warning is printed once).
+// RU: Строки, уже записанные этим процессом (каждое предупреждение печатается один раз).
+const printed = new Set<string>();
+
+function writeOnce(text: string, once: boolean): void {
+  if (once) {
+    if (printed.has(text)) {
+      return;
+    }
+    printed.add(text);
+  }
+  process.stderr.write(`${text}\n`);
+}
+
+function relativeFile(cwd: string, path: string): string {
+  const rel = relative(cwd, path);
+  return rel.startsWith("..") || isAbsolute(rel) ? path : rel;
+}
+
+function refutersValue(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isInteger(value)
+    ? value
+    : undefined;
+}
+
+// EN: The raw `loop.max_parallel_refuters` of the project file, `undefined` when the file does not set it.
+// RU: Исходное `loop.max_parallel_refuters` файла проекта, `undefined`, если файл его не задает.
+async function projectRefuters(path: string): Promise<number | undefined> {
+  const raw: unknown = parseYaml(await readFile(path, "utf8"));
+  const loop = isRecord(raw) ? raw["loop"] : undefined;
+  return isRecord(loop) ? refutersValue(loop["max_parallel_refuters"]) : undefined;
+}
+
+// EN: The value of the bolt override, given flat or inside `loop`; `loop` wins as in the override merge.
+// RU: Значение переопределения болта, заданное плоско или внутри `loop`; `loop` важнее, как при слиянии.
+function boltRefuters(override: unknown): number | undefined {
+  if (!isRecord(override)) {
+    return undefined;
+  }
+  const loop = override["loop"];
+  const nested = isRecord(loop)
+    ? refutersValue(loop["max_parallel_refuters"])
+    : undefined;
+  return nested ?? refutersValue(override["max_parallel_refuters"]);
 }
 
 /**

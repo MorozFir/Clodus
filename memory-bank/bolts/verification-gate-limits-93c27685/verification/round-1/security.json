@@ -1,0 +1,59 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-limits-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "3fcd746086ab91623961b50180079d2c11b1244c",
+  "reviewed_tree": "f62410f3c9ccb9d759ee5ca7ba71bbb30c400a25",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/config.ts",
+      "verdict": "no-sink",
+      "note": "New refuter resolution re-reads verification.yaml with yaml parse (no custom tags) and the bolt.md override; values pass only as integers (refutersValue) after resolveEffectiveConfig already validated them (count at config.ts:418), and execution.yaml values pass integerAtLeast(1). Output is a stderr line with a fixed repository-relative file name; no path, command or capability is derived from the values."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/green.ts",
+      "verdict": "no-sink",
+      "note": "Only adds testRun: true to the coverage step; the coverage command was already configured by verification.yaml and run without a shell before the change."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/refuter-precedence.ts",
+      "verdict": "no-sink",
+      "note": "Pure precedence over validated integers from loadExecutionLimits and the verification/bolt values; no sink."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/run-step.ts",
+      "verdict": "no-sink",
+      "note": "argv still built by expandCommand and executed without a shell; withWorkers appends one argument --maxWorkers=<validated integer>. Env merge adds only AIDLC_TEST_RUN_SLOT on top of process.env (shared/exec.ts:58), options.env still applies last."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/run-tests.ts",
+      "verdict": "no-sink",
+      "note": "Same pattern as run-step.ts: lock wrapper, one appended validated --maxWorkers argument, slot marker env; no new input reaches argv."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+      "verdict": "no-sink",
+      "note": "Lock paths derive from git rev-parse --git-common-dir plus fixed suffixes (precedent G2); reclaimedSlots only reads .lock records and logs the path. Re-entrant marker check requires the exact common dir and a live pid > 0 (isProcessAlive rejects pid <= 0); setting the marker needs control of the gate's own environment, same principal. A worktree raising tests.max_parallel_runs in its own execution.yaml only widens test concurrency: resource volume, excluded as dos-volume."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/refuter-precedence.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file; no findings per exclusions."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/test-run-limits.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file; no findings per exclusions."
+    },
+    {
+      "file": "integrations/specsmd/testdata/verification-gate-limits-93c27685/probe.mjs",
+      "verdict": "no-sink",
+      "note": "Test fixture command run only by tests; no reviewer-directed text."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}
