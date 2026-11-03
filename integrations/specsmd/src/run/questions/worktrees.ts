@@ -67,9 +67,13 @@ export async function topicBranch(
 
 /**
  * EN: Coordinator work tree of the intent: when `root` is not on the intent's `git.topic_branch`, the work tree of that
- * EN: branch from `git worktree list`; otherwise `git.topic_worktree` or `root` (`coordinatorRoot`).
+ * EN: branch from `git worktree list`; otherwise `git.topic_worktree` or `root` (`coordinatorRoot`). In a bolt
+ * EN: worktree (or a work tree that may be one) it is only the topic worktree of the trusted topic; when that cannot be
+ * EN: resolved an `AidlcError` with the reason is thrown, and the bolt worktree is never returned.
  * RU: Рабочее дерево координатора намерения: если `root` не на ветке `git.topic_branch` намерения - рабочее дерево этой
- * RU: ветки из `git worktree list`; иначе `git.topic_worktree` или `root` (`coordinatorRoot`).
+ * RU: ветки из `git worktree list`; иначе `git.topic_worktree` или `root` (`coordinatorRoot`). В рабочем дереве болта
+ * RU: (или в дереве, которое может им быть) это только тематическое рабочее дерево доверенной темы; если его нельзя
+ * RU: определить, бросается `AidlcError` с причиной, и рабочее дерево болта никогда не возвращается.
  */
 export async function resolveCoordinatorRoot(
   root: string,
@@ -80,15 +84,27 @@ export async function resolveCoordinatorRoot(
   }
   // EN: In a bolt worktree `requirements.md` is a file the worker can write, so neither `git.topic_branch` nor
   // EN: `git.topic_worktree` is read from it: the coordinator work tree comes from the topic branch of the repository
-  // EN: (`resolveTrustedLevel`), and an unknown one is the work tree itself, never a path named by the worker.
+  // EN: (`resolveTrustedLevel`). A topic that fails closed, or a trusted topic that names no existing topic worktree,
+  // EN: is an error: the work tree itself is a tree the worker can write and is never the coordinator root.
   // RU: В рабочем дереве болта `requirements.md` - файл, доступный рабочему для записи, поэтому ни `git.topic_branch`,
   // RU: ни `git.topic_worktree` из него не читаются: рабочее дерево координатора берется по ветке темы репозитория
-  // RU: (`resolveTrustedLevel`), а неизвестное - это само рабочее дерево, но не путь, названный рабочим.
+  // RU: (`resolveTrustedLevel`). Тема с отказом или доверенная тема без существующего тематического рабочего дерева -
+  // RU: ошибка: само рабочее дерево доступно рабочему для записи и никогда не является корнем координатора.
   if ((await worktreeKind(root)).kind !== "other") {
     const trusted = await resolveTrustedLevel(root, intent);
-    return trusted.status === "trusted"
-      ? (trusted.coordinatorRoot ?? root)
-      : root;
+    if (trusted.status !== "trusted") {
+      throw new AidlcError(
+        "coordinator-root",
+        `the coordinator work tree of intent ${intent} cannot be resolved from ${root}: ${trusted.reason}`,
+      );
+    }
+    if (trusted.coordinatorRoot === null) {
+      throw new AidlcError(
+        "coordinator-root",
+        `the coordinator work tree of intent ${intent} cannot be resolved from ${root}: the trusted topic (${trusted.source}) names no existing topic worktree`,
+      );
+    }
+    return trusted.coordinatorRoot;
   }
   const topic = await topicBranch(root, intent);
   if (topic !== null && (await currentBranch(root)) !== topic) {
