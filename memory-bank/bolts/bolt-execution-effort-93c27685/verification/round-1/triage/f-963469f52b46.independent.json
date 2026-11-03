@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-effort-93c27685",
+  "round": 1,
+  "finding": "f-963469f52b46",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:179-185",
+      "note": "a non-empty model effort list replaces the client map entirely: nearestEffort(modelEfforts, ...) is used and nearestSupportedEffort(profile, ...) is skipped"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:192",
+      "note": "client_effort: mapEffort(profile, effort) is computed from the model-list effort with no check against the client map"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:201",
+      "note": "the only effort note compares the requested effort with the model-list result; when xhigh is in the list no note is emitted"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:254-259",
+      "note": "mapEffort returns null when the client map has no entry for the effort"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/config/profiles.ts:179-189",
+      "note": "per-model effort entries are validated only against EFFORTS, not against the client effort map, so a list with xhigh beside a map without xhigh is accepted"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:448-456",
+      "note": "a null client_effort is passed to the launch as effort null with no warning, so the worker starts without the resolved effort"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an effort taken from a non-empty per-model list is ever reconciled with the client effort map before mapEffort. resolve.ts:179-185 picks the effort from the model list alone, line 192 maps it with mapEffort, which returns null for a missing map entry (profiles.ts:258), the note at line 201 only reports model-list replacement, and per-model lists are validated only against the effort scale (profiles.ts:179-189), while at base_commit d2e6da9d every effort went through nearestSupportedEffort. For the stated trigger the assignment therefore carries effort xhigh, client_effort null and no note, and run/start.ts:448-456 launches the worker without any effort, a medium-severity silent degradation introduced by this bolt."
+}

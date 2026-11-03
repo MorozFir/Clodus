@@ -50,4 +50,7 @@ export interface CoverageResult {
   // EN: Definitions without a mapping entry.
   // RU: Определения без записи в таблице отображения.
   readonly unmapped: string[];
+  // EN: Exempt catalogue keys that are absent from the catalogue or mapped by a definition.
+  // RU: Исключенные ключи каталога, которых нет в каталоге или на которые отображается определение.
+  readonly staleExemptions: string[];
 }

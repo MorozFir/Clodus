@@ -1,0 +1,58 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-effort-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "072a9085e61c6d9152450363b1730328a14c85cc",
+  "coverage": [
+    {"file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "reviewed", "note": "exempt list defaults, duplicate exempt keys deduplicated, stale detection covers absent and mapped keys; no gap found"},
+    {"file": "integrations/specsmd/src/models/catalog/types.ts", "verdict": "reviewed", "note": "type-only addition"},
+    {"file": "integrations/specsmd/src/models/cli/doctor.ts", "verdict": "reviewed", "note": "error row uses the client map only because no model is resolved; note is shown in the table; no gap found"},
+    {"file": "integrations/specsmd/src/models/config/profiles.ts", "verdict": "reviewed", "note": "nearestEffort extraction keeps empty-list and tie behavior"},
+    {"file": "integrations/specsmd/src/models/resolve/resolve.ts", "verdict": "reviewed", "note": "one finding: client_effort is not re-checked against the client map after the model list picks the effort"},
+    {"file": "integrations/specsmd/src/models/catalog/coverage.test.ts", "verdict": "reviewed", "note": "test file"},
+    {"file": "integrations/specsmd/src/models/catalog/orphan-exemption.test.ts", "verdict": "reviewed", "note": "test file"},
+    {"file": "integrations/specsmd/src/models/cli/effort-per-model-cli.test.ts", "verdict": "reviewed", "note": "test file"},
+    {"file": "integrations/specsmd/src/models/resolve/effort-per-model.test.ts", "verdict": "reviewed", "note": "test file"}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Effort chosen from the model list may have no client mapping, client_effort is null",
+      "claim": "When the resolved model lists an effort that the client effort map lacks, resolve returns that effort with client_effort null and no note, because the client map is no longer consulted once the model has a non-empty list.",
+      "trigger": "Project layer lists models.<m>.effort = [low, high, xhigh] for client C, the effort map of C maps only low, medium and high, and the stage effort is xhigh: nearestEffort keeps xhigh (it is in the model list), mapEffort(profile, 'xhigh') returns null.",
+      "impact": "The coordinator receives an assignment with client_effort null and no replacement note, so the effort cannot be passed to the client; before the change the client map substituted the nearest mapped effort with a note. Severity drops if validation elsewhere guarantees model lists are subsets of the client map (not seen in the code read).",
+      "location": {
+        "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+        "line_start": 180,
+        "line_end": 192,
+        "symbol": "resolveStage",
+        "snippet": "client_effort: mapEffort(profile, effort),"
+      },
+      "evidence": [
+        {"ref": "integrations/specsmd/src/models/resolve/resolve.ts:180-183", "role": "source", "note": "effort chosen from the model list alone when it is non-empty"},
+        {"ref": "integrations/specsmd/src/models/resolve/resolve.ts:192", "role": "missing-guard", "note": "mapEffort result is used without checking it against the client map; guard: apply nearestSupportedEffort(profile, effort, preferLower) to the model-list result and add a client note when it changes"},
+        {"ref": "integrations/specsmd/src/models/config/profiles.ts:254-259", "role": "sink", "note": "mapEffort returns null for an effort without a map entry"}
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "effort-per-model#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// project: clients.C.models.m.effort = ['low','high','xhigh']; profile C effort map has only low/medium/high; stage effort xhigh\nconst a = resolveStage(context, stage);\nexpect(a.client_effort).not.toBeNull();\nexpect(Object.values(profileEffortMap)).toContain(a.client_effort);"
+      },
+      "recommendation": "Make the final effort one that both the model list and the client effort map support, or report the client-side replacement in a note, so client_effort is never null for a resolved assignment whose client has an effort map.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does config validation require a model effort list to be a subset of the client effort map?", "why_unresolved": "Validation code for project models was not read in full; if such a rule exists the finding is unreachable."}
+  ]
+}

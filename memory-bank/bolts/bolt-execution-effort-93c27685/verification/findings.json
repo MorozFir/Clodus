@@ -1,0 +1,309 @@
+{
+  "bolt": "bolt-execution-effort-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "3adeb7cca9f969cab6dd231e31b12a29d5451e9f109d9589a8b462bcfdb811bd",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b36e5fa03df9",
+      "history": [
+        {
+          "at": "2026-11-03T03:56:42Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:57:58Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:58:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-3adeb7cca9f9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The only test of AC-2 drives the undiscovered path where the row has error null; the failed path (flags failed, error message set) with the replacement note is not asserted.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "all tiers are unsupported, so discovered is false and error is null",
+            "ref": "integrations/specsmd/src/models/cli/effort-per-model-cli.test.ts:64-106",
+            "role": "test"
+          },
+          {
+            "note": "error branch of rowOf",
+            "ref": "integrations/specsmd/src/models/cli/doctor.ts:127-134",
+            "role": "source"
+          }
+        ],
+        "impact": "The row that carries an actual error message is the literal reading of 'an error row'; a regression of the note on that row would pass the suite. Code does spread layerRow there, so the behavior is present today.",
+        "location": {
+          "file": "integrations/specsmd/src/models/cli/doctor.ts",
+          "line_end": 133,
+          "line_start": 133,
+          "snippet": "error: discovered ? error.message : null,",
+          "symbol": "rowOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a doctor test for a discovered client with a failing stage that asserts the note in the JSON row and in the table line.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "Configure a discovered client whose resolution fails (for example every candidate excluded by a bound) with effort map {low,medium} and a stage that asks for high; run doctor --json; expect the row with flags ['failed'] to have notes containing 'effort: high -> medium (not supported by client client-a)' and the table line to contain both the error text and the note."
+        },
+        "rule": "effort-per-model#AC-2",
+        "severity": "low",
+        "spec_ref": "effort-per-model#AC-2",
+        "title": "Doctor error row of a discovered, failed stage is not tested for the replacement note",
+        "trigger": "A client with discovered models whose stage resolution throws ResolutionError reaches the catch branch with discovered true; if the note were dropped in the table when error text is appended, no test would fail."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: add that test.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low: no test for the effort note on a discovered failed-stage error row (code carries it).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3adeb7cca9f9.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "87419efd562ebdfca570c4361d5ce11c23608b19d1500f4121103a6fd1e22890",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b2e3358ca222",
+      "history": [
+        {
+          "at": "2026-11-03T03:56:42Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:58:42Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-87419efd562e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "The table filters notes starting with 'effort: ' for all rows, which changes the output of successful rows that the plan limited to error rows.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "AC-2 names an error row only",
+            "ref": "memory-bank/bolts/bolt-execution-effort-93c27685/vc-01-plan.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "author lists the wider behavior as a deviation",
+            "ref": "memory-bank/bolts/bolt-execution-effort-93c27685/vc-03-implementation-notes.md:46",
+            "role": "spec"
+          }
+        ],
+        "impact": "Output format of an existing command changes for callers that parse the table; the implementation notes list it as a deviation. No test pins the wider behavior for successful rows. Needs the bolt owner to accept or narrow it.",
+        "location": {
+          "file": "integrations/specsmd/src/models/cli/doctor.ts",
+          "line_end": 212,
+          "line_start": 212,
+          "snippet": "...row.notes.filter((note) => note.startsWith(\"effort: \")),",
+          "symbol": "table"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether replacement notes on successful rows belong in the table; either record the decision with a test or restrict the cell to error rows.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "effort-per-model#AC-2",
+        "title": "Doctor table flags cell now shows effort notes for every row, not only error rows",
+        "trigger": "Any successfully resolved row whose effort was replaced (by the model list or the client map) now prints the note in the flags column of aidlc-models doctor."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: the doctor table shows effort notes on every row, not only error rows; harmless and more informative, deviation recorded in vc-03.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "963469f52b4698986a7f2e4bfeb83230b1904aea3fd1c9a288a16080a8cf0328",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "31110d641dc1",
+      "history": [
+        {
+          "at": "2026-11-03T03:56:42Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:57:58Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:58:41Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-963469f52b46",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "When the resolved model lists an effort that the client effort map lacks, resolve returns that effort with client_effort null and no note, because the client map is no longer consulted once the model has a non-empty list.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "effort chosen from the model list alone when it is non-empty",
+            "ref": "integrations/specsmd/src/models/resolve/resolve.ts:180-183",
+            "role": "source"
+          },
+          {
+            "note": "mapEffort result is used without checking it against the client map; guard: apply nearestSupportedEffort(profile, effort, preferLower) to the model-list result and add a client note when it changes",
+            "ref": "integrations/specsmd/src/models/resolve/resolve.ts:192",
+            "role": "missing-guard"
+          },
+          {
+            "note": "mapEffort returns null for an effort without a map entry",
+            "ref": "integrations/specsmd/src/models/config/profiles.ts:254-259",
+            "role": "sink"
+          }
+        ],
+        "impact": "The coordinator receives an assignment with client_effort null and no replacement note, so the effort cannot be passed to the client; before the change the client map substituted the nearest mapped effort with a note. Severity drops if validation elsewhere guarantees model lists are subsets of the client map (not seen in the code read).",
+        "location": {
+          "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+          "line_end": 192,
+          "line_start": 180,
+          "snippet": "client_effort: mapEffort(profile, effort),",
+          "symbol": "resolveStage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the final effort one that both the model list and the client effort map support, or report the client-side replacement in a note, so client_effort is never null for a resolved assignment whose client has an effort map.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// project: clients.C.models.m.effort = ['low','high','xhigh']; profile C effort map has only low/medium/high; stage effort xhigh\nconst a = resolveStage(context, stage);\nexpect(a.client_effort).not.toBeNull();\nexpect(Object.values(profileEffortMap)).toContain(a.client_effort);"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "effort-per-model#AC-1",
+        "title": "Effort chosen from the model list may have no client mapping, client_effort is null",
+        "trigger": "Project layer lists models.<m>.effort = [low, high, xhigh] for client C, the effort map of C maps only low, medium and high, and the stage effort is xhigh: nearestEffort keeps xhigh (it is in the model list), mapEffort(profile, 'xhigh') returns null."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: map or report the missing client effort mapping in resolve (models).",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium edge-case, not load-bearing: client_effort is null when the model list names an effort the client map lacks; recorded as intentional in the implementation notes.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-963469f52b46.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
