@@ -1,0 +1,113 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-merge-request-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "3fcd746086ab91623961b50180079d2c11b1244c",
+  "reviewed_tree": "66c5be7cea835e4577e2647b5acdbabd48e6a4da",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "reviewed", "note": "compose happens for every target before the tag and the writes, so a refusal for the second target leaves nothing behind. The scope release-<v>/hotfix-<name> has no hash, so all memory-bank bolts and intents are folded; vc-01-plan.md design 3.1 says this is intended ('A scope without a hash (release, hotfix, legacy intent) owns no bolt')." },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "reviewed", "note": "limits come from config.merge_request; files are passed through only when condensed. A legacy intent id without a hash folds its own bolts too; vc-01-plan.md design 3.1 says this is intended." },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "null/non-object section, non-integer, zero, negative, non-finite and unknown keys are all reported with their path; handled the same way as the commit section." },
+    { "file": "integrations/specsmd/src/git/config/merge-request-limit.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/config/project-config.test.ts", "verdict": "reviewed", "note": "only the key list was extended" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.test.ts", "verdict": "reviewed", "note": "the AC-3 property adds 256 characters of slack above fullBody([]), so it never reaches the refusal window of the finding on the total-line step" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "reviewed", "note": "walked every condensation step, the fold predicate (path depth, area, hash), the empty list, the threshold boundary, the frontmatter files round trip (YAML serializer, list validation on read) and the refusal path" },
+    { "file": "integrations/specsmd/src/schema/git-config.schema.json", "verdict": "reviewed", "note": "integer/minimum 1/additionalProperties false match the loader" },
+    { "file": "memory-bank/git.yaml", "verdict": "reviewed", "note": "values match the defaults" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/bolt.md", "verdict": "skipped", "note": "bolt record, not code" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "bolt record, not code" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md", "verdict": "reviewed", "note": "used as the intended behavior; the edge-case list is 'none'" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan; tests read directly" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/vc-03-implementation-notes.md", "verdict": "skipped", "note": "notes of the implementer; skipped on purpose so the review stays independent" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/conflicts.json", "verdict": "skipped", "note": "loop state" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate report" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/gates/green-0-2.json", "verdict": "skipped", "note": "gate report; nothing failing to repeat" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate report" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate report" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/state.json", "verdict": "skipped", "note": "loop state" },
+    { "file": "memory-bank/bolts/git-model-merge-request-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "test lock" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/git-model/construction-log.md", "verdict": "skipped", "note": "log, not code" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "off-by-one",
+      "rule": null,
+      "title": "Total-line step refuses limits that the text without changes fits",
+      "claim": "The last step replaces the changes section with '<N> files changed (<counts>)', which is longer than 'None.'. When the limit lies between the body with 'None.' and the body with that total line, composeMergeRequest refuses with a message claiming the text without the change list exceeds the limit, which is false.",
+      "trigger": "limits { bodyMaxLength: fullBody([]).length + 10, moduleFilesThreshold: 20 } with 100 changes in 100 distinct modules (m00/a.ts ... m99/a.ts). The body with 'None.' fits. The 'all' step gives 100 count lines, and the total line '100 files changed (A 100)' is 20 characters longer than 'None.', so every step exceeds the limit. RefusalError: 'merge request text without the change list is longer than the limit'.",
+      "impact": "A developer who sets a tight body_max_length gets a refusal whose message points at the wrong cause (the summary, breaking and verification text), with no hint that the total line is the problem. The plan property 'any limit not below the length of the text without changes SHALL return a body of at most the limit' does not hold in this window of about 15-40 characters. Low, because the default 65536 leaves this window far from realistic input. It would be higher if callers derive the limit from the text without changes.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+        "line_start": 156,
+        "line_end": 161,
+        "symbol": "renderCondensed",
+        "snippet": ": `${String(changes.length)} files changed (${countsOf(changes)})`;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:226-247", "role": "missing-guard", "note": "guard: after the 'total' step fails, try build(\"None.\") and return it (condensed, with files) if it fits, or else word the refusal by what actually did not fit. Example: `const minimal = build(\"None.\"); if (minimal.length <= limit) return { title, body: minimal, condensed: true, files: ... };`" },
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:245-247", "role": "sink", "note": "the refusal message states the text without the change list is too long" },
+        { "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:87-88", "role": "spec", "note": "property bound: any limit not below the length of the text without changes" },
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.test.ts:653", "role": "test", "note": "the property starts at fullBody([]).length + 256 and so never reaches the window" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "merge-request-size-limit#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a limit that fits the text without changes never refuses\", () => {\n  const changes = Array.from({ length: 100 }, (_, i) => ({ kind: \"A\" as const, path: `m${String(i).padStart(2, \"0\")}/a.ts` }));\n  const limit = fullBody([]).length + 10;\n  const result = compose(changes, { bodyMaxLength: limit, moduleFilesThreshold: 20 });\n  expect(result.body.length).toBeLessThanOrEqual(limit);\n  expect(result.condensed).toBe(true);\n});"
+      },
+      "recommendation": "Make the last fallback the body with 'None.', or a total line that always fits, so a limit that the fixed sections fit never refuses. Refuse only when build(\"None.\") itself exceeds the limit, which is what the message says.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "UTF-16 body limit does not bound the argv byte limit that publish enforces",
+      "claim": "composeMergeRequest limits the body in UTF-16 code units (any positive integer from git.yaml). publish then passes the body as one argv element and refuses at 131072 UTF-8 bytes. A body accepted and written by intent finish can therefore be refused at publish, which is the failure the story exists to prevent.",
+      "trigger": "(a) merge_request.body_max_length: 200000 in git.yaml (for example for GitLab, whose description limit is larger): a 150000-character ASCII body is not condensed, then publish refuses it with 'has an argument of 150000 bytes'. (b) With the default 65536: a body of 65536 code units that is mostly Cyrillic or CJK paths (2-3 UTF-8 bytes per unit) reaches 131072 or more bytes, and findOversizedStep refuses it.",
+      "impact": "The developer runs intent finish successfully, then publish refuses ('nothing is pushed'). They must lower the limit by hand and run finish again. Low, because the default limit with mostly ASCII paths stays below the argv limit. Medium if projects are expected to raise body_max_length for GitLab or use non-ASCII file names.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+        "line_start": 223,
+        "line_end": 223,
+        "symbol": "composeMergeRequest",
+        "snippet": "if (full.length <= limit) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:62-63", "role": "sink", "note": "the body becomes one argv element of gh/glab" },
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:101", "role": "sink", "note": "MAX_ARGV_ELEMENT_BYTES = 131072" },
+        { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:115-116", "role": "sink", "note": "byte-length check that refuses at publish" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:393", "role": "missing-guard", "note": "guard: cap body_max_length below MAX_ARGV_ELEMENT_BYTES at load, and/or in composeMergeRequest also require Buffer.byteLength(body, \"utf8\") < MAX_ARGV_ELEMENT_BYTES at each step: `const fits = (b: string) => b.length <= limit && Buffer.byteLength(b, \"utf8\") < MAX_ARGV_ELEMENT_BYTES;`" },
+        { "ref": "integrations/specsmd/src/schema/git-config.schema.json:78", "role": "missing-guard", "note": "the schema has no maximum" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "merge-request-size-limit#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a body within the limit is publishable\", () => {\n  const changes = Array.from({ length: 3000 }, (_, i) => ({ kind: \"A\" as const, path: `docs/ru/\\u0434\\u043e\\u043a\\u0443\\u043c\\u0435\\u043d\\u0442-${String(i)}.md` }));\n  const { title, body } = compose(changes, { bodyMaxLength: 65536, moduleFilesThreshold: 5000 });\n  const steps = buildPublishPlan({ remote: \"origin\", prTool: \"gh\", source: \"feature/x\", mergeRequests: [{ target: \"dev\", title, body, file: \"/x\" }] });\n  expect(findOversizedStep(steps)).toBeUndefined();\n});"
+      },
+      "recommendation": "Keep a body accepted by composeMergeRequest within what publish can pass. Either bound body_max_length below the argv element limit, or include the UTF-8 byte length in the fit test of each condensation step.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is a merge request file edited by hand after finish (body grown above body_max_length) supposed to be checked again at publish?",
+      "why_unresolved": "publish.ts reads the body without comparing it to config.merge_request, and the story only covers generation. Not reported as a finding."
+    },
+    {
+      "question": "Should config-init write the new merge_request section into a freshly created git.yaml?",
+      "why_unresolved": "config-init.ts render() lists every other section but not merge_request. Absent keys take the defaults, so nothing fails; whether the section must be discoverable is a documentation decision."
+    }
+  ]
+}

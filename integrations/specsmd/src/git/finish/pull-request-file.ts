@@ -4,8 +4,14 @@ import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { EncodingError, FrontmatterError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
-import type { GitConfig } from "../config/config.js";
-import { renderChangeList, type Change } from "../messages/changes.js";
+import { DEFAULT_GIT_CONFIG, type GitConfig } from "../config/config.js";
+import {
+  groupByModule,
+  oneLine,
+  renderChangeList,
+  type Change,
+  type ChangeKind,
+} from "../messages/changes.js";
 import { assertValidMessage } from "../messages/templates.js";
 
 // EN: The prepared MR/PR file: Markdown with the frontmatter `aidlc-merge-request/v1`.
@@ -32,6 +38,22 @@ export interface MergeRequestFile {
   readonly title: string;
   readonly body: string;
   readonly tag?: string;
+  /**
+   * EN: Full per-file list (`<kind> <path>` per change, in diff order) of a condensed body; absent otherwise.
+   * RU: Полный список файлов (`<kind> <path>` на изменение, в порядке diff) сжатого тела; иначе отсутствует.
+   */
+  readonly files?: readonly string[];
+}
+
+/**
+ * EN: Size limits of the generated body: maximum length in UTF-16 code units and the file count above which a module
+ * EN: is listed as counts per status.
+ * RU: Ограничения размера создаваемого тела: максимальная длина в единицах UTF-16 и число файлов, выше которого модуль
+ * RU: выводится как количества по статусам.
+ */
+export interface MergeRequestLimits {
+  readonly bodyMaxLength: number;
+  readonly moduleFilesThreshold: number;
 }
 
 export interface ComposeInput {
@@ -43,6 +65,21 @@ export interface ComposeInput {
   readonly breaking: readonly string[];
   readonly verification: readonly string[];
   readonly changes: readonly Change[];
+  /** EN: Defaults: `DEFAULT_GIT_CONFIG.merge_request`. RU: По умолчанию: `DEFAULT_GIT_CONFIG.merge_request`. */
+  readonly limits?: MergeRequestLimits;
+}
+
+/**
+ * EN: Composed text: `condensed` tells whether the changes section was shortened; `files` is the full per-file list of
+ * EN: a condensed body and is absent when the body holds the full list.
+ * RU: Составленный текст: `condensed` показывает, сокращен ли раздел изменений; `files` - полный список файлов сжатого
+ * RU: тела, отсутствует, если тело содержит полный список.
+ */
+export interface ComposedMergeRequest {
+  readonly title: string;
+  readonly body: string;
+  readonly condensed: boolean;
+  readonly files?: readonly string[];
 }
 
 /**
@@ -63,29 +100,151 @@ export function mergeRequestPath(selector: MergeRequestSelector): string {
 const bullets = (items: readonly string[]): string =>
   items.length === 0 ? "None." : items.map((item) => `- ${item}`).join("\n");
 
+const KIND_ORDER: readonly ChangeKind[] = ["A", "M", "D", "T", "U", "X"];
+
+// EN: Counts per change kind as `A 2, M 1`; kinds without changes are omitted.
+// RU: Количества по видам изменений в виде `A 2, M 1`; виды без изменений опускаются.
+function countsOf(changes: readonly Change[]): string {
+  return KIND_ORDER.map(
+    (kind) =>
+      [kind, changes.filter((change) => change.kind === kind).length] as const,
+  )
+    .filter(([, count]) => count > 0)
+    .map(([kind, count]) => `${kind} ${String(count)}`)
+    .join(", ");
+}
+
+const HASH_SUFFIX = /-([0-9a-f]{8})$/;
+
+// EN: True for a path below `memory-bank/bolts/<id>/` or `memory-bank/intents/<id>/` that does not belong to `scope`:
+// EN: a bolt belongs to the scope when its id ends with the hash of the scope, an intent directory when it is the scope.
+// RU: Истина для пути внутри `memory-bank/bolts/<id>/` или `memory-bank/intents/<id>/`, не относящегося к `scope`:
+// RU: болт относится к scope, если его id оканчивается хешем scope, каталог интента - если он совпадает со scope.
+function isOutsideScope(path: string, scope: string): boolean {
+  const parts = path.split("/");
+  const area = parts[1];
+  const id = parts[2];
+  if (
+    parts[0] !== "memory-bank" ||
+    parts.length < 4 ||
+    id === undefined ||
+    (area !== "bolts" && area !== "intents")
+  ) {
+    return false;
+  }
+  if (area === "intents") {
+    return id !== scope;
+  }
+  const hash = HASH_SUFFIX.exec(scope)?.[1];
+  return hash === undefined || !id.endsWith(`-${hash}`);
+}
+
+type ModuleMode = "files" | "threshold" | "all" | "total";
+
+// EN: Text of the changes section for one condensation step.
+// EN: `fold`: the files of other bolts and intents of `memory-bank/` are one summary line;
+// EN: `mode`: modules above the threshold, every module or the whole list as counts.
+// RU: Текст раздела изменений для одного шага сжатия.
+// RU: `fold`: файлы других болтов и интентов `memory-bank/` - одна строка итога;
+// RU: `mode`: модули выше порога, каждый модуль или весь список как количества.
+function renderCondensed(
+  changes: readonly Change[],
+  scope: string,
+  fold: boolean,
+  mode: ModuleMode,
+  threshold: number,
+): string {
+  if (mode === "total") {
+    return changes.length === 0
+      ? "None."
+      : `${String(changes.length)} files changed (${countsOf(changes)})`;
+  }
+  const outside = fold
+    ? changes.filter((change) => isOutsideScope(change.path, scope))
+    : [];
+  const kept = fold
+    ? changes.filter((change) => !isOutsideScope(change.path, scope))
+    : changes;
+  const lines: string[] = [];
+  for (const group of groupByModule(kept)) {
+    if (
+      mode === "all" ||
+      (mode === "threshold" && group.changes.length > threshold)
+    ) {
+      lines.push(`${oneLine(group.module)}: ${countsOf(group.changes)}`);
+    } else {
+      lines.push(`${oneLine(group.module)}:`);
+      for (const change of group.changes) {
+        lines.push(`  ${change.kind} ${oneLine(change.path)}`);
+      }
+    }
+  }
+  if (outside.length > 0) {
+    lines.push(
+      `memory-bank bolts and intents outside ${oneLine(scope)}: ${String(outside.length)} files (${countsOf(outside)})`,
+    );
+  }
+  return lines.length === 0 ? "None." : lines.join("\n");
+}
+
 /**
- * EN: Title `merge(<scope>): merge <source> into <target>` and the body with the four sections.
- * RU: Заголовок `merge(<scope>): merge <source> into <target>` и тело с четырьмя разделами.
+ * EN: Title `merge(<scope>): merge <source> into <target>` and the body with the four sections. A body longer than
+ * EN: the limit is condensed step by step until it fits (files of other bolts and intents, large modules, every module,
+ * EN: one total line); when the other sections alone exceed the limit, the call is refused (exit 3).
+ * RU: Заголовок `merge(<scope>): merge <source> into <target>` и тело с четырьмя разделами. Тело длиннее предела
+ * RU: сжимается по шагам, пока не уместится (файлы других болтов и интентов, большие модули, каждый модуль, одна
+ * RU: строка итога); если остальные разделы сами превышают предел, вызов отклоняется (код 3).
  */
-export function composeMergeRequest(input: ComposeInput): {
-  title: string;
-  body: string;
-} {
+export function composeMergeRequest(
+  input: ComposeInput,
+): ComposedMergeRequest {
   const summary = input.summary?.trim() ?? "";
-  const list = renderChangeList(input.changes);
-  const sections: [string, string][] = [
-    [
-      "Summary",
-      summary === "" ? `Merge ${input.source} into ${input.target}.` : summary,
-    ],
-    ["Changes per module", list === "" ? "None." : list],
-    ["Breaking changes", bullets(input.breaking)],
-    ["Verification", bullets(input.verification)],
-  ];
-  return {
-    title: `merge(${input.scope}): merge ${input.source} into ${input.target}`,
-    body: `${sections.map(([name, text]) => `## ${name}\n\n${text}`).join("\n\n")}\n`,
+  const defaults = DEFAULT_GIT_CONFIG.merge_request;
+  const limit = input.limits?.bodyMaxLength ?? defaults.body_max_length;
+  const threshold =
+    input.limits?.moduleFilesThreshold ?? defaults.module_files_threshold;
+  const build = (changesText: string): string => {
+    const sections: [string, string][] = [
+      [
+        "Summary",
+        summary === ""
+          ? `Merge ${input.source} into ${input.target}.`
+          : summary,
+      ],
+      ["Changes per module", changesText],
+      ["Breaking changes", bullets(input.breaking)],
+      ["Verification", bullets(input.verification)],
+    ];
+    return `${sections.map(([name, text]) => `## ${name}\n\n${text}`).join("\n\n")}\n`;
   };
+  const title = `merge(${input.scope}): merge ${input.source} into ${input.target}`;
+  const list = renderChangeList(input.changes);
+  const full = build(list === "" ? "None." : list);
+  if (full.length <= limit) {
+    return { title, body: full, condensed: false };
+  }
+  const steps: readonly (readonly [boolean, ModuleMode])[] = [
+    [true, "files"],
+    [true, "threshold"],
+    [true, "all"],
+    [true, "total"],
+  ];
+  for (const [fold, mode] of steps) {
+    const body = build(
+      renderCondensed(input.changes, input.scope, fold, mode, threshold),
+    );
+    if (body.length <= limit) {
+      return {
+        title,
+        body,
+        condensed: true,
+        files: input.changes.map((change) => `${change.kind} ${change.path}`),
+      };
+    }
+  }
+  throw new RefusalError(
+    `merge request text without the change list is longer than the limit of ${String(limit)} characters (merge_request.body_max_length of memory-bank/git.yaml)`,
+  );
 }
 
 /**
@@ -103,6 +262,9 @@ export async function writeMergeRequestFile(
   document.set("title", file.title);
   if (file.tag !== undefined) {
     document.set("tag", file.tag);
+  }
+  if (file.files !== undefined) {
+    document.set("files", [...file.files]);
   }
   await mkdir(dirname(path), { recursive: true });
   await writeAtomic(
@@ -168,6 +330,16 @@ export async function readMergeRequestFile(
       `${path}: frontmatter key tag must be a non-empty string`,
     );
   }
+  const files = document.get("files");
+  if (
+    files !== undefined &&
+    (!Array.isArray(files) ||
+      !files.every((item): item is string => typeof item === "string"))
+  ) {
+    throw new RefusalError(
+      `${path}: frontmatter key files must be a list of strings`,
+    );
+  }
   const body = document.body.toString("utf8");
   return {
     source: textOf(document, "source", path),
@@ -175,6 +347,7 @@ export async function readMergeRequestFile(
     title: textOf(document, "title", path),
     body: body.startsWith("\n") ? body.slice(1) : body,
     ...(tag === undefined ? {} : { tag }),
+    ...(files === undefined ? {} : { files }),
   };
 }
 

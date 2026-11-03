@@ -3,12 +3,12 @@ id: git-model-merge-request-93c27685
 unit: git-model
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - merge-request-size-limit
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T00:00:00.000Z
+completed: "2026-11-03T00:52:09Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -36,7 +36,9 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/git/finish/pull-request-file.ts
+    - integrations/specsmd/src/git/config/config.ts
 models:
   complexity:
     level: medium
@@ -47,6 +49,12 @@ models:
     rationale: score 6 (2+1+1+2), risk public-interface -> low+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/git-model-merge-request-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-git-model-merge-request-93c27685
+  base_commit: 3fcd746086ab91623961b50180079d2c11b1244c
 ---
 
 # Bolt: git-model-merge-request-93c27685

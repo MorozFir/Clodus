@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-merge-request-93c27685",
+  "round": 1,
+  "finding": "f-607bcf1bf612",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/git-model/stories/merge-request-size-limit.md:22",
+      "note": "Then clause names both condensations joined by 'and' for any body above the limit, with no ordering or 'as far as needed' qualifier"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:24-31",
+      "note": "plan reads the criterion as ordered fallback steps applied 'until the body fits'"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:226-243",
+      "note": "first step [true, \"files\"] only folds foreign memory-bank files and returns as soon as the body fits, so modules above the threshold keep per-file lists"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:169-180",
+      "note": "in mode 'files' every module group is listed per file regardless of the threshold; counts are one line per module group"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/messages/changes.ts:54-57",
+      "note": "module is the first two directory segments, so counts are per module, not per directory inside it"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-1 requires both condensations whenever the body exceeds the limit or allows applying them stepwise until the body fits. composeMergeRequest returns at the first step that fits (pull-request-file.ts:232-243), and step [true, \"files\"] renders every module per file (lines 169-180), so with the stated trigger src/big stays listed per file although it exceeds the threshold, while the story text at line 22 states both outcomes unconditionally. The code follows the plan's reading, which differs from the literal criterion; the limit is respected either way, so the reported low severity and the needs-decision framing fit."
+}

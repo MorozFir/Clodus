@@ -22,6 +22,7 @@ const KEYS = [
   "pr_tool",
   "name_max_length",
   "commit",
+  "merge_request",
 ];
 
 // EN: Built-in attribution signature patterns the project file keeps.

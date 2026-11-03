@@ -198,6 +198,7 @@ export async function finishFlow(
       file: string;
       source: string;
       body: string;
+      files?: readonly string[];
     }[] = [];
     for (const target of new Set([MAIN_BRANCH, config.target_branch])) {
       const range = `${config.remote}/${target}`;
@@ -212,18 +213,23 @@ export async function finishFlow(
         range,
         branch,
       );
-      const { title, body } = composeMergeRequest({
+      const { title, body, files } = composeMergeRequest({
         scope: `${kind}-${name}`,
         source: branch,
         target,
         ...text,
         changes,
+        limits: {
+          bodyMaxLength: config.merge_request.body_max_length,
+          moduleFilesThreshold: config.merge_request.module_files_threshold,
+        },
       });
       assertGeneratedMergeRequest(`${title}\n\n${body}`, config);
       documents.push({
         target,
         title,
         body,
+        ...(files === undefined ? {} : { files }),
         source: branch,
         file: join(entry.path, mergeRequestPath(selector)),
       });

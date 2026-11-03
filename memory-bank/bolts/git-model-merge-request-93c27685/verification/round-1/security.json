@@ -1,0 +1,59 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-merge-request-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "3fcd746086ab91623961b50180079d2c11b1244c",
+  "reviewed_tree": "66c5be7cea835e4577e2647b5acdbabd48e6a4da",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/git/commands/flow.ts",
+      "verdict": "no-sink",
+      "note": "only passes validated merge_request limits into composeMergeRequest and the optional files list into writeMergeRequestFile; assertGeneratedMergeRequest still runs on title and body before the write"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/topic-file.ts",
+      "verdict": "no-sink",
+      "note": "same wiring as flow.ts; no new input source, the forbidden-pattern check on title and body is kept"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "no-sink",
+      "note": "untrusted repository config (memory-bank/git.yaml) adds merge_request; unknown keys are refused and values must be positive integers (Number.isInteger and > 0), so no type confusion or prototype keys reach consumers; a large body_max_length only disables condensation"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/merge-request-limit.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/project-config.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/pull-request-file.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+      "verdict": "no-sink",
+      "note": "condensed body lines pass module names, paths and scope through oneLine (control characters JSON-quoted), same as renderChangeList; the raw files list goes only into YAML frontmatter through the yaml library serializer (Document.set) and is read back with a list-of-strings type check; publish.ts uses only source, target, title, body and tag of the parsed file, so the files list reaches no command or platform sink; refusal message carries only the numeric limit"
+    },
+    {
+      "file": "integrations/specsmd/src/schema/git-config.schema.json",
+      "verdict": "no-sink",
+      "note": "declarative schema; additionalProperties false and minimum 1 match the runtime validator"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the yaml serializer emit file paths that contain a newline followed by '---' or '...' so that the frontmatter reader in shared/frontmatter.ts never sees a bare delimiter line?",
+      "why_unresolved": "Running a node snippet against the yaml package was outside the bolt permission profile. From the code, multi-line strings are emitted as quoted or indented block scalars, which the reader's exact-match check for '---'/'...' does not match, and title already used the same path before this change; the files list is also not consumed by publish."
+    }
+  ]
+}
