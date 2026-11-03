@@ -461,8 +461,9 @@ describe("metrics accuracy: symlinked inputs are refused", () => {
       },
     ];
     for (const item of cases) {
-      const files = accuracyFiles();
-      delete files[item.path];
+      const files = Object.fromEntries(
+        Object.entries(accuracyFiles()).filter(([path]) => path !== item.path),
+      );
       const root = makeMinimalRepo(files);
       mkdirSync(dirname(join(root, item.path)), { recursive: true });
       symlinkSync(
@@ -570,7 +571,7 @@ describe("metrics accuracy: durations are whole seconds", () => {
 describe("metrics accuracy: bolts are addressed by their directory", () => {
   it("reads run records and waves of a bolt by its directory name when the frontmatter id differs", async () => {
     const directory = "fx-acc-dir-0000eeee";
-    const files = accuracyFiles({
+    const withDefault = accuracyFiles({
       [boltPath(directory)]: boltMd({
         id: "fx-acc-renamed-0000eeee",
         unit: "fx-acc",
@@ -581,7 +582,11 @@ describe("metrics accuracy: bolts are addressed by their directory", () => {
       [boltPath(directory, "model-runs.jsonl")]:
         `${runRecordLine({ bolt: directory }, "subagent")}\n`,
     });
-    delete files[boltPath(ACC_BOLT)];
+    const files = Object.fromEntries(
+      Object.entries(withDefault).filter(
+        ([path]) => path !== boltPath(ACC_BOLT),
+      ),
+    );
     const root = makeMinimalRepo(files);
 
     const set = await runJson(root, ["intent", ACC_INTENT]);
