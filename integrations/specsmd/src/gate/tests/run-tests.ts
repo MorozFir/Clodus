@@ -48,8 +48,8 @@ export async function runTestCommand(
   options: TestRunOptions,
 ): Promise<TestRun> {
   const limits = await loadRunLimits(options.cwd);
-  const { value } = await withGateTestRun(options.cwd, () =>
-    runUnlocked(options, limits),
+  const { value } = await withGateTestRun(options.cwd, (env) =>
+    runUnlocked(options, limits, env),
   );
   return value;
 }
@@ -57,6 +57,7 @@ export async function runTestCommand(
 async function runUnlocked(
   options: TestRunOptions,
   limits: RunLimits,
+  env: Readonly<Record<string, string>>,
 ): Promise<TestRun> {
   const dir = await mkdtemp(join(tmpdir(), "aidlc-gate-"));
   try {
@@ -79,6 +80,7 @@ async function runUnlocked(
     try {
       result = await exec(argv, {
         cwd: options.cwd,
+        env,
         ...(options.timeoutMs === undefined
           ? {}
           : { timeoutMs: options.timeoutMs }),

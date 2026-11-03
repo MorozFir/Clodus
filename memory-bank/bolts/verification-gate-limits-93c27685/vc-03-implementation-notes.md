@@ -29,6 +29,7 @@ two stub modules are implemented; the 24 locked tests of the bolt pass.
 - **Vitest detection** matches an argument whose basename is `vitest` or `vitest.<js|mjs|cjs>`; options `--maxWorkers`, `--max-workers` and `--poolOptions*` of the profile win over the limit.
 - **Reclaim log** is produced by a read-only check before the slot is taken, as the plan decides; an unreadable record is logged without a pid.
 - **Bolt value forms** `verification.loop.max_parallel_refuters` and flat `verification.max_parallel_refuters` are both read; the `loop` form wins, as in the override merge.
+- **Re-entrant lock** (green attempts 1-5 timed out in nested unit-test runs): the holder of a slot exports `AIDLC_TEST_RUN_SLOT=<holder pid>:<common dir>` to the processes it starts (`withGateTestRun` passes it to the callback, which hands it to `exec`). A nested `withGateTestRun` takes no slot when the marker names the same common directory and a live holder pid; a marker of another repository or of a dead holder is ignored, so the lock tests in temporary repositories still take the lock. `--maxWorkers` injection is unchanged.
 - **Project file name** in the source and warning is the path relative to the working root (`memory-bank/verification.yaml` by default).
 
 ## Deviations

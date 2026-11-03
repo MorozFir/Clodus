@@ -152,6 +152,30 @@ function holderPid(text: string): number | null {
   }
 }
 
+// EN: Environment variable the holder of a slot exports to the processes it starts: `<holder pid>:<common dir>`.
+// RU: Переменная окружения, которую владелец слота передает запускаемым процессам: `<pid владельца>:<общий каталог>`.
+export const SLOT_MARKER = "AIDLC_TEST_RUN_SLOT";
+
+// EN: True when the marker names `commonDir` and a live holder process (a marker of another repository or of a dead
+// EN: holder gives no right to skip the lock).
+// RU: True, если маркер называет `commonDir` и живой процесс-владелец (маркер другого репозитория или мертвого
+// RU: владельца не дает права пропустить блокировку).
+function holdsSlot(commonDir: string, marker: string | undefined): boolean {
+  if (marker === undefined) {
+    return false;
+  }
+  const separator = marker.indexOf(":");
+  if (separator <= 0) {
+    return false;
+  }
+  const pid = Number(marker.slice(0, separator));
+  return (
+    marker.slice(separator + 1) === commonDir &&
+    Number.isInteger(pid) &&
+    isProcessAlive(pid)
+  );
+}
+
 // EN: The absolute git common directory of `cwd`, `null` outside a repository.
 // RU: Абсолютный общий каталог git для `cwd`, `null` вне репозитория.
 async function commonDirOf(cwd: string): Promise<string | null> {
@@ -175,7 +199,7 @@ async function commonDirOf(cwd: string): Promise<string | null> {
  */
 export async function withGateTestRun<T>(
   cwd: string,
-  run: () => Promise<T>,
+  run: (env: Readonly<Record<string, string>>) => Promise<T>,
   options: GateTestRunOptions = {},
 ): Promise<GateTestRunResult<T>> {
   const limits = await loadRunLimits(cwd);
@@ -183,7 +207,14 @@ export async function withGateTestRun<T>(
   if (commonDir === null) {
     // EN: Outside a repository there is no shared lock domain.
     // RU: Вне репозитория нет общей области блокировки.
-    return { value: await run(), waited: false, waitMs: 0, reclaimed: [] };
+    return { value: await run({}), waited: false, waitMs: 0, reclaimed: [] };
+  }
+  if (holdsSlot(commonDir, process.env[SLOT_MARKER])) {
+    // EN: Re-entrant: an ancestor process of this one holds a slot of the same lock domain for its whole run (the
+    // EN: marker is inherited by child processes), so a nested run takes no further slot.
+    // RU: Повторный вход: процесс-предок держит слот этой же области блокировки на весь свой запуск (маркер
+    // RU: наследуется дочерними процессами), поэтому вложенный запуск не занимает еще один слот.
+    return { value: await run({}), waited: false, waitMs: 0, reclaimed: [] };
   }
   const reclaimed = await reclaimedSlots(commonDir, limits.maxParallelRuns);
   for (const slot of reclaimed) {
@@ -204,7 +235,7 @@ export async function withGateTestRun<T>(
           : { timeoutMs: options.timeoutMs }),
         ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
       },
-      run,
+      () => run({ [SLOT_MARKER]: `${String(process.pid)}:${commonDir}` }),
     );
     if (result.waited) {
       process.stderr.write(

@@ -63,11 +63,11 @@ function tail(text: string): string {
  */
 export async function runStep(options: StepOptions): Promise<StepRun> {
   if (options.testRun !== true) {
-    return runUnlocked(options, null);
+    return runUnlocked(options, null, {});
   }
   const limits = await loadRunLimits(options.cwd);
-  const { value } = await withGateTestRun(options.cwd, () =>
-    runUnlocked(options, limits),
+  const { value } = await withGateTestRun(options.cwd, (env) =>
+    runUnlocked(options, limits, env),
   );
   return value;
 }
@@ -75,6 +75,7 @@ export async function runStep(options: StepOptions): Promise<StepRun> {
 async function runUnlocked(
   options: StepOptions,
   limits: RunLimits | null,
+  slotEnv: Readonly<Record<string, string>>,
 ): Promise<StepRun> {
   const dir = await mkdtemp(join(tmpdir(), "aidlc-step-"));
   try {
@@ -87,7 +88,9 @@ async function runUnlocked(
         ...(options.timeoutMs === undefined
           ? {}
           : { timeoutMs: options.timeoutMs }),
-        ...(options.env === undefined ? {} : { env: options.env }),
+        ...(options.env === undefined && Object.keys(slotEnv).length === 0
+          ? {}
+          : { env: { ...slotEnv, ...options.env } }),
       });
       let content: string | null = null;
       if (options.read !== undefined) {
