@@ -1,0 +1,102 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-guard-high-fixes-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "185a2bc2ef442d815e18e4fd5c8f71445e672f1a",
+  "reviewed_tree": "7939ddadfa36c77e26d15a0dcacde39c232feaba",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+      "verdict": "candidate",
+      "note": "Worker Bash line (worker-profile.ts:834) -> readFormProblem -> sedScriptProblem. The two-reading fix closes the `}` case of f-b2cca47e5002 and the start-offset memo is sound (a reading from an offset is deterministic). The GNU label-end model still omits \\r, \\v and \\f, which GNU sed treats as whitespace; reported as parser-differential (predates_change). Quadratic labelEnd slicing not reported (exclusion dos-volume)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+      "verdict": "no-sink",
+      "note": "resolveCoordinatorRoot now throws on fail-closed and on a trusted topic without coordinatorRoot; trusted coordinatorRoot comes from base_commit requirements cross-checked with git worktree list (trusted-root.ts:338-357), so the bolt worktree is never returned on that path. The early `return root` when the intent dir is missing (line 82-84) cannot reach the log: appendEvent calls requireIntent (events.ts:77), and a worker-created intent dir goes through the trusted path and fails closed. inbox/answer refuse workers (commands.ts:213, 298)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-high-fixes.test.ts",
+      "verdict": "no-sink",
+      "note": "test only"
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/guard-high-fixes.test.ts",
+      "verdict": "no-sink",
+      "note": "test only"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "sed label ended by \\r, \\v or \\f hides a w or e command from the worker read rule",
+      "claim": "The checker ends a sed label only at space, tab, `;`, newline (and `}` in the earliest reading), while GNU sed's read_label ends it at any isspace character, so a label followed by a carriage return, vertical tab or form feed and then `w`/`e` is read by the checker as one long label and the write or run command is never checked.",
+      "trigger": "A worker runs `sed -n ':x<CR>wpath/to/locked.test.ts' input` or `sed -n 't<FF>e id' input` (raw CR/FF bytes inside single quotes). parseCommandLine keeps them in the word (shell.ts:770); the allow rule `sed -n` matches (profile.ts:83); sedScriptProblem(':x\\rwout') -> labelEnd (line 170) finds no stop and returns script.length, gnuLabelEnd (line 212) finds none either, so no second reading starts and the result is null (allowed). For 't\\fe id' labelEnd stops at the space after `e`, the reading resumes at `id` and `i` swallows the rest of the line as text: null. GNU sed ends the label at the CR/FF, then skips it as whitespace and runs `w`/`e`.",
+      "impact": "A worker writes any file (locked tests, hook or settings files outside owned_paths) or runs any program through `e`, bypassing the permission profile and writeProblem; this is the same capability escape as f-b2cca47e5002, which this bolt was meant to close 'under every reading of where the label ends'. Severity drops to info if the installed GNU sed's read_label stops only at blanks (space/tab), not at isspace.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+        "line_start": 211,
+        "line_end": 216,
+        "symbol": "ScriptIndex.gnuLabelEnd",
+        "snippet": "this.gnuLabelStops ??= nextStopTable(this.script, \" \\t;\\n\");"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/worker-profile.ts:834",
+          "role": "source",
+          "note": "words of the worker's Bash command reach readFormProblem; the allow rule `sed -n` already matched at line 830"
+        },
+        {
+          "ref": "integrations/specsmd/src/run/profile.ts:83",
+          "role": "source",
+          "note": "`sed -n` is a worker read command; only the structural check stands between it and sed"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:168-172",
+          "role": "missing-guard",
+          "note": "earliest label end: /[ \\t;\\n}]/ does not include \\r, \\v, \\f"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211-216",
+          "role": "missing-guard",
+          "note": "the 'GNU end' model uses stops \" \\t;\\n\" only, so it agrees with the earliest reading and no second reading is pushed"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:313-325",
+          "role": "sink",
+          "note": "label command continues at `earliest`; gnu === earliest, so the w/e after the CR/FF is never reached and line 368 returns null"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:752-772",
+          "role": "source",
+          "note": "single-quoted text is copied verbatim, so raw control characters survive into the sed script word"
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.65,
+      "origin": "predates_change",
+      "spec_ref": "guard-high-findings-fix#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { expect, it } from \"vitest\";\nimport { sedScriptProblem, sedReadProblem } from \"./worker-read-forms.js\";\nit(\"reports a write or run after a label ended by \\\\r, \\\\v or \\\\f\", () => {\n  for (const script of [\":x\\rwout.txt\", \":x\\vwout.txt\", \":x\\fwout.txt\", \"t\\fe id\", \"t\\re id\", \"bx\\r:x\\rW out\"]) {\n    expect(sedScriptProblem(script), JSON.stringify(script)).not.toBeNull();\n    expect(sedReadProblem([\"-n\", script, \"src/x.ts\"]), JSON.stringify(script)).not.toBeNull();\n  }\n});"
+      },
+      "recommendation": "Model the GNU label end with every isspace character (space, \\t, \\n, \\v, \\f, \\r) plus `;`, in both labelEnd and gnuLabelEnd, or simpler: treat any control character in a sed script as a problem, so the checker and GNU sed cannot disagree on whitespace.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the worker model of a bolt (or content steering it) issuing Bash calls under the worker permission profile",
+        "gain": "arbitrary file write and program execution outside the profile through an allowed `sed -n` call"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does GNU sed's read_label (compile.c) stop at ISSPACE (including \\r, \\v, \\f) or only at ISBLANK, and does compile_program skip \\r/\\v/\\f between commands?",
+      "why_unresolved": "The security role cannot run sed or read the GNU sed source; the local NEWS/changelog do not state the label terminator set. The prior refuter verdict of f-b2cca47e5002 relied on the same 'whitespace, ; and newline' model. Running `printf 'a\\n' | sed -n $':x\\rwout.txt'` and checking for out.txt settles it."
+    }
+  ]
+}

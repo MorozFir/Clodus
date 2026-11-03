@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guard-high-fixes-93c27685",
+  "round": 1,
+  "finding": "f-0ebf1edd39f9",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:168-172",
+      "note": "Reviewed tree: labelEnd stops only at /[ \\t;\\n}]/, so for ':x\\rwout' it returns script.length."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211-216",
+      "note": "Reviewed tree: gnuLabelEnd stops only at ' \\t;\\n', also script.length for ':x\\rwout'."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-324",
+      "note": "earliest === gnu, no second reading is queued, at = script.length and sedScriptProblem returns null."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:169-173",
+      "note": "At base_commit 185a2bc2 (git show 185a2bc2:integrations/specsmd/src/hook/worker-read-forms.ts): the same labelEnd with /[ \\t;\\n}]/, so ':x\\rwout' also ran to the end of the script."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:227",
+      "note": "At base_commit 185a2bc2: at = labelEnd(script, at + 1); the only label reading, which skipped the CR-hidden write in the same way."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/guard-high-findings-fix.md:22",
+      "note": "AC-1 names a label followed by '}' and a text command; CR, VT and FF terminators are not part of its Given."
+    }
+  ],
+  "rationale": "The claim turns on whether a label terminated by CR, VT or FF hides a following w/W/e command from sedScriptProblem, and whether the bolt introduced that gap. In the reviewed tree both labelEnd (worker-read-forms.ts:170) and the new gnuLabelEnd (line 212) lack those characters, so ':x\\rwout' yields null at lines 318-324, but at base_commit labelEnd (base lines 169-173, used at line 227) had the identical stop set and let the same script through the same way. The change added a second reading without narrowing any terminator, so the defect exists in the same form at base and is outside AC-1, whose Given is the '}' case only; whether GNU sed actually ends a label at these characters was not executed here and stays for the human reviewer."
+}
