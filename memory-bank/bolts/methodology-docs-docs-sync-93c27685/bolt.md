@@ -3,14 +3,14 @@ id: methodology-docs-docs-sync-93c27685
 unit: methodology-docs
 intent: parallelisation-followups-93c27685
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - docs-bilingual-sync
   - vendored-flow-sync
   - autonomy-check-on-activation
-created: 2026-10-30T15:00:00Z
-started: 2026-11-03T00:00:00Z
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T00:00:00.000Z
+completed: "2026-11-03T05:15:27Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
