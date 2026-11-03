@@ -3,14 +3,14 @@ id: human-interface-question-path-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - ask-resume-and-delivery
   - question-log-hygiene
 created: 2026-10-30T15:00:00Z
-started: null
+started: 2026-11-03T02:20:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - bolt-execution-run-state-93c27685
@@ -38,6 +38,12 @@ models:
     rationale: score 10 (3+2+3+2) -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-question-path-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-question-path-93c27685
+  base_commit: 1317ce0b3b550a8549744cc96ee188a52f3956b9
 ---
 
 # Bolt: human-interface-question-path-93c27685
