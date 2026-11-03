@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-effort-93c27685",
+  "round": 1,
+  "finding": "f-3adeb7cca9f9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/cli/effort-per-model-cli.test.ts:64-106",
+      "note": "the only doctor test that asserts the replacement note marks every tier unsupported, so doctor computes discovered as false and the row has no failed flag and a null error"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/doctor.ts:127-134",
+      "note": "the catch branch sets flags ['failed'] and error to the message only when discovered is true; that variant of the row is never paired with a replaced effort in a test"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/doctor.ts:210-214",
+      "note": "the table cell joins the effort notes with the error text only when error is not null, and no test exercises that combination"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/doctor.test.ts:121-161",
+      "note": "the discovered failed-row test keeps the full effort map, so its rows carry no replacement note and it asserts no note"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/stories/effort-per-model.md:23",
+      "note": "AC-2: given an error row, when shown, then the replacement note is visible"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that no test shows the replacement note on a doctor row whose client has discovered models and whose stage fails, so the row is flagged failed and has a non-null error. The only test that asserts the note uses a client with every tier unsupported, so discovered is false and error is null (effort-per-model-cli.test.ts:64-106, doctor.ts:132-133); the discovered failed-row test in doctor.test.ts:121-161 keeps the full effort map and asserts no note, and a search finds no other doctor test that asserts an effort note. The coverage gap is real, but the main behavior of AC-2 (the note in the JSON row and in the table line of an error row from the same layerRow spread at doctor.ts:131) is asserted, and only the error-text variant is untested, so low fits the coverage rule."
+}
