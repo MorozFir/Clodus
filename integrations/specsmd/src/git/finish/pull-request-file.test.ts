@@ -645,9 +645,7 @@ describe("merge request size limit: bound of the body", () => {
       fc.string({ unit: "binary-ascii", minLength: 1, maxLength: 8 }),
     );
     const change = fc.record({
-      kind: fc.constantFrom("A", "M", "D", "T", "U", "X") as fc.Arbitrary<
-        Change["kind"]
-      >,
+      kind: fc.constantFrom("A", "M", "D", "T", "U", "X"),
       path: fc
         .array(segment, { minLength: 1, maxLength: 5 })
         .map((parts) => parts.join("/")),
@@ -787,9 +785,7 @@ describe("merge request size limit: full per-file list in the file", () => {
       "\u{1d538}.md",
     );
     const change = fc.record({
-      kind: fc.constantFrom("A", "M", "D", "T", "U", "X") as fc.Arbitrary<
-        Change["kind"]
-      >,
+      kind: fc.constantFrom("A", "M", "D", "T", "U", "X"),
       path: fc
         .array(segment, { minLength: 1, maxLength: 5 })
         .map((parts) => parts.join("/")),
