@@ -3,21 +3,29 @@ id: bolt-execution-run-state-93c27685
 unit: bolt-execution
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - run-start-admission-lock
   - run-finish-integration-state
   - run-named-causes
 created: 2026-10-30T15:00:00Z
-started: null
+started: 2026-11-03T00:30:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - bolt-execution-finish-isolation-93c27685
 enables_bolts:
   - human-interface-question-path-93c27685
 owned_paths:
+  - integrations/specsmd/src/run/finish.ts
+  - integrations/specsmd/src/run/finish.test.ts
+  - integrations/specsmd/src/run/integration.ts
+  - integrations/specsmd/src/run/integration.test.ts
+  - integrations/specsmd/src/run/brief.ts
+  - integrations/specsmd/src/run/brief.test.ts
+  - integrations/specsmd/src/hook/worker-profile.ts
+  - integrations/specsmd/src/hook/worker-profile.test.ts
   - integrations/specsmd/src/run/start.ts
   - integrations/specsmd/src/run/start.test.ts
   - integrations/specsmd/src/run/admission.ts
@@ -53,6 +61,12 @@ models:
     rationale: score 9 (3+2+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-run-state-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-run-state-93c27685
+  base_commit: 4d86d6f78a45e89df29578233b26ece96830ec89
 ---
 
 # Bolt: bolt-execution-run-state-93c27685
