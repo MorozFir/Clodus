@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "round": 1,
+  "finding": "f-6fbe045e7198",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:593-598",
+      "note": "gitCommand pins only when AIDLC_GIT_BIN is set; otherwise returns [gitExecutable(cwd)]"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:607-615",
+      "note": "gitExecutable returns integrations/specsmd/bin/aidlc-git of the git top level of cwd when it exists"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:627-629",
+      "note": "runGit spawns that executable; gitCompletion calls it with process.cwd() at line 669"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "launcher resolves root from git rev-parse --show-toplevel of $PWD and execs node on that root's dist entry"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/stories/worker-completes-record-order.md:22",
+      "note": "AC-1 allows the coordinator to make the completion commit only with tools of the topic worktree"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/requirements.md:52",
+      "note": "FR-1 names the coordinator running bolt-complete.cjs itself in a bolt worktree as the same risk"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-01-plan.md:51-53",
+      "note": "the bolt's design covers only the AIDLC_GIT_BIN-pinned case; nothing sets or requires the pin for the coordinator"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on what bolt-complete.cjs runs when the coordinator starts the topic copy in a bolt worktree with AIDLC_GIT_BIN unset. Lines 593-598 fall through to gitExecutable, which at 607-613 picks the launcher under the git top level of cwd, the bolt worktree, and that launcher (bin/aidlc-git:10-23) execs the dist of the same worktree, so worker-written files run in the coordinator process. Story AC-1 and FR-1 line 52 name exactly this coordinator path and require topic tools only, while the bolt's change pins only an explicitly set AIDLC_GIT_BIN, so the criterion is not met for a case the story names and high fits."
+}

@@ -1,14 +1,18 @@
-// EN: Integration of a finished run by `aidlc-run finish`: the bolt record is completed in the bolt worktree, the bolt
-// EN: branch is merged with `aidlc-git integrate` from the topic worktree, the run is marked finished and integrated in
+// EN: Integration of a finished run by `aidlc-run finish`: the bolt record completed and committed by the worker in the
+// EN: bolt worktree is checked as data (no file of the bolt worktree runs), the bolt branch is merged with
+// EN: `aidlc-git integrate` of the running toolkit from the topic worktree, the run is marked finished and integrated in
 // EN: `run-state.json` and the coordinator events are committed on the topic branch. Every external step is a port.
-// RU: Интеграция завершенного запуска командой `aidlc-run finish`: запись болта завершается в worktree болта, ветка болта
-// RU: сливается через `aidlc-git integrate` из worktree topic, запуск помечается завершенным и интегрированным в
-// RU: `run-state.json`, события координатора коммитятся в ветку topic. Каждый внешний шаг - порт.
+// RU: Интеграция завершенного запуска командой `aidlc-run finish`: запись болта, завершенная и закоммиченная рабочим в
+// RU: worktree болта, проверяется как данные (ни один файл worktree болта не запускается), ветка болта сливается через
+// RU: `aidlc-git integrate` запущенного инструментария из worktree topic, запуск помечается завершенным и
+// RU: интегрированным в `run-state.json`, события координатора коммитятся в ветку topic. Каждый внешний шаг - порт.
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { IntegrationHistory } from "../git/state/integration.js";
 import { RefusalError } from "../git/errors.js";
+import { formatError } from "../shared/errors.js";
 import { exec as defaultExec } from "../shared/exec.js";
-import { readFrontmatter } from "../shared/frontmatter.js";
+import { FrontmatterDocument } from "../shared/frontmatter.js";
 import { commitCoordinatorEvents } from "./questions/commit-events.js";
 import type { CommitEventsResult } from "./questions/commit-events.js";
 import { activeRun } from "./run-state.js";
@@ -38,8 +42,8 @@ export interface StepOutput {
  */
 export interface CompleteInput {
   readonly root: string;
-  // EN: Topic worktree: the toolkit script is taken from it, never from the bolt worktree.
-  // RU: Worktree topic: скрипт инструментария берется из него, а не из worktree болта.
+  // EN: Topic worktree: its integration history tells whether the bolt is already integrated.
+  // RU: Worktree topic: его история интеграции показывает, интегрирован ли болт.
   readonly topicRoot: string;
   readonly intent: string;
   readonly bolt: string;
@@ -65,13 +69,17 @@ export interface IntegrationSteps {
   // EN: Topic worktree of the intent: the worktree of `git.topic_branch` in `git worktree list`.
   // RU: Worktree topic намерения: worktree ветки `git.topic_branch` в `git worktree list`.
   readonly topicRoot: (root: string, intent: string) => Promise<string>;
-  // EN: `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` in the bolt worktree when `bolt.md` is not complete,
-  // EN: then a commit of the changes on the bolt branch.
-  // RU: `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` в worktree болта, если `bolt.md` не завершен, затем
-  // RU: коммит изменений в ветке болта.
+  // EN: Check that the worker completed and committed `bolt.md` on the bolt branch; the record is read as data, no
+  // EN: completion script or other file of the bolt worktree runs and nothing is committed there. A missing completion
+  // EN: is a `RunRefusedError`; a bolt already integrated passes.
+  // RU: Проверка, что рабочий завершил и закоммитил `bolt.md` в ветке болта; запись читается как данные, ни скрипт
+  // RU: завершения, ни другой файл worktree болта не запускается и ничего там не коммитится. Отсутствие завершения -
+  // RU: `RunRefusedError`; уже интегрированный болт проходит.
   readonly complete: (input: CompleteInput) => Promise<StepOutput>;
-  // EN: `aidlc-git integrate --bolt <bolt> --intent <intent>` with the topic worktree as working directory.
-  // RU: `aidlc-git integrate --bolt <bolt> --intent <intent>` с worktree topic в качестве рабочего каталога.
+  // EN: `aidlc-git integrate --bolt <bolt> --intent <intent>` of the running toolkit (`node <GIT_ENTRY>`) with the topic
+  // EN: worktree as working directory; `AIDLC_GIT_BIN` and the launchers of the work trees are not used.
+  // RU: `aidlc-git integrate --bolt <bolt> --intent <intent>` запущенного инструментария (`node <GIT_ENTRY>`) с worktree
+  // RU: topic в качестве рабочего каталога; `AIDLC_GIT_BIN` и лаунчеры рабочих деревьев не используются.
   readonly integrate: (input: IntegrateInput) => Promise<StepOutput>;
   // EN: `commitCoordinatorEvents` of the topic worktree.
   // RU: `commitCoordinatorEvents` worktree topic.
@@ -81,24 +89,13 @@ export interface IntegrationSteps {
   ) => Promise<CommitEventsResult>;
 }
 
-// EN: Timeout of `aidlc-git integrate` and `bolt-complete.cjs` in milliseconds.
-// RU: Тайм-аут `aidlc-git integrate` и `bolt-complete.cjs` в миллисекундах.
+// EN: Timeout of `aidlc-git integrate` in milliseconds.
+// RU: Тайм-аут `aidlc-git integrate` в миллисекундах.
 const STEP_TIMEOUT_MS = 600_000;
 
 // EN: Timeout of a plain git query in milliseconds.
 // RU: Тайм-аут обычного запроса git в миллисекундах.
 const GIT_TIMEOUT_MS = 60_000;
-
-const COMPLETE_SCRIPT = join(
-  ".specsmd",
-  "aidlc",
-  "scripts",
-  "bolt-complete.cjs",
-);
-
-// EN: Launcher of `aidlc-git` in a work tree root.
-// RU: Лаунчер `aidlc-git` в корне рабочего дерева.
-const GIT_LAUNCHER = join("integrations", "specsmd", "bin", "aidlc-git");
 
 const firstLine = (text: string): string =>
   text
@@ -174,9 +171,83 @@ async function isIntegrated(
   }
 }
 
-async function boltStatus(worktree: string, bolt: string): Promise<unknown> {
-  const file = join(worktree, "memory-bank", "bolts", bolt, "bolt.md");
-  return (await readFrontmatter(file)).get("status");
+// EN: `status` of a bolt record text; a record without a readable header is a refusal naming the place it was read from.
+// RU: `status` текста записи болта; запись без читаемого заголовка - отказ с указанием места, откуда она прочитана.
+function recordStatus(text: string, place: string): unknown {
+  try {
+    return FrontmatterDocument.parse(text).get("status");
+  } catch (error) {
+    throw new RunRefusedError(
+      `bolt record ${place} cannot be parsed: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+}
+
+// EN: Text of the bolt record in the working tree of the bolt worktree, read as a file; `null` when it is missing.
+// RU: Текст записи болта в рабочем дереве worktree болта, прочитанный как файл; `null`, если его нет.
+async function workingRecord(file: string): Promise<string | null> {
+  try {
+    return await readFile(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return null;
+    }
+    throw new RunRefusedError(
+      `read bolt record ${file}: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+}
+
+/**
+ * EN: Refuses a bolt whose record is not completed and committed by the worker. The record is read as data: the blob
+ * EN: of `memory-bank/bolts/<bolt>/bolt.md` at the tip of the bolt branch (`git cat-file`, no index, no hooks) and the
+ * EN: file of the working tree; no file of the bolt worktree is executed and nothing is written there. A committed
+ * EN: `status: complete` passes; a record completed only in the working tree, or not complete at all, is a
+ * EN: `RunRefusedError` naming the bolt and the missing completion.
+ * RU: Отклоняет болт, чья запись не завершена и не закоммичена рабочим. Запись читается как данные: blob
+ * RU: `memory-bank/bolts/<bolt>/bolt.md` на вершине ветки болта (`git cat-file`, без индекса и хуков) и файл рабочего
+ * RU: дерева; ни один файл worktree болта не исполняется и ничего туда не пишется. Закоммиченный `status: complete`
+ * RU: проходит; запись, завершенная только в рабочем дереве или не завершенная вовсе, - `RunRefusedError` с именем болта
+ * RU: и отсутствующим завершением.
+ */
+async function requireCommittedCompletion(
+  run: RunExec,
+  input: CompleteInput,
+): Promise<void> {
+  const record = `memory-bank/bolts/${input.bolt}/bolt.md`;
+  const ref = input.branch === null ? "HEAD" : `refs/heads/${input.branch}`;
+  const order =
+    "the worker completes its bolt record with bolt-complete.cjs and commits it before the coordinator runs aidlc-run finish; the run is still active";
+  const shown = await run(["git", "cat-file", "blob", `${ref}:${record}`], {
+    cwd: input.worktree,
+    timeoutMs: GIT_TIMEOUT_MS,
+  });
+  const committed =
+    shown.status === 0
+      ? recordStatus(shown.stdout, `${record} on ${ref} in ${input.worktree}`)
+      : undefined;
+  if (committed === "complete") {
+    return;
+  }
+  const working = await workingRecord(join(input.worktree, record));
+  const workingStatus =
+    working === null
+      ? undefined
+      : recordStatus(working, `${record} in ${input.worktree}`);
+  if (workingStatus === "complete") {
+    throw new RunRefusedError(
+      `bolt ${input.bolt}: the completion of its bolt record is not committed: ${record} is complete in the working tree of ${input.worktree} but not on ${ref}; ${order}`,
+    );
+  }
+  const found =
+    shown.status === 0
+      ? `status ${JSON.stringify(committed ?? null)} on ${ref}`
+      : `no committed ${record} on ${ref}`;
+  throw new RunRefusedError(
+    `bolt ${input.bolt}: its bolt record is not marked complete (${found} in ${input.worktree}); ${order}`,
+  );
 }
 
 /**
@@ -210,39 +281,8 @@ export function defaultIntegrationSteps(
       if (await isIntegrated(input.topicRoot, input.bolt, input.intent)) {
         return { exitCode: 0, stdout: "", stderr: "" };
       }
-      if ((await boltStatus(input.worktree, input.bolt)) === "complete") {
-        return { exitCode: 0, stdout: "", stderr: "" };
-      }
-      const done = await exec(
-        [process.execPath, join(input.topicRoot, COMPLETE_SCRIPT), input.bolt],
-        {
-          cwd: input.worktree,
-          // EN: The launcher of the topic root runs the script's git steps, never the one built in the bolt worktree.
-          // RU: Git-шаги скрипта выполняет лаунчер корня topic, а не лаунчер, собранный в worktree болта.
-          env: {
-            ...process.env,
-            AIDLC_GIT_BIN: join(input.topicRoot, GIT_LAUNCHER),
-          },
-          timeoutMs: STEP_TIMEOUT_MS,
-        },
-      );
-      const exitCode = done.status ?? 1;
-      if (exitCode === 0) {
-        await git(exec, input.worktree, ["add", "-A", "--", "memory-bank"]);
-        const staged = await exec(
-          ["git", "diff", "--cached", "--quiet", "--", "memory-bank"],
-          { cwd: input.worktree, timeoutMs: GIT_TIMEOUT_MS },
-        );
-        if (staged.status === 1) {
-          await git(exec, input.worktree, [
-            "commit",
-            "--quiet",
-            "-m",
-            `chore(${input.intent}): complete bolt ${input.bolt}`,
-          ]);
-        }
-      }
-      return { exitCode, stdout: done.stdout, stderr: done.stderr };
+      await requireCommittedCompletion(exec, input);
+      return { exitCode: 0, stdout: "", stderr: "" };
     },
     async integrate(input) {
       const history = await IntegrationHistory.read(input.topicRoot, "HEAD");
@@ -325,12 +365,14 @@ export interface IntegrateRunOptions {
 }
 
 /**
- * EN: Completed outcome: complete, integrate from the topic worktree, `markFinished` and the status `integrated`, commit
- * EN: of the coordinator events; a conflict leaves the run `finished` and commits nothing more; a session bolt skips the
- * EN: integration. Failed outcome: `markFinished(failed)` only.
- * RU: Итог completed: завершение, интеграция из worktree topic, `markFinished` и статус `integrated`, коммит событий
- * RU: координатора; конфликт оставляет запуск `finished` и больше ничего не коммитит; болт сессии пропускает интеграцию.
- * RU: Итог failed: только `markFinished(failed)`.
+ * EN: Completed outcome: check of the completion committed by the worker (a missing one refuses and leaves the run
+ * EN: active), integrate from the topic worktree, `markFinished` and the status `integrated`, commit of the coordinator
+ * EN: events; a conflict leaves the run `finished` and commits nothing more; a session bolt skips the integration.
+ * EN: Failed outcome: `markFinished(failed)` only.
+ * RU: Итог completed: проверка завершения, закоммиченного рабочим (его отсутствие - отказ, запуск остается активным),
+ * RU: интеграция из worktree topic, `markFinished` и статус `integrated`, коммит событий координатора; конфликт
+ * RU: оставляет запуск `finished` и больше ничего не коммитит; болт сессии пропускает интеграцию. Итог failed: только
+ * RU: `markFinished(failed)`.
  */
 export async function integrateRun(
   input: IntegrateRunInput,

@@ -3,14 +3,14 @@ id: bolt-execution-finish-isolation-93c27685
 unit: bolt-execution
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - finish-no-worktree-code
   - finish-refused-for-worker
   - worker-completes-record-order
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-02T20:00:00.000Z
+completed: "2026-11-03T00:16:04Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
@@ -54,6 +54,12 @@ models:
     rationale: score 10 (3+2+2+3), risk security -> high+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/bolt-execution-finish-isolation-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-finish-isolation-93c27685
+  base_commit: d2e6da9df40c2a664d6c4f33ab5b587350cbd245
 ---
 
 # Bolt: bolt-execution-finish-isolation-93c27685

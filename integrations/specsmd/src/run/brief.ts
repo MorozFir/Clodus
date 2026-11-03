@@ -111,14 +111,41 @@ function questionLines(backend: Backend): string[] {
   ];
 }
 
+// EN: The order of the end of a bolt: the record is completed and committed in the worktree first, then the coordinator
+// EN: ends the run with `aidlc-run finish`, which a worker never runs.
+// RU: Порядок завершения болта: сначала запись завершается и коммитится в worktree, затем координатор завершает запуск
+// RU: командой `aidlc-run finish`, которую рабочий никогда не запускает.
+function completionLines(input: BriefInput): string[] {
+  const complete = [
+    `- When the last stage is done, complete the bolt record in the worktree with \`node .specsmd/aidlc/scripts/bolt-complete.cjs ${input.bolt}\``,
+    "  and make sure the completion is committed on the bolt branch (`status: complete` in `bolt.md`, commit of stage",
+    "  `complete`).",
+  ];
+  if (input.backend === "session") {
+    return [
+      ...complete,
+      "- Then the coordinator session ends the run and integrates the bolt with `aidlc-run finish`, which refuses a",
+      "  record that is not complete and committed.",
+    ];
+  }
+  return [
+    ...complete,
+    "- Then report the outcome of the bolt to the coordinator; the coordinator ends the run and integrates the bolt with",
+    "  `aidlc-run finish`, which refuses a record that is not complete and committed. Never run `aidlc-run finish`",
+    "  yourself: it is refused under the worker role.",
+  ];
+}
+
 /**
  * EN: Text of the brief: bolt, intent, unit, type, stories, worktree and backend; the worker marker of the backend;
  * EN: the rules (questions and out-of-profile actions go to the coordinator as an escalation, never a local prompt;
- * EN: human decisions stay with the coordinator; one review round at the end of the bolt); the stages of the bolt type
- * EN: in order.
+ * EN: human decisions stay with the coordinator; one review round at the end of the bolt; the record of the bolt is
+ * EN: completed and committed in the worktree before the coordinator ends the run with `aidlc-run finish`); the stages
+ * EN: of the bolt type in order.
  * RU: Текст задания: болт, намерение, модуль, тип, истории, worktree и бэкенд; маркер рабочего для бэкенда; правила
  * RU: (вопросы и действия вне профиля уходят координатору как эскалация, никогда в локальный запрос; решения человека
- * RU: остаются за координатором; один раунд проверки в конце болта); стадии типа болта по порядку.
+ * RU: остаются за координатором; один раунд проверки в конце болта; запись болта завершается и коммитится в worktree до
+ * RU: того, как координатор завершит запуск командой `aidlc-run finish`); стадии типа болта по порядку.
  */
 export async function renderBrief(input: BriefInput): Promise<string> {
   const stages = await boltTypeStages(input.root, input.type);
@@ -157,8 +184,7 @@ export async function renderBrief(input: BriefInput): Promise<string> {
     "  resumes and procedural conflicts are recorded by recommendation (`--recommendation`, reason `review after bolt",
     "  end`); every finding is settled at CP-C; spec-wrong conflicts, scope changes and abort go to the coordinator at",
     "  once.",
-    "- Report the outcome of the bolt to the coordinator when the last stage is done; the coordinator integrates the",
-    "  bolt and ends the run with `aidlc-run finish`.",
+    ...completionLines(input),
     "",
     "## Stages",
     "",

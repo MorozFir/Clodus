@@ -133,15 +133,19 @@
  *       worktree, prints `aidlc-git commit exit <n>` and exits 1 if the call failed. It does not integrate the
  *       bolt branch: integration is done by the coordinator with `aidlc-run finish <bolt-id>`.
  *       The executable is AIDLC_GIT_BIN, else the work tree launcher integrations/specsmd/bin/aidlc-git, else
- *       `aidlc-git` on PATH; arguments are passed as an argv array without a shell. A bolt without a `git:` block
+ *       `aidlc-git` on PATH; an AIDLC_GIT_BIN that names a launcher <root>/integrations/specsmd/bin/aidlc-git runs
+ *       `node <root>/integrations/specsmd/dist/bin/aidlc-git.js` instead of the launcher, so the dist of the bolt
+ *       worktree never runs. Arguments are passed as an argv array without a shell. A bolt without a `git:` block
  *       or without `branch` skips the call.
  *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
  *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` в worktree болта,
  *       печатает `aidlc-git commit exit <n>` и завершается с кодом 1, если вызов не удался. Ветку болта скрипт
  *       не интегрирует: интеграцию выполняет координатор командой `aidlc-run finish <bolt-id>`.
  *       Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
- *       дерева, иначе `aidlc-git` из PATH; аргументы передаются массивом argv без оболочки. Болт без блока `git:`
- *       или без `branch` пропускает вызов.
+ *       дерева, иначе `aidlc-git` из PATH; AIDLC_GIT_BIN, указывающий на лаунчер
+ *       <root>/integrations/specsmd/bin/aidlc-git, запускает `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
+ *       вместо лаунчера, поэтому dist worktree болта не запускается. Аргументы передаются массивом argv без
+ *       оболочки. Болт без блока `git:` или без `branch` пропускает вызов.
  *
  * ═══════════════════════════════════════════════════════════════════════════════
  */
@@ -548,18 +552,59 @@ function shellQuote(value) {
 }
 
 /**
- * Choose the `aidlc-git` executable for a directory
- * Выбирает исполняемый файл `aidlc-git` для каталога
+ * Command of the `aidlc-git` dist beside a pinned launcher
+ * Команда dist `aidlc-git` рядом с заданным лаунчером
  *
- * EN: AIDLC_GIT_BIN first, then the launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`,
- *     then `aidlc-git` on PATH.
- * RU: Сначала AIDLC_GIT_BIN, затем launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`,
- *     затем `aidlc-git` из PATH.
+ * EN: When `bin` is a launcher named aidlc-git in <root>/integrations/specsmd/bin, returns
+ *     [node, <root>/integrations/specsmd/dist/bin/aidlc-git.js]: the launcher selects the dist of its working
+ *     directory, which is the bolt worktree, so it is bypassed. Any other value returns null.
+ * RU: Если `bin` - лаунчер с именем aidlc-git в <root>/integrations/specsmd/bin, возвращает
+ *     [node, <root>/integrations/specsmd/dist/bin/aidlc-git.js]: лаунчер выбирает dist своего рабочего каталога,
+ *     то есть worktree болта, поэтому он обходится. Для любого другого значения возвращает null.
+ */
+function pinnedLauncherDist(bin) {
+    const launcher = path.resolve(bin);
+    const binDir = path.dirname(launcher);
+    const packageDir = path.dirname(binDir);
+    if (
+        path.basename(launcher) !== 'aidlc-git' ||
+        path.basename(binDir) !== 'bin' ||
+        path.basename(packageDir) !== 'specsmd' ||
+        path.basename(path.dirname(packageDir)) !== 'integrations'
+    ) {
+        return null;
+    }
+    return [process.execPath, path.join(packageDir, 'dist', 'bin', 'aidlc-git.js')];
+}
+
+/**
+ * Choose the `aidlc-git` command for a directory
+ * Выбирает команду `aidlc-git` для каталога
+ *
+ * EN: Returns the program and its leading arguments. AIDLC_GIT_BIN first: a launcher
+ *     <root>/integrations/specsmd/bin/aidlc-git runs as `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
+ *     (pinnedLauncherDist), any other value runs as given. Then the launcher integrations/specsmd/bin/aidlc-git of
+ *     the work tree root of `cwd`, then `aidlc-git` on PATH.
+ * RU: Возвращает программу и ее начальные аргументы. Сначала AIDLC_GIT_BIN: лаунчер
+ *     <root>/integrations/specsmd/bin/aidlc-git запускается как `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
+ *     (pinnedLauncherDist), любое другое значение запускается как задано. Затем launcher
+ *     integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`, затем `aidlc-git` из PATH.
+ */
+function gitCommand(cwd) {
+    if (process.env.AIDLC_GIT_BIN) {
+        return pinnedLauncherDist(process.env.AIDLC_GIT_BIN) || [process.env.AIDLC_GIT_BIN];
+    }
+    return [gitExecutable(cwd)];
+}
+
+/**
+ * Choose the `aidlc-git` executable of the work tree of a directory
+ * Выбирает исполняемый файл `aidlc-git` рабочего дерева каталога
+ *
+ * EN: The launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`, else `aidlc-git` on PATH.
+ * RU: Launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`, иначе `aidlc-git` из PATH.
  */
 function gitExecutable(cwd) {
-    if (process.env.AIDLC_GIT_BIN) {
-        return process.env.AIDLC_GIT_BIN;
-    }
     const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', shell: false });
     if (top.status === 0) {
         const launcher = path.join(top.stdout.trim(), 'integrations', 'specsmd', 'bin', 'aidlc-git');
@@ -574,14 +619,14 @@ function gitExecutable(cwd) {
  * Run one `aidlc-git` call in a directory and report its exit code
  * Запускает один вызов `aidlc-git` в каталоге и сообщает его код выхода
  *
- * EN: The executable comes from gitExecutable; arguments are an argv array, no shell is involved.
+ * EN: The command comes from gitCommand; arguments are an argv array, no shell is involved.
  *     A call that cannot start counts as a failure.
- * RU: Исполняемый файл выбирает gitExecutable; аргументы - массив argv, оболочка не используется.
+ * RU: Команду выбирает gitCommand; аргументы - массив argv, оболочка не используется.
  *     Вызов, который не удалось запустить, считается неудачным.
  */
 function runGit(label, args, cwd) {
-    const executable = gitExecutable(cwd || process.cwd());
-    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false, cwd });
+    const [executable, ...leading] = gitCommand(cwd || process.cwd());
+    const result = spawnSync(executable, [...leading, ...args], { stdio: 'inherit', shell: false, cwd });
     const code = typeof result.status === 'number' ? result.status : -1;
     if (result.error) {
         console.error(`${colors.red}Error:${colors.reset} cannot run ${executable}: ${result.error.message}`);

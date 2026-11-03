@@ -25,16 +25,8 @@ import {
   SCHEDULER_COMMANDS,
   runSchedulerCommand,
 } from "./scheduler/commands.js";
-import { isWorkerRole } from "../gate/loop/worker-role.js";
-import { findRunOfWorktree } from "./run-state.js";
 import { runStart } from "./start.js";
-import {
-  BACKENDS,
-  RunRefusedError,
-  type Backend,
-  type Env,
-  type RunDeps,
-} from "./types.js";
+import { BACKENDS, type Backend, type Env, type RunDeps } from "./types.js";
 
 interface RawResult {
   readonly exitCode: number;
@@ -188,48 +180,17 @@ function rawSpec(command: RawCommand, deps: RunDeps): CommandSpec {
 }
 
 /**
- * EN: Coordinator root of `aidlc-run finish`. A worker may end only the run of its own bolt: an Orca worker names it in
- * EN: `AIDLC_BOLT` (root `AIDLC_COORDINATOR_ROOT`); a subagent worker, whose prefix sets no `AIDLC_BOLT`, is bound by
- * EN: the active run whose worktree is the repository root of its working directory, looked up in the run states of
- * EN: the work trees of the repository. Another bolt, or no run found for a worker, is a `RunRefusedError` (exit 3).
- * RU: Корень координатора для `aidlc-run finish`. Рабочий может завершить только запуск своего болта: рабочий Orca
- * RU: называет его в `AIDLC_BOLT` (корень `AIDLC_COORDINATOR_ROOT`); рабочий-субагент, чей префикс не задает
- * RU: `AIDLC_BOLT`, привязан к активному запуску, worktree которого - корень репозитория его рабочего каталога, найденному
- * RU: в состояниях запусков рабочих деревьев репозитория. Чужой болт или отсутствие запуска у рабочего -
- * RU: `RunRefusedError` (код 3).
+ * EN: Coordinator root of `aidlc-run finish`: `AIDLC_COORDINATOR_ROOT` when set and non-empty, else the repository root
+ * EN: of the working directory. A call under the worker role is refused by `finishRun` before anything is read or
+ * EN: written.
+ * RU: Корень координатора для `aidlc-run finish`: `AIDLC_COORDINATOR_ROOT`, если задан и непуст, иначе корень
+ * RU: репозитория рабочего каталога. Вызов под ролью рабочего отклоняет `finishRun` до любого чтения или записи.
  */
-async function finishRoot(
-  env: Env,
-  cwd: string,
-  bolt: string,
-): Promise<string> {
+function finishRoot(env: Env, cwd: string): string {
   const coordinator = env["AIDLC_COORDINATOR_ROOT"];
-  const given =
-    coordinator !== undefined && coordinator !== "" ? coordinator : null;
-  if (!isWorkerRole(env)) {
-    return given ?? repositoryRoot(cwd);
-  }
-  const named = env["AIDLC_BOLT"];
-  if (named !== undefined && named !== "") {
-    if (named !== bolt) {
-      throw new RunRefusedError(
-        `aidlc-run finish ${bolt}: a worker may end only the run of its own bolt (AIDLC_BOLT=${named}); the coordinator ends the other runs`,
-      );
-    }
-    return given ?? repositoryRoot(cwd);
-  }
-  const found = await findRunOfWorktree(repositoryRoot(cwd));
-  if (found === undefined) {
-    throw new RunRefusedError(
-      `aidlc-run finish ${bolt}: no active run has the worktree ${repositoryRoot(cwd)}, so this worker has no own bolt to end`,
-    );
-  }
-  if (found.run.bolt !== bolt) {
-    throw new RunRefusedError(
-      `aidlc-run finish ${bolt}: a worker may end only the run of its own bolt (${found.run.bolt}); the coordinator ends the other runs`,
-    );
-  }
-  return found.root;
+  return coordinator !== undefined && coordinator !== ""
+    ? coordinator
+    : repositoryRoot(cwd);
 }
 
 function startSpec(deps: RunDeps): CommandSpec {
@@ -290,7 +251,7 @@ function finishSpec(deps: RunDeps): CommandSpec {
   return {
     name: "finish",
     summary:
-      "End the run of a bolt: append one run record with the backend and the rule, complete and integrate the bolt, commit the coordinator events",
+      "End the run of a bolt (coordinator only): append one run record with the backend and the rule, require the bolt record completed and committed by the worker, integrate the bolt, commit the coordinator events",
     positionals: [
       { name: "bolt-id", description: "Started bolt", required: true },
     ],
@@ -315,7 +276,7 @@ function finishSpec(deps: RunDeps): CommandSpec {
     run: async (context) => {
       const outcome = parseOutcome(context.requireString("outcome"));
       const bolt = context.positionals[0] ?? "";
-      const root = await finishRoot(context.env, context.cwd, bolt);
+      const root = finishRoot(context.env, context.cwd);
       const finished = await finishRun(
         {
           root,
