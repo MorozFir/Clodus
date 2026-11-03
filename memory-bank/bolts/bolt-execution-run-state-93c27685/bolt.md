@@ -3,27 +3,27 @@ id: bolt-execution-run-state-93c27685
 unit: bolt-execution
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - run-start-admission-lock
   - run-finish-integration-state
   - run-named-causes
-created: 2026-10-30T15:00:00Z
-started: 2026-11-03T00:30:00Z
-completed: null
-current_stage: report
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T00:30:00.000Z
+completed: "2026-11-03T02:09:23Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-03T01:10:00Z
+    completed: 2026-11-03T01:10:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-11-03T02:00:00Z
+    completed: 2026-11-03T02:00:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-11-03T03:00:00Z
+    completed: 2026-11-03T03:00:00.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-11-03T04:50:00Z
+    completed: 2026-11-03T04:50:00.000Z
     artifact: review-findings.md
 requires_bolts:
   - bolt-execution-finish-isolation-93c27685
