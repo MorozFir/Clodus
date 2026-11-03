@@ -3,15 +3,21 @@ id: human-interface-question-path-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - ask-resume-and-delivery
   - question-log-hygiene
-created: 2026-10-30T15:00:00Z
-started: null
-completed: null
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T02:20:00.000Z
+completed: "2026-11-03T03:54:48Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-11-03T02:40:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-03T03:30:00.000Z
+    artifact: vc-02-test-plan.md
 requires_bolts:
   - bolt-execution-run-state-93c27685
 enables_bolts:
@@ -38,6 +44,12 @@ models:
     rationale: score 10 (3+2+3+2) -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-question-path-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-question-path-93c27685
+  base_commit: 1317ce0b3b550a8549744cc96ee188a52f3956b9
 ---
 
 # Bolt: human-interface-question-path-93c27685

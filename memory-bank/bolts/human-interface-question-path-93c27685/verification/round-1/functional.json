@@ -1,0 +1,223 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-question-path-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "1317ce0b3b550a8549744cc96ee188a52f3956b9",
+  "reviewed_tree": "a9e820ce076213e49399ad9fdeb0f7c279998443",
+  "coverage": [
+    { "file": "integrations/specsmd/src/run/questions/answer.ts", "verdict": "reviewed", "note": "redeliver, wakeOnly, confirm, runRefusal, deliverAndRecord" },
+    { "file": "integrations/specsmd/src/run/questions/bridge-orca.ts", "verdict": "reviewed", "note": "resume with stored timeout, wakeAsker, askerState, deliverThroughOrca final not-deliverable" },
+    { "file": "integrations/specsmd/src/run/questions/commands.ts", "verdict": "reviewed", "note": "timeoutOf bound, readNotifySettings at load in answer and inbox" },
+    { "file": "integrations/specsmd/src/run/questions/commit-events.ts", "verdict": "reviewed", "note": "withEventLock is the same events.jsonl.lock used by withLog; callers integration.ts and git finish.ts checked for lock nesting" },
+    { "file": "integrations/specsmd/src/run/questions/inbox.ts", "verdict": "reviewed", "note": "Mailbox.read/collect, waitForNew back-off, listUndelivered final filter" },
+    { "file": "integrations/specsmd/src/run/questions/log.ts", "verdict": "reviewed", "note": "deliveryOf optional fields" },
+    { "file": "integrations/specsmd/src/run/questions/orca-import.ts", "verdict": "reviewed", "note": "foreignIntentOf, recordBatch, isAcked/ackError" },
+    { "file": "integrations/specsmd/src/run/questions/types.ts", "verdict": "reviewed", "note": "DeliveryEvent optional fields" },
+    { "file": "integrations/specsmd/src/run/questions/worktrees.ts", "verdict": "reviewed", "note": "topicBranch exported" },
+    { "file": "integrations/specsmd/src/run/questions/test-helpers.ts", "verdict": "reviewed", "note": "makeReplayOrca" },
+    { "file": "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts", "verdict": "reviewed", "note": "oracles of AC-1..AC-3 of ask-resume-and-delivery" },
+    { "file": "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts", "verdict": "reviewed", "note": "oracles of AC-1..AC-3 of question-log-hygiene" },
+    { "file": "integrations/specsmd/src/run/questions/orca-bridge.test.ts", "verdict": "reviewed", "note": "amended expectations follow plan design f-f689a887a0ae; not a weakening" },
+    { "file": "integrations/specsmd/src/run/questions/answer.test.ts", "verdict": "reviewed", "note": "amended expectation follows plan design" },
+    { "file": "integrations/specsmd/testdata/human-interface-question-path-93c27685/fake-orca-replay.mjs", "verdict": "reviewed", "note": "hashes --question and --timeout-ms only" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "ask-resume-and-delivery#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:267",
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:303-304",
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:317",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:296",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:327-334"
+      ]
+    },
+    {
+      "ref": "ask-resume-and-delivery#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:502-514",
+        "integrations/specsmd/src/run/questions/answer.ts:237-242",
+        "integrations/specsmd/src/run/questions/answer.ts:282-286",
+        "integrations/specsmd/src/run/questions/answer.ts:293-300",
+        "integrations/specsmd/src/run/questions/inbox.ts:465",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:454-475",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:527-533",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:561",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:605-609"
+      ]
+    },
+    {
+      "ref": "ask-resume-and-delivery#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:394-399",
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:418-419",
+        "integrations/specsmd/src/run/questions/bridge-orca.ts:445",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:673-692",
+        "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts:740-753"
+      ]
+    },
+    {
+      "ref": "question-log-hygiene#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/orca-import.ts:193-197",
+        "integrations/specsmd/src/run/questions/inbox.ts:327-334",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:142-147",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:162-163"
+      ]
+    },
+    {
+      "ref": "question-log-hygiene#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/commit-events.ts:210-256",
+        "integrations/specsmd/src/run/questions/commit-events.ts:148-151",
+        "integrations/specsmd/src/autonomy/events.ts:79-82",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:276-280",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:301-307"
+      ]
+    },
+    {
+      "ref": "question-log-hygiene#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/inbox.ts:238-245",
+        "integrations/specsmd/src/run/questions/commands.ts:143-148",
+        "integrations/specsmd/src/run/questions/commands.ts:218-221",
+        "integrations/specsmd/src/run/questions/commands.ts:301-303",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:540-542",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:595-601",
+        "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts:701-703"
+      ]
+    },
+    {
+      "ref": "question-log-hygiene#AC-4",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/human-interface-question-path-93c27685/vc-02-test-plan.md:175",
+        "memory-bank/bolts/human-interface-question-path-93c27685/vc-03-implementation-notes.md:51-60"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "scope-creep",
+      "rule": "ask-resume-and-delivery#AC-2",
+      "title": "Question row reply without asker_handle made final, beyond the plan",
+      "claim": "deliverThroughOrca records a reply result that has a question row but no asker_handle as a final not-deliverable failure (exit 3, --redeliver refused, hidden from inbox --undelivered), whereas the plan makes only reply results without a question row final and the earlier code kept this case redeliverable; the branch has no test.",
+      "trigger": "orchestration reply returns {message:{...}, question:{message_id:'msg_q1', status:'answered'}} without asker_handle for an aidlc question asked with orchestration ask; answer exits 3 with 'not deliverable: Orca names no asking terminal for the question row of the reply' and the answer never appears in inbox --undelivered.",
+      "impact": "The coordinator loses the redeliver route for a real question whose asker Orca did not name at reply time; the worker can still read the posted reply via ask --resume. Raised to medium if Orca can name the asker later (transiently missing handle), lowered to info if the bolt owner accepts the decision recorded in the implementation notes.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+        "line_start": 504,
+        "line_end": 514,
+        "symbol": "deliverThroughOrca",
+        "snippet": "row === null ? NOT_DELIVERABLE_PLAIN_ROW : NOT_DELIVERABLE_NO_ASKER,"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:45", "role": "spec", "note": "plan design: only a reply result without `question` (plain message row) is final" },
+        { "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-03-implementation-notes.md:33", "role": "spec", "note": "decision taken during implementation; Deviations at line 43 says no other deviation" },
+        { "ref": "integrations/specsmd/src/run/questions/test-helpers.ts:525-531", "role": "test", "note": "the only question-row reply fixture always carries asker_handle; no test reaches NOT_DELIVERABLE_NO_ASKER" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "ask-resume-and-delivery#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('question row without asker_handle: decided behaviour', async () => { const root = makeQuestionsRoot(); seedOrcaQuestion(root); const orca = makeFakeOrca([{ match: ['orchestration','reply'], stdout: ok({ message: { id: 'msg_r' }, question: { message_id: 'msg_q1', status: 'answered' } }) }, ...coordinatorRules()]); const r = await run(root, answerArgs(), { env: coordinatorOrcaEnv(orca) }); expect(r.exitCode).toBe(3); expect(eventsOfType(root,'delivery')[0]).toMatchObject({ final: true, error: 'not deliverable: Orca names no asking terminal for the question row of the reply' }); /* or exit 1 and listed in --undelivered, per the owner's decision */ });"
+      },
+      "recommendation": "Have the bolt owner decide whether a question row without asker is final; record the decision in the plan and lock a test for the chosen behaviour.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "unhandled-legacy-state",
+      "rule": "ask-resume-and-delivery#AC-2",
+      "title": "--redeliver of a pre-change failed reply line posts the reply again",
+      "claim": "A failed delivery line written by the earlier code after a posted reply (error 'reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known', no `replied` field) still falls through to deliver() on --redeliver, so the reply to an escalation or free-text row is posted a second time before it is recorded final.",
+      "trigger": "Log with question (escalation row), answered, delivery {status:'failed', method:'reply', error:'reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known'} from base 1317ce0b; inbox --undelivered lists it with the --redeliver command; running it calls orchestration reply a second time.",
+      "impact": "One duplicate 'Re:' message per legacy undelivered answer, exactly the symptom of f-40e50d42c178, for logs written before this change; no such line exists in the repository's intent logs today, which keeps it low.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/answer.ts",
+        "line_start": 305,
+        "line_end": 310,
+        "symbol": "redeliver",
+        "snippet": "await deliver(root, run, question, answer, request.method),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/questions/answer.ts:293", "role": "missing-guard", "note": "wake-only path requires last.replied === true, absent on legacy lines" },
+        { "ref": "integrations/specsmd/src/run/questions/answer.ts:301-302", "role": "source", "note": "comment states lines without `replied` post the reply again" },
+        { "ref": "integrations/specsmd/src/run/questions/inbox.ts:465", "role": "sink", "note": "legacy failed line is not final, so it is listed with --redeliver" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "ask-resume-and-delivery#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "writeLog(root,[questionLine({id:QID,bolt:null,stage:null,source:{backend:'orca',message_id:'msg_esc7',terminal:null,run:RUN}}), answeredLine(QID,at(-60)), deliveryLine(QID,at(-60),{status:'failed',method:'reply',error:'reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known'})]); const orca = makeFakeOrca([REPLY_WITHOUT_QUESTION, ...coordinatorRules()]); await run(root,['answer',QID,'--intent',INTENT,'--redeliver'],{env:coordinatorOrcaEnv(orca)}); expect(replyCalls(orca)).toHaveLength(0);"
+      },
+      "recommendation": "Treat a legacy failed line whose recorded error shows the reply was already posted as replied (or final) so --redeliver does not post the reply again.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#naming-conventions",
+      "title": "New boolean fields replied and final lack is/has/can prefix",
+      "claim": "The new boolean members `replied` and `final` of DeliveryOutcome (and DeliveryEvent in types.ts:105,112) do not use the is/has/can prefix the standard requires, while the same diff names OrcaBatch.isAcked with the prefix.",
+      "trigger": "Reading bridge-orca.ts:77 and :83 and types.ts:105 and :112.",
+      "impact": "Naming inconsistency only; the plan named the persisted line fields `replied` and `final`, so the field names of the JSON line may be an intended exception that the bolt owner can confirm.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+        "line_start": 77,
+        "line_end": 77,
+        "symbol": "DeliveryOutcome",
+        "snippet": "readonly replied?: boolean;"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:64", "role": "rule", "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`)." },
+        { "ref": "integrations/specsmd/src/run/questions/orca-import.ts:63", "role": "source", "note": "same diff uses isAcked" },
+        { "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:53", "role": "spec", "note": "plan names the line fields replied and final" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Use prefixed names for the in-memory DeliveryOutcome members, or record that persisted log-line fields are exempt from the boolean prefix rule.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the mapped tests pass on the reviewed tree?",
+      "why_unresolved": "The permission profile of this role blocked npx/npm test; the verdicts rely on green-0-2.json (exit_code 0, failing_tests []) and on red-0-3.json listing all 21 planned tests as failing before the change."
+    },
+    {
+      "question": "Does real Orca 1.4.230 hash `from` (the caller terminal) into the ask retry receipt, so that ask --resume run from another terminal handle is rejected as request_mismatch?",
+      "why_unresolved": "The original finding f-29f74920f98b lists from among the hashed params; the fake fake-orca-replay.mjs:39-42 hashes only --question and --timeout-ms, and sendingAsk passes no --from."
+    },
+    {
+      "question": "Does the real `orca terminal send --wait-submit` result carry send.accepted: true on success? wakeAsker (bridge-orca.ts:445) now records failed unless it does.",
+      "why_unresolved": "Only the test fixture (test-helpers.ts:561) shows this shape; no recorded Orca evidence of the send result was found in the repository."
+    },
+    {
+      "question": "Does question-log-hygiene#AC-4 accept the split state of f-edecbaeb2f26 ('fixed (answer, inbox) / accepted (autonomy commands)') as 'exactly one' state?",
+      "why_unresolved": "The criterion requires exactly one state per finding id; the plan (vc-01-plan.md:51) and test plan (vc-02-test-plan.md:175) pre-approve the split. The other seven ids each have one state with a named test that is in red-0-3.json. Left for the bolt owner at CP-C."
+    },
+    {
+      "question": "Should non-question messages (for example worker_done notices) of another intent also be kept out of the current inbox?",
+      "why_unresolved": "The criterion names questions only; the impact text of f-1449ca37aaf1 mentions notices of the other intent, which orca-import.ts:211-216 still lists."
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-question-path-93c27685",
+  "round": 1,
+  "finding": "f-69ac25d77a80",
+  "lens": "independent",
+  "verdict": "predates",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:293-310",
+      "note": "HEAD: wake-only path needs last.replied === true; a legacy failed line without `replied` falls through to deliver(), which posts the reply again"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/inbox.ts:465",
+      "note": "HEAD: a failed line without final is listed as undelivered with the --redeliver command"
+    },
+    {
+      "ref": "1317ce0b:integrations/specsmd/src/run/questions/bridge-orca.ts:369-374",
+      "note": "base: after a posted reply with no asker, the failed line with the cited error is written"
+    },
+    {
+      "ref": "1317ce0b:integrations/specsmd/src/run/questions/answer.ts:236-253",
+      "note": "base: redeliver of that failed line calls deliverAndRecord -> deliver -> reply posted again, the same outcome"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/ask-resume-and-delivery.md:23",
+      "note": "AC-2: --redeliver does not repeat replies"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether --redeliver of a failed reply line without `replied`, written by the base bridge after a posted reply, posts the reply again. At HEAD answer.ts:293 takes the wake-only path only for last.replied === true, so such a line falls through to deliver() at answer.ts:305-310, and inbox.ts:465 lists it for redelivery; at base 1317ce0b the same line (written at bridge-orca.ts:369-374) reached deliverAndRecord at answer.ts:253 and the reply was posted again in exactly the same way. The duplicate reply is real for legacy lines but is the unchanged base behavior on base-written data, so the defect predates the bolt rather than being introduced by it."
+}

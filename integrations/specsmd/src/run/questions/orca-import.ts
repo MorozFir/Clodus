@@ -1,11 +1,12 @@
 // EN: Coordinator side of the Orca question bridge in `inbox`: rebind of a stale coordinator handle with `run-use`,
 // EN: consuming `check` (or `check --wait`) of the Run mailbox, import of `question` and `escalation` messages as
-// EN: question lines (once per message id), `orca-message` lines and notices for the other messages, heartbeats
-// EN: dropped, then the acknowledgement of the batch.
+// EN: question lines (once per message id; a question body of another intent is left out), `orca-message` lines and
+// EN: notices for the other messages, heartbeats dropped, then the acknowledgement of the batch.
 // RU: Сторона координатора моста вопросов Orca в `inbox`: перепривязка устаревшего дескриптора координатора через
 // RU: `run-use`, потребляющий `check` (или `check --wait`) почтового ящика Run, импорт сообщений `question` и
-// RU: `escalation` как строк вопросов (один раз на идентификатор сообщения), строки `orca-message` и уведомления для
-// RU: остальных сообщений, отбрасывание heartbeat и затем подтверждение пачки.
+// RU: `escalation` как строк вопросов (один раз на идентификатор сообщения; тело вопроса другого намерения
+// RU: пропускается), строки `orca-message` и уведомления для остальных сообщений, отбрасывание heartbeat и затем
+// RU: подтверждение пачки.
 import { QUESTION_SCHEMA, type QuestionEvent } from "./types.js";
 import {
   asRecord,
@@ -42,6 +43,13 @@ export interface OrcaNotice {
   readonly at: string | null;
 }
 
+// EN: A question body of another intent that was not imported.
+// RU: Тело вопроса другого намерения, которое не импортировано.
+export interface ForeignQuestion {
+  readonly message_id: string;
+  readonly intent: string;
+}
+
 // EN: Result of one mailbox read.
 // RU: Результат одного чтения почтового ящика.
 export interface OrcaBatch {
@@ -49,9 +57,36 @@ export interface OrcaBatch {
   // EN: The batch held at least one message other than a heartbeat.
   // RU: Пачка содержала хотя бы одно сообщение, кроме heartbeat.
   readonly isRelevant: boolean;
+  // EN: The batch is acknowledged (or carried no delivery id); `false` means Orca replays it at the next read.
+  // RU: Пачка подтверждена (или не имела идентификатора доставки); `false` значит, что Orca повторит ее при следующем
+  // RU: чтении.
+  readonly isAcked: boolean;
+  // EN: Error of the failed acknowledgement, `null` when `isAcked`.
+  // RU: Ошибка неудачного подтверждения, `null` при `isAcked`.
+  readonly ackError: string | null;
+  // EN: Question bodies of other intents in this batch, left out of the log.
+  // RU: Тела вопросов других намерений в этой пачке, не попавшие в журнал.
+  readonly foreign: readonly ForeignQuestion[];
 }
 
+// EN: Lines and notices of one batch, before the acknowledgement.
+// RU: Строки и уведомления одной пачки до подтверждения.
+type RecordedBatch = Pick<OrcaBatch, "notices" | "isRelevant" | "foreign">;
+
 type Message = Readonly<Record<string, unknown>>;
+
+// EN: Intent named by an `aidlc-question/v1` body when it is another intent than `intent`, otherwise `null` (the
+// EN: current intent, free text and other bodies are imported into the current log).
+// RU: Намерение, названное телом `aidlc-question/v1`, если это не `intent`, иначе `null` (текущее намерение, свободный
+// RU: текст и прочие тела импортируются в текущий журнал).
+function foreignIntentOf(message: Message, intent: string): string | null {
+  const parsed = asRecord(parseJsonText(stringField(message, "body") ?? ""));
+  if (parsed?.["schema"] !== QUESTION_SCHEMA) {
+    return null;
+  }
+  const named = stringField(parsed, "intent");
+  return named !== null && named !== intent ? named : null;
+}
 
 // EN: Question line of an Orca `question` or `escalation` message; free text and foreign bodies have no kind.
 // RU: Строка вопроса из сообщения Orca `question` или `escalation`; свободный текст и чужие тела не имеют вида.
@@ -127,21 +162,24 @@ function noticeOf(message: Message, messageId: string): OrcaNotice {
   };
 }
 
-// EN: Appends the lines of one batch under the log lock; returns the notices.
-// RU: Дописывает строки одной пачки под блокировкой журнала; возвращает уведомления.
+// EN: Appends the lines of one batch under the log lock; returns the notices and the question bodies of other intents,
+// EN: which leave no line (no question and no seen entry) in the log of `intent`.
+// RU: Дописывает строки одной пачки под блокировкой журнала; возвращает уведомления и тела вопросов других намерений,
+// RU: которые не оставляют в журнале `intent` ни строки (ни вопроса, ни отметки о просмотре).
 async function recordBatch(
   run: RunContext,
   root: string,
   intent: string,
   batch: Readonly<Record<string, unknown>>,
   handle: string,
-): Promise<OrcaBatch> {
+): Promise<RecordedBatch> {
   const runId = stringField(batch, "runId");
   const messages = Array.isArray(batch["messages"]) ? batch["messages"] : [];
   return withLog(root, intent, async (snapshot, append) => {
     const ids = new Set(snapshot.ids);
     const seen = new Set(snapshot.orcaMessages);
     const notices: OrcaNotice[] = [];
+    const foreign: ForeignQuestion[] = [];
     let isRelevant = false;
     for (const item of messages as unknown[]) {
       const message = asRecord(item);
@@ -152,6 +190,11 @@ async function recordBatch(
       }
       isRelevant = true;
       if (QUESTION_TYPES.includes(type ?? "")) {
+        const other = foreignIntentOf(message, intent);
+        if (other !== null) {
+          foreign.push({ message_id: messageId, intent: other });
+          continue;
+        }
         if (!seen.has(messageId)) {
           const view = { ...snapshot, ids };
           const event = questionOf(
@@ -175,7 +218,7 @@ async function recordBatch(
       seen.add(messageId);
     }
     await bindRun(append, snapshot, runId, handle, run.stamp());
-    return { notices, isRelevant };
+    return { notices, isRelevant, foreign };
   });
 }
 
@@ -252,9 +295,12 @@ async function rebind(
 
 /**
  * EN: Reads the Run mailbox once (`check`, or `check --wait` for at most `waitMs`), records the batch and acknowledges
- * EN: it. The first read of an `inbox` call rebinds a stale coordinator handle first.
+ * EN: it. The first read of an `inbox` call rebinds a stale coordinator handle first. A failed acknowledgement is
+ * EN: returned (`isAcked: false`, `ackError`), not warned about: the caller warns once per call and backs off.
  * RU: Читает почтовый ящик Run один раз (`check` или `check --wait` не дольше `waitMs`), записывает пачку и
  * RU: подтверждает ее. Первое чтение вызова `inbox` сначала перепривязывает устаревший дескриптор координатора.
+ * RU: Неудачное подтверждение возвращается (`isAcked: false`, `ackError`), а не выводится предупреждением: вызывающий
+ * RU: предупреждает один раз за вызов и делает паузу.
  */
 export async function readOrcaMailbox(
   run: RunContext,
@@ -286,21 +332,23 @@ export async function readOrcaMailbox(
   );
   const recorded = await recordBatch(run, root, intent, batch, handle);
   const deliveryId = stringField(batch, "deliveryId");
-  if (deliveryId !== null) {
-    // EN: The lines are already written, so a failed acknowledgement only warns: the notices of this batch are still
-    // EN: listed, and Orca replays the unacknowledged batch at the next read (its lines are not duplicated).
-    // RU: Строки уже записаны, поэтому неудачное подтверждение только предупреждает: уведомления пачки все равно
-    // RU: выводятся, а Orca повторит неподтвержденную пачку при следующем чтении (ее строки не дублируются).
-    const ack = await callOrca(
-      run.env,
-      ["orchestration", "check", "--ack", deliveryId, "--json"],
-      ORCA_CALL_TIMEOUT_MS,
-    );
-    if (!ack.ok) {
-      run.warn(
-        `orchestration check --ack ${deliveryId} failed: ${ack.error ?? "unknown error"}; the batch is read again next time`,
-      );
-    }
+  if (deliveryId === null) {
+    return { ...recorded, isAcked: true, ackError: null };
   }
-  return recorded;
+  // EN: The lines are already written, so a failed acknowledgement does not fail the read: the notices of this batch
+  // EN: are still listed, and Orca replays the unacknowledged batch at the next read (its lines are not duplicated).
+  // RU: Строки уже записаны, поэтому неудачное подтверждение не делает чтение неудачным: уведомления пачки все равно
+  // RU: выводятся, а Orca повторит неподтвержденную пачку при следующем чтении (ее строки не дублируются).
+  const ack = await callOrca(
+    run.env,
+    ["orchestration", "check", "--ack", deliveryId, "--json"],
+    ORCA_CALL_TIMEOUT_MS,
+  );
+  return ack.ok
+    ? { ...recorded, isAcked: true, ackError: null }
+    : {
+        ...recorded,
+        isAcked: false,
+        ackError: `orchestration check --ack ${deliveryId} failed: ${ack.error ?? "unknown error"}; the batch is read again next time`,
+      };
 }

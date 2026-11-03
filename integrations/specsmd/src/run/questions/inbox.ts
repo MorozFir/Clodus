@@ -28,7 +28,11 @@ import {
   readNotifySettings,
   sendNotifications,
 } from "./notify.js";
-import { readOrcaMailbox, type OrcaNotice } from "./orca-import.js";
+import {
+  readOrcaMailbox,
+  type OrcaBatch,
+  type OrcaNotice,
+} from "./orca-import.js";
 import { BoltStates } from "./run-state.js";
 import { UNCLASSIFIED_RULE, type QuestionState } from "./types.js";
 
@@ -143,6 +147,10 @@ class Mailbox {
   readonly notices: OrcaNotice[] = [];
   private isFirst = true;
   private isBroken = false;
+  private hasWarnedAck = false;
+  // EN: Message ids already listed as notices or warned about as questions of another intent in this call.
+  // RU: Идентификаторы сообщений, уже выведенных как уведомления или как вопросы другого намерения в этом вызове.
+  private readonly reported = new Set<string>();
 
   constructor(
     private readonly run: RunContext,
@@ -151,8 +159,14 @@ class Mailbox {
     private readonly handle: string,
   ) {}
 
-  // EN: Reads once; a transport failure is one warning and `false`, and the mailbox is not read again in this call.
-  // RU: Читает один раз; сбой транспорта - одно предупреждение и `false`, и в этом вызове ящик больше не читается.
+  // EN: Reads once; returns `true` when the read may be followed by the next read at once. A transport failure is one
+  // EN: warning and `false`, and the mailbox is not read again in this call. A failed acknowledgement is `false` too
+  // EN: (Orca replays the batch at once, so the wait loop sleeps its poll interval) with one warning per call. A
+  // EN: replayed batch adds no notice or warning twice.
+  // RU: Читает один раз; возвращает `true`, если за чтением может сразу последовать следующее. Сбой транспорта - одно
+  // RU: предупреждение и `false`, и в этом вызове ящик больше не читается. Неудачное подтверждение тоже дает `false`
+  // RU: (Orca сразу повторяет пачку, поэтому цикл ожидания выжидает интервал опроса) с одним предупреждением за вызов.
+  // RU: Повторенная пачка не добавляет уведомление или предупреждение дважды.
   async read(waitMs: number | null): Promise<boolean> {
     if (this.isBroken) {
       return false;
@@ -167,8 +181,8 @@ class Mailbox {
         this.handle,
         { isFirst, waitMs },
       );
-      this.notices.push(...batch.notices);
-      return true;
+      this.collect(batch);
+      return batch.isAcked;
     } catch (error) {
       if (error instanceof AidlcError && error.exitCode === 1) {
         this.run.warn(`Orca mailbox not read: ${oneLine(error.message)}`);
@@ -176,6 +190,27 @@ class Mailbox {
         return false;
       }
       throw error;
+    }
+  }
+
+  private collect(batch: OrcaBatch): void {
+    for (const notice of batch.notices) {
+      if (!this.reported.has(notice.message_id)) {
+        this.reported.add(notice.message_id);
+        this.notices.push(notice);
+      }
+    }
+    for (const item of batch.foreign) {
+      if (!this.reported.has(item.message_id)) {
+        this.reported.add(item.message_id);
+        this.run.warn(
+          `Orca message ${oneLine(item.message_id)} asks a question of intent ${oneLine(item.intent)}, not ${this.intent}; it is not imported into this log`,
+        );
+      }
+    }
+    if (batch.ackError !== null && !this.hasWarnedAck) {
+      this.hasWarnedAck = true;
+      this.run.warn(batch.ackError);
     }
   }
 }
@@ -405,10 +440,12 @@ function undeliveredItem(
 }
 
 /**
- * EN: `inbox --undelivered`: answered questions whose last delivery failed, is missing, or is `pending` for longer than
- * EN: 10 minutes, with the method and the command that finishes the delivery.
- * RU: `inbox --undelivered`: отвеченные вопросы, у которых последняя доставка не удалась, отсутствует или находится в
- * RU: `pending` дольше 10 минут, со способом и командой, завершающей доставку.
+ * EN: `inbox --undelivered`: answered questions whose last delivery failed (not finally), is missing, or is `pending`
+ * EN: for longer than 10 minutes, with the method and the command that finishes the delivery. A final failure (not
+ * EN: deliverable) is not listed: no command can finish it.
+ * RU: `inbox --undelivered`: отвеченные вопросы, у которых последняя доставка не удалась (не окончательно),
+ * RU: отсутствует или находится в `pending` дольше 10 минут, со способом и командой, завершающей доставку.
+ * RU: Окончательный сбой (не доставляемо) не выводится: никакая команда его не завершит.
  */
 export async function listUndelivered(
   run: RunContext,
@@ -425,7 +462,7 @@ export async function listUndelivered(
       const last = lastDelivery(question);
       return (
         last === null ||
-        last.status === "failed" ||
+        (last.status === "failed" && last.final !== true) ||
         (last.status === "pending" &&
           secondsBetween(last.at, now) > PENDING_DELIVERY_LIMIT_S)
       );

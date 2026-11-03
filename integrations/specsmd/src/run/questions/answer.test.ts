@@ -394,11 +394,15 @@ describe("redelivery", () => {
     expect(eventsOfType(root, "answered")).toHaveLength(1);
     const deliveries = eventsOfType(root, "delivery");
     expect(deliveries).toHaveLength(2);
+    // EN: The asker blocked in ask is not known to be idle, so the redelivered reply is pending (f-f689a887a0ae).
+    // RU: О простое спрашивающего, блокированного в ask, неизвестно, поэтому повторный ответ в ожидании
+    // RU: (f-f689a887a0ae).
     expect(deliveries[1]).toMatchObject({
       id: "q-0000000a",
-      status: "delivered",
+      status: "pending",
       method: "reply",
       at: NOW,
+      replied: true,
     });
     const replies = orca
       .calls()

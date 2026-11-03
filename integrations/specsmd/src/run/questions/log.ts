@@ -166,6 +166,7 @@ function answeredOf(line: Line): AnsweredEvent | null {
 
 function deliveryOf(line: Line): DeliveryEvent | null {
   const { id, status, method, at, error } = line;
+  const { replied, asker, final } = line;
   if (
     typeof id !== "string" ||
     (status !== "delivered" && status !== "failed" && status !== "pending") ||
@@ -182,6 +183,11 @@ function deliveryOf(line: Line): DeliveryEvent | null {
     method,
     at,
     error: typeof error === "string" ? error : null,
+    // EN: Optional fields are kept only with their own type; any other value counts as absent.
+    // RU: Необязательные поля сохраняются только со своим типом; любое другое значение считается отсутствующим.
+    ...(typeof replied === "boolean" ? { replied } : {}),
+    ...(typeof asker === "string" ? { asker } : {}),
+    ...(typeof final === "boolean" ? { final } : {}),
   };
 }
 
