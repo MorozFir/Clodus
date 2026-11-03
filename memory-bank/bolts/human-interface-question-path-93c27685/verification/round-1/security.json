@@ -1,0 +1,68 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-question-path-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "1317ce0b3b550a8549744cc96ee188a52f3956b9",
+  "reviewed_tree": "a9e820ce076213e49399ad9fdeb0f7c279998443",
+  "coverage": [
+    { "file": "integrations/specsmd/src/run/questions/answer.ts", "verdict": "candidate", "note": "redelivery with replied:true wakes the asker read from the events.jsonl delivery line instead of the asker Orca names in a fresh reply result (info finding); runRefusal keeps guard parity between first delivery and wakeOnly (aborted bolt / no live run checked on both paths)" },
+    { "file": "integrations/specsmd/src/run/questions/bridge-orca.ts", "verdict": "candidate", "note": "wakeAsker is the terminal-send sink of the stored-asker flow; Orca calls use an argument array without a shell (orca.ts:53); stored asker is form-checked by TERMINAL_HANDLE, so no option injection into --terminal; stored timeout_ms bounded by storedTimeoutOf; wake text passes escapeControl" },
+    { "file": "integrations/specsmd/src/run/questions/commands.ts", "verdict": "no-sink", "note": "--timeout-ms now bounded by MAX_TIMEOUT_MS before any Orca call; readNotifySettings only validates the notify block; flags are trusted (precedent G3)" },
+    { "file": "integrations/specsmd/src/run/questions/commit-events.ts", "verdict": "no-sink", "note": "intent passes assertIntentId before any path is built; git runs with fixed argument arrays and a fixed path; topic_branch from requirements.md of the coordinator root is only compared, never executed or used as a ref argument" },
+    { "file": "integrations/specsmd/src/run/questions/inbox.ts", "verdict": "no-sink", "note": "worker-controlled message_id and intent of foreign question bodies reach only warnings through oneLine/escapeControl (log-spoofing exclusion); dedup set is per call" },
+    { "file": "integrations/specsmd/src/run/questions/log.ts", "verdict": "candidate", "note": "source of the stored asker of the info finding: deliveryOf accepts any string asker from an events.jsonl line" },
+    { "file": "integrations/specsmd/src/run/questions/orca-import.ts", "verdict": "no-sink", "note": "foreignIntentOf parses the worker body only to decide not to import it; the named intent is never used as a path or command argument; ack id passed as an argument array element" },
+    { "file": "integrations/specsmd/src/run/questions/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/src/run/questions/worktrees.ts", "verdict": "no-sink", "note": "topicBranch only exported; bolt-worktree branch of resolveCoordinatorRoot still ignores worker-writable requirements.md" },
+    { "file": "integrations/specsmd/src/run/questions/answer.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/questions/orca-bridge.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/questions/question-path-log-hygiene.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/questions/question-path-resume-delivery.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/questions/test-helpers.ts", "verdict": "no-sink", "note": "test helper, not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/human-interface-question-path-93c27685/fake-orca-replay.mjs", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "control-regression",
+      "rule": "CWE-693",
+      "title": "Redelivery wakes a terminal named by the event log, not by Orca",
+      "claim": "A redelivery after a posted reply types the wake line into the terminal handle stored in the last events.jsonl delivery line, so the rule that only the asker Orca names in the reply result may receive input now rests on the integrity of the event log file plus a form check.",
+      "trigger": "The last delivery line of an Orca question in memory-bank/intents/<intent>/events.jsonl of the coordinator work tree is {\"type\":\"delivery\",\"status\":\"pending\",\"method\":\"reply\",\"replied\":true,\"asker\":\"term_<any-handle>\",...}; after 600 s inbox --undelivered lists it with the command 'aidlc-run answer <id> --redeliver', and running it calls terminal send --terminal term_<any-handle> --text 'aidlc-answer <id>: option ...; note: ...' --enter without asking Orca who the asker of the message is. At base_commit the same redelivery re-posted the reply and woke only the asker_handle Orca returned.",
+      "impact": "Whoever can append lines to the coordinator events.jsonl can steer the wake line (with the answer option and note text recorded in the same log) into any Orca terminal, including the coordinator or another worker, as submitted input. Reported as info because no path was found by which a non-coordinator principal writes the coordinator log (worker writes are bounded by the permission profile; the hook appends JSON-serialized lines only), and anyone who can write that log can already forge decision lines. Raise to medium if a worker or a merged bolt branch can add delivery lines to the coordinator events.jsonl.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/answer.ts",
+        "line_start": 324,
+        "line_end": 332,
+        "symbol": "wakeOnly",
+        "snippet": "? wakeAsker(run.env, question, answer, asker)"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/questions/log.ts:189", "role": "source", "note": "any string asker of a delivery line in events.jsonl is kept" },
+        { "ref": "integrations/specsmd/src/run/questions/answer.ts:293", "role": "source", "note": "replied:true on the last delivery line selects the wake-only path" },
+        { "ref": "integrations/specsmd/src/run/questions/answer.ts:325", "role": "missing-guard", "note": "only the handle form is checked; the handle is not confirmed by Orca as the asker of the question's message id" },
+        { "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:426-429", "role": "sink", "note": "terminal send --terminal <asker> --text <wake line> --enter" },
+        { "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:498-503", "role": "rule", "note": "stated control: only the asker Orca names in the reply result may receive typed input" }
+      ],
+      "severity": "info",
+      "confidence": 0.5,
+      "origin": "introduced",
+      "spec_ref": "ask-resume-and-delivery#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Before a wake-only redelivery, obtain the asker for the question's Orca message id from Orca (a read-only query of the message row) and wake only when it equals the stored handle; otherwise refuse, so the event log can never choose a wake target on its own.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "any principal able to append lines to the coordinator events.jsonl (for example through a bolt branch merged into the topic branch)",
+        "gain": "submitted text in an arbitrary Orca terminal, including the coordinator session"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a worker add lines to the coordinator's memory-bank/intents/<intent>/events.jsonl, either directly (permission profile allow rules outside its worktree) or by committing changes to that file on bolt/<bolt-id> that aidlc-git integrate merges into the topic branch?",
+      "why_unresolved": "The default worker Edit/Write allow rules and any path filter of the integrate merge were not found in integrations/specsmd/src; this decides whether the stored-asker finding in answer.ts:332 is info or medium."
+    }
+  ]
+}
