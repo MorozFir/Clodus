@@ -3,17 +3,17 @@ id: verification-gate-limits-93c27685
 unit: verification-gate
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - gate-test-run-limits
   - refuter-limit-precedence
-created: 2026-10-30T15:00:00Z
-started: 2026-11-03T09:00:00Z
-completed: null
-current_stage: report
+created: 2026-10-30T15:00:00.000Z
+started: 2026-11-03T09:00:00.000Z
+completed: "2026-11-03T03:17:10Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-03T09:30:00Z
+    completed: 2026-11-03T09:30:00.000Z
     artifact: vc-01-plan.md
 requires_bolts:
   - verification-gate-loop-fixes-93c27685
