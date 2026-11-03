@@ -1,0 +1,255 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "1ecd1b1c666fb0d092b5964929248d5280761b98",
+  "coverage": [
+    { "file": ".specsmd/aidlc/scripts/bolt-complete.cjs", "verdict": "reviewed", "note": "pinnedLauncherDist, gitCommand, gitExecutable, runGit, gitCompletion and validateBoltStatus read; nothing in production sets AIDLC_GIT_BIN after this diff (grep over integrations/specsmd/src), so the pinned branch is reached only by a manually set variable" },
+    { "file": "integrations/specsmd/src/run/brief.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/brief.ts", "verdict": "reviewed", "note": "completionLines: both backend branches checked; no boundary input beyond the backend value" },
+    { "file": "integrations/specsmd/src/run/cli.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/cli.ts", "verdict": "reviewed", "note": "deletion check of the worker-only branch of finishRoot: the removed AIDLC_BOLT / findRunOfWorktree refusals are superseded by the earlier isWorkerRole refusal in finishRun (finish.ts:106-110); both worker launches set AIDLC_ROLE=worker (launch.ts:59, subagent prefix), so no worker path loses its refusal; repositoryRoot does not throw and writes nothing" },
+    { "file": "integrations/specsmd/src/run/findings-r2.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/finish.test.ts", "verdict": "reviewed", "note": "AC-2 test (823-859) asserts run state, bolt HEAD and merge but not the run record log" },
+    { "file": "integrations/specsmd/src/run/finish.ts", "verdict": "reviewed", "note": "worker refusal is the first statement, before assertIdentifier and any read; run record append order checked against the new refusal path" },
+    { "file": "integrations/specsmd/src/run/integration-fixes.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/integration.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/integration.ts", "verdict": "reviewed", "note": "requireCommittedCompletion paths: committed complete, committed not complete, blob missing, cat-file failure, working file complete, working file missing, unreadable working file, unparsable blob or file; deletion check of the removed completion script call and the add -A -- memory-bank commit (removal intended by the plan, consequence reported)" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-finish-isolation-93c27685/marker-node.txt", "verdict": "skipped", "note": "test fixture template" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-finish-isolation-93c27685/marker-sh.txt", "verdict": "skipped", "note": "test fixture template" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/bolt.md", "verdict": "skipped", "note": "bolt record, not code" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "run log data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-01-plan.md", "verdict": "skipped", "note": "plan, read as input; story edge-case tables are `none` for all three stories" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan, not code" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-03-implementation-notes.md", "verdict": "skipped", "note": "notes, not code" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/conflicts.json", "verdict": "skipped", "note": "loop state data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate report data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/green-0-2.json", "verdict": "skipped", "note": "gate report data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/green-0-3.json", "verdict": "skipped", "note": "gate report data; reviewed_tree taken from it" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate report data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate report data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/state.json", "verdict": "skipped", "note": "loop state data" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "test lock data" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/construction-log.md", "verdict": "skipped", "note": "log, not code" },
+    { "file": "third_party/specsmd/UPSTREAM.yaml", "verdict": "skipped", "note": "vendoring metadata" },
+    { "file": "third_party/specsmd/patches/coordinator-loop-skills.patch", "verdict": "skipped", "note": "skill text patch, no executable path" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Refused finish appends a run record; the retry it invites appends a second one",
+      "claim": "finishRun appends the construction.worker run record before integrateRun checks the committed completion, so the new refusal for a record that is not complete or not committed leaves a record in model-runs.jsonl while the run stays active, and the retry the refusal message invites appends a duplicate record (with the Orca usage counted again).",
+      "trigger": "The worker reports done without committing `status: complete` (record state `in-progress` or `complete-uncommitted`); the coordinator runs `aidlc-run finish <bolt> --outcome completed --orca-dispatch <id>`, gets exit 3 with '...; the run is still active', the worker commits its completion, the coordinator runs the same finish again: model-runs.jsonl of the topic root now holds two construction.worker records for one run.",
+      "impact": "Model-run accounting of the bolt (aidlc-models report, cost and token totals per stage) double-counts the worker run; the first record also leaves an uncommitted model-runs.jsonl in the topic worktree until the next successful integrate commits it. Rises if run records feed budget or billing decisions; lower if reports deduplicate by run.",
+      "location": {
+        "file": "integrations/specsmd/src/run/finish.ts",
+        "line_start": 156,
+        "line_end": 170,
+        "symbol": "finishRun",
+        "snippet": "  const record = await appendRunRecord(file, composed);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/finish.ts:156-170", "role": "sink", "note": "appendRunRecord runs before integrateRun; nothing removes or deduplicates the record when integrateRun throws" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:405-421", "role": "source", "note": "integrateRun calls steps.complete after the record is already written" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:215-251", "role": "source", "note": "requireCommittedCompletion throws RunRefusedError for the not-complete and not-committed states; the message ends with 'the run is still active', i.e. invites a retry" },
+        { "ref": "integrations/specsmd/src/run/finish.test.ts:823-859", "role": "test", "note": "the AC-2 refusal test checks HEAD, status, merge and run entry but never the run record log" },
+        { "ref": "integrations/specsmd/src/run/finish.ts:156", "role": "missing-guard", "note": "for outcome completed, run the completion check before composing/appending the record, e.g. export a `requireCompletion(root, intent, bolt, steps)` preflight from integration.ts and call it right after the activeRun check at finish.ts:114-119, or append the record only after integrateRun has passed the complete step" }
+      ],
+      "severity": "medium",
+      "confidence": 0.88,
+      "origin": "introduced",
+      "spec_ref": "finish-no-worktree-code#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a finish refused for a missing completion writes no run record, and the retry after the worker commits writes exactly one\", async () => {\n  const fixture = makeRunFixture();\n  const fake = makeFakeExec(fixture);\n  const worktree = await workedBolt(fixture, fake, B.simple, { record: \"in-progress\" });\n  const argv = [\"finish\", B.simple, \"--outcome\", \"completed\", \"--json\"];\n  const refused = await runRun(fixture, argv, { exec: fake.exec, env: cleanEnv() });\n  expect(refused.code).toBe(3);\n  expect(existsSync(runsLog(fixture.root, B.simple))).toBe(false);\n  setRecordStatus(worktree, B.simple, \"complete\");\n  gitSync(worktree, \"add\", \"-A\");\n  gitSync(worktree, \"commit\", \"-q\", \"-m\", `chore(${INTENT}): complete bolt ${B.simple}`);\n  const done = await runRun(fixture, argv, { exec: fake.exec, env: cleanEnv() });\n  expect(done.code, done.stderr).toBe(0);\n  expect(jsonLines(runsLog(fixture.root, B.simple))).toHaveLength(1);\n});"
+      },
+      "recommendation": "Make a refused completed-finish free of side effects: check the committed completion before the run record is written, so that the refusal writes nothing and one successful finish yields exactly one record.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "Completion check accepts a dirty bolt worktree that integrate then refuses",
+      "claim": "The removed complete step staged and committed every memory-bank change of the bolt worktree before integration; the replacement only checks the committed bolt.md, so a worktree with any uncommitted file after the completion commit passes the check, `aidlc-git integrate` refuses it (work worktree has uncommitted changes), and integrateRun has already marked the run `finished`, so `aidlc-run finish` can no longer be retried.",
+      "trigger": "The worker commits `status: complete` with bolt-complete.cjs (stage paths only: bolt dir, owned paths, unit dir, requirements.md) and leaves any other file modified or untracked in its worktree, for example a memory-bank file outside the stage paths or a report written after the completion commit; the coordinator runs `aidlc-run finish <bolt> --outcome completed`.",
+      "impact": "The run ends `finished` and not `integrated` with exit 3 and procedure null; a second finish is refused with 'no active run', so the coordinator has to integrate by hand and the run state never reaches `integrated`. Lower if nothing writes into a bolt worktree after its completion commit in practice; higher if the gate or worker routinely leaves files there.",
+      "location": {
+        "file": "integrations/specsmd/src/run/integration.ts",
+        "line_start": 278,
+        "line_end": 286,
+        "symbol": "defaultIntegrationSteps",
+        "snippet": "      await requireCommittedCompletion(exec, input);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:278-286", "role": "missing-guard", "note": "the complete step now passes on a committed status alone; the base version ran `git add -A -- memory-bank` and committed before integrate (removed intentionally per vc-01-plan.md Scope, but no replacement check of a clean worktree)" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:595-596", "role": "sink", "note": "aidlc-git integrate refuses a dirty work worktree (assertClean, exit 3)" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:434-450", "role": "sink", "note": "markFinished runs before the integrate exit code is checked, so the refusal leaves the run finished, not active" },
+        { "ref": "integrations/specsmd/src/run/finish.ts:114-119", "role": "sink", "note": "a retry of finish is refused because the run is no longer active" },
+        { "ref": "integrations/specsmd/src/git/commands/commit-paths.ts:41-49", "role": "source", "note": "the completion commit of bolt-complete.cjs stages only the stage paths, so files outside them stay dirty" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:284", "role": "missing-guard", "note": "after the committed-status check, refuse while the run is still active when the worktree has uncommitted changes, e.g. `const dirty = await git(exec, input.worktree, [\"status\", \"--porcelain=v1\", \"--untracked-files=all\"]); if (dirty.trim() !== \"\") throw new RunRefusedError(`bolt ${input.bolt}: ${input.worktree} has uncommitted changes (...); ${order}`);` (security role to judge hooks of git status in the bolt worktree), or keep the run active when integrate refuses for a reason other than a merge conflict" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "worker-completes-record-order#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a completed record with an uncommitted file in the bolt worktree is refused before the run leaves active\", async () => {\n  const fixture = makeRunFixture();\n  const fake = makeFakeExec(fixture);\n  const worktree = await workedBolt(fixture, fake, B.simple, { record: \"complete\" });\n  writeFileSync(join(worktree, \"memory-bank\", \"late-note.md\"), \"written after the completion commit\\n\");\n  const run = await runRun(fixture, [\"finish\", B.simple, \"--outcome\", \"completed\", \"--json\"], { exec: fake.exec, env: cleanEnv() });\n  expect(run.code).toBe(3);\n  expect(run.stderr).toMatch(/uncommitted/);\n  const entry = runEntryOf(fixture.root, B.simple);\n  expect(entry?.[\"ended\"] ?? null).toBeNull();\n  expect([\"finished\", \"integrated\", \"failed\"]).not.toContain(entry?.[\"status\"]);\n});"
+      },
+      "recommendation": "Either refuse a dirty bolt worktree in the completion check while the run is still active, naming the uncommitted paths, or keep the run active when aidlc-git integrate refuses for a non-conflict reason, so that the coordinator can fix the worktree and run finish again.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "git cat-file failure reported as 'no committed record' without git's error",
+      "claim": "Every non-zero exit of `git cat-file blob <ref>:<record>` is treated as an absent record and its stderr is dropped, masking these hidden error types: bolt branch deleted or renamed (`not a valid object name`), broken worktree link (`not a git repository`), corrupt or missing object, lock or config errors; the refusal then says 'no committed ... on refs/heads/<branch>' or, when the working file is complete, 'not committed', both of which send the worker to commit again.",
+      "trigger": "The bolt branch recorded in run-state was renamed or deleted (or the worktree's .git link points to a pruned admin dir) while the worker's committed record is complete; `aidlc-run finish <bolt> --outcome completed` refuses with 'the completion of its bolt record is not committed' although it is committed.",
+      "impact": "Misleading refusal on a secondary path; the coordinator and worker chase a commit that exists instead of the real git error. Rule: 'Wrap with context'.",
+      "location": {
+        "file": "integrations/specsmd/src/run/integration.ts",
+        "line_start": 223,
+        "line_end": 250,
+        "symbol": "requireCommittedCompletion",
+        "snippet": "      : `no committed ${record} on ${ref}`;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:223-230", "role": "source", "note": "status !== 0 maps to `undefined` without looking at stderr" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:239-250", "role": "sink", "note": "both refusal messages omit git's error text" },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "\"Wrap with context: `fmt.Errorf(\\\"index document %s: %w\\\", id, err)`; lowercase, no trailing punctuation,\"" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:247", "role": "missing-guard", "note": "include `firstLine(shown.stderr)` in the message, and distinguish a missing path (`does not exist in`/`exists on disk, but not in`) from other failures: `: `no committed ${record} on ${ref} (git cat-file exited ${String(shown.status)}: ${firstLine(shown.stderr)})`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "finish-no-worktree-code#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const fixture = makeRunFixture();\nconst fake = makeFakeExec(fixture);\nconst worktree = await workedBolt(fixture, fake, B.simple, { record: \"complete\" });\nconst branch = gitSync(worktree, \"rev-parse\", \"--abbrev-ref\", \"HEAD\");\ngitSync(worktree, \"branch\", \"-m\", branch, `${branch}-renamed`);\nconst run = await runRun(fixture, [\"finish\", B.simple, \"--outcome\", \"completed\"], { exec: fake.exec, env: cleanEnv() });\nexpect(run.code).toBe(3);\nexpect(run.stderr).toMatch(/not a valid object name|cat-file/);"
+      },
+      "recommendation": "Carry git's first error line into the refusal and report a missing path differently from a failed git query.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": null,
+      "title": "Removed bolt worktree makes finish fail with 'spawn git ENOENT'",
+      "claim": "When the recorded worktree path of a not-yet-integrated run no longer exists, `run([\"git\", \"cat-file\", ...], { cwd: input.worktree })` fails to spawn and exec rejects with an ExecError 'cannot start git: spawn git ENOENT', which names neither the worktree nor the bolt and is not the refusal (exit 3) the rest of the step uses.",
+      "trigger": "The bolt worktree directory was removed by hand or by an Orca worktree cleanup before integration (run.worktree still set in run-state); `aidlc-run finish <bolt> --outcome completed`.",
+      "impact": "Confusing error that suggests git is not installed; also leaves the already appended run record (see the partial-failure finding). Low because the state is unusual.",
+      "location": {
+        "file": "integrations/specsmd/src/run/integration.ts",
+        "line_start": 223,
+        "line_end": 226,
+        "symbol": "requireCommittedCompletion",
+        "snippet": "  const shown = await run([\"git\", \"cat-file\", \"blob\", `${ref}:${record}`], {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:223-226", "role": "sink", "note": "cwd is the recorded worktree, not checked for existence" },
+        { "ref": "integrations/specsmd/src/shared/exec.ts:123-131", "role": "sink", "note": "a spawn error rejects with ExecError 'cannot start <program>'" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:279-283", "role": "spec", "note": "the code itself expects that a worktree 'may be gone', but only for an already integrated bolt" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:219", "role": "missing-guard", "note": "`if (!existsSync(input.worktree)) throw new RunRefusedError(`bolt ${input.bolt}: its worktree ${input.worktree} does not exist and the bolt is not integrated; ...`);`" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const fixture = makeRunFixture();\nconst fake = makeFakeExec(fixture);\nconst worktree = await workedBolt(fixture, fake, B.simple, { record: \"complete\" });\nrmSync(worktree, { recursive: true, force: true });\nconst run = await runRun(fixture, [\"finish\", B.simple, \"--outcome\", \"completed\"], { exec: fake.exec, env: cleanEnv() });\nexpect(run.code).toBe(3);\nexpect(run.stderr).toContain(worktree);"
+      },
+      "recommendation": "Refuse with a message naming the missing worktree and the bolt when the recorded worktree is gone and the bolt is not integrated.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "AIDLC_GIT_BIN symlinked to a launcher is not recognized as pinned",
+      "claim": "pinnedLauncherDist matches the literal path segments of AIDLC_GIT_BIN without resolving symlinks, so an AIDLC_GIT_BIN that is a symlink to <topic>/integrations/specsmd/bin/aidlc-git (for example ~/.local/bin/aidlc-git) falls through to running the launcher, which selects the dist of its working directory, the bolt worktree, contrary to the documented guarantee 'so the dist of the bolt worktree never runs'.",
+      "trigger": "AIDLC_GIT_BIN=$HOME/.local/bin/aidlc-git where that file is a symlink to the topic launcher; `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` in the bolt worktree runs `<bolt worktree>/integrations/specsmd/dist/bin/aidlc-git.js`.",
+      "impact": "The pinning silently does not apply for a symlinked value. Low because no production code sets AIDLC_GIT_BIN after this diff and the script is run by the worker in its own worktree.",
+      "location": {
+        "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+        "line_start": 565,
+        "line_end": 578,
+        "symbol": "pinnedLauncherDist",
+        "snippet": "    const launcher = path.resolve(bin);"
+      },
+      "evidence": [
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:565-578", "role": "missing-guard", "note": "resolve with `fs.realpathSync` (falling back to path.resolve when it throws) before matching the segments" },
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:593-596", "role": "sink", "note": "a null result runs AIDLC_GIT_BIN as given" },
+        { "ref": "integrations/specsmd/bin/aidlc-git:10-14", "role": "sink", "note": "the launcher takes the dist of the work tree of $PWD" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "finish-no-worktree-code#AC-3",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Match the real path of AIDLC_GIT_BIN, so that any value that resolves to a launcher runs the dist beside that launcher.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unchecked-precondition",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Pinned dist path is run without checking it exists, losing the launcher hint",
+      "claim": "pinnedLauncherDist returns `node <root>/integrations/specsmd/dist/bin/aidlc-git.js` without checking the file, so a topic worktree without a build fails with node's 'Cannot find module' stack instead of the launcher's 'run \"npm ci\" at the repository root' hint that the bypassed launcher used to print.",
+      "trigger": "AIDLC_GIT_BIN names the launcher of a worktree whose dist is not built (fresh worktree before npm ci); bolt-complete.cjs runs the completion commit.",
+      "impact": "The completion commit fails with an unhelpful message ('aidlc-git commit exit 1' after a module-not-found stack); the operator loses the remediation hint.",
+      "location": {
+        "file": ".specsmd/aidlc/scripts/bolt-complete.cjs",
+        "line_start": 577,
+        "line_end": 577,
+        "symbol": "pinnedLauncherDist",
+        "snippet": "    return [process.execPath, path.join(packageDir, 'dist', 'bin', 'aidlc-git.js')];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/bin/aidlc-git:14-21", "role": "rule", "note": "the launcher checks the entry and prints the npm ci hint" },
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:577", "role": "missing-guard", "note": "`const entry = path.join(packageDir, 'dist', 'bin', 'aidlc-git.js'); if (!fs.existsSync(entry)) { console.error(`aidlc-git: ${entry} is missing; run \"npm ci\" at ${path.dirname(path.dirname(packageDir))}`); }` before returning" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Keep the launcher's missing-build diagnostic when the launcher is bypassed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does anything write into a bolt worktree after the worker's completion commit (gate reports, model-run lines, verification state) so that the dirty-worktree path of the deleted-contract finding is routine rather than rare?",
+      "why_unresolved": "Depends on the runtime order of the worker's last stage and the gate; not determinable from the diff alone."
+    },
+    {
+      "question": "Is there a supported command that moves a run left `finished` after a non-conflict integrate refusal to `integrated` once the coordinator integrates by hand?",
+      "why_unresolved": "Only finish.ts, integration.ts and integrate.ts were read; scheduler and resume commands were not traced."
+    },
+    {
+      "question": "Can worker-controlled per-worktree git configuration influence `git cat-file` run with cwd in the bolt worktree (finish-no-worktree-code#AC-1 scope)?",
+      "why_unresolved": "Exploitability belongs to the security role; noted here as an overlap with integration.ts:223."
+    }
+  ]
+}
