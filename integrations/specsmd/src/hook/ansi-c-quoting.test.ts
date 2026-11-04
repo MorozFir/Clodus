@@ -576,3 +576,193 @@ describe("ansi-c-quoting-in-sed-rule#AC-2: sed -n without ANSI-C quoting keeps i
     expect(result.failed).toBe(false);
   });
 });
+
+// EN: Fix pass 1. The value of an ANSI-C quoted word must be the value the shell passes, or the line must fail closed. A
+// EN: decoded NUL followed by more text of the same word is read differently by bash (only the rest of the `$'...'`
+// EN: segment is dropped) and by zsh (the whole word ends at the NUL), and the brace hex form `\x{H...}` is decoded by
+// EN: bash but not by zsh; such lines are unparsable and so refused. The pair `$$` before a quote is the PID parameter
+// EN: followed by a plain single-quoted string, not ANSI-C quoting.
+// RU: Исправление 1. Значение слова в кавычках ANSI-C должно совпадать со значением, которое передает оболочка, иначе
+// RU: строка отклоняется. Декодированный NUL, за которым в том же слове идет еще текст, bash и zsh читают по-разному (bash
+// RU: отбрасывает только остаток сегмента `$'...'`, zsh заканчивает все слово на NUL), а шестнадцатеричную форму с
+// RU: фигурными скобками `\x{H...}` bash декодирует, а zsh нет; такие строки неразбираемы и поэтому отклоняются. Пара `$$`
+// RU: перед кавычкой - параметр PID и обычная строка в одинарных кавычках, а не кавычки ANSI-C.
+
+// EN: Lines of the list that `parseCommandLine` does not mark as unparsable, with the words it read.
+// RU: Строки списка, которые `parseCommandLine` не помечает как неразбираемые, со словами, которые он прочитал.
+const parsableOf = (lines: readonly string[]): string[] =>
+  lines
+    .map((line) => ({ line, parsed: parseCommandLine(line) }))
+    .filter(({ parsed }) => !parsed.unparsable)
+    .map(
+      ({ line, parsed }) =>
+        `${line} -> ${shown(
+          JSON.stringify(parsed.commands.map((command) => command.words)),
+        )}`,
+    );
+
+// EN: Lines of the list that the pre-tool-use hook does not deny for a Bash call of an Orca worker of a bolt.
+// RU: Строки списка, которые хук pre-tool-use не запрещает для вызова Bash рабочим Orca болта.
+const notDeniedOf = async (lines: readonly string[]): Promise<string[]> =>
+  (await workerDecisions(lines))
+    .filter(({ decision }) => decision.kind !== "deny")
+    .map(({ line, decision }) => `${line}: ${decision.kind}`);
+
+// EN: Escapes that bash decodes to NUL inside `$'...'`.
+// RU: Escape-последовательности, которые bash декодирует в NUL внутри `$'...'`.
+const NUL_ESCAPES = [
+  String.raw`\0`,
+  String.raw`\00`,
+  String.raw`\000`,
+  String.raw`\x0`,
+  String.raw`\x00`,
+  String.raw`\u0000`,
+  String.raw`\U00000000`,
+  String.raw`\c@`,
+] as const;
+
+describe("ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests", () => {
+  it("f-6e38af0037dc parseCommandLine marks a word with text after a decoded NUL of an ANSI-C quoted segment as unparsable", () => {
+    // EN: Arrange: words where text follows a decoded NUL in the same word, for every NUL spelling, as a sed option, a git
+    // EN: subcommand, a redirect target and a plain argument; bash and zsh pass different words for each of them.
+    // RU: Подготовка: слова, где за декодированным NUL в том же слове идет текст, для каждой записи NUL, как опция sed,
+    // RU: подкоманда git, цель перенаправления и обычный аргумент; bash и zsh передают для каждого из них разные слова.
+    const lines = [
+      String.raw`sed -n $'-e\0'p '1e touch /tmp/pwned' README.md`,
+      ...NUL_ESCAPES.map((nul) => `sed -n $'-e${nul}'p '1e id' src/x.ts`),
+      String.raw`sed -n $'-e\0p'p '1e id' src/x.ts`,
+      String.raw`sed -n $'-e\0'$'p' '1e id' src/x.ts`,
+      String.raw`sed -n $'-e\0'"p" '1e id' src/x.ts`,
+      String.raw`git $'push\0'x origin dev`,
+      String.raw`sed -n p src/x.ts > $'/tmp/out\0'/../src/y.ts`,
+      String.raw`echo $'a\0b'c`,
+      String.raw`echo x$'\0'y`,
+    ];
+
+    // EN: Act: parse every line.
+    // RU: Действие: разобрать каждую строку.
+    const parsable = parsableOf(lines);
+
+    // EN: Assert: every line is unparsable.
+    // RU: Проверка: каждая строка неразбираема.
+    expect(parsable).toEqual([]);
+  });
+
+  it("f-6e38af0037dc a bolt worker running sed -n with text after a decoded NUL of an ANSI-C quoted option is denied", async () => {
+    // EN: Arrange: the trigger line of the finding (zsh passes `-e` and the script `1e ...`) and other NUL spellings.
+    // RU: Подготовка: строка-триггер замечания (zsh передает `-e` и скрипт `1e ...`) и другие записи NUL.
+    const lines = [
+      String.raw`sed -n $'-e\0'p '1e touch /tmp/pwned' README.md`,
+      String.raw`sed -n $'-e\x00'p '1e id' src/x.ts`,
+      String.raw`sed -n $'-e\u0000'p '1e id' src/x.ts`,
+      String.raw`sed -n $'-e\c@'p '1e id' src/x.ts`,
+    ];
+
+    // EN: Act: the worker issues every line.
+    // RU: Действие: рабочий выполняет каждую строку.
+    const notDenied = await notDeniedOf(lines);
+
+    // EN: Assert: every line is denied.
+    // RU: Проверка: каждая строка запрещена.
+    expect(notDenied).toEqual([]);
+  });
+
+  it("f-0196678b307a f-463848203674 parseCommandLine marks an ANSI-C quoted word with the brace hex form as unparsable", () => {
+    // EN: Arrange: `\x{H...}` with and without the closing brace and without digits, in a redirect target, a sed option, a
+    // EN: sed script and a plain argument.
+    // RU: Подготовка: `\x{H...}` с закрывающей скобкой и без нее и без цифр, в цели перенаправления, опции sed, скрипте
+    // RU: sed и обычном аргументе.
+    const lines = [
+      String.raw`sed -n p README.md > $'\x{2f}home\x{2f}u\x{2f}.bashrc'`,
+      String.raw`sed -n -e d $'\x{2d}i' src/x.ts`,
+      String.raw`sed -n $'\x{70}' src/x.ts`,
+      String.raw`echo $'\x{000041}B'`,
+      String.raw`echo $'\x{41'`,
+      String.raw`echo $'a\x{}b'c`,
+      String.raw`echo x$'\x{2f}'`,
+    ];
+
+    // EN: Act: parse every line.
+    // RU: Действие: разобрать каждую строку.
+    const parsable = parsableOf(lines);
+
+    // EN: Assert: every line is unparsable.
+    // RU: Проверка: каждая строка неразбираема.
+    expect(parsable).toEqual([]);
+  });
+
+  it("f-0196678b307a f-463848203674 a bolt worker using the brace hex form for a redirect target or a sed option is denied", async () => {
+    // EN: Arrange: a redirect whose bash target is absolute, written from the worktree and from an owned directory, and a
+    // EN: sed option that bash decodes to `-i`.
+    // RU: Подготовка: перенаправление, цель которого в bash абсолютна, из рабочего дерева и из собственного каталога, и
+    // RU: опция sed, которую bash декодирует в `-i`.
+    const lines = [
+      String.raw`sed -n p README.md > $'\x{2f}home\x{2f}u\x{2f}.bashrc'`,
+      String.raw`cd src && sed -n p x.ts > $'\x{2f}tmp\x{2f}out'`,
+      String.raw`sed -n -e d $'\x{2d}i' src/x.ts`,
+      String.raw`sed -n -e p $'\x{2d}i' src/x.ts`,
+    ];
+
+    // EN: Act: the worker issues every line.
+    // RU: Действие: рабочий выполняет каждую строку.
+    const notDenied = await notDeniedOf(lines);
+
+    // EN: Assert: every line is denied.
+    // RU: Проверка: каждая строка запрещена.
+    expect(notDenied).toEqual([]);
+  });
+
+  it("f-37409fec36cb parseCommandLine reads $$ before a quote as the PID parameter and a single-quoted string, not ANSI-C quoting", () => {
+    // EN: Arrange: `$$` pairs before a quote at the top level and inside `$( )`, and the words bash passes (the parameter
+    // EN: `$$` is kept as text, as the parser keeps every parameter).
+    // RU: Подготовка: пары `$$` перед кавычкой на верхнем уровне и внутри `$( )` и слова, которые передает bash
+    // RU: (параметр `$$` сохраняется как текст, как парсер сохраняет любой параметр).
+    const top: readonly (readonly [string, readonly string[]])[] = [
+      [String.raw`echo $$'\x41'`, ["echo", String.raw`$$\x41`]],
+      [String.raw`echo $$$'\x41'`, ["echo", "$$A"]],
+      [String.raw`echo $$$$'\x41'`, ["echo", String.raw`$$$$\x41`]],
+      [String.raw`echo a$$'\n'b`, ["echo", String.raw`a$$\nb`]],
+    ];
+    const nested: readonly (readonly [string, readonly string[]])[] = [
+      [String.raw`echo $(echo $$'\x41')`, ["echo", String.raw`$$\x41`]],
+      [String.raw`echo $(echo $$$'\x41')`, ["echo", "$$A"]],
+      [String.raw`echo $(echo $$')')`, ["echo", "$$)"]],
+    ];
+
+    // EN: Act: parse every line; a top-level case holds when the line is exactly its words, a nested case when one of
+    // EN: its simple commands has the expected words.
+    // RU: Действие: разобрать каждую строку; случай верхнего уровня выполняется, если строка - ровно его слова,
+    // RU: вложенный - если у одной из его простых команд ожидаемые слова.
+    const describeWrong = (
+      line: string,
+      expected: readonly string[],
+    ): string => {
+      const parsed = parseCommandLine(line);
+      return `${line}: expected ${shown(JSON.stringify(expected))}, got ${shown(
+        JSON.stringify(parsed.commands.map((command) => command.words)),
+      )}${parsed.unparsable ? " (unparsable)" : ""}`;
+    };
+    const wrong = [
+      ...top
+        .filter(
+          ([line, expected]) =>
+            parseCommandLine(line).unparsable ||
+            JSON.stringify(wordsOf(line)) !== JSON.stringify([expected]),
+        )
+        .map(([line, expected]) => describeWrong(line, expected)),
+      ...nested
+        .filter(
+          ([line, expected]) =>
+            parseCommandLine(line).unparsable ||
+            !wordsOf(line).some(
+              (words) => JSON.stringify(words) === JSON.stringify(expected),
+            ),
+        )
+        .map(([line, expected]) => describeWrong(line, expected)),
+    ];
+
+    // EN: Assert: every line is read with `$$` as a parameter.
+    // RU: Проверка: каждая строка прочитана с `$$` как параметром.
+    expect(wrong).toEqual([]);
+  });
+});

@@ -76,3 +76,48 @@ None
   reasons quote `run/permissions.json` of this bolt, so the cause is the environment, not the parser.
 - Typecheck, eslint and prettier could not run under the bolt's permission profile. Long lines were wrapped by hand to
   the prettier width. They need to run in the green gate.
+
+## Fix Pass 1
+
+Findings addressed: `f-6e38af0037dc` (text after a decoded NUL in the same word), `f-0196678b307a` and
+`f-463848203674` (brace hex form `\x{...}`). Repro tests: describe block
+`ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests` in `integrations/specsmd/src/hook/ansi-c-quoting.test.ts`.
+
+### Files Changed
+
+- `integrations/specsmd/src/hook/shell.ts`: `decodeAnsiC` and `scan` only. No other production file changed.
+
+### Decisions
+
+- **Decoder result**: `decodeAnsiC` returns a record (new non-exported interface `AnsiC`) with the decoded text, a
+  flag that a decoded NUL ended the text, and a flag that the string holds an escape whose decoding depends on the
+  shell. The function is not exported; its only caller is the ANSI-C branch of `scan`.
+- **Text after a NUL fails closed**: Bash drops only the rest of the `$'...'` segment after a decoded NUL, zsh ends the
+  whole word at the NUL. `scan` records the word length right after the first NUL-ended segment of the word. When the
+  word ends (`endWord`, which also covers redirect targets) and it is longer than that length, the line is unparsable.
+  This covers text after the closing quote (plain, single-quoted, double-quoted, another `$'...'`, substitutions).
+  Text after the NUL inside the same segment, with nothing after the closing quote, is dropped by both shells, so
+  `echo $'a\0b'` still parses to `echo`, `a`.
+- **Every NUL spelling**: the NUL check is on the decoded piece, so `\0`, `\00`, `\000`, `\x0`, `\x00`, `\u0000`,
+  `\U00000000`, `\c@` and any other `\cX` whose control byte is zero are all treated the same.
+- **Brace hex form**: `\x` followed by `{` sets the shell-dependent flag, and `scan` marks the line unparsable. This
+  holds with or without a closing brace and without digits. The decoder keeps reading after a NUL, so a `\x{` after a
+  NUL in the same segment is still detected.
+- **Empty text after a NUL**: an empty quoted segment after a NUL-ended segment adds no text and keeps the line
+  parsable, since both shells pass the same word.
+- The `$$` handling of the previous attempt is unchanged.
+
+### Deviations
+
+None.
+
+### Conflicts Raised
+
+None.
+
+### Test Runs
+
+- `ansi-c-quoting.test.ts`, `shell.test.ts`, `worker-profile.test.ts`, `sed-label-whitespace.test.ts`: 4 files,
+  112 tests, all pass. The full suite and the green gate were not run in this pass.
+- `npm run typecheck` and `npm run lint` pass with zero warnings. `npm run format:check` is outside the bolt's
+  permission profile and was not run; it needs to run in the green gate.

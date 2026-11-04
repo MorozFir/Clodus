@@ -84,7 +84,14 @@ criteria:
 properties:
   - { ref: "ansi-c-quoting-in-sed-rule#AC-1", test: "integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-1: sed -n with an ANSI-C quoted script or option is refused > f-413b69fdd1b9 property: a sed script the read rule refuses stays refused when written as an ANSI-C quoted word" }
   - { ref: "ansi-c-quoting-in-sed-rule#AC-2", test: "integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-2: sed -n without ANSI-C quoting keeps its result > property: for any sed -n script the single-quoted spelling keeps its words and read rule result and the ANSI-C spelling is read as the same words" }
-extensions: {}
+extensions:
+  "f-6e38af0037dc":
+    tests:
+      - "integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests > f-6e38af0037dc parseCommandLine marks a word with text after a decoded NUL of an ANSI-C quoted segment as unparsable"
+      - "integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests > f-6e38af0037dc a bolt worker running sed -n with text after a decoded NUL of an ANSI-C quoted option is denied"
+      - "integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests > f-0196678b307a f-463848203674 parseCommandLine marks an ANSI-C quoted word with the brace hex form as unparsable"
+      - "integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests > f-0196678b307a f-463848203674 a bolt worker using the brace hex form for a redirect target or a sed option is denied"
+    epoch: 2
 ```
 
 ## Properties
@@ -113,4 +120,33 @@ None. Both criteria are automated.
 
 ## Extensions
 
-None yet.
+Fix pass 1, lock epoch 2. The repro tests were appended to `integrations/specsmd/src/hook/ansi-c-quoting.test.ts` in a
+new describe block `ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests`. A separate file was not used because the
+write profile of the bolt denies it. The existing tests are unchanged. Every test id below starts with
+`integrations/specsmd/src/hook/ansi-c-quoting.test.ts::ansi-c-quoting-in-sed-rule#AC-1: fix pass 1 repro tests > `.
+
+- `f-6e38af0037dc` (epoch 2): Decoded NUL keeps the rest of the word, the zsh session shell truncates it
+  - `... > f-6e38af0037dc parseCommandLine marks a word with text after a decoded NUL of an ANSI-C quoted segment as unparsable`:
+    16 lines must be unparsable. They cover every NUL spelling (`\0`, `\00`, `\000`, `\x0`, `\x00`, `\u0000`,
+    `\U00000000`, `\c@`) followed by more text of the same word: the trigger
+    `sed -n $'-e\0'p '1e touch /tmp/pwned' README.md`, `git $'push\0'x`, a redirect target and plain arguments. Today
+    the parser reads `-ep` and `pushx`.
+  - `... > f-6e38af0037dc a bolt worker running sed -n with text after a decoded NUL of an ANSI-C quoted option is denied`:
+    the trigger and three other NUL spellings must be denied for an Orca worker. Today all four are allowed.
+  - The tests cover only words where text follows the NUL segment, which is where bash and zsh disagree. The locked
+    case `echo $'a\0b'` -> `["echo", "a"]` (decoding test, line 164) gives the same word in both shells and is left
+    unchanged.
+- `f-0196678b307a` (epoch 2): Bash `\x{HH}` escape left undecoded hides absolute redirect targets and sed -i
+  - `... > f-0196678b307a f-463848203674 parseCommandLine marks an ANSI-C quoted word with the brace hex form as unparsable`
+  - `... > f-0196678b307a f-463848203674 a bolt worker using the brace hex form for a redirect target or a sed option is denied`
+    Today `cd src && sed -n p x.ts > $'\x{2f}tmp\x{2f}out'`, `sed -n -e d $'\x{2d}i' src/x.ts` and
+    `sed -n -e p $'\x{2d}i' src/x.ts` are allowed.
+- `f-463848203674` (epoch 2): decodeAnsiC does not decode the brace hex form `\x{H...}` of ANSI-C quoting
+  - The same two tests. The fail-closed guard is used, so `\x{70}`, `\x{000041}`, `\x{41` (no closing brace) and `\x{}`
+    make the line unparsable instead of being decoded.
+- `f-37409fec36cb` (epoch 2): The `$$`-before-quote rule that keeps `$$'x'` out of ANSI-C decoding is untested -
+  not-reproduced
+  - `... > f-37409fec36cb parseCommandLine reads $$ before a quote as the PID parameter and a single-quoted string, not ANSI-C quoting`
+  - This is a coverage finding and the current code is correct, so the test passes. It pins `$$'\x41'` -> `$$\x41`,
+    `$$$'\x41'` -> `$$A`, `$$$$'\x41'` and `a$$'\n'b` at the top level, and `$$` pairs inside `$( )`, including
+    `$(echo $$')')`.

@@ -216,20 +216,36 @@ const utf8Bytes = (char: string): number[] => [
   ...new TextEncoder().encode(char),
 ];
 
+// EN: Result of decoding an ANSI-C quoted string: the decoded text; whether a decoded NUL ended it; whether it holds an
+// EN: escape whose value differs between shells, so the word the program receives is not known.
+// RU: Результат декодирования строки в кавычках ANSI-C: декодированный текст; закончил ли его декодированный NUL; есть ли
+// RU: в нем escape-последовательность, значение которой различается в разных оболочках, так что слово программы неизвестно.
+interface AnsiC {
+  readonly text: string;
+  readonly endsAtNul: boolean;
+  readonly isShellDependent: boolean;
+}
+
 // EN: Decodes the text between `$'` and `'` as bash does (`ansicstr`): named escapes, `\ooo` (at most 3 octal digits),
 // EN: `\xHH` (at most 2 hex digits), `\uHHHH`, `\UHHHHHHHH` and `\cX`. An unknown escape, and `\x`, `\u`, `\U` without
 // EN: digits, keep the backslash and the character. A decoded NUL ends the decoded text, as the C string of bash does.
+// EN: The brace hex form `\x{H...}` is decoded by bash but not by zsh, so a string that holds it is shell dependent.
 // RU: Декодирует текст между `$'` и `'` так же, как bash (`ansicstr`): именованные последовательности, `\ooo` (не более
 // RU: 3 восьмеричных цифр), `\xHH` (не более 2 шестнадцатеричных цифр), `\uHHHH`, `\UHHHHHHHH` и `\cX`. Неизвестная
 // RU: последовательность, а также `\x`, `\u`, `\U` без цифр сохраняют обратную косую черту и символ. Декодированный NUL
-// RU: заканчивает декодированный текст, как это делает строка C в bash.
-function decodeAnsiC(body: string): string {
+// RU: заканчивает декодированный текст, как это делает строка C в bash. Шестнадцатеричную форму с фигурными скобками
+// RU: `\x{H...}` bash декодирует, а zsh нет, поэтому строка с ней зависит от оболочки.
+function decodeAnsiC(body: string): AnsiC {
   let decoded = "";
+  let endsAtNul = false;
+  let isShellDependent = false;
   let index = 0;
   while (index < body.length) {
     const char = body.charAt(index);
     if (char !== "\\" || index + 1 >= body.length) {
-      decoded += char;
+      if (!endsAtNul) {
+        decoded += char;
+      }
       index += 1;
       continue;
     }
@@ -245,6 +261,9 @@ function decodeAnsiC(body: string): string {
       piece = byteText(
         Number.parseInt(kind, 8) * 8 ** rest.length + rest.value,
       );
+    } else if (kind === "x" && body.charAt(index) === "{") {
+      isShellDependent = true;
+      piece = "\\x";
     } else if (kind === "x") {
       const digits = readDigits(body, index, 2, 16);
       index += digits.length;
@@ -278,12 +297,16 @@ function decodeAnsiC(body: string): string {
     } else {
       piece = `\\${kind}`;
     }
+    // EN: The text after a NUL is still read, so that a shell dependent escape there is found too.
+    // RU: Текст после NUL все равно читается, чтобы найти и зависящую от оболочки последовательность в нем.
     if (piece.startsWith("\0")) {
-      return decoded;
+      endsAtNul = true;
     }
-    decoded += piece;
+    if (!endsAtNul) {
+      decoded += piece;
+    }
   }
-  return decoded;
+  return { text: decoded, endsAtNul, isShellDependent };
 }
 
 // EN: Index just after the `"` that closes a double-quoted string whose text starts at `start` (just after the opening
@@ -745,6 +768,13 @@ function scan(text: string): Scan {
   // RU: Индекс последнего `$` без кавычек, прочитанного как простой текст и не являющегося вторым `$` пары `$$`, либо -2.
   // RU: `$` сразу после него завершает параметр `$$`, поэтому кавычка после этого `$` - простая кавычка, а не ANSI-C.
   let plainDollar = -2;
+  // EN: Length of the word text just after the first ANSI-C quoted segment of the word that a decoded NUL ended, or -1.
+  // EN: Bash drops only the rest of that segment, zsh ends the whole word at the NUL, so text read after it makes the
+  // EN: word shell dependent.
+  // RU: Длина текста слова сразу после первого сегмента слова в кавычках ANSI-C, который закончил декодированный NUL,
+  // RU: либо -1. Bash отбрасывает только остаток этого сегмента, zsh заканчивает все слово на NUL, поэтому текст,
+  // RU: прочитанный после него, делает слово зависящим от оболочки.
+  let nulEnd = -1;
   let index = 0;
 
   const endWord = (): void => {
@@ -753,6 +783,10 @@ function scan(text: string): Scan {
     }
     const value = buffer;
     const literal = literalTilde && value.startsWith("~");
+    if (nulEnd !== -1 && value.length > nulEnd) {
+      unparsable = true;
+    }
+    nulEnd = -1;
     buffer = "";
     inWord = false;
     digitsOnly = true;
@@ -1018,9 +1052,11 @@ function scan(text: string): Scan {
       continue;
     }
     // EN: ANSI-C quoting `$'...'`: bash decodes the escapes before the word reaches the program, so the word holds the
-    // EN: decoded text. A string that does not close makes the line unparsable.
+    // EN: decoded text. A string that does not close, and a string whose decoding depends on the shell, make the line
+    // EN: unparsable.
     // RU: Кавычки ANSI-C `$'...'`: bash декодирует escape-последовательности до того, как слово попадет в программу,
-    // RU: поэтому слово содержит декодированный текст. Незакрывающаяся строка делает строку команды неразбираемой.
+    // RU: поэтому слово содержит декодированный текст. Незакрывающаяся строка и строка, декодирование которой зависит от
+    // RU: оболочки, делают строку команды неразбираемой.
     if (char === "$" && next === "'" && plainDollar !== index - 1) {
       if (!inWord) {
         inWord = true;
@@ -1034,10 +1070,16 @@ function scan(text: string): Scan {
         break;
       }
       const decoded = decodeAnsiC(text.slice(index + 2, end - 1));
-      if (buffer === "" && decoded.startsWith("~")) {
+      if (decoded.isShellDependent) {
+        unparsable = true;
+      }
+      if (buffer === "" && decoded.text.startsWith("~")) {
         literalTilde = true;
       }
-      buffer += decoded;
+      buffer += decoded.text;
+      if (decoded.endsAtNul && nulEnd === -1) {
+        nulEnd = buffer.length;
+      }
       index = end;
       continue;
     }
