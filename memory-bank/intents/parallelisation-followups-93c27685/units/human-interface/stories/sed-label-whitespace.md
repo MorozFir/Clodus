@@ -2,11 +2,11 @@
 id: sed-label-whitespace
 unit: human-interface
 intent: parallelisation-followups-93c27685
-status: planned
+status: complete
 priority: must
 created: 2026-11-04T08:00:00.000Z
 assigned_bolt: human-interface-sed-whitespace-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: sed-label-whitespace

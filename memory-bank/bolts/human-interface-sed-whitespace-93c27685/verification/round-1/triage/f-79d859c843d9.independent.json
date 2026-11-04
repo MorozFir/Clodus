@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-sed-whitespace-93c27685",
+  "round": 1,
+  "finding": "f-79d859c843d9",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:22",
+      "note": "AC-1 Given: label followed by CR, VT or FF, a text command and then `;` with a writer; the trigger `:x\\fa\\rwout` has no `;` after the text command, it uses CR instead."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:17",
+      "note": "The story asks for the label end to be read the way GNU sed reads it; line 27 names GNU sed read_label (any isspace) as the target behavior."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+      "note": "Readings 3 and 4 stop at `;`, so for the AC shape (`:x\\fa;wout`, `:x\\fa\\r;wout`) a reading starts at the `;` and the writer is checked."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:361-371",
+      "note": "Every distinct label end other than the earliest is pushed as a new start, so the `;` end of the older readings is checked."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378",
+      "note": "Under the GNU end (FF) the `a` text command takes the rest of the line, CR included, so GNU sed runs no writer in `:x\\fa\\rwout`, as the finding's own impact concedes."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on a hypothetical sed whose label stops at CR or VT but not at FF, and on a script that separates the text command from the writer with CR instead of `;`. The code at worker-read-forms.ts:194-199 and 361-371 checks every AC-1 script, because readings 3 and 4 stop at `;` and start a reading there, while for the trigger the GNU end at the FF makes `a\\rwout` text (lines 374-378), which the finding itself says writes nothing under GNU sed. AC-1 (story line 22) names only scripts with `;` before the writer and the story targets the GNU sed reading (lines 17 and 27), and no other sed implementation is referenced anywhere in the repository, so the mixed CR/VT/FF stop set is not required by the spec."
+}

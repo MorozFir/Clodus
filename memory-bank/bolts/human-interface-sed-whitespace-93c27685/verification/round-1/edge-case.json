@@ -1,0 +1,151 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-sed-whitespace-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "35dcace88c454294e7e87686f0ba537dc5565625",
+  "reviewed_tree": "62117dc9e8ef4a167523e5d19e2369eb0fec0489",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+      "verdict": "reviewed",
+      "note": "Walked every path of sedReadingProblem after the change: command-boundary skip (now all GNU isspace), address and bang (blank/tab only, matching GNU in_nonblank), print commands, label commands with the four LABEL_STOPS readings, text/comment/r/R to line end, s/y delimiters and flags, e/w/W. Checked the reading set against GNU read_label (ISSPACE or ';', terminator consumed): the GNU end (reading 1) is always explored, since every label pushes its distinct unchecked ends and readings only advance, so the checked-offset memo is sound. Bounds: skipSpaces and nextStopTable guard charAt with index < length, so String.includes('') is never hit; labelEnds indexes a table of length+1 with start <= length. Removed labelEnd and gnuLabelEnd are re-established as readings 2 and 3 of LABEL_STOPS (deletion check passes). CR/VT/FF at a command boundary changed from a problem to a separator; this matches GNU and is asked for by the plan (vc-01-plan.md:32-34). No error-handling sites in the change (pure functions returning problem strings). Only gap found: a label reading whose stop set splits CR/VT/FF (finding below)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/sed-label-whitespace.test.ts",
+      "verdict": "reviewed",
+      "note": "Call-site contracts only: sedScriptProblem(string) and sedReadProblem(string[]) are called with the declared argument types; signatures unchanged. Test quality is left to the functional role."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/bolt.md",
+      "verdict": "skipped",
+      "note": "Bolt record, no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/model-runs.jsonl",
+      "verdict": "skipped",
+      "note": "Run log, no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-01-plan.md",
+      "verdict": "skipped",
+      "note": "Read as input (criteria, approach); no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-02-test-plan.md",
+      "verdict": "skipped",
+      "note": "Test plan document, no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-03-implementation-notes.md",
+      "verdict": "skipped",
+      "note": "Read as input (decisions); no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/gates/red-0-1.json",
+      "verdict": "skipped",
+      "note": "Gate report, no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/gates/red-0-2.json",
+      "verdict": "skipped",
+      "note": "Gate report, no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/state.json",
+      "verdict": "skipped",
+      "note": "Loop state, no executable code."
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/test-lock.json",
+      "verdict": "skipped",
+      "note": "Test lock hashes, no executable code."
+    },
+    {
+      "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md",
+      "verdict": "skipped",
+      "note": "Construction log, no executable code."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "sed-label-whitespace#AC-1",
+      "title": "Label readings that stop at only some of CR, VT, FF are not explored",
+      "claim": "LABEL_STOPS fixes four stop sets in which CR, VT and FF are either all stops or all label characters, so a sed whose label ends at some of them but not others (BusyBox sed stops at '; \\n\\r\\t\\v' but not at FF) reads a label end that the checker never uses as a start, and a writer after it is hidden behind a text command under every checked reading.",
+      "trigger": "sedReadProblem(['-n', ':x\\fa\\rwout']) or sedScriptProblem(':x\\fa\\rwout'): the earliest and GNU ends are the FF at index 2 (the reading continues into `a`, which takes the rest of the line as text), the two older ends are the script length (no blank, tab, ';' or newline), so the result is null; a reading that ends the label at the CR (label 'x\\fa') then runs `wout` and writes the file `out`.",
+      "impact": "The worker read rule allows a `sed -n` call that writes a file when `sed` on the worker host resolves to an implementation whose label stop set splits CR/VT/FF (BusyBox sed, as in Alpine-based containers). GNU sed, the target named in the story, reads the label end at the FF and treats `a\\rwout` as text, so on a GNU-only host there is no write; severity would rise to high if worker sessions run with BusyBox or another such sed, and drop to info if the guard is documented as GNU-only.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+        "line_start": 194,
+        "line_end": 199,
+        "symbol": "LABEL_STOPS",
+        "snippet": "const LABEL_STOPS = ["
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+          "role": "source",
+          "note": "The four stop sets: SED_SPACES;}, SED_SPACES;, ' \\t\\n;}', ' \\t\\n;'. CR, VT and FF are always together, so no reading ends a label at CR after an FF inside the label."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:240-250",
+          "role": "source",
+          "note": "labelEnds returns exactly one end per LABEL_STOPS entry; no other end of the label span is ever produced."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:361-371",
+          "role": "missing-guard",
+          "note": "Guard snippet: also push every stop character inside the longest label span as a start, so any reading whose stop set is a subset of SED_SPACES + ';' + '}' is covered:\nconst ends = index.labelEnds(at + 1);\nconst longest = Math.max(...ends);\nfor (let end = at + 1; end < longest; end += 1) {\n  if (`${SED_SPACES};}`.includes(script.charAt(end)) && end !== earliest && !checked.has(end)) {\n    starts.push(end);\n  }\n}\nThe checked-offset memo keeps each offset to one reading, so the scan stays linear in the script length per label span."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378",
+          "role": "sink",
+          "note": "From the FF end the reading meets `a` and jumps to the end of the line, so `wout` after the CR is never read as a command."
+        },
+        {
+          "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:22",
+          "role": "spec",
+          "note": "AC-1 requires a problem 'under every reading of where the label ends'."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:56-65",
+          "role": "test",
+          "note": "The cross product puts one space character after the label; no case mixes FF (or VT) inside the label with CR (or VT) after it."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "sed-label-whitespace#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { describe, expect, it } from \"vitest\";\nimport { sedReadProblem, sedScriptProblem } from \"./worker-read-forms.js\";\n\ndescribe(\"sed label ended by a subset of CR, VT, FF\", () => {\n  const scripts = [\n    \":x\\fa\\rwout\",\n    \"bx\\fa\\vWout\",\n    \"tx\\fi\\re\",\n    \"Tx\\fc\\rs/a/b/wout\",\n  ];\n  it.each(scripts)(\"reports %j\", (script) => {\n    expect(sedScriptProblem(script)).not.toBeNull();\n    expect(sedReadProblem([\"-n\", script])).not.toBeNull();\n  });\n});"
+      },
+      "recommendation": "Make the label-end readings cover every stop set that is a subset of the GNU space characters plus ';' and '}', for example by starting a reading at each such character inside the longest label span, or reject scripts in which a label span contains CR, VT or FF followed by a text command; keep print-only scripts such as ':x\\rp' allowed.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does BusyBox sed end a label at exactly '; \\n\\r\\t\\v' (its semicolon_whitespace set, without FF) and then skip CR between commands, so that ':x\\fa\\rwout' writes the file out?",
+      "why_unresolved": "Recalled from BusyBox editors/sed.c, not confirmed: running sed or busybox is outside the bolt permission profile, and the BusyBox source is not in the repository."
+    },
+    {
+      "question": "Can a worker session run with a non-GNU sed (BusyBox in a container, or another sed earlier in PATH)?",
+      "why_unresolved": "The deployment environment of worker sessions is not described in the files read; it decides whether the finding above is low or high."
+    },
+    {
+      "question": "Does GNU sed in --posix mode (allowed by SED_READ_LONG) read ';' as part of a label, which would make `bx;a F;w out` run `F` and `w out` while every checked reading treats `a F;w out` as text?",
+      "why_unresolved": "GNU sed could not be run under the permission profile and its source is not in the repository; the ';' handling is unchanged by this bolt, so a confirmed case would be predates_change."
+    },
+    {
+      "question": "Security overlap: the finding above is a bypass of the worker write guard; the attacker analysis belongs to the security role.",
+      "why_unresolved": "Out of the edge-case role's scope; noted for aidlc-security-verifier and the human reviewer."
+    }
+  ]
+}

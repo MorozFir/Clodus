@@ -3,12 +3,12 @@ id: human-interface-sed-whitespace-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - sed-label-whitespace
 created: 2026-11-04T08:00:00.000Z
-started: null
-completed: null
+started: 2026-11-04T20:05:00.000Z
+completed: "2026-11-04T21:07:30Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -37,6 +37,12 @@ models:
     rationale: score 6 (1+2+1+2), risk security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-sed-whitespace-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-sed-whitespace-93c27685
+  base_commit: 35dcace88c454294e7e87686f0ba537dc5565625
 ---
 
 # Bolt: human-interface-sed-whitespace-93c27685
