@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-topic-worktree-93c27685",
+  "round": 1,
+  "finding": "f-a7a16588ad26",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:77-85",
+      "note": "topic comes from makeQuestionsRepo and the bolt worktree is <parent>/wt with parent from a separate makeTempDir, so the bolt worktree never lies under the topic worktree."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:245-303",
+      "note": "OUTSIDE rows resolve to paths.topic, <parent>/wt-topic or <outside>/topic; none is an ancestor of <parent>/wt."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/test-helpers.ts:24-28",
+      "note": "makeTempDir creates an independent mkdtemp directory under tmpdir(), so topic and parent are unrelated."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/test-helpers.ts:139-143",
+      "note": "addWorktree used by the other resolver tests also places the bolt worktree in a separate temp directory."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:121-128",
+      "note": "The one-directional isSameOrInside check is the line whose bidirectional mutant no test row would catch."
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-topic-worktree-93c27685/vc-01-plan.md:21",
+      "note": "AC-2 requires any topic worktree outside the bolt worktree, an ancestor included, to be returned unchanged."
+    }
+  ],
+  "rationale": "The claim turns on whether any AC-2 test row places the bolt worktree inside the trusted topic worktree, so that a check rejecting ancestors would fail a test. The fixture builds the topic repository and the bolt worktree parent from two independent mkdtemp directories (topic-worktree.test.ts:77-85, test-helpers.ts:24-28), every OUTSIDE row resolves to the topic, a sibling or an unrelated directory (topic-worktree.test.ts:245-303), and addWorktree used by other resolver tests does the same (questions/test-helpers.ts:139-143). A mutant of worktrees.ts:122 that also rejects an ancestor topic worktree therefore passes every row, while AC-2 covers that layout; the main AC-2 behavior is asserted, so the reported low severity fits."
+}
