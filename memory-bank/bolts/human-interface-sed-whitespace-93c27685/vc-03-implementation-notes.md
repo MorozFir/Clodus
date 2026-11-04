@@ -41,8 +41,8 @@ f-0ebf1edd39f9, f-e85a0b50b3c9 and f-72362571037b. The 7 tests of `sed-label-whi
   character, which the command boundary skips.
 - **CR, VT and FF as separators only between commands**: GNU sed skips every `isspace` character and `;` between
   commands. Inside a command (after an address, `!`, or a print command), only blank and tab are skipped. A CR, VT or
-  FF in those places is read as an unknown command, which the checker reports as a problem. This is stricter than GNU,
-  which rejects such scripts.
+  FF after a print command is skipped at the next command boundary, so `p\rp` is allowed by the checker. GNU sed
+  rejects such a script, so nothing is written (finding f-c2633694dd56; corrected after the review round).
 - **Linear time kept**: every reading looks up its label end in a table built once per script, so no label does a
   slice-and-search scan. The checked-offset set and the start list stay as they were. A label adds at most three new
   starts, and an end already checked or equal to the earliest end is not added.

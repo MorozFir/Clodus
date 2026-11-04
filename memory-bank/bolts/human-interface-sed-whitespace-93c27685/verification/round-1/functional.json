@@ -1,0 +1,136 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-sed-whitespace-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "35dcace88c454294e7e87686f0ba537dc5565625",
+  "reviewed_tree": "62117dc9e8ef4a167523e5d19e2369eb0fec0489",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/worker-read-forms.ts", "verdict": "reviewed", "note": "sed label readings (LABEL_STOPS, ScriptIndex.labelEnds), skipBlanks/skipSpaces split, sedReadingProblem start handling" },
+    { "file": "integrations/specsmd/src/hook/sed-label-whitespace.test.ts", "verdict": "reviewed", "note": "7 tests; test ids of the traceability block resolve; oracles assert empty miss lists and fast-check results" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/bolt.md", "verdict": "skipped", "note": "bolt record, not part of the reviewed tree" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "run log, not part of the reviewed tree" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-01-plan.md", "verdict": "reviewed", "note": "criteria, scope and properties read as review input" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block read as review input" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "claims checked after tracing" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate output" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/state.json", "verdict": "skipped", "note": "loop state" },
+    { "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "gate-owned test lock; tamper step of the green report passes" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md", "verdict": "skipped", "note": "log entry, no behavior" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "sed-label-whitespace#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:240-250",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:361-371",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:167-173",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:169-190",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:192-204",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:206-222",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:224-266"
+      ]
+    },
+    {
+      "ref": "sed-label-whitespace#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:361-371",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:316",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:270-284",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:286-304",
+        "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:306-365"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "sed-label-whitespace#AC-1",
+      "title": "\"Every reading\" of a label end: only all-or-none CR/VT/FF stop sets are read",
+      "claim": "AC-1 asks for a problem 'under every reading of where the label ends'. Reading A: the four readings the plan lists, where CR, VT and FF either all end a label or none does; this is what LABEL_STOPS implements. Reading B: any sed implementation's reading, including one that ends a label at some of CR, VT, FF but not at the others (BusyBox sed is recalled to stop labels at '; \\n\\r\\t\\v' and not at FF). Under reading B, a writer after a mixed sequence with no ';' is not found.",
+      "trigger": "sedScriptProblem(\"bx\\fa\\rwp\") (FF inside the label, then CR, then the w command): reading 0/1 end the label at FF and read 'a\\rwp' as text up to the end of the line; readings 2/3 run the label to the end of the script; no start reaches 'wp', so the result is null. A sed that ends the label at CR but not at FF would run 'wp' and write the file 'p'. Under GNU sed the script is label 'x' plus the text '\\rwp', so nothing is written.",
+      "impact": "With GNU sed as the worker's sed (reading A) there is no impact and AC-1 is met for its stated form '<label><name><CR|VT|FF><text>;<writer>', which every ';'-stopping reading catches. If the bolt owner reads 'every reading' as covering non-GNU seds (reading B), the read rule allows a file write; that would raise this to a guard bypass of medium or high severity.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+        "line_start": 194,
+        "line_end": 199,
+        "symbol": "LABEL_STOPS",
+        "snippet": "const LABEL_STOPS = ["
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:22", "role": "spec", "note": "'the script is a problem under every reading of where the label ends'" },
+        { "ref": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-01-plan.md:32-34", "role": "spec", "note": "the plan enumerates the readings: GNU isspace or ';', earliest with '}', older blank/tab/';'/newline" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:194-199", "role": "missing-guard", "note": "stop sets contain either all of CR, VT, FF or none of them" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378", "role": "sink", "note": "text command 'a' consumes the rest of the line under the earliest reading" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "sed-label-whitespace#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports a writer after a label that mixes FF inside and CR at its end\", () => {\n  for (const script of [\"bx\\fa\\rwp\", \":x\\fa\\vwp\", \"tx\\va\\rWp\"]) {\n    expect(sedScriptProblem(script)).not.toBeNull();\n  }\n});"
+      },
+      "recommendation": "Bolt owner decides whether 'every reading' is bounded by GNU sed (current behavior, plan readings) or covers any sed; if the latter, check a label end at each CR, VT or FF position as well, or reject scripts that mix CR, VT, FF inside a label.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Notes claim CR/VT/FF after a print command is an unknown command; it is skipped",
+      "claim": "vc-03-implementation-notes.md states that inside a command, 'after an address, `!`, or a print command', a CR, VT or FF is read as an unknown command and reported, but after a print command the reading continues to the loop head, where skipSpaces skips CR, VT and FF as a command boundary.",
+      "trigger": "sedScriptProblem(\"p\\rp\"): 'p' is a print command (line 351-354, skipBlanks then digits, continue); the loop head (line 316) skips '\\r' with skipSpaces and reads the second 'p'; the result is null. At base_commit the same script was a problem ('\\r' was an unknown command).",
+      "impact": "No write path: GNU sed rejects 'p\\rp' with 'extra characters after command', and a writer after the CR ('p\\rw f') is still reported. The notes misdescribe the checker (it is looser than GNU here, not stricter), which can mislead the human reviewer of the guard.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+        "line_start": 316,
+        "line_end": 316,
+        "symbol": "sedReadingProblem",
+        "snippet": "at = skipSpaces(script, at);"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-03-implementation-notes.md:42-45", "role": "spec", "note": "the falsified claim" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:351-355", "role": "source", "note": "print command continues without consuming the CR" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:167-173", "role": "sink", "note": "skipSpaces skips every GNU space character" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"matches the notes: CR after a print command is a problem\", () => {\n  expect(sedScriptProblem(\"p\\rp\")).not.toBeNull(); // fails: returns null\n});"
+      },
+      "recommendation": "Correct the notes to say that CR, VT and FF after a print or y command are skipped as a command boundary (GNU rejects such scripts), or make the checker report them if the stricter behavior was intended.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the 7 mapped tests pass on the reviewed tree when run directly?",
+      "why_unresolved": "Running vitest was refused by the bolt permission profile; the verdicts rely on the green report (test step pass, stability 3 runs over 7 tests, changed-line coverage 40/40) and on tracing the code."
+    },
+    {
+      "question": "Does a raw CR, VT or FF inside a quoted sed script on the worker's Bash line reach sedReadProblem unchanged through the shell word splitter (readFormProblem at worker-read-forms.ts:545-549)?",
+      "why_unresolved": "The tests call sedReadProblem with argument arrays; the word splitter in shell.ts is outside the diff and was not traced. Relevant to f-e85a0b50b3c9 end to end, not to the criterion as worded ('the worker read rule checks it')."
+    },
+    {
+      "question": "Which sed binary does the worker's 'sed' resolve to, and does BusyBox sed end labels at '; \\n\\r\\t\\v' but not at FF?",
+      "why_unresolved": "Recalled from BusyBox source, not verified in this review; it decides whether the ambiguous-criterion finding on LABEL_STOPS has any real impact."
+    },
+    {
+      "question": "Gate special-casing signals for worker-read-forms.ts",
+      "why_unresolved": "All signals in green-0-1.json pair generic literals ('number', 'string', 'command', 'append') with unrelated test files; no test literal of sed-label-whitespace.test.ts (e.g. 'wout', 'loop1') appears in production code outside doc comments (lines 262, 273). Treated as noise."
+    }
+  ]
+}

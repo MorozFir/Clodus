@@ -1,0 +1,433 @@
+{
+  "bolt": "human-interface-sed-whitespace-93c27685",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "413b69fdd1b9d30f0b0cb3e235843f248b9c492566e9a57eb59aa3b6f55d7416",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e30d7623263c",
+      "history": [
+        {
+          "at": "2026-11-04T21:05:05Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-413b69fdd1b9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model running as a bolt worker (or content that steers its session) issuing Bash calls under the worker permission profile",
+          "gain": "file writes outside the profile and program execution through sed w/e/-i while only the read-only `sed -n` rule is granted"
+        },
+        "category": "capability-escalation",
+        "claim": "parseCommandLine keeps a $'...' word as a literal '$' plus the raw single-quoted text, so readFormProblem checks a script whose escapes (\\n, \\r, \\x20, ...) are undecoded while Bash passes the decoded script to sed; a label or comment then swallows the whole escaped text in the check, and GNU sed runs the write or run command after the decoded separator.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the worker Bash command text from the tool input, controlled by the model",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:937",
+            "role": "source"
+          },
+          {
+            "note": "a `$` before `'` is appended as a plain character; no ANSI-C decoding and no unparsable/ambiguous mark for `$'`",
+            "ref": "integrations/specsmd/src/hook/shell.ts:1058",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the following '...' is copied verbatim into the word, so escapes such as \\n, \\r, \\x20 stay as two or four literal characters",
+            "ref": "integrations/specsmd/src/hook/shell.ts:752-772",
+            "role": "missing-guard"
+          },
+          {
+            "note": "allow rule `sed -n:*` matches the text `sed -n $:x\\nw/tmp/out src/x.ts`; deny rules `sed -i*`/`sed * -i*` do not match ` $-i`",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:580-584",
+            "role": "missing-guard"
+          },
+          {
+            "note": "with no stop character in the undecoded word every label reading ends at the end of the script, so nothing after the label is checked",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:356-372",
+            "role": "sink"
+          },
+          {
+            "note": "`#` takes the rest of the line; the undecoded word has no newline",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378",
+            "role": "sink"
+          },
+          {
+            "note": "`$-i` does not start with `-`, so it is an operand, not an in-place option",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434-436",
+            "role": "sink"
+          },
+          {
+            "note": "`sed -n` is a read command of every worker profile",
+            "ref": "integrations/specsmd/src/run/profile.ts:83",
+            "role": "rule"
+          }
+        ],
+        "impact": "The model running as a bolt worker escapes its permission profile: arbitrary file writes outside the write rules (including test-lock-protected tests, .claude settings, files outside the worktree) and arbitrary program execution through the sed e command, all under the read-only sed -n allow rule. The bolt's own criterion (a write/run command after a label ending at CR/VT/FF is never hidden) is defeated for the most direct way to put a CR into a one-line Bash command. Origin predates the change (shell.ts is unchanged; the \\n and -i variants worked at base_commit too), so it is advisory; severity would be critical if worker profiles ran without a human-reviewed bolt end.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-profile.ts",
+          "line_end": 837,
+          "line_start": 834,
+          "snippet": "const readForm = readFormProblem(words);",
+          "symbol": "bashProblem"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Make the words the guard checks equal to the words Bash passes: decode $'...' (and $\"...\") in parseCommandLine, or treat a word containing $' as unparsable or as a denial for the program-prefix read forms (sed, git grep), and cover the four triggers with tests.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { parseCommandLine } from \"./shell.js\";\nimport { readFormProblem } from \"./worker-read-forms.js\";\n\nit(\"denies sed -n scripts and options given in ANSI-C quoting\", () => {\n  for (const command of [\n    \"sed -n $':x\\\\nw/tmp/out' src/x.ts\",\n    \"sed -n $':x\\\\re\\\\x20touch\\\\x20/tmp/pwned' src/x.ts\",\n    \"sed -n $'#\\\\nw/tmp/out' src/x.ts\",\n    \"sed -n -e p $'-i' src/x.ts\",\n  ]) {\n    const parsed = parseCommandLine(command);\n    const denied =\n      parsed.unparsable ||\n      parsed.commands.some((simple) => readFormProblem(simple.words) !== null);\n    expect(denied, command).toBe(true);\n  }\n});"
+        },
+        "rule": "CWE-269",
+        "severity": "high",
+        "spec_ref": "sed-label-whitespace#AC-1",
+        "title": "ANSI-C quoted sed script passes the sed -n read check but runs w/e/-i",
+        "trigger": "A bolt worker whose profile allows `sed -n` sends one of: (1) sed -n $':x\\nw/tmp/out' src/x.ts - the check sees script `$:x\\nw/tmp/out` (address `$`, label running to the end, no stop char) and returns null, Bash passes `:x<LF>w/tmp/out` and GNU sed writes every line to /tmp/out; (2) sed -n $':x\\re\\x20touch\\x20/tmp/pwned' src/x.ts - the exact CR-after-label case of this story: the check sees no CR and no blank, GNU sed ends the label at CR and runs `touch /tmp/pwned` for each input line; (3) sed -n $'#\\nw/tmp/out' src/x.ts - the check reads `#` as a comment to the end of the (newline-free) word; (4) sed -n -e p $'-i' src/x.ts - sedReadProblem takes `$-i` as an operand and the deny rule `sed * -i*` needs ` -i`, while GNU sed gets -i and edits the file in place. Expected: denied; observed by trace: allowed."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "79d859c843d965e42af0ae183e1c36681c38ae1a3f048156669612900041f3b4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "482e48f777b8",
+      "history": [
+        {
+          "at": "2026-11-04T21:05:05Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T21:06:29Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T21:06:29Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-79d859c843d9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "LABEL_STOPS fixes four stop sets in which CR, VT and FF are either all stops or all label characters, so a sed whose label ends at some of them but not others (BusyBox sed stops at '; \\n\\r\\t\\v' but not at FF) reads a label end that the checker never uses as a start, and a writer after it is hidden behind a text command under every checked reading.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "The four stop sets: SED_SPACES;}, SED_SPACES;, ' \\t\\n;}', ' \\t\\n;'. CR, VT and FF are always together, so no reading ends a label at CR after an FF inside the label.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+            "role": "source"
+          },
+          {
+            "note": "labelEnds returns exactly one end per LABEL_STOPS entry; no other end of the label span is ever produced.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:240-250",
+            "role": "source"
+          },
+          {
+            "note": "Guard snippet: also push every stop character inside the longest label span as a start, so any reading whose stop set is a subset of SED_SPACES + ';' + '}' is covered:\nconst ends = index.labelEnds(at + 1);\nconst longest = Math.max(...ends);\nfor (let end = at + 1; end < longest; end += 1) {\n  if (`${SED_SPACES};}`.includes(script.charAt(end)) && end !== earliest && !checked.has(end)) {\n    starts.push(end);\n  }\n}\nThe checked-offset memo keeps each offset to one reading, so the scan stays linear in the script length per label span.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:361-371",
+            "role": "missing-guard"
+          },
+          {
+            "note": "From the FF end the reading meets `a` and jumps to the end of the line, so `wout` after the CR is never read as a command.",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1 requires a problem 'under every reading of where the label ends'.",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "The cross product puts one space character after the label; no case mixes FF (or VT) inside the label with CR (or VT) after it.",
+            "ref": "integrations/specsmd/src/hook/sed-label-whitespace.test.ts:56-65",
+            "role": "test"
+          }
+        ],
+        "impact": "The worker read rule allows a `sed -n` call that writes a file when `sed` on the worker host resolves to an implementation whose label stop set splits CR/VT/FF (BusyBox sed, as in Alpine-based containers). GNU sed, the target named in the story, reads the label end at the FF and treats `a\\rwout` as text, so on a GNU-only host there is no write; severity would rise to high if worker sessions run with BusyBox or another such sed, and drop to info if the guard is documented as GNU-only.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 199,
+          "line_start": 194,
+          "snippet": "const LABEL_STOPS = [",
+          "symbol": "LABEL_STOPS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the label-end readings cover every stop set that is a subset of the GNU space characters plus ';' and '}', for example by starting a reading at each such character inside the longest label span, or reject scripts in which a label span contains CR, VT or FF followed by a text command; keep print-only scripts such as ':x\\rp' allowed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { describe, expect, it } from \"vitest\";\nimport { sedReadProblem, sedScriptProblem } from \"./worker-read-forms.js\";\n\ndescribe(\"sed label ended by a subset of CR, VT, FF\", () => {\n  const scripts = [\n    \":x\\fa\\rwout\",\n    \"bx\\fa\\vWout\",\n    \"tx\\fi\\re\",\n    \"Tx\\fc\\rs/a/b/wout\",\n  ];\n  it.each(scripts)(\"reports %j\", (script) => {\n    expect(sedScriptProblem(script)).not.toBeNull();\n    expect(sedReadProblem([\"-n\", script])).not.toBeNull();\n  });\n});"
+        },
+        "rule": "sed-label-whitespace#AC-1",
+        "severity": "low",
+        "spec_ref": "sed-label-whitespace#AC-1",
+        "title": "Label readings that stop at only some of CR, VT, FF are not explored",
+        "trigger": "sedReadProblem(['-n', ':x\\fa\\rwout']) or sedScriptProblem(':x\\fa\\rwout'): the earliest and GNU ends are the FF at index 2 (the reading continues into `a`, which takes the rest of the line as text), the two older ends are the script length (no blank, tab, ';' or newline), so the result is null; a reading that ends the label at the CR (label 'x\\fa') then runs `wout` and writes the file `out`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-79d859c843d9.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "9751497c58602c660a8f688a7ce05fb180c82bc94fdd7f653c2e5010aad313a9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "482e48f777b8",
+      "history": [
+        {
+          "at": "2026-11-04T21:05:05Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T21:06:29Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T21:06:29Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-9751497c5860",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-1 asks for a problem 'under every reading of where the label ends'. Reading A: the four readings the plan lists, where CR, VT and FF either all end a label or none does; this is what LABEL_STOPS implements. Reading B: any sed implementation's reading, including one that ends a label at some of CR, VT, FF but not at the others (BusyBox sed is recalled to stop labels at '; \\n\\r\\t\\v' and not at FF). Under reading B, a writer after a mixed sequence with no ';' is not found.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "'the script is a problem under every reading of where the label ends'",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "the plan enumerates the readings: GNU isspace or ';', earliest with '}', older blank/tab/';'/newline",
+            "ref": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-01-plan.md:32-34",
+            "role": "spec"
+          },
+          {
+            "note": "stop sets contain either all of CR, VT, FF or none of them",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+            "role": "missing-guard"
+          },
+          {
+            "note": "text command 'a' consumes the rest of the line under the earliest reading",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378",
+            "role": "sink"
+          }
+        ],
+        "impact": "With GNU sed as the worker's sed (reading A) there is no impact and AC-1 is met for its stated form '<label><name><CR|VT|FF><text>;<writer>', which every ';'-stopping reading catches. If the bolt owner reads 'every reading' as covering non-GNU seds (reading B), the read rule allows a file write; that would raise this to a guard bypass of medium or high severity.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 199,
+          "line_start": 194,
+          "snippet": "const LABEL_STOPS = [",
+          "symbol": "LABEL_STOPS"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether 'every reading' is bounded by GNU sed (current behavior, plan readings) or covers any sed; if the latter, check a label end at each CR, VT or FF position as well, or reject scripts that mix CR, VT, FF inside a label.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reports a writer after a label that mixes FF inside and CR at its end\", () => {\n  for (const script of [\"bx\\fa\\rwp\", \":x\\fa\\vwp\", \"tx\\va\\rWp\"]) {\n    expect(sedScriptProblem(script)).not.toBeNull();\n  }\n});"
+        },
+        "rule": "sed-label-whitespace#AC-1",
+        "severity": "low",
+        "spec_ref": "sed-label-whitespace#AC-1",
+        "title": "\"Every reading\" of a label end: only all-or-none CR/VT/FF stop sets are read",
+        "trigger": "sedScriptProblem(\"bx\\fa\\rwp\") (FF inside the label, then CR, then the w command): reading 0/1 end the label at FF and read 'a\\rwp' as text up to the end of the line; readings 2/3 run the label to the end of the script; no start reaches 'wp', so the result is null. A sed that ends the label at CR but not at FF would run 'wp' and write the file 'p'. Under GNU sed the script is label 'x' plus the text '\\rwp', so nothing is written."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9751497c5860.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "c2633694dd561a8c59bf4ec58eb7c66af8e810d6b94461d9afb6085d28abfebc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9df9f4046a92",
+      "history": [
+        {
+          "at": "2026-11-04T21:05:05Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T21:06:29Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c2633694dd56",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03-implementation-notes.md states that inside a command, 'after an address, `!`, or a print command', a CR, VT or FF is read as an unknown command and reported, but after a print command the reading continues to the loop head, where skipSpaces skips CR, VT and FF as a command boundary.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the falsified claim",
+            "ref": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-03-implementation-notes.md:42-45",
+            "role": "spec"
+          },
+          {
+            "note": "print command continues without consuming the CR",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:351-355",
+            "role": "source"
+          },
+          {
+            "note": "skipSpaces skips every GNU space character",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:167-173",
+            "role": "sink"
+          }
+        ],
+        "impact": "No write path: GNU sed rejects 'p\\rp' with 'extra characters after command', and a writer after the CR ('p\\rw f') is still reported. The notes misdescribe the checker (it is looser than GNU here, not stricter), which can mislead the human reviewer of the guard.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+          "line_end": 316,
+          "line_start": 316,
+          "snippet": "at = skipSpaces(script, at);",
+          "symbol": "sedReadingProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Correct the notes to say that CR, VT and FF after a print or y command are skipped as a command boundary (GNU rejects such scripts), or make the checker report them if the stricter behavior was intended.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"matches the notes: CR after a print command is a problem\", () => {\n  expect(sedScriptProblem(\"p\\rp\")).not.toBeNull(); // fails: returns null\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Notes claim CR/VT/FF after a print command is an unknown command; it is skipped",
+        "trigger": "sedScriptProblem(\"p\\rp\"): 'p' is a print command (line 351-354, skipBlanks then digits, continue); the loop head (line 316) skips '\\r' with skipSpaces and reads the second 'p'; the result is null. At base_commit the same script was a problem ('\\r' was an unknown command)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c2633694dd56.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
