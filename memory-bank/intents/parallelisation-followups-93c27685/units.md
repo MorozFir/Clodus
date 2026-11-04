@@ -53,7 +53,7 @@ updated: 2026-10-30T15:00:00Z
 
 **Dependencies**: bolt-execution-run-state, verification-gate-single-review
 
-**Bolts**: human-interface-guards-93c27685, human-interface-question-path-93c27685, human-interface-guard-high-fixes-93c27685
+**Bolts**: human-interface-guards-93c27685, human-interface-question-path-93c27685, human-interface-guard-high-fixes-93c27685, human-interface-sed-whitespace-93c27685
 
 ### Unit 4: git-model
 
