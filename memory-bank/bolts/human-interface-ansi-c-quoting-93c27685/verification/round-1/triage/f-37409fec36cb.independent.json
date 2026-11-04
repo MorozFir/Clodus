@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-37409fec36cb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1024",
+      "note": "ANSI-C decoding in scan is skipped only when plainDollar === index - 1, i.e. the $ is the second of a $$ pair."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1262-1264",
+      "note": "plainDollar tracks plain $ characters and resets after a pair, which decides $$'x' versus $$$'x'."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:161-169",
+      "note": "skipDollarQuote consumes $$ as a pair before testing for $' in the closers."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:427-434",
+      "note": "The AC-2 non-ANSI-C literal table has no $$' entry; grep -rnF \"$$'\" over integrations/specsmd/src returns nothing."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/ansi-c-quoting-in-sed-rule.md:23",
+      "note": "AC-2: commands without ANSI-C quoting keep their result; $$'x' is such a case."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test observes the $$ pair rule that keeps $$'x' out of ANSI-C decoding. The rule lives at shell.ts:1024 with plainDollar tracking at 1262-1264 and the pair skip at 161-169, while the AC-2 literal table at ansi-c-quoting.test.ts:427-434 and every other test under integrations/specsmd/src contain no $$' input. A regression of this AC-2 edge case would pass the suite, while the main AC-2 behavior stays asserted, so the reported low severity fits the coverage rule."
+}

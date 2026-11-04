@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-0196678b307a",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+      "note": "\\x followed by { reads zero hex digits and yields the literal text \\x; the { and the digits stay in the word, with no fail-closed branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1029-1042",
+      "note": "the decoded text replaces $'...' in the word buffer and only an unclosed string sets unparsable, so the $ that writeTarget would refuse is gone"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:772-774",
+      "note": "the only run-time-text guard on a write target rejects $ and backtick; backslash and braces pass"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:792-797",
+      "note": "a target that is not absolute is resolved inside the current directory, so \\x{2f}home... is checked as a relative path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:822-854",
+      "note": "allow/deny rules match only assignments and words; redirects are checked only through writeTarget and writeProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434-437",
+      "note": "a word not starting with - is pushed as an operand, so \\x{2d}i is never checked against SED_READ_FLAGS"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:545-549",
+      "note": "readFormProblem applies sedReadProblem to the parsed words without any further check of escapes"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "Under the defenses lens the claim turns on whether any check between the decoded $'...' word and the redirect or sed option sink rejects a word holding the undecoded text \\x{HH}. None does: decodeAnsiC keeps \\x{ as literal text (shell.ts:251), writeTarget rejects only $ and backtick before resolving a relative target inside the current directory (worker-profile.ts:772, 795-797), and sedReadProblem treats any word not starting with - as an operand (worker-read-forms.ts:434), and a search of src/hook for x{ finds no other handling. The hook therefore has no defense that stops the trigger; whether the running bash actually decodes \\x{HH} is a question for the impact lens, not this one."
+}

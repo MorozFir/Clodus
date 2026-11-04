@@ -1,0 +1,518 @@
+{
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "0196678b307a3d0a4bd940df0c0516513cf39bf878ef91d6f34f18d2661ec089",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ca9d6595afdb",
+      "history": [
+        {
+          "at": "2026-11-04T22:43:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T22:45:54Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-0196678b307a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of a bolt worker",
+          "gain": "write any file the user can write and edit files in place through an allowed sed -n call"
+        },
+        "category": "path-traversal",
+        "claim": "decodeAnsiC treats \\x followed by { as the literal text \\x, while Bash's ansicstr (flags 2, the same mode whose \\c\\\\ rule the decoder copies) reads \\x{HH...} as a byte, so a worker hides '/' or '-i' from the guards.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "redirect target and sed arguments come from the decoded word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:1036",
+            "role": "source"
+          },
+          {
+            "note": "no \\x{ branch and no fail-closed result for it",
+            "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+            "role": "missing-guard"
+          },
+          {
+            "note": "decoder copies the flags-2 rule \\c\\\\ of ansicstr, the mode that also enables \\x{",
+            "ref": "integrations/specsmd/src/hook/shell.ts:268-270",
+            "role": "rule"
+          },
+          {
+            "note": "writeTarget resolves the undecoded name inside the current directory",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:846",
+            "role": "sink"
+          },
+          {
+            "note": "braces are not treated as run-time text for targets",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:772",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a word not starting with - is an operand, so '\\x{2d}i' is never checked as an option",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434",
+            "role": "sink"
+          }
+        ],
+        "impact": "A worker writes outside its write profile (redirect bypass is new: before the change the target kept a leading $ and writeTarget refused it) and still edits files in place through sed -n, which AC-1 requires to be refused. Real only when the Bash tool runs bash and that bash version decodes \\x{..} in $'...'; the shell observed in this session is zsh, where \\x{ ends the word instead (finding 1).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 251,
+          "line_start": 248,
+          "snippet": "piece = digits.length === 0 ? \"\\\\x\" : byteText(digits.value);",
+          "symbol": "decodeAnsiC"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make $'...' containing \\x{ fail closed (unparsable), or decode it as Bash does (hex digits up to the closing brace, value masked to one byte) and add a test for the redirect target and the sed option forms.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "bash -c \"printf '[%s]\\n' \\$'\\\\x{2f}etc' \\$'\\\\x{2d}i'\"   # expected on bash 4.x/5.x: [/etc] [-i]; parseCommandLine gives \\x{2f}etc and \\x{2d}i"
+        },
+        "rule": "CWE-22",
+        "severity": "high",
+        "spec_ref": "ansi-c-quoting-in-sed-rule#AC-1",
+        "title": "Bash \\x{HH} escape left undecoded hides absolute redirect targets and sed -i",
+        "trigger": "With the Bash tool running bash: sed -n p README.md > $'\\x{2f}home\\x{2f}u\\x{2f}.bashrc' after cd into a writable directory: the parser target is the relative name '\\x{2f}home\\x{2f}u\\x{2f}.bashrc' resolved inside the allowed directory (worker-profile.ts:846), bash opens /home/u/.bashrc. Also sed -n -e d $'\\x{2d}i' FILE: the parser sees the operand '\\x{2d}i' (the hook output of this session showed the decoded word as \\x{2d}i), bash passes -i and sed empties FILE in place."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-0196678b307a.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-0196678b307a.impact.json",
+            "verdict": "unverified"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-0196678b307a.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "2b672ab14e7488c31b1bf7cd7d7885589351afe9c58d2eab73916b4e03345335",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3cc27614ed61",
+      "history": [
+        {
+          "at": "2026-11-04T22:43:32Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-2b672ab14e74",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "decodeAnsiC always turns \\uHHHH and \\UHHHHHHHH into the Unicode character. Bash does that only in a UTF-8 locale. In other locales it converts through iconv and writes the code point back as \\uXXXX or \\UXXXXXXXX text when conversion fails, and a surrogate value (D800-DFFF) becomes a lone UTF-16 surrogate in the parser.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "No locale or surrogate branch. Possible guard: for code points above 0x7F that are not valid scalar values (D800-DFFF), emit the \\u escape text as for values above 0x10FFFF, and document the UTF-8 locale assumption (already stated in vc-03-implementation-notes.md, 'Byte values as Latin-1 characters').",
+            "ref": "integrations/specsmd/src/hook/shell.ts:252-264",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Words that contain non-ASCII code points can differ from what the program receives. Values of 0x7F and below are decoded the same way in every locale, so ASCII command letters, separators and option characters, which the sed read rule decides on, are not affected. This is recorded as context for the human reviewer. The severity would rise if a later check matched non-ASCII text, for example path rules with non-ASCII names.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 264,
+          "line_start": 252,
+          "snippet": "piece = String.fromCodePoint(digits.value);",
+          "symbol": "decodeAnsiC"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the UTF-8 assumption, but treat surrogate code points like out-of-range ones (escape text), so the parser never produces a lone surrogate. State the locale assumption in the decoder comment.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "\\u and \\U above 0x7F are decoded as Unicode regardless of the shell locale",
+        "trigger": "A worker shell runs with LANG=C and the command contains $'\\u00e9'. Bash passes the text `\\u00E9`, while parseCommandLine returns `é`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "37409fec36cb922ec632474f0ef9bbceea19dee37cbaaaa6b4d7ee25a1c02e8c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "063fa14935e9",
+      "history": [
+        {
+          "at": "2026-11-04T22:43:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T22:45:54Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-37409fec36cb",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The plainDollar check that reads $$'x' as the PID parameter followed by a plain single-quoted string (and the matching $$ pair skip in skipDollarQuote used by closeParen, closeBrace, closeBracket and closeArithmetic) is observed by no assertion, so a regression that decodes $$'x' as $ plus ANSI-C text would pass every test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "plainDollar tracking of a plain $ that decides the $$ pair.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:1262-1264",
+            "role": "missing-guard"
+          },
+          {
+            "note": "skipDollarQuote skips $$ as a pair inside the closers.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:161-170",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The non-ANSI-C literal list covers '$p', \"$'x'\", \\$'x', \"$\"'x', $p and '\\x41' but not $$'x'.",
+            "ref": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:427-434",
+            "role": "test"
+          }
+        ],
+        "impact": "Low: a line with $$' before a quote is rare and both readings yield a word with a leading $, but a regression would make the parser show sed or other checks a word bash never passes; it would be medium if a hidden write could be expressed through it.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 1024,
+          "line_start": 1024,
+          "snippet": "if (char === \"$\" && next === \"'\" && plainDollar !== index - 1) {",
+          "symbol": "scan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add $$'x' and $$$'x' (top level and inside $( )) to the AC-2 literal table so the pair rule is pinned by an assertion.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reads $$ before a quote as the PID parameter, not ANSI-C quoting\", () => {\n  const words = (line: string) => parseCommandLine(line).commands.map((c) => [...c.words]);\n  expect(words(String.raw`echo $$'\\x41'`)).toEqual([[\"echo\", String.raw`$$\\x41`]]);\n  expect(words(String.raw`echo $$$'\\x41'`)).toEqual([[\"echo\", \"$$A\"]]);\n});"
+        },
+        "rule": "ansi-c-quoting-in-sed-rule#AC-2",
+        "severity": "low",
+        "spec_ref": "ansi-c-quoting-in-sed-rule#AC-2",
+        "title": "The $$-before-quote rule that keeps $$'x' out of ANSI-C decoding is untested",
+        "trigger": "echo $$'\\x41' must give the word $$\\x41 (bash: PID then single-quoted \\x41) and echo $$$'\\x41' must give $$A; no test in ansi-c-quoting.test.ts or another hook test contains $$' (grep -rnF \"$$'\" integrations/specsmd/src/hook/ returns nothing)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-37409fec36cb.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "463848203674b985eaae064a930faa4f686e49f7cbb939ee3abda72659fe0c4e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ca9d6595afdb",
+      "history": [
+        {
+          "at": "2026-11-04T22:43:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T22:45:54Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-463848203674",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Bash accepts \\x{H...} inside $'...' (any number of hex digits, then an optional closing brace). decodeAnsiC reads only the plain \\xHH form, so on the brace form it keeps \\x and the brace text as literal characters, and parseCommandLine returns a word that differs from the word Bash passes to the program.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard: after `kind === \"x\"`, when body.charAt(index) === \"{\", skip it, read every following hex digit (no limit of 2), skip a closing `}` if present, and emit byteText(value). With no digits the value is 0, so the segment ends as for a decoded NUL. Sketch: `if (body.charAt(index) === \"{\") { index += 1; const d = readDigits(body, index, Infinity, 16); index += d.length; if (body.charAt(index) === \"}\") index += 1; piece = byteText(d.value); } else { ...current code... }`. readDigits accumulates as value * 16, so mask or cap long runs to keep the number exact.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The doc comment says the decoder works 'as bash does (ansicstr)'. ansicstr, called for $'...' by the parser, has the \\x{ branch.",
+            "ref": "integrations/specsmd/src/hook/shell.ts:219-225",
+            "role": "spec"
+          },
+          {
+            "note": "readFormProblem(words) receives the undecoded word.",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:834",
+            "role": "sink"
+          },
+          {
+            "note": "AC-1: a sed -n script or option written as $'...' must be checked as Bash decodes it.",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/ansi-c-quoting-in-sed-rule.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The sed read rule and every other check that reads parsed words (path rules, git rules, bash -c / eval unwrapping) judge text that Bash never passes. The check is then made on a different script, which is the class of defect that f-413b69fdd1b9 and AC-1 address. The gap is in decoding, so it reaches any escaped character and is not limited to the cases the tests list. Severity would drop to low if the Bash versions in use reject the brace form. That is the condition the confidence depends on.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 251,
+          "line_start": 248,
+          "snippet": "piece = digits.length === 0 ? \"\\\\x\" : byteText(digits.value);",
+          "symbol": "decodeAnsiC"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decode the \\x{H...} form as ansicstr does for $'...', with the same NUL cut and byte masking as \\xHH. Alternatively, if decoding is not wanted, make a $'...' word that contains \\x{ unparsable (fail closed). Add the brace form to the escape styles of the AC-1 property generator so later decoder gaps of this kind are caught.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { expect, it } from \"vitest\";\nimport { parseCommandLine } from \"./shell.js\";\n\nconst words = (line: string) =>\n  parseCommandLine(line).commands.map((c) => [...c.words]);\n\nit(\"decodes the brace hex form of ANSI-C quoting as Bash does\", () => {\n  // EN: \\x{H...} reads all hex digits and an optional closing brace.\n  expect(words(\"sed -n $'\\\\x{70}' src/x.ts\")).toEqual([[\"sed\", \"-n\", \"p\", \"src/x.ts\"]]);\n  expect(words(\"printf %s $'\\\\x{000041}B'\")).toEqual([[\"printf\", \"%s\", \"AB\"]]);\n  expect(words(\"printf %s $'\\\\x{41'\")).toEqual([[\"printf\", \"%s\", \"A\"]]);\n  // EN: No digits after the brace gives the value 0, which ends the segment.\n  expect(words(\"printf %s $'a\\\\x{}b'c\")).toEqual([[\"printf\", \"%s\", \"ac\"]]);\n});"
+        },
+        "rule": "ansi-c-quoting-in-sed-rule#AC-1",
+        "severity": "high",
+        "spec_ref": "ansi-c-quoting-in-sed-rule#AC-1",
+        "title": "decodeAnsiC does not decode the brace hex form \\x{H...} of ANSI-C quoting",
+        "trigger": "parseCommandLine(\"sed -n $'\\\\x{70}' src/x.ts\") is called. Bash gives sed the script `p`. The parser returns the script `\\x{70}`: readDigits stops at `{` with length 0, so line 251 emits `\\x`, and `{70}` is appended as plain text."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-463848203674.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6e38af0037dc1b194fe37ccff7de49309cbee19875c6d36be2236c15278b2ae9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0996d7a0f4ca",
+      "history": [
+        {
+          "at": "2026-11-04T22:43:32Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-04T22:45:54Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-6e38af0037dc",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of a bolt worker or of the main session (including one steered by repository or retrieved content)",
+          "gain": "run arbitrary commands through an allowed sed -n call, write files outside the write profile, and run git push despite the human-only rule"
+        },
+        "category": "parser-differential",
+        "claim": "decodeAnsiC drops only the rest of the $'...' segment after a decoded NUL and scan joins the text after the closing quote to the word (Bash semantics), while the shell that actually runs the Bash tool here (zsh) truncates the whole argument or path at the NUL, so every guard that reads parsed words judges a different word than the one executed.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "worker command text decoded and appended to the word; text after the closing quote keeps joining the same word",
+            "ref": "integrations/specsmd/src/hook/shell.ts:1036-1042",
+            "role": "source"
+          },
+          {
+            "note": "decoded NUL ends only the segment; no unparsable/fail-closed result for a NUL whose meaning depends on the shell",
+            "ref": "integrations/specsmd/src/hook/shell.ts:281-283",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\\x without hex digits kept as literal \\x; zsh ends the word there (observed)",
+            "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+            "role": "missing-guard"
+          },
+          {
+            "note": "-ep read as -e with script p; the next word becomes a file operand",
+            "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:459-471",
+            "role": "sink"
+          },
+          {
+            "note": "read-form check and redirect write check on the parsed words and targets",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:834-851",
+            "role": "sink"
+          },
+          {
+            "note": "only $ and backtick mark a target as run-time; the decoded target no longer has the $ that refused it before",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:772",
+            "role": "missing-guard"
+          },
+          {
+            "note": "subcommand with $ was refused as dynamic; decoded 'pushx' is not dynamic",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2070",
+            "role": "sink"
+          },
+          {
+            "note": "human-only push rule matches only sub === push",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3083",
+            "role": "sink"
+          },
+          {
+            "note": "locked test asserts the Bash-only result 'a' for $'a\\0b'; the trailing-text case and the zsh shell are not covered",
+            "ref": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:164",
+            "role": "test"
+          }
+        ],
+        "impact": "A worker or the main session model bypasses the command allowlist of the worker profile (sed e command: arbitrary command execution), the write profile (redirect to any file, e.g. shell rc files outside the worktree) and the human-only push rule of the git guard. Before the change these words kept a leading $ and were refused (writeTarget at worker-profile.ts:772, DYNAMIC_TEXT at git-rules.ts:2070, sed script '$-e...' refused as unknown command), so the change opens them. Severity is critical where the Bash tool runs zsh (observed here); it drops to none for the NUL case if the hook only ever guards bash, but the \\x-without-digits case still differs then from neither shell.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/shell.ts",
+          "line_end": 283,
+          "line_start": 281,
+          "snippet": "if (piece.startsWith(\"\\0\")) {",
+          "symbol": "decodeAnsiC"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Fail closed on every $'...' segment whose decoded value is shell-dependent: a decoded NUL (\\0, \\x00, \\u0000, \\c@ ...), \\x/\\u/\\U without digits, \\x{, \\C-/\\M- and \\c at the end should make the line unparsable (or the word dynamic) instead of producing one Bash reading; the locked test at ansi-c-quoting.test.ts:164 needs re-locking for that.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { parseCommandLine } from './shell.js';\nimport { sedReadProblem } from './worker-read-forms.js';\nit('a decoded NUL is not read as joining the following text', () => {\n  const parsed = parseCommandLine(String.raw`sed -n $'-e\\0'p '1e touch /tmp/pwned' README.md`);\n  const refused = parsed.unparsable || sedReadProblem(parsed.commands[0]!.words.slice(1)) !== null;\n  expect(refused).toBe(true); // today: words [sed,-n,-ep,...] and sedReadProblem returns null\n});\n// shell check: zsh -c \"ls -d \\$'integrations\\0'xyz\" prints integrations"
+        },
+        "rule": "CWE-436",
+        "severity": "critical",
+        "spec_ref": "ansi-c-quoting-in-sed-rule#AC-1",
+        "title": "Decoded NUL keeps the rest of the word, the zsh session shell truncates it",
+        "trigger": "A worker under a profile with Bash(sed -n:*) runs: sed -n $'-e\\0'p '1e touch /tmp/pwned' README.md . The parser yields the words [sed, -n, -ep, 1e touch /tmp/pwned, README.md]; sedReadProblem reads -ep as option -e with script p (worker-read-forms.ts:462-470) and the remaining words as file operands, so the call is allowed. zsh passes argv [sed, -n, -e, '1e touch /tmp/pwned', README.md] and GNU sed runs touch. Same shape: git $'push\\0'x origin dev (parser sub 'pushx', zsh runs git push) and sed -n p f > $'/home/u/.zshrc\\0'/../../../<worktree>/src/x (parser resolves into the worktree, zsh opens /home/u/.zshrc). Shell behaviour observed in this session: `ls -d $'integrations\\0'xyz` printed `integrations` (Bash would look up integrationsxyz), and `ls -d $'integration\\x{73}'` failed on 'integration', so zsh also ends the word at \\x without hex digits, which decodeAnsiC keeps as the literal text \\x."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "critical",
+      "severity_reported": "critical",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-6e38af0037dc.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-6e38af0037dc.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-6e38af0037dc.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
