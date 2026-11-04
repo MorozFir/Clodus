@@ -3,13 +3,13 @@ id: human-interface-topic-worktree-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - topic-worktree-not-bolt-worktree
 created: 2026-11-05T08:00:00.000Z
 started: 2026-11-05T09:00:00.000Z
-completed: null
-current_stage: plan
+completed: "2026-11-04T22:13:03Z"
+current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts: []
