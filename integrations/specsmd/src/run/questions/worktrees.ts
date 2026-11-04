@@ -3,7 +3,14 @@
 // RU: Рабочие деревья репозитория координатора: рабочее дерево координатора намерения (из каталога рабочего дерева
 // RU: болта) и проверка, что путь от рабочего лежит внутри перечисленного рабочего дерева.
 import { realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import {
   coordinatorRoot,
   intentExists,
@@ -69,11 +76,13 @@ export async function topicBranch(
  * EN: Coordinator work tree of the intent: when `root` is not on the intent's `git.topic_branch`, the work tree of that
  * EN: branch from `git worktree list`; otherwise `git.topic_worktree` or `root` (`coordinatorRoot`). In a bolt
  * EN: worktree (or a work tree that may be one) it is only the topic worktree of the trusted topic; when that cannot be
- * EN: resolved an `AidlcError` with the reason is thrown, and the bolt worktree is never returned.
+ * EN: resolved, or resolves by real path to the bolt worktree or inside it, an `AidlcError` with the reason is thrown,
+ * EN: and neither the bolt worktree nor a path inside it is returned.
  * RU: Рабочее дерево координатора намерения: если `root` не на ветке `git.topic_branch` намерения - рабочее дерево этой
  * RU: ветки из `git worktree list`; иначе `git.topic_worktree` или `root` (`coordinatorRoot`). В рабочем дереве болта
  * RU: (или в дереве, которое может им быть) это только тематическое рабочее дерево доверенной темы; если его нельзя
- * RU: определить, бросается `AidlcError` с причиной, и рабочее дерево болта никогда не возвращается.
+ * RU: определить или оно по реальному пути совпадает с рабочим деревом болта либо лежит внутри него, бросается
+ * RU: `AidlcError` с причиной, и ни рабочее дерево болта, ни путь внутри него не возвращаются.
  */
 export async function resolveCoordinatorRoot(
   root: string,
@@ -104,6 +113,18 @@ export async function resolveCoordinatorRoot(
         `the coordinator work tree of intent ${intent} cannot be resolved from ${root}: the trusted topic (${trusted.source}) names no existing topic worktree`,
       );
     }
+    // EN: A trusted topic worktree that is the bolt worktree or lies inside it, by real path (a relative
+    // EN: `git.topic_worktree`, a symlink or a nested work tree), is a tree the worker can write, so it is rejected.
+    // RU: Доверенное тематическое рабочее дерево, которое по реальному пути является рабочим деревом болта или лежит
+    // RU: внутри него (относительный `git.topic_worktree`, символическая ссылка или вложенное дерево), доступно рабочему
+    // RU: для записи, поэтому отклоняется.
+    const resolved = canonical(trusted.coordinatorRoot);
+    if (isSameOrInside(resolved, canonical(root))) {
+      throw new AidlcError(
+        "coordinator-root",
+        `the coordinator work tree of intent ${intent} cannot be resolved from ${root}: the trusted topic (${trusted.source}) names the topic worktree ${resolved}, which is the bolt worktree ${root} or lies inside it`,
+      );
+    }
     return trusted.coordinatorRoot;
   }
   const topic = await topicBranch(root, intent);
@@ -130,6 +151,18 @@ function canonical(path: string): string {
       ? absolute
       : resolve(canonical(parent), basename(absolute));
   }
+}
+
+// EN: True when the real path `target` equals the real path `base` or lies below it; a sibling that only shares the
+// EN: path prefix of `base` (`wt-topic` next to `wt`) is not inside.
+// RU: True, если реальный путь `target` равен реальному пути `base` или лежит под ним; соседний путь, лишь
+// RU: начинающийся с пути `base` (`wt-topic` рядом с `wt`), не считается внутренним.
+function isSameOrInside(target: string, base: string): boolean {
+  const inside = relative(base, target);
+  return (
+    inside === "" ||
+    (inside !== ".." && !inside.startsWith(`..${sep}`) && !isAbsolute(inside))
+  );
 }
 
 /**

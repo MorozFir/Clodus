@@ -3,12 +3,12 @@ id: human-interface-topic-worktree-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - topic-worktree-not-bolt-worktree
 created: 2026-11-05T08:00:00.000Z
-started: null
-completed: null
+started: 2026-11-05T09:00:00.000Z
+completed: "2026-11-04T22:13:03Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -38,6 +38,12 @@ models:
     rationale: score 7 (2+2+1+2), risk security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-topic-worktree-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-topic-worktree-93c27685
+  base_commit: 6093e2c7cc9002e40ea746f1917a3a3197ebd10e
 ---
 
 # Bolt: human-interface-topic-worktree-93c27685

@@ -1,0 +1,96 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-topic-worktree-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "6093e2c7cc9002e40ea746f1917a3a3197ebd10e",
+  "reviewed_tree": "1b3032cd5728c77884c0ed2692b1a87d6ec7a39a",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+      "verdict": "candidate",
+      "note": "New same-or-inside check (lines 121-127) compares realpath of the trusted topic worktree with realpath of the bolt worktree; relative() handles '..'-prefixed names and prefix siblings correctly; returned value is already a realpath from trusted-root.ts:341, so no check/use differential. Candidate is the unguarded sibling consumer of the same trusted.coordinatorRoot (gate/loop/context.ts decisionLogRoot), reported as predates_change."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion: tests)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Gate decision log root accepts a trusted topic worktree inside the bolt worktree",
+      "claim": "decisionLogRoot only rejects a trusted coordinatorRoot equal to the bolt worktree, so a topic worktree that resolves to a subdirectory of the bolt worktree (the case the new resolveCoordinatorRoot check rejects) becomes the root where gate decision events are appended.",
+      "trigger": "The intent's requirements.md at base_commit has a relative git.topic_worktree (as in memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11 'workspaces/Clodus/fix-gate-checkpoint-reject'). topicLevel resolves it against the bolt worktree (trusted-root.ts:340); the worker runs mkdir -p <bolt>/workspaces/Clodus/fix-gate-checkpoint-reject/memory-bank/intents/<intent>. topicLevel then returns coordinatorRoot=<bolt>/workspaces/... (trusted-root.ts:388); aidlc-run ask now fails, but a gate decision in the bolt worktree passes decisionLogRoot (canonical(candidate) !== own, intentExists true) and recordGateDecision appends the decision line to events.jsonl inside the worker-writable subtree instead of the coordinator log.",
+      "impact": "Decision records (approvals of checkpoints and budget raises) of the bolt are diverted to a file the worker can edit or delete, and the coordinator log lacks them; the autonomy level itself still comes from the topic branch, so authorization is not changed. Requires a relative git.topic_worktree in committed requirements; would rise if the same coordinatorRoot also fed level resolution or approvals read back from that log.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/context.ts",
+        "line_start": 712,
+        "line_end": 712,
+        "symbol": "recordGateDecision",
+        "snippet": "await appendEvent(root, intent, { ...line });"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+          "role": "source",
+          "note": "relative git.topic_worktree resolved against the bolt worktree root; only isDirectory is required"
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+          "role": "source",
+          "note": "trusted result carries coordinatorRoot: topicWorktree without any worktree-list match"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/context.ts:635",
+          "role": "source",
+          "note": "trusted.coordinatorRoot passed to decisionLogRoot"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/context.ts:565",
+          "role": "missing-guard",
+          "note": "equality check only: (await canonical(candidate)) !== own; no same-or-inside check as added at worktrees.ts:122"
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/worktrees.ts:121-127",
+          "role": "missing-guard",
+          "note": "the guard this bolt adds to the question path; sibling consumers of the same value lack it"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/context.ts:712",
+          "role": "sink",
+          "note": "decision event appended under the chosen root"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "predates_change",
+      "spec_ref": "topic-worktree-not-bolt-worktree#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Apply the same real-path same-or-inside rejection to every consumer of a trusted coordinatorRoot from a bolt worktree (decisionLogRoot, locateBoltState in autonomy/commands.ts), ideally once in topicLevel so trusted.coordinatorRoot is never inside the bolt worktree.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "bolt worker session (model) able to create directories in its bolt worktree",
+        "gain": "gate decision records written to a worker-writable file instead of the coordinator event log"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a worker run `git worktree add --force <path inside bolt worktree> <topic branch>`? If so, topicLevel's first branch (trusted-root.ts:344-357) would match the listed worktree and read the autonomy level from files the worker can edit; the new check in resolveCoordinatorRoot covers only the coordinator root, not the level.",
+      "why_unresolved": "The worker command allowlist (hook/worker-profile.ts and path rules) was not traced for git worktree subcommands in this review."
+    },
+    {
+      "question": "Is memory-bank/intents/<intent>/run-state.json in a bolt worktree protected from worker writes? locateBoltState (autonomy/commands.ts:360) reads it from trusted.coordinatorRoot, or from io.root when that is null, which decides where the budget snapshot is read.",
+      "why_unresolved": "Path rules were only checked for the verification/ directory; the null fallback to io.root predates this change."
+    }
+  ]
+}

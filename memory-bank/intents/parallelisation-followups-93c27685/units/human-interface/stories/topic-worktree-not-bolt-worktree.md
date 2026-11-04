@@ -2,11 +2,11 @@
 id: topic-worktree-not-bolt-worktree
 unit: human-interface
 intent: parallelisation-followups-93c27685
-status: planned
+status: complete
 priority: must
 created: 2026-11-05T08:00:00.000Z
 assigned_bolt: human-interface-topic-worktree-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: topic-worktree-not-bolt-worktree
