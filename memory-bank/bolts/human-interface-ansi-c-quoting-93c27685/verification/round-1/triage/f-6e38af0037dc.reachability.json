@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-6e38af0037dc",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:937-954",
+      "note": "the worker's Bash tool input command goes straight to bashProblem, with no other filter in between"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:811-837",
+      "note": "parseCommandLine words are matched against the allow rules and then readFormProblem; the only parse refusal is unparsable"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1036-1042",
+      "note": "decoded $'...' text is appended to buffer and scanning continues in the same word, so text after the closing quote joins it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:281-283",
+      "note": "a decoded NUL (\\0 -> byteText(0)) ends only the segment; $'-e\\0'p becomes the word -ep"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:83",
+      "note": "sed -n is a default worker read command, turned into Bash(sed -n:*) at profile.ts:129 and 245; deny forms at 95-98 only cover -i/--in-place"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:580-584",
+      "note": "allow rule sed -n:* matches the text sed -n -ep 1e touch /tmp/pwned README.md as a word prefix"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:459-471",
+      "note": "-ep is read as -e with script p; the next word '1e touch /tmp/pwned' becomes a file operand and is never checked as a script"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether worker-controlled Bash text can reach decodeAnsiC's NUL handling and come out as an allowed sed call while the shell that runs it reads the word differently. checkWorkerProfile passes the command to bashProblem (worker-profile.ts:937-954), scan merges the decoded segment and the trailing p into -ep (shell.ts:1036-1042, 281-283), the default Bash(sed -n:*) rule matches (profile.ts:83, worker-profile.ts:580-584) and sedReadProblem takes -ep as -e p (worker-read-forms.ts:459-471). Running `ls -d $'integrations\\0'xyz` in this session printed `integrations`, so the shell that runs Bash here cuts the argument at the NUL (the parser expects integrationsxyz), and the attacker-written text reaches the cited defect with the executed argv being sed -n -e '1e touch /tmp/pwned' README.md."
+}

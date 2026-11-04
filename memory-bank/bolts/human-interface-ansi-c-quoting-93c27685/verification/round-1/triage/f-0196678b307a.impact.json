@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-0196678b307a",
+  "lens": "impact",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+      "note": "readDigits stops at '{' with length 0, so the decoder emits the literal text \\x and keeps {2f} as plain characters"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1036-1040",
+      "note": "the decoded text is appended to the word directly, so the word holds no $ and is not marked as run-time text"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:772-797",
+      "note": "a target without $ or backtick that is not absolute and has no leading ~ is resolved relative to the current directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:842-853",
+      "note": "only that resolved relative path is checked by writeProblem; no other check covers the redirect target"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434-436",
+      "note": "a word not starting with - is an operand, so \\x{2d}i is never checked against SED_READ_FLAGS"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/ansi-c-quoting-in-sed-rule.md:22",
+      "note": "AC-1 requires refusing a sed -n option written as $'...', for example -e p $'-i'"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The impact turns on whether the shell that runs worker commands decodes $'\\x{2f}' and $'\\x{2d}i' to '/' and '-i'; the repository code you would need for this is not here, because bash's ansicstr is not in the repository and the session shell is zsh. Within the repository the harm chain holds: shell.ts:248-251 leaves \\x{2f} as literal text, worker-profile.ts:795-797 resolves the target inside the current directory and worker-read-forms.ts:434 treats \\x{2d}i as an operand, so if the shell decodes the brace form, a write outside the profile and sed -i both pass, and high fits. If the shell does not decode it, the words match what the parser sees and there is no harm. A repro would run `bash -c \"printf '[%s]\\n' $'\\x{2f}etc' $'\\x{2d}i'\"` under the shell the Bash tool uses and expect `[/etc] [-i]`, while parseCommandLine yields `\\x{2f}etc` and `\\x{2d}i`."
+}
