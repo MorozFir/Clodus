@@ -3,13 +3,13 @@ id: human-interface-ansi-c-quoting-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - ansi-c-quoting-in-sed-rule
 created: 2026-11-05T08:00:00.000Z
 started: 2026-11-05T09:00:00.000Z
-completed: null
-current_stage: plan
+completed: "2026-11-04T23:32:47Z"
+current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts: []

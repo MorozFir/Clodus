@@ -2,11 +2,11 @@
 id: ansi-c-quoting-in-sed-rule
 unit: human-interface
 intent: parallelisation-followups-93c27685
-status: planned
+status: complete
 priority: must
 created: 2026-11-05T08:00:00.000Z
 assigned_bolt: human-interface-ansi-c-quoting-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: ansi-c-quoting-in-sed-rule
