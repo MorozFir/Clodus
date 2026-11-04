@@ -3,13 +3,13 @@ id: human-interface-sed-whitespace-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - sed-label-whitespace
 created: 2026-11-04T08:00:00.000Z
 started: 2026-11-04T20:05:00.000Z
-completed: null
-current_stage: plan
+completed: "2026-11-04T21:07:30Z"
+current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts: []
