@@ -3,11 +3,12 @@ id: human-interface-stop-hook-coordinator-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
+started: 2026-11-05T12:30:00.000Z
 stories:
   - stop-hook-coordinator-session
 created: 2026-11-05T12:00:00.000Z
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts: []
@@ -35,6 +36,12 @@ models:
     rationale: score 7 (2+2+1+2), risk security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/human-interface-stop-hook-coordinator-93c27685
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-stop-hook-coordinator-93c27685
+  base_commit: 4a462514e3b15ff47ec31448b3264e9d31ac9c6f
 ---
 
 # Bolt: human-interface-stop-hook-coordinator-93c27685
