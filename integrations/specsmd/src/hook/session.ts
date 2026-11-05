@@ -2,11 +2,14 @@
 // EN: state injected into a resumed, cleared or compacted session.
 // RU: `aidlc-hook stop` и `aidlc-hook session-start` (дизайн 6.5): без тихой остановки в автоматической фазе и с
 // RU: внедрением состояния цикла в возобновленную, очищенную или сжатую сессию.
+import { realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { loadBearingSet } from "../gate/ledger/ledger.js";
 import { loadOrCreateLedger } from "../gate/ledger/ledger-file.js";
 import { nextCommand } from "../gate/loop/phases.js";
 import { logEvent } from "../gate/loop/state.js";
 import type { LoopState } from "../gate/loop/types.js";
+import { readGitBlock } from "../git/state/git-state.js";
 import { pendingQuestionsContext } from "../run/questions/pending.js";
 import { discoverActive } from "./active.js";
 import { isWorker } from "./bash-rules.js";
@@ -42,9 +45,40 @@ function stopReason(state: LoopState): string {
   );
 }
 
+// EN: The bolt runs in its own bolt worktree, outside the session: the `worktree` of the `git:` block of its `bolt.md`
+// EN: resolves to a real path other than the session root. A missing or unreadable record, a block without `worktree`
+// EN: or a worktree path that does not resolve means the session executes the bolt itself (false). Read-only.
+// RU: Болт выполняется в собственном рабочем дереве болта, вне сессии: `worktree` блока `git:` его `bolt.md`
+// RU: разрешается в реальный путь, отличный от корня сессии. Отсутствующая или нечитаемая запись, блок без `worktree`
+// RU: или неразрешимый путь рабочего дерева означают, что болт выполняет сама сессия (false). Только чтение.
+async function runsElsewhere(
+  boltFile: string,
+  sessionRoot: string,
+): Promise<boolean> {
+  let worktree: string | null | undefined;
+  try {
+    worktree = (await readGitBlock(boltFile))?.["worktree"];
+  } catch {
+    return false;
+  }
+  if (worktree === undefined || worktree === null || worktree.trim() === "") {
+    return false;
+  }
+  try {
+    const recorded = realpathSync(resolve(sessionRoot, worktree));
+    return recorded !== realpathSync(sessionRoot);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * EN: Blocks the stop of the main session once per phase entry while an active bolt is in an automatic phase.
- * RU: Блокирует остановку основной сессии один раз на вход в фазу, пока активный болт находится в автоматической фазе.
+ * EN: Blocks the stop of the main session once per phase entry while an active bolt that the session executes is in an
+ * EN: automatic phase. A bolt run in its own bolt worktree (`runsElsewhere`) is skipped without reading its lock or
+ * EN: writing its state.
+ * RU: Блокирует остановку основной сессии один раз на вход в фазу, пока активный болт, выполняемый сессией, находится в
+ * RU: автоматической фазе. Болт, выполняемый в собственном рабочем дереве болта (`runsElsewhere`), пропускается без
+ * RU: взятия его блокировки и записи его состояния.
  */
 export async function mainStop(
   input: HookInput,
@@ -62,7 +96,8 @@ export async function mainStop(
     if (
       state === null ||
       !AUTOMATIC_PHASES.includes(state.phase) ||
-      alreadyBlocked(state)
+      alreadyBlocked(state) ||
+      (await runsElsewhere(view.paths.boltFile, root))
     ) {
       continue;
     }
