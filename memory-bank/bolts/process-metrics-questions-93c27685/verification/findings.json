@@ -1,0 +1,1291 @@
+{
+  "bolt": "process-metrics-questions-93c27685",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "2aacfdb149d55e7456715bbf6abc8f532de848772da3ab9285f502bba9236f5c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fd044403efcc",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:03:27Z",
+          "detail": "predates",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:14Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-2aacfdb149d5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-error",
+        "claim": "assertIntentExists uses stat, which follows a link, so a symlinked intent directory passes, then listIntentIds drops it and buildIntentMetrics refuses with `intent <id> not found` instead of naming the symbolic link.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: use `lstat(path)` and refuse `info.isSymbolicLink()` with `memory-bank/intents/${id} is a symbolic link, symbolic links are not read`",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:53",
+            "role": "missing-guard"
+          },
+          {
+            "note": "listIntentIds drops link entries",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:91",
+            "role": "source"
+          }
+        ],
+        "impact": "The user is told an existing intent is missing and has no hint that the link is the cause. Exit code is correct, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-metrics.ts",
+          "line_end": 95,
+          "line_start": 92,
+          "snippet": "throw new MetricsRefusalError(`intent ${intent} not found`);",
+          "symbol": "buildIntentMetrics"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Detect a symlinked intent directory in assertIntentExists and refuse it with a message naming the link.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"names the symbolic link of a linked intent directory\", async () => {\n  const root = await makeFixtureRoot();\n  const outside = await mkdtemp(join(tmpdir(), \"intent-\"));\n  await symlink(outside, join(root, \"memory-bank\", \"intents\", \"fx-link\"));\n  await expect(buildIntentMetrics(\"fx-link\", { root, now: () => new Date() })).rejects.toThrow(/symbolic link/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "Symlinked intent directory refused as \"not found\"",
+        "trigger": "`ln -s /elsewhere/x memory-bank/intents/x` and `aidlc-metrics intent x`: line 63 passes (isDirectory true through the link), readIntents omits `x`, line 94 throws `intent x not found` although memory-bank/intents/x/ exists."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Pre-existing advisory (escalation and autonomy-change lines inflate skipped_lines) and fractional wave durations (documented).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "predates",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2aacfdb149d5.independent.json",
+            "verdict": "predates"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "56de01159c23901e5680b3b3a6606a2c871247bc488ff66e6d165d47dfb5f4b2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e2ceb13f2ecb",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:03:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-56de01159c23",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The symlink refusal checks only the last path component of a file (lstat in readText), so a symlinked bolt directory is silently dropped by the isDirectory filter, a symlinked intent directory is accepted by stat and read through the link, and a symlinked .md file in the intent directory is silently skipped by markdownFiles.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Dirent of a symlink is not a directory, so the bolt directory is dropped without a refusal",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:91",
+            "role": "missing-guard"
+          },
+          {
+            "note": "lstat only on the final file path; parent directories that are links are followed",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:71",
+            "role": "missing-guard"
+          },
+          {
+            "note": "stat follows a symlinked intent directory and accepts it",
+            "ref": "integrations/specsmd/src/metrics/intent-metrics.ts:53",
+            "role": "missing-guard"
+          },
+          {
+            "note": "symlinked .md entries are neither directories nor files and are skipped silently",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:191-193",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only file-level links are tested",
+            "ref": "integrations/specsmd/src/metrics/metrics-accuracy.test.ts:421-485",
+            "role": "test"
+          }
+        ],
+        "impact": "An analyst gets bolt counts, waves and question latency that silently miss a bolt or come from files outside the work tree, the case the criterion clause 'symlinks are refused' and the AC-1 rule 'reported, not swallowed' exclude. Would be high if symlinked memory-bank directories are common in worktree setups; plan decision 7 names only file-level links, which narrows the reading.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 99,
+          "line_start": 88,
+          "snippet": ".filter((entry) => entry.isDirectory())",
+          "symbol": "readDirectory"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse any symbolic link on the path from the work tree root to an input (intent directory, bolt directory, entries met while walking the intent directory), with exit 3 naming the relative path, instead of filtering or following them.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('refuses a symlinked bolt directory and a symlinked intent directory', async () => {\n  const outside = makeTempDir('aidlc-metrics-outside-dir-');\n  writeFiles(outside, { 'bolt.md': boltMd({ id: 'fx-b-0000eeee', unit: 'fx-acc', intent: ACC_INTENT, started: '2026-10-11T10:00:00Z', completed: '2026-10-11T11:00:00Z' }) });\n  const root = makeMinimalRepo(accuracyFiles());\n  symlinkSync(outside, join(root, 'memory-bank', 'bolts', 'fx-b-0000eeee'));\n  const run = await runMetrics(root, ['intent', ACC_INTENT, '--json']);\n  expect(run.code).toBe(3);\n  expect(run.stderr).toContain('memory-bank/bolts/fx-b-0000eeee');\n  // same for memory-bank/intents/<id> linked to an outside directory holding requirements.md\n});"
+        },
+        "rule": "metrics-accuracy-fixes#AC-2",
+        "severity": "medium",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "Symlinked bolt or intent directories are skipped or followed, not refused",
+        "trigger": "memory-bank/bolts/fx-b-0000eeee is a symbolic link to a directory outside the work tree that contains a valid bolt.md of the intent; or memory-bank/intents/<id> is a symbolic link to an outside directory with requirements.md and events.jsonl. aidlc-metrics intent <id> exits 0: in the first case exec.bolts omits the bolt without any message, in the second every metric is computed from the files behind the link."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (process-metrics): refuse symlinks on the path from the root to the input.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "ac-not-met (AC-2) family: symlinked bolt/intent directories are skipped or followed instead of refused. The metrics tool only reads memory-bank metrics; risk is low, the fix is a cross-cutting path rule.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-56de01159c23.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "59554502c96e4fea63922b220eb0a5071538e917eb384da18bccdd53f341e038",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e2ceb13f2ecb",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:03:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-59554502c96e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readDirectory keeps only Dirent entries with isDirectory(), which is false for a symbolic link, so a symlinked `memory-bank/bolts/<id>` or `memory-bank/intents/<id>` vanishes from every metric without a refusal; hidden error types: a link to an outside directory, a dangling link, a link created by a checkout on a system with core.symlinks.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: `const entries = await readdir(path, { withFileTypes: true }); const link = entries.find((entry) => entry.isSymbolicLink()); if (link !== undefined) { throw new MetricsRefusalError(`${displayPath(root, join(path, link.name))} is a symbolic link, symbolic links are not read`); }`",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:90-93",
+            "role": "missing-guard"
+          },
+          {
+            "note": "readAllBolts iterates only the filtered directory names",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:149-152",
+            "role": "sink"
+          },
+          {
+            "note": "listIntentIds uses the same filter",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:137-139",
+            "role": "sink"
+          },
+          {
+            "note": "symlink refusal exists only for the final file component",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:71-75",
+            "role": "spec"
+          }
+        ],
+        "impact": "AC-2 requires symlinked inputs to be refused; the bolt refuses a symlinked bolt.md file but a symlinked directory one level up yields silently wrong counts. Raise if workspaces commonly link bolt directories; lower if links never appear in memory-bank.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 93,
+          "line_start": 88,
+          "snippet": ".filter((entry) => entry.isDirectory())",
+          "symbol": "readDirectory"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse a symbolic-link entry in memory-bank/bolts and memory-bank/intents with the same exit-3 message as for a symlinked file, so no link silently changes the measured set.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses a symlinked bolt directory naming the path\", async () => {\n  const root = await makeFixtureRoot();\n  const outside = await mkdtemp(join(tmpdir(), \"bolt-\"));\n  await writeFile(join(outside, \"bolt.md\"), \"---\\nid: fx-b\\nintent: fx-0000abcd\\nstatus: complete\\n---\\n\");\n  await symlink(outside, join(root, \"memory-bank\", \"bolts\", \"fx-b\"));\n  await expect(readAllBolts(root)).rejects.toThrow(/memory-bank\\/bolts\\/fx-b is a symbolic link/);\n});"
+        },
+        "rule": "metrics-accuracy-fixes#AC-2",
+        "severity": "medium",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "Symlinked bolt or intent directory is silently dropped, not refused",
+        "trigger": "`ln -s /elsewhere/b memory-bank/bolts/b` where /elsewhere/b/bolt.md has `intent: <id>`, then `aidlc-metrics intent <id>`: readAllBolts never lists `b`, exec.bolts, waves and run records omit it and exit is 0. Likewise a symlinked `memory-bank/intents/x` is omitted by listIntentIds, so `aidlc-metrics range a..b` silently leaves its merges unattributed."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (process-metrics): refuse symlinks on the path from the root to the input.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "ac-not-met (AC-2) family: symlinked bolt/intent directories are skipped or followed instead of refused. The metrics tool only reads memory-bank metrics; risk is low, the fix is a cross-cutting path rule.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-59554502c96e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "79b17192c9e0d75b361d8cadfa74435615070adda704c1df3ec25ad38b471597",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5ae157337dd1",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:14Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-79b17192c9e0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "readEventLog counts every hook escalation line (`kind: escalation`, no `type`) and every `autonomy-change` line as a skipped line, although both are valid records of schema/event-log.schema.json written by the toolkit itself, so questions.skipped_lines reports valid lines as unusable.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "WRITER_TYPES omits autonomy-change; guard: also accept `type === \"autonomy-change\"` and `raw[\"kind\"] === \"escalation\"` without type as known non-question records: `} else if (type === \"autonomy-change\" || (type === undefined && raw?.[\"kind\"] === \"escalation\")) { /* known record, not a question */ }` placed before the skip branch.",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:49-57",
+            "role": "missing-guard"
+          },
+          {
+            "note": "escalation line appended to events.jsonl without a type field",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:987-997",
+            "role": "source"
+          },
+          {
+            "note": "the writer-side fold treats `type === \"\" && kind === \"escalation\"` as a known line",
+            "ref": "integrations/specsmd/src/run/questions/log.ts:377",
+            "role": "source"
+          },
+          {
+            "note": "skipped_lines reported as the questions.skipped_lines metric",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:145",
+            "role": "sink"
+          },
+          {
+            "note": "skipped_lines is documented as lines that are not valid JSON or not a known record",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:36-42",
+            "role": "spec"
+          }
+        ],
+        "impact": "The analyst reading questions.skipped_lines cannot tell real data loss (malformed or inverted question lines, which the bolt now deliberately counts there) from normal escalation traffic; the metric that the bolt made the signal for dropped questions is swamped. Lower if escalations are rare in practice; the old reader also skipped these lines, so the defect predates the change but the rewrite re-encoded it in WRITER_TYPES.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/questions/events.ts",
+          "line_end": 149,
+          "line_start": 136,
+          "snippet": "if (raw === null || typeof type !== \"string\") {",
+          "symbol": "readEventLog"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Classify every record type of schema/event-log.schema.json as known: question-path types go to foldLog, decisions are counted, escalation and autonomy-change lines are recognised and not counted as unusable.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not count escalation and autonomy-change lines as skipped\", () => {\n  const text = [\n    JSON.stringify({ kind: \"escalation\", bolt: \"fx-q-a-0000abcd\", stage: \"plan\", action: \"Bash ls\", reason: \"outside profile\", ts: \"2026-11-03T04:00:00Z\" }),\n    JSON.stringify({ v: 1, type: \"autonomy-change\", intent: \"fx-q-0000abcd\", from: \"supervised\", to: \"assisted\", at: \"2026-11-03T04:00:00Z\" }),\n  ].join(\"\\n\") + \"\\n\";\n  expect(readEventLog(text).skipped_lines).toBe(0);\n});"
+        },
+        "rule": "question-events-end-to-end#AC-2",
+        "severity": "medium",
+        "spec_ref": "question-events-end-to-end#AC-2",
+        "title": "Schema-valid escalation and autonomy-change lines counted as unusable",
+        "trigger": "aidlc-hook worker-profile appends `{kind:\"escalation\",bolt,stage,action,reason,ts}` (hook/worker-profile.ts:991) or `aidlc-autonomy set-level` appends a `type:\"autonomy-change\"` line; `aidlc-metrics intent <id>` then reads events.jsonl. The worktree copy of memory-bank/intents/parallelisation-followups-93c27685/events.jsonl holds 629 escalation lines and 1 autonomy-change line (grep -c), so questions.skipped_lines is at least 630 for this intent with zero malformed lines."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Pre-existing advisory (escalation and autonomy-change lines inflate skipped_lines) and fractional wave durations (documented).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9735be37963bcaaf85ace7df36c91fcef8a40e08d779fdf3944368434b6f384d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1d25f2f98221",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9735be37963b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "settlement-gap",
+        "claim": "The notes settle f-93ebe9161085 (median of an even number of sets untested) as 'accepted' with the rationale that no test exists and that it 'needs a follow-up test or a human decision on the settlement', which is an open gap rather than a documented limit, and 'Deviations: None' omits that the plan settled it as 'already closed or fixed by test'.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "accepted, needs a follow-up test or a human decision",
+            "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-03-implementation-notes.md:62",
+            "role": "spec"
+          },
+          {
+            "note": "Deviations: None",
+            "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-03-implementation-notes.md:40",
+            "role": "spec"
+          },
+          {
+            "note": "planned: already closed or fixed by test",
+            "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-01-plan.md:75",
+            "role": "spec"
+          },
+          {
+            "note": "three ok sets, odd branch only",
+            "ref": "integrations/specsmd/src/metrics/report/report.test.ts:213-226",
+            "role": "test"
+          }
+        ],
+        "impact": "AC-3 requires each finding to end in exactly one final settlement; this one is deferred inside an 'accepted' label, so the unit could be closed with an untested branch while the record reads settled. No runtime behavior is affected.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/report/baseline.ts",
+          "line_end": 87,
+          "line_start": 81,
+          "snippet": "function medianOf(sorted: readonly number[]): number {",
+          "symbol": "medianOf"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides: settle f-93ebe9161085 as 'fixed by test' with a test of buildBaselineReport over an even number of ok sets (for example 1, 3, 5, 7 gives median 4), or record it as 'accepted' with a limit rationale; list the change from the plan under Deviations.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "metrics-accuracy-fixes#AC-3",
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-3",
+        "title": "f-93ebe9161085 settled 'accepted' with an open follow-up, deviation not listed",
+        "trigger": "vc-03-implementation-notes.md line 62 versus vc-01-plan.md line 75; medianOf at report/baseline.ts:81-87 has an even branch that no test in report.test.ts or comparison.test.ts reaches (aggregate tests use 3 ok sets or 1 ok set among 4 with 3 numeric values)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: accept ISO 8601 only; add an even-count median test.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium unverified / needs-decision items: non-ISO zone-less time is read as local; the even-count median f-93ebe9161085 has no closing test (accepted in vc-03).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "9da8dc1ca141d6afec988546bcaa4e69706a22984034976e1c6f0e5205d89c53",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ae2dce067126",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:14Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9da8dc1ca141",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Reading A (implemented, plan decision 8): only questions.latency_*_s and questions.worker_idle_s are rounded; reading B: every reported duration, including exec.waves_detail wall_s and sum_s, is whole seconds.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "latencies rounded",
+            "ref": "integrations/specsmd/src/metrics/question-metrics.ts:35",
+            "role": "spec"
+          },
+          {
+            "note": "wave durations are unchanged",
+            "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-03-implementation-notes.md:40",
+            "role": "spec"
+          }
+        ],
+        "impact": "Readings differ only for bolt times with sub-second precision, which bolt.md files currently do not carry; the analyst may see fractional wave durations next to whole-second latencies.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/exec/waves.ts",
+          "line_end": 87,
+          "line_start": 86,
+          "snippet": "wall_s: wallMs / 1000,",
+          "symbol": "analyseWaves"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner states whether 'durations' in AC-2 covers wave durations; if so, round wall_s and sum_s to whole seconds and add a case to the whole-seconds property.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "metrics-accuracy-fixes#AC-2",
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "'durations are rounded' read as question latencies only, wave durations stay fractional",
+        "trigger": "A bolt with started 2026-10-11T10:00:00.500Z and completed 2026-10-11T11:00:00Z gives wall_s 3599.5 and sum_s 3599.5 in exec.waves_detail under reading A, 3600 (or 3599) under reading B."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Pre-existing advisory (escalation and autonomy-change lines inflate skipped_lines) and fractional wave durations (documented).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "9f449d436aa24773b73e36f214f5c1f966077d4a61fd559839ce295cfcace377",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2e682a9f88cb",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:03:27Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9f449d436aa2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "time-zone-handling",
+        "claim": "parseInstant forces UTC only for the ISO shape matched by NO_OFFSET and passes every other string to Date.parse, which reads non-ISO forms without a zone (for example `2026/11/03 04:00:00` or `Tue, 03 Nov 2026 04:00:00`) as local time instead of refusing them.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: accept only ISO 8601 forms and refuse the rest: `const ISO_WITH_ZONE = /^\\d{4}-\\d{2}-\\d{2}(?:[Tt ]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:[Zz]|[+-]\\d{2}:?\\d{2}))?$/; if (!NO_OFFSET.test(trimmed) && !ISO_WITH_ZONE.test(trimmed)) { return null; }` before Date.parse",
+            "ref": "integrations/specsmd/src/metrics/time.ts:6",
+            "role": "missing-guard"
+          },
+          {
+            "note": "bolt started/completed go through parseInstant",
+            "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:31-32",
+            "role": "sink"
+          },
+          {
+            "note": "question times go through parseInstant",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:72",
+            "role": "sink"
+          }
+        ],
+        "impact": "Wave membership, max concurrency and speedup depend on the time zone of the machine running aidlc-metrics, which is the defect AC-2 says is fixed (\"time is parsed as UTC or refused\"). Lower if the toolkit never writes such forms and hand edits are rare; Date.parse leniency is engine-defined, so results may also differ across Node versions.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/time.ts",
+          "line_end": 26,
+          "line_start": 22,
+          "snippet": "const parsed = Date.parse(text);",
+          "symbol": "parseInstant"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make parseInstant accept only ISO 8601 date-times (with or without zone) and return null for any other text, so a zone-less value is either UTC or excluded with the existing `not a time` reason.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "// Run with TZ=Europe/Moscow (or set process.env.TZ before the first Date use).\nit(\"never reads a zone-less time as local time\", () => {\n  fc.assert(fc.property(fc.date({ min: new Date(\"2000-01-01Z\"), max: new Date(\"2099-12-31Z\") }), (d) => {\n    const p = (n: number) => String(n).padStart(2, \"0\");\n    const text = `${d.getUTCFullYear()}/${p(d.getUTCMonth() + 1)}/${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;\n    const parsed = parseInstant(text);\n    const utc = Math.floor(d.getTime() / 1000) * 1000;\n    return parsed === null || parsed === utc;\n  }));\n});"
+        },
+        "rule": "metrics-accuracy-fixes#AC-2",
+        "severity": "medium",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "Non-ISO time text without offset still parsed as local time",
+        "trigger": "A bolt.md with `started: \"2026/11/03 04:00:00\"` and `completed: \"2026/11/03 05:00:00\"` (hand-edited or quoted value) is read by waveMetrics on a machine with TZ=Europe/Moscow: NO_OFFSET does not match (slashes), Date.parse returns 01:00Z instead of 04:00Z, so the interval is shifted by 3 h and wave overlap with bolts written in ISO Z changes with the machine zone. The same happens for question times in events.jsonl."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: accept ISO 8601 only; add an even-count median test.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium unverified / needs-decision items: non-ISO zone-less time is read as local; the even-count median f-93ebe9161085 has no closing test (accepted in vc-03).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9f449d436aa2.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "bc5f746825b9fbfbd58aa49b010b936ef0f519298320b8df2671be6116c7c4ea",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "23cea488a4fa",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:03:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-bc5f746825b9",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "markdownFiles keeps only entries with isFile() or isDirectory(), so a symlinked `.md` file or subdirectory below the intent directory is skipped without refusal and its git events table rows disappear from branch and worktree metrics.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: `if (entry.isSymbolicLink()) { throw new MetricsRefusalError(`${displayPath(root, path)} is a symbolic link, symbolic links are not read`); }` as the first branch of the loop",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:191-195",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "git.branches and worktree counts silently drop rows; AC-2 asks symlinked inputs to be refused. Low because events tables are usually regular files.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 196,
+          "line_start": 189,
+          "snippet": "} else if (entry.isFile() && entry.name.endsWith(\".md\")) {",
+          "symbol": "markdownFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a symbolic-link entry found while walking the intent directory like a symlinked file: refuse with exit 3 naming the path.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses a symlinked markdown file below the intent\", async () => {\n  const root = await makeFixtureRoot();\n  await symlink(join(root, \"elsewhere.md\"), join(root, \"memory-bank\", \"intents\", \"fx-0000abcd\", \"events.md\"));\n  await expect(readIntent(root, \"fx-0000abcd\", [])).rejects.toThrow(/events\\.md is a symbolic link/);\n});"
+        },
+        "rule": "metrics-accuracy-fixes#AC-2",
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "Symlinked markdown files below an intent silently skipped",
+        "trigger": "`ln -s ../shared/git-events.md memory-bank/intents/<id>/units/u/git-events.md`; `aidlc-metrics intent <id>` never passes that file to readText, so its `branch-created` rows and worktrees are not counted and the run exits 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (process-metrics): refuse symlinks on the path from the root to the input.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "ac-not-met (AC-2) family: symlinked bolt/intent directories are skipped or followed instead of refused. The metrics tool only reads memory-bank metrics; risk is low, the fix is a cross-cutting path rule.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-bc5f746825b9.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c38fe2ff19cf992389cdf458c8ebf6bfa1b7e0c73d440a3b1ca129c429ac7ce7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5ae157337dd1",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:14Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-c38fe2ff19cf",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-metric",
+        "claim": "readEventLog counts every line without a string type (hook escalation lines, kind: escalation) and every type outside WRITER_TYPES and decision (autonomy-change) in skipped_lines, although they are valid lines of the same log, so the channel decision 2 uses to report questions with bad times is buried under legitimate lines.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "untyped and unknown-type lines are counted as skipped",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:136-148",
+            "role": "sink"
+          },
+          {
+            "note": "the writer-side reader treats kind: escalation lines without type as valid input",
+            "ref": "integrations/specsmd/src/run/questions/log.ts:377-381",
+            "role": "source"
+          },
+          {
+            "note": "autonomy-change lines are appended to the same log",
+            "ref": "integrations/specsmd/src/autonomy/set-level.ts:202",
+            "role": "source"
+          },
+          {
+            "note": "grep counted 629 untyped escalation lines and 1 autonomy-change line",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/events.jsonl:1",
+            "role": "source"
+          }
+        ],
+        "impact": "questions.skipped_lines no longer says whether any question was dropped, so the reporting of bad question times required by AC-1 is not readable in a real intent. The counting of these lines predates the change; the bolt made skipped_lines the reporting channel for dropped questions.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/questions/events.ts",
+          "line_end": 149,
+          "line_start": 136,
+          "snippet": "if (raw === null || typeof type !== \"string\") {",
+          "symbol": "readEventLog"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Count in skipped_lines only lines that are unusable (not JSON, malformed known records, questions with bad times); recognise the other record kinds written to events.jsonl as known and ignore them, or report bad questions in a separate metric.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('does not count hook escalation and autonomy-change lines as skipped', () => {\n  const text = [\n    JSON.stringify({ v: 1, kind: 'escalation', bolt: 'b', stage: null, action: 'Bash ls', reason: 'no allow rule', ts: '2026-10-30T16:54:54Z' }),\n    JSON.stringify({ v: 1, type: 'autonomy-change', from: 'supervised', to: 'assisted', at: '2026-10-30T17:00:00Z' }),\n  ].join('\\n') + '\\n';\n  expect(readEventLog(text).skipped_lines).toBe(0);\n});"
+        },
+        "rule": "metrics-accuracy-fixes#AC-1",
+        "severity": "medium",
+        "spec_ref": "metrics-accuracy-fixes#AC-1",
+        "title": "Hook escalation and autonomy-change lines inflate questions.skipped_lines",
+        "trigger": "events.jsonl of parallelisation-followups-93c27685 holds 629 lines without a type field (runner hook escalations) and 1 autonomy-change line; readEventLog of this log returns skipped_lines >= 630 with zero unusable question lines. A single question with inverted times adds 1 to that count and cannot be told apart."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Pre-existing advisory (escalation and autonomy-change lines inflate skipped_lines) and fractional wave durations (documented).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "d398ce67bae478d354927a8628495156f73e59a70db65fd58559f87f5d5f3ce9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "157a8a36aaa7",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:03:27Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d398ce67bae4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository or of a branch whose work tree is measured",
+          "gain": "makes the reader traverse and parse files outside the work tree on the runner's machine; metric values computed from them, no demonstrated disclosure of file content"
+        },
+        "category": "path-traversal",
+        "claim": "readText refuses a document only when the file itself is a symbolic link, so a symlinked memory-bank, memory-bank/intents or memory-bank/bolts directory in the work tree makes the metrics reader enumerate and read files outside the work tree, contrary to the new guard and the plan's stated trust boundary.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "readdir on join(root, 'memory-bank', 'intents') follows a symlinked memory-bank or intents directory; entries of the link target are real directories and pass the isDirectory filter at line 91.",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:138",
+            "role": "source"
+          },
+          {
+            "note": "markdownFiles recurses into the (out-of-tree) intent directory and returns every regular .md file.",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:217",
+            "role": "source"
+          },
+          {
+            "note": "readFile of the out-of-tree file.",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:76",
+            "role": "sink"
+          },
+          {
+            "note": "lstat checks only the last component; no realpath of the path or its parents compared with realpath(root). The write side does canonicalize: cli/main.ts:126 compares against realpath(root).",
+            "ref": "integrations/specsmd/src/metrics/intent-data.ts:71",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Security Surface: 'a symlink in the work tree can point outside it'.",
+            "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-01-plan.md:93",
+            "role": "spec"
+          }
+        ],
+        "impact": "The person who runs the metrics CLI gets metrics computed from files outside the work tree, and the reader walks arbitrary directory trees of that user (every .md file below the link target). Data that leaves the process is limited to counts and the first line of a YAML parse error, so no direct disclosure to the repository author is shown; severity would rise to medium if metric output is published to other parties (for example a committed report --out file) and a metric carried out-of-tree content.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/intent-data.ts",
+          "line_end": 76,
+          "line_start": 76,
+          "snippet": "return await readFile(path, \"utf8\");",
+          "symbol": "readText"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse a document whose real path is not below the real work tree root (realpath of the file compared with realpath(root), as resolveOutPath does for writes), or lstat every component from root to the file, so a symlinked parent directory is refused like a symlinked file.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const outside = mkdtempSync(join(tmpdir(), 'outside-'));\nmkdirSync(join(outside, 'x'));\nwriteFileSync(join(outside, 'x', 'requirements.md'), '---\\ngit:\\n  topic_branch: feature/out-of-tree\\n---\\n');\nconst root = mkdtempSync(join(tmpdir(), 'root-'));\nmkdirSync(join(root, 'memory-bank'));\nsymlinkSync(outside, join(root, 'memory-bank', 'intents'));\nconst ids = await listIntentIds(root); // ['x'] today\nawait expect(readIntent(root, 'x', [])).rejects.toThrow(/symbolic link/); // today resolves with git.topic_branch 'feature/out-of-tree'"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-2",
+        "title": "Symlink refusal checks only the final path component; a symlinked memory-bank parent directory is followed",
+        "trigger": "A repository (or branch under review) commits memory-bank/intents as a symlink to a directory outside the work tree, for example ../../other-project/memory-bank/intents or the user's home directory. aidlc-metrics intent <id> or range: listIntentIds (intent-data.ts:138) calls readdir on the symlinked path, which follows it and returns the target's real subdirectories; readIntent (intent-data.ts:209-218) then reads requirements.md and recursively every .md file below each of them; readText lstat (line 71) sees regular files and readFile (line 76) reads them. Observed: out-of-tree files are read and parsed into the metric set. Expected: refusal with exit 3 naming the symlinked path, as for a symlinked leaf file."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (process-metrics): refuse symlinks on the path from the root to the input.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "ac-not-met (AC-2) family: symlinked bolt/intent directories are skipped or followed instead of refused. The metrics tool only reads memory-bank metrics; risk is low, the fix is a cross-cutting path rule.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d398ce67bae4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "d6766433911fcb40e0c8f7d5c1b5e61925281b410a5d4084dd217f0a22b8bdcb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "81740ad7c9f4",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d6766433911f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "assertRangeComplete discards the readFile error and the git stderr and throws MetricsRefusalError without cause, so the refusal names neither the path nor the reason.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "**Pattern**: return errors (Go); typed `Error` classes with `cause` (TS).",
+            "ref": "memory-bank/standards/coding-standards.md:123",
+            "role": "rule"
+          },
+          {
+            "note": "git failures also lose stderr",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:98-100",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The analyst sees a refusal but cannot tell which file or command failed; small diagnostic cost on a rare path.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 107,
+          "line_start": 103,
+          "snippet": "throw incomplete(\"its shallow commits cannot be read\");",
+          "symbol": "assertRangeComplete"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pass the caught error as cause and include the shallow file path and the error message (or git stderr) in the refusal text.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-1",
+        "title": "Shallow-file read and git failures refused without the cause",
+        "trigger": "<git-dir>/shallow exists but is unreadable (EACCES) in a shallow clone: the message is 'history of <range> is incomplete: the repository is a shallow clone and its shallow commits cannot be read' with no path and no errno."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: collect in the metrics hardening bolt.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low/info items.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "e0a70932f7a6bf4a9e61307271efb455ccad5196fbb616276116e93b45a04a05",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5f6327f3a3f3",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:14Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-e0a70932f7a6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "readEventLog decides which foldLog warnings are not unusable lines by matching the free-text message `: second answered line for `, so any rewording of the warning in run/questions/log.ts:341 silently turns legal repeated answers into skipped lines.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "warning text produced by the writer-side fold",
+            "ref": "integrations/specsmd/src/run/questions/log.ts:341",
+            "role": "source"
+          },
+          {
+            "note": "a structured warning code from foldLog (for example `{ code: \"repeated-answer\" }`) would replace the regex",
+            "ref": "integrations/specsmd/src/metrics/questions/events.ts:152-154",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "No failure today; a cross-module contract held only by message text. Info.",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/questions/events.ts",
+          "line_end": 63,
+          "line_start": 63,
+          "snippet": "const REPEATED_ANSWER = /: second answered line for /;",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Expose a structured warning kind from foldLog, or keep a shared constant for the message, so the reader does not depend on wording.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "question-events-end-to-end#AC-2",
+        "title": "Repeated-answer exemption depends on foldLog warning wording",
+        "trigger": "A later change edits log.ts:341 to `repeated answered line for ${id}`; every question answered twice then adds 1 to questions.skipped_lines with no test of the writer module failing."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: collect in the metrics hardening bolt.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low/info items.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "ea18779ffbaa8c8f93973ef36b006727ca3b979b81ba21d516c701cb0591df05",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "81740ad7c9f4",
+      "history": [
+        {
+          "at": "2026-11-03T05:00:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T05:04:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ea18779ffbaa",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "assertRangeComplete discards the readFile error (bare `catch {}` without cause) and the stderr of the failing `git rev-parse --git-path`/`git rev-list`, so the refusal says only that shallow commits cannot be read or determined; hidden error types: EACCES, EISDIR, a missing object reported by rev-list, an invalid expression.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "guard: `} catch (error) { throw new MetricsRefusalError(`history of ${named} is incomplete: the repository is a shallow clone and its shallow commits cannot be read: ${error instanceof Error ? error.message : String(error)}`, { cause: error }); }` and append `located.stderr.trim()`/`reachable.stderr.trim()` at line 100",
+            "ref": "integrations/specsmd/src/metrics/git-history.ts:105",
+            "role": "missing-guard"
+          },
+          {
+            "note": "**Pattern**: return errors (Go); typed `Error` classes with `cause` (TS).",
+            "ref": "memory-bank/standards/coding-standards.md:123",
+            "role": "rule"
+          }
+        ],
+        "impact": "Diagnosis needs a rerun with git by hand; the exit code stays correct. Rule: \"typed `Error` classes with `cause` (TS)\" and \"Wrap with context\".",
+        "location": {
+          "file": "integrations/specsmd/src/metrics/git-history.ts",
+          "line_end": 107,
+          "line_start": 99,
+          "snippet": "throw incomplete(\"its shallow commits cannot be read\");",
+          "symbol": "assertRangeComplete"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the underlying error as `cause` and include the git stderr in the refusal message, as readLog already does for `git log`.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "metrics-accuracy-fixes#AC-1",
+        "title": "Shallow-file read error and git stderr dropped from refusal",
+        "trigger": "In a shallow clone `<git-dir>/shallow` is unreadable (mode 000) or `git rev-list <expr>` fails with `fatal: bad object`: the user sees `history of HEAD is incomplete: the repository is a shallow clone and its shallow commits cannot be read` with no cause."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: collect in the metrics hardening bolt.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low/info items.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

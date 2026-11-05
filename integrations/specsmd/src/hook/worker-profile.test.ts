@@ -87,7 +87,6 @@ function commonCommands(fx: WorkerFixture): string[] {
     `aidlc-git id check --kind bolt --id ${fx.bolt} --intent ${fx.intent}`,
     "aidlc-models --help",
     `aidlc-run ask --intent ${fx.intent} --bolt ${fx.bolt} --question "Which name?"`,
-    `aidlc-run finish ${fx.bolt} --outcome success`,
   ];
 }
 
@@ -530,7 +529,7 @@ describe("worker-permission-profile AC-4, AC-5: marker removal of a bound worker
   it("AC-5 f-7b8b525c51f4 a marker override after the prefix of a subagent bolt worker is escalated", async () => {
     const fx = await makeWorkerFixture({ backend: "subagent" });
     const worker = { agentId: "a-worker-1", agentType: "aidlc-bolt-worker" };
-    const command = `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${fx.worktree} && export AIDLC_BACKEND=orca; git status`;
+    const command = `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent AIDLC_BOLT=${fx.bolt}; cd ${fx.worktree} && export AIDLC_BACKEND=orca; git status`;
 
     const decision = await decide(bashTool(fx.root, command, worker), {});
 
@@ -551,7 +550,7 @@ describe("worker-permission-profile AC-2: redirect targets under the home direct
   it("AC-2 f-10f49f9141c2 a subagent worker redirect to ~/ after a cd into the bolt directory is denied", async () => {
     const fx = await makeWorkerFixture({ backend: "subagent" });
     const worker = { agentId: "a-worker-1", agentType: "aidlc-bolt-worker" };
-    const enter = `${subagentCommandPrefix(fx.worktree)}cd memory-bank/bolts/${fx.bolt} && `;
+    const enter = `${subagentCommandPrefix(fx.worktree, fx.bolt)}cd memory-bank/bolts/${fx.bolt} && `;
 
     const inside = await decide(
       bashTool(fx.root, `${enter}cat bolt.md >> notes.md`, worker),
@@ -586,5 +585,34 @@ describe("worker-permission-profile AC-2: redirect targets under the home direct
     for (const { command, decision } of decisions) {
       expect(decision.kind, command).toBe("deny");
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// EN: Story run-start-admission-lock AC-3: the prefix of a subagent bolt worker sets AIDLC_BOLT.
+// RU: История run-start-admission-lock AC-3: префикс рабочего-субагента задает AIDLC_BOLT.
+// ---------------------------------------------------------------------------
+
+describe("run-start-admission-lock AC-3: AIDLC_BOLT in the prefix of a subagent bolt worker", () => {
+  it("run-start-admission-lock#AC-3 the prefix of a subagent bolt worker exports AIDLC_BOLT of its bolt and the hook accepts a command that starts with it", async () => {
+    // EN: Arrange: a running subagent bolt and the prefix with AIDLC_BOLT of that bolt.
+    // RU: Подготовка: выполняющийся болт субагента и префикс с AIDLC_BOLT этого болта.
+    const fx = await makeWorkerFixture({ backend: "subagent" });
+    const worker = { agentId: "a-worker-1", agentType: "aidlc-bolt-worker" };
+    const prefix = `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent AIDLC_BOLT=${fx.bolt}; cd ${fx.worktree} && `;
+
+    // EN: Act: the prefix definition and an in-profile command of the worker behind it.
+    // RU: Действие: определение префикса и команда рабочего в рамках профиля после него.
+    const defined = subagentCommandPrefix(fx.worktree, fx.bolt);
+    const decision = await decide(
+      bashTool(fx.root, `${prefix}git status`, worker),
+      {},
+    );
+
+    // EN: Assert: the definition is the prefix with AIDLC_BOLT; the command is allowed without an escalation.
+    // RU: Проверка: определение - префикс с AIDLC_BOLT; команда разрешена без эскалации.
+    expect(defined).toBe(prefix);
+    expect(decision.kind, reasonOf(decision)).toBe("allow");
+    expect(escalations(fx)).toEqual([]);
   });
 });

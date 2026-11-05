@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-topic-worktree-93c27685",
+  "round": 1,
+  "finding": "f-74722878cfcb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:121-122",
+      "note": "The two canonical() calls whose removal the finding says no test would detect."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:339-342",
+      "note": "In a bolt worktree coordinatorRoot is canonical(resolve(root, named)) of an existing directory, so canonical(trusted.coordinatorRoot) is the identity for every fixture."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:222-228",
+      "note": "canonical returns realpath of the path, so the coordinatorRoot passed back is already a real path."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:79-83",
+      "note": "The bolt worktree is join(realpathSync(parent), \"wt\"), a canonical path."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:139-147",
+      "note": "outcomeOf passes that canonical worktree as root; every test calls it, or run(), with paths.worktree."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/guard-high-fixes.test.ts:89",
+      "note": "The only other test that calls resolveCoordinatorRoot also builds its worktree with realpathSync."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/topic-worktree-not-bolt-worktree.md:22",
+      "note": "AC-1 requires the comparison by real path."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test feeds resolveCoordinatorRoot a non-canonical root or receives a non-canonical coordinatorRoot, which is the only case where removing canonical() at worktrees.ts:121-122 changes the result. trusted-root.ts:339-342 always returns a realpath of an existing directory as coordinatorRoot, and both test files that call resolveCoordinatorRoot build the bolt worktree from realpathSync (topic-worktree.test.ts:79-83, guard-high-fixes.test.ts:89), so with both calls dropped the comparison and the error text stay identical and every test stays green. The main behavior of AC-1 is still observed through the symlink rows, which the trusted-root canonicalization resolves, so only the bolt-worktree side of the real-path clause goes untested and low is the right severity."
+}

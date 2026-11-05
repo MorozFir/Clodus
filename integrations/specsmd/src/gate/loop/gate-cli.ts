@@ -10,6 +10,8 @@ import type {
 import { LENSES, ROLES } from "../ledger/types.js";
 import { runBudget } from "./commands-budget.js";
 import { runConflict, runConflictResolve } from "./commands-conflict.js";
+import { runFixPass } from "./commands-fix-pass.js";
+import { runStubFiles } from "./commands-stub-files.js";
 import {
   runAbort,
   runDecide,
@@ -53,11 +55,22 @@ const bolt: OptionSpec = {
   valueName: "id",
   required: true,
 };
+// EN: Required by the handler unless `--recommendation` records the decision, so the refusal of a recommendation names
+// EN: its reason before a missing approver is reported.
+// RU: Обязательна в обработчике, если решение не записывается через `--recommendation`, поэтому отказ в рекомендации
+// RU: называет свою причину раньше, чем сообщение об отсутствующем утверждающем.
 const approvedBy: OptionSpec = {
   type: "string",
-  description: "Name of the human who approves",
+  description:
+    "Name of the human who approves (required unless --recommendation is accepted)",
   valueName: "name",
-  required: true,
+};
+// EN: The decision is recorded by the recommendation of the coordinator (single review round).
+// RU: Решение записывается по рекомендации координатора (единственный раунд проверки).
+const recommendation: OptionSpec = {
+  type: "boolean",
+  description:
+    "Record the decision by recommendation, reason 'review after bolt end' (checkpoint plan|tests, resume, conflict resolve test-wrong|implementation-wrong of a single-review-round bolt)",
 };
 // EN: Options of the human-decision commands: who decided, a declared procedural kind and the question answered.
 // RU: Опции команд, требующих решения человека: кто решил, объявленный процедурный вид и вопрос, на который дан ответ.
@@ -79,6 +92,7 @@ const decisionOptions: Record<string, OptionSpec> = {
     description: "Id of the question this decision answers",
     valueName: "q-id",
   },
+  recommendation,
 };
 
 const round: OptionSpec = {
@@ -97,6 +111,7 @@ function refuseWorker(context: CommandContext): void {
     context.command,
     (name) => context.getString(name) !== undefined || context.getFlag(name),
     context.env,
+    (name) => context.getString(name),
   );
   if (reason !== null) {
     throw new WorkerRoleError(reason);
@@ -200,7 +215,7 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
               "Re-lock the test files that a merge of this ref brought (with --approved-by)",
             valueName: "ref",
           },
-          "approved-by": { ...approvedBy, required: false },
+          "approved-by": approvedBy,
           ...decisionOptions,
         },
       ),
@@ -311,18 +326,19 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
       }),
       command(
         "budget",
-        "Raise the round limits of a running bolt (human only)",
+        "Raise the round limits of a bolt with a legacy snapshot (human only)",
         runBudget,
         {
           "add-rounds": {
             type: "string",
-            description: "Rounds to add to loop.max_rounds (positive integer)",
+            description:
+              "Rounds to add to the round limit of a legacy snapshot (positive integer)",
             valueName: "n",
           },
           "add-extra-rounds": {
             type: "string",
             description:
-              "Rounds to add to loop.max_extra_rounds (positive integer)",
+              "Rounds to add to the extra-round limit of a legacy snapshot (positive integer)",
             valueName: "n",
           },
           reason: {
@@ -333,6 +349,20 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           },
           "approved-by": approvedBy,
           ...decisionOptions,
+        },
+      ),
+      command(
+        "stub-files",
+        "Replace the declared stub files of the snapshot (planning, or test-authoring before red)",
+        runStubFiles,
+        {
+          files: {
+            type: "string",
+            description:
+              "Repo-relative production files declared as stubs (comma-separated)",
+            valueName: "a,b,...",
+            required: true,
+          },
         },
       ),
       command("decide", "Decide: done, fix or escalate", runDecide),
@@ -349,16 +379,32 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
         "extra-round": {
           type: "boolean",
           description:
-            "Grant one more round (bounded by loop.max_extra_rounds)",
+            "Grant one more round to a legacy snapshot (bounded by its extra-round limit)",
         },
         fix: {
           type: "string",
           description:
-            "Open finding ids (comma-separated) to fix in the extra round (with --extra-round)",
+            "Open finding ids (comma-separated) to fix in the extra round of a legacy snapshot (with --extra-round)",
           valueName: "f-ids",
         },
         ...decisionOptions,
       }),
+      command(
+        "fix-pass",
+        "Run the single fix pass of a CP-C fix decision (human only)",
+        runFixPass,
+        {
+          finding: {
+            type: "string",
+            description:
+              "Open confirmed load-bearing findings to fix (comma-separated): ac-not-met, or high/critical security",
+            valueName: "f-ids",
+            required: true,
+          },
+          "approved-by": approvedBy,
+          ...decisionOptions,
+        },
+      ),
       {
         name: "finding",
         summary: "Human dispositions of findings",

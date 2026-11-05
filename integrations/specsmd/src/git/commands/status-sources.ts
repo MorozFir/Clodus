@@ -33,6 +33,49 @@ function samePath(left: string, right: string): boolean {
 }
 
 /**
+ * EN: A worktree that holds the record of an intent: its path, the branch checked out in it and the `git:` block.
+ * RU: Worktree, хранящий запись интента: его путь, извлеченная в нем ветка и блок `git:`.
+ */
+export interface RecordHolder {
+  readonly path: string;
+  readonly branch: string | null;
+  readonly block: GitBlock | undefined;
+}
+
+/**
+ * EN: Orders the worktrees that hold a record by the content of the records, never by the order of
+ * EN: `git worktree list`: a block of schema `aidlc-git-state/v2` before another one, then the worktree that its block
+ * EN: names as `topic_worktree` or has the topic branch of the block checked out, then the path.
+ * RU: Упорядочивает worktree, хранящие запись, по содержимому записей, а не по порядку `git worktree list`: блок
+ * RU: схемы `aidlc-git-state/v2` раньше прочих, затем worktree, который блок называет `topic_worktree` или в котором
+ * RU: извлечена ветка topic блока, затем путь.
+ */
+export function orderHolders<T extends RecordHolder>(
+  holders: readonly T[],
+  isV2: (block: GitBlock | undefined) => boolean,
+): T[] {
+  const named = (holder: T): boolean => {
+    const worktree = holder.block?.["topic_worktree"];
+    const topic = holder.block?.["topic_branch"];
+    return (
+      (typeof worktree === "string" &&
+        worktree !== "" &&
+        samePath(worktree, holder.path)) ||
+      (typeof topic === "string" && topic !== "" && holder.branch === topic)
+    );
+  };
+  const rank = (holder: T): number =>
+    (isV2(holder.block) ? 0 : 2) + (named(holder) ? 0 : 1);
+  return [...holders].sort((left, right) => {
+    const delta = rank(left) - rank(right);
+    if (delta !== 0) {
+      return delta;
+    }
+    return left.path < right.path ? -1 : left.path > right.path ? 1 : 0;
+  });
+}
+
+/**
  * EN: First non-empty value of `key` among `blocks`; null when the key occurs only empty; undefined when it never occurs.
  * RU: Первое непустое значение `key` среди `blocks`; null, если ключ встречается только пустым; undefined, если его нет.
  */
@@ -85,6 +128,7 @@ export class SourceReader {
   readonly trees: Source[];
   readonly worktrees: WorktreeEntry[];
   private readonly warnedTips = new Set<string>();
+  private readonly problems: { path: string; text: string }[] = [];
   private readonly texts = new Map<string, Promise<string | undefined>>();
   private readonly documents = new Map<
     string,
@@ -235,9 +279,9 @@ export class SourceReader {
       if (code === "ENOENT" || code === "ENOTDIR") {
         return undefined;
       }
-      this.warn(
-        `cannot read ${this.label(source, path)}: ${formatError(error)}`,
-      );
+      const problem = `cannot read ${this.label(source, path)}: ${formatError(error)}`;
+      this.problems.push({ path, text: problem });
+      this.warn(problem);
       return undefined;
     }
   }
@@ -273,11 +317,32 @@ export class SourceReader {
         file: this.label(source, path),
       });
     } catch (error) {
-      this.warn(
-        `cannot parse ${this.label(source, path)}: ${formatError(error)}`,
-      );
+      const problem = `cannot parse ${this.label(source, path)}: ${formatError(error)}`;
+      this.problems.push({ path, text: problem });
+      this.warn(problem);
       return undefined;
     }
+  }
+
+  /**
+   * EN: Read and parse problems met so far for `path`, in the order they were met.
+   * RU: Проблемы чтения и разбора `path`, встреченные к этому моменту, в порядке появления.
+   */
+  problemsOf(path: string): string[] {
+    return this.problems
+      .filter((problem) => problem.path === path)
+      .map((problem) => problem.text);
+  }
+
+  /**
+   * EN: The branch checked out in the worktree at `directory`; null when none or the worktree is not registered.
+   * RU: Ветка, извлеченная в worktree по пути `directory`; null, если ее нет или worktree не зарегистрирован.
+   */
+  branchOfTree(directory: string): string | null {
+    return (
+      this.worktrees.find((entry) => samePath(entry.path, directory))
+        ?.branch ?? null
+    );
   }
 
   /**

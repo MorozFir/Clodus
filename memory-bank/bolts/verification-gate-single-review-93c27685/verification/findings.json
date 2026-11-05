@@ -1,0 +1,2274 @@
+{
+  "bolt": "verification-gate-single-review-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "16a51672ec402fb392991e26c6aaa3416b68c8b41e9e2f874f460e2f05262fff",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "34eb96e6e60f",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-16a51672ec40",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a bolt worker or role run (the model) of a bolt whose owner set checkpoints.implement: human",
+          "gain": "skips the human approval of the implementation before review"
+        },
+        "category": "authorization-bypass",
+        "claim": "A resume by recommendation is accepted for every escalation kind, so the human stage-3 checkpoint that checkpoints.implement: human configures (escalation kind checkpoint) is cleared by a worker or role run without a human at any autonomy level.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "checkpoints.implement: human escalates with kind checkpoint and resume_phase verifying",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:772-780",
+            "role": "source"
+          },
+          {
+            "note": "every resume without --extra-round and --fix is a recommendation record, whatever the escalation kind",
+            "ref": "integrations/specsmd/src/autonomy/rules.ts:282-283",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the non-extra resume path checks only that an escalation exists and no conflict is open; it never checks escalation.kind for a recommendation",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:333-345",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the bolt moves to the escalation's resume_phase (verifying)",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:354",
+            "role": "sink"
+          },
+          {
+            "note": "checkpoints.implement human: the first green pass waits in awaiting-human",
+            "ref": "docs/en/verification/configuration.md:145",
+            "role": "spec"
+          },
+          {
+            "note": "with checkpoints.implement: human, present the green report and wait for approval",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:425-427",
+            "role": "rule"
+          }
+        ],
+        "impact": "A project or bolt owner who opts into a human check of the implementation before review loses it silently: the model proceeds past it and the record reads as a procedural resume. Raised to high if checkpoints.implement: human is used as a release control; lowered to info if the single review round is meant to supersede this setting (then the setting and docs should say so).",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-control.ts",
+          "line_end": 361,
+          "line_start": 351,
+          "snippet": "escalation.resume_phase,",
+          "symbol": "runResume"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether the configured human implement checkpoint survives the single review round; if it does, refuse a recommendation record for an escalation of kind checkpoint (and any other escalation reserved for a human) with a named reason, and otherwise remove or document the setting as superseded.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// v2 bolt with checkpoints.implement: human, after the first passing green\nexpect(project.state().escalation?.kind).toBe('checkpoint');\nconst run = await runAs(project, WORKER, 'resume', '--bolt', BOLT, '--recommendation');\nexpect(run.exitCode).not.toBe(0); // currently 0\nexpect(project.state().phase).toBe('awaiting-human'); // currently 'verifying'"
+        },
+        "rule": "CWE-863",
+        "severity": "medium",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "resume --recommendation passes the checkpoints.implement: human checkpoint",
+        "trigger": "A bolt initialised after the change (rule_version 2) with verification: { checkpoints: { implement: human } } in bolt.md or verification.yaml. The first passing green gate escalates with kind checkpoint, reasons [checkpoint-implement], resume_phase verifying. A worker (AIDLC_ROLE=worker) runs aidlc-gate resume --bolt B --recommendation. isRecommendationRecord returns true for any resume without --extra-round/--fix, workerRefusal returns null, the hook allows it, and runResume moves the bolt to verifying with approved_by recommendation. Expected: the configured human checkpoint keeps waiting for a named human approver, or the option is refused with a reason that names it."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-16a51672ec40.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "39b6aa0ca278350ab2728a0afd2eb611232a370e04e51f90373bf5a4a205c51f",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "1931e0535e63",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:56Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-39b6aa0ca278",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The role-run tests assert only that the verdict starts with 'deny' (toMatch(/^deny/)), not the reason; a deny produced by any other rule (for example a parse failure or a path rule that happens to hit role runs) would satisfy them while the role-run guard itself was removed. The allow test of the main session limits but does not close this, because it uses a caller without agentId.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "same pattern in the shell wrapper test",
+            "ref": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:71",
+            "role": "test"
+          },
+          {
+            "note": "the guard's reason text ('a worker or role run does not record it') is available to assert",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1316-1317",
+            "role": "source"
+          }
+        ],
+        "impact": "Small: before the fix the same assertions saw 'allow' (red-1-1.json), so the main regression of re-allowing role runs is caught; only a deny for the wrong reason goes unobserved.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts",
+          "line_end": 58,
+          "line_start": 57,
+          "snippet": "expect(await verdict(command, caller, WORKER), command).toMatch(",
+          "symbol": "checkpoint-recommendation-record AC-2 role runs do not record > a %s role run is denied every recommendation record, with and without the worker environment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert the reason, for example toMatch(/^deny: .*a worker or role run does not record it/).",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "checkpoint-recommendation-record#AC-2",
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "Repro tests accept any deny, not the role-run deny",
+        "trigger": "Replace `roleRun ||` at bash-rules.ts:1332 with a guard that never fires and add any unrelated deny for callers with agentId: the three repro tests still pass."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/advisory: repro tests match any deny.",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "40853a28b15a8e62709888ca71be043412e4106d06f8e4b5afac5f5bf428460f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3866a5bc0ff2",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-40853a28b15a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "After fix-pass moves the bolt to extending-tests, the only transition back to reporting is a passing green gate (finishFixPass); a fix pass whose implementation keeps failing loops between implementing and awaiting-human until abort.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the only return to reporting inside the fix pass",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:757-758",
+            "role": "sink"
+          },
+          {
+            "note": "attempt escalation keeps the current phase as resume_phase",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:84-108",
+            "role": "source"
+          },
+          {
+            "note": "resume returns to escalation.resume_phase",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:346-361",
+            "role": "sink"
+          },
+          {
+            "note": "completion requires phase reporting",
+            "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:86-90",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: a way to end the fix pass without fixing, e.g. resume moving to reporting once every selected finding is no longer OPEN (accepted/deferred), recorded as a human decision.",
+            "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:149-161",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The coordinator has to abort and re-init the whole verification of the bolt, losing the review round, although the human would settle the finding as accepted or deferred at CP-C instead. The legacy loop ended such a case through decide (budget or no-progress escalation). Severity would drop to low if the human-interface docs name abort plus re-init as the intended outcome.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts",
+          "line_end": 161,
+          "line_start": 149,
+          "snippet": "\"extending-tests\",",
+          "symbol": "runFixPass"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Define how a fix pass ends when the fix does not converge, for example a human decision that returns the bolt to reporting once every selected finding is settled (the code and tests of the fix pass then need a decision of their own), and document it with the fix pass.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a failed fix pass can be settled at CP-C without abort\", async () => {\n  const project = new Project();\n  await project.toVerifying();\n  await reviewRound(project, 1, { functional: [acFinding({ title: \"A\" })] });\n  await project.run(\"decide\", \"--bolt\", BOLT);\n  const a = idOf(project, \"A\");\n  await project.run(\"fix-pass\", \"--bolt\", BOLT, \"--finding\", a, \"--approved-by\", \"hana\");\n  project.writeTests([...BASE_TESTS, \"repro for finding\"]);\n  writePlanWith(project, { [a]: { tests: [REPRO], epoch: 2 } });\n  project.setTests([failing(\"repro for finding\", \"AssertionError: expected 1 to be 2\")], 1);\n  await project.run(\"red\", \"--bolt\", BOLT, \"--findings\");\n  await project.run(\"lock\", \"--bolt\", BOLT);\n  for (let i = 0; i < 3; i += 1) await project.run(\"green\", \"--bolt\", BOLT); // repro keeps failing\n  expect(project.state().phase).toBe(\"awaiting-human\");\n  await project.run(\"finding\", \"accept\", \"--bolt\", BOLT, \"--finding\", a, \"--kind\", \"deferred\", \"--rationale\", \"r\", \"--follow-up\", \"t\", \"--approved-by\", \"hana\");\n  await project.run(\"resume\", \"--bolt\", BOLT, \"--approved-by\", \"hana\");\n  expect(project.state().phase).toBe(\"reporting\");\n});"
+        },
+        "rule": "single-review-enforcement#AC-3",
+        "severity": "medium",
+        "spec_ref": "single-review-enforcement#AC-4",
+        "title": "A fix pass that cannot reach a passing green has no exit back to reporting",
+        "trigger": "fix-pass on a confirmed ac-not-met finding; the repro test is locked in epoch 2; the implementer cannot make it pass within max_green_attempts, so failAttempt escalates with resume_phase implementing; resume clears the counter and returns to implementing; the locked failing repro test keeps green red. finding accept of the finding in awaiting-human does not change the phase, and complete-check requires phase reporting."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up bolt bolt-execution/verification-gate-limits: add exit from fix-pass to reporting.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Fix pass without a passing green has no exit back to reporting; rare path.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-40853a28b15a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "41062c72ddf4c8bf63607bb22150a8305904977be9fc18cee915799c6fb1aedb",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "9a9a373ff9fc",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:31Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:55Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-41062c72ddf4",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the implementer or test-author role run (the model under test) that deliberately routes the gate call through a script file or encoded inline code",
+          "gain": "records a test-wrong conflict resolution, CP-B approval or gate resume as a recommendation record, unlocking its own locked test, with the record attributed to the coordinator"
+        },
+        "category": "capability-escalation",
+        "claim": "The fix adds a new access restriction (role runs never record a recommendation record) only to the Bash text guard; the gate CLI, which is the tool-level enforcement point, still accepts a recommendation record from every worker-role process and refuses nothing without AIDLC_ROLE, so a role run that reaches aidlc-gate through a line the guard cannot read records it.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "agentId comes only from the hook input agent_id; the gate process never sees it",
+            "ref": "integrations/specsmd/src/hook/input.ts:43",
+            "role": "source"
+          },
+          {
+            "note": "the role-run restriction of the fix lives only here, in the Bash text guard",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a script file run by a shell is inspected only on a line that names aidlc-gate or aidlc-run",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1684",
+            "role": "missing-guard"
+          },
+          {
+            "note": "without AIDLC_ROLE the gate refuses nothing, whoever calls",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87",
+            "role": "missing-guard"
+          },
+          {
+            "note": "under AIDLC_ROLE=worker every recommendation record is exempt, role run or not",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:92",
+            "role": "missing-guard"
+          },
+          {
+            "note": "refuseWorker passes only the command, options and env to workerRefusal; no caller identity",
+            "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:109",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test-wrong moves the bolt to extending-tests",
+            "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143",
+            "role": "sink"
+          },
+          {
+            "note": "a bolt introducing an access restriction plans the tool-level enforcement point; the text guard never ships alone",
+            "ref": "memory-bank/standards/coding-standards.md:143",
+            "role": "rule"
+          },
+          {
+            "note": "fix described as hook-only",
+            "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md:139",
+            "role": "spec"
+          }
+        ],
+        "impact": "Same gain as f-a15a3b20bf81 (the implementer unlocks and amends its own locked test via test-wrong, or a test-author approves CP-B), now requiring a deliberate detour around the hook. The coding standards (Security and Enforcement) state that a bolt introducing an access restriction plans the tool-level enforcement point in the same bolt and that without it a text-guard bypass stays a normal finding; vc-03 lines 139-141 plan none. The same detour already allows human-only --approved-by records in a coordinator-session bolt (predates the change), which keeps this at medium. Raised to high if role runs are treated as adversarial for the test lock; lowered to info if the project records that the gate cannot identify a role run and accepts the hook as the only layer for this rule.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/worker-role.ts",
+          "line_end": 94,
+          "line_start": 87,
+          "snippet": "if (isRecommendationRecord(command.join(\" \"), valueOf, hasOption)) {",
+          "symbol": "workerRefusal"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Either add a tool-level point for the role-run rule (for example, the bolt worker or coordinator passes a per-session secret or marker that role runs do not receive, and the gate requires it for recommendation records), or record in the coding standards and docs that the gate cannot identify role runs and that this rule is a documented text-guard limit, so CP-C treats recommendation records of conflicts with that in mind.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const roleRun: Caller = { agentId: 'a-1', role: null };\nconst line = `node -e \"require('child_process').execSync(Buffer.from('${Buffer.from(`aidlc-gate resume --bolt ${BOLT} --recommendation`).toString('base64')}','base64').toString())\"`;\nconst r = await checkBash(line, { root, cwd: root, views: [view(root, { phase: 'awaiting-human' })], caller: roleRun, warn: () => undefined, vars: {} });\nexpect(r.kind).toBe('allow'); // guard cannot see it\n// gate side: workerRefusal(['resume'], (n) => n === 'recommendation', { AIDLC_ROLE: 'worker' }) returns null"
+        },
+        "rule": "CWE-284",
+        "severity": "medium",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "Role-run ban on recommendation records exists only in the text guard",
+        "trigger": "Session bolt run by the coordinator session (no permission profile, no AIDLC_ROLE), or a worker session with AIDLC_ROLE=worker whose role runs inherit that env. The implementer role run (hook input with agent_id, role null) has raised conflict c-0001. (a) It writes a file such as src/tmp-resume.sh with the line 'aidlc-gate conflict resolve --bolt B --conflict c-0001 --as test-wrong --recommendation' and runs Bash 'bash src/tmp-resume.sh'. The line does not name aidlc-gate, so named is false, runsScriptFile is not checked (bash-rules.ts:1684) and no aidlc-gate invocation is found; the guard allows. Or (b) it runs node -e with the same command base64-encoded and passed to child_process.execSync; the program word node is literal and the line names neither tool. In both cases aidlc-gate runs, refuseWorker calls workerRefusal, which returns null for the recommendation record (worker-role.ts:92) or for a process without AIDLC_ROLE (worker-role.ts:87), and commands-conflict.ts:143 moves the bolt to extending-tests. Expected: the gate refuses the record for a role run, or the restriction is documented as a limit with a planned tool-level point."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Role-run ban lives only in the Bash text guard; the gate CLI accepts --recommendation from any worker-role caller. Medium; the coordinator runs the records.",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-41062c72ddf4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "4132b6f98a94e20bc6fa80acf4f2d16a6b34d04cf50bd21c6d6808299b061b4f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "453d85855753",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-4132b6f98a94",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "loadEffectiveConfig now throws on a top-level review key, and run/profile.ts calls it for every bolt type when building the worker permission profile, so the nine planned bolts of this intent that carry review: end-of-bolt fail aidlc-run start (and aidlc-gate init), including the simple-construction bolt methodology-docs-docs-sync-93c27685 that never runs the gate.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "verificationCommands calls loadEffectiveConfig for any bolt when verification.yaml exists",
+            "ref": "integrations/specsmd/src/run/profile.ts:190-203",
+            "role": "source"
+          },
+          {
+            "note": "profile built for every enforced launch",
+            "ref": "integrations/specsmd/src/run/start.ts:776-787",
+            "role": "sink"
+          },
+          {
+            "note": "simple-construction-bolt with review: end-of-bolt",
+            "ref": "memory-bank/bolts/methodology-docs-docs-sync-93c27685/bolt.md:5-7",
+            "role": "source"
+          },
+          {
+            "note": "planned tdd-verified bolt with the key",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/bolt.md:7",
+            "role": "source"
+          },
+          {
+            "note": "Guard: migrate the planned bolt.md files of the intent (delete review:) in the integration of this change, or let verificationCommands read the profile without the review-key refusal for bolts that are not tdd-verified-construction-bolt.",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:951-953",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The next bolts of the intent, five of which this bolt enables, cannot be launched until someone edits their bolt.md; the error names the fix, so the harm is a blocked parallel launch rather than wrong behaviour. A simple-construction bolt is refused for a key that only concerns the verified loop. Severity would be lower if the migration of the planned bolt files is already scheduled elsewhere.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/config.ts",
+          "line_end": 953,
+          "line_start": 951,
+          "snippet": "if (review !== undefined) {",
+          "symbol": "loadEffectiveConfig"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make sure no planned bolt of the project is left with the removed review key when the change lands, and decide whether non-verified bolt types should be refused for it at all.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"the permission profile of a simple-construction bolt does not fail on the removed review key\", async () => {\n  const root = repoWith({\n    \"memory-bank/verification.yaml\": PROJECT_YAML,\n    \"memory-bank/bolts/b/bolt.md\": \"---\\nid: b\\ntype: simple-construction-bolt\\nreview: end-of-bolt\\n---\\n\",\n  });\n  await expect(buildPermissionProfile({ root, bolt: \"b\", intent: \"i\", unit: \"u\", type: \"simple-construction-bolt\", worktree: root, ownedPaths: [] })).resolves.toBeDefined();\n});"
+        },
+        "rule": "review-mode-removal#AC-3",
+        "severity": "medium",
+        "spec_ref": "review-mode-removal#AC-3",
+        "title": "Planned bolts of the intent with review: end-of-bolt fail to start, including a non-verified bolt",
+        "trigger": "After this bolt is integrated, aidlc-run start for methodology-docs-docs-sync-93c27685 (bolt.md line 7: review: end-of-bolt, type simple-construction-bolt) with an enforced profile calls buildPermissionProfile -> verificationCommands -> loadEffectiveConfig, which throws ConfigError 'key \"review\" is removed'; the run is marked failed. The same happens for the eight planned tdd-verified bolts (e.g. verification-gate-limits-93c27685, bolt-execution-effort-93c27685) at start and at init."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Coordinator deletes the key in sibling bolt.md files on the topic branch before wave 2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Planned sibling bolts keep review: end-of-bolt in bolt.md and fail init/start; fixed at intent level by deleting the key.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4132b6f98a94.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5813a5ef7aaa527b09331d13cc07d945e0c05829fdd1024b1377fedde3ec75f8",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "ad364e9f74a8",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:56Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-5813a5ef7aaa",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-message",
+        "claim": "For a role run the recommendation form is denied through the human-only branch, so the reason reads 'aidlc-gate checkpoint records a human decision; ...', although the recommendation record is by definition not a human decision (comment at 1327) and the same command is allowed to the worker session.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "comment: a recommendation record is no human decision",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1327-1328",
+            "role": "source"
+          }
+        ],
+        "impact": "The role run and the CP-C reader get a reason that names the wrong cause; behaviour is correct.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1335,
+          "line_start": 1332,
+          "snippet": "if (human !== null && (roleRun || !isRecommendationArgs(args))) {",
+          "symbol": "workerGateProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give the role-run branch its own reason, for example 'a role run does not record recommendation records; the session that runs the bolt records them'.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "checkpoint-recommendation-record#AC-2",
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "Role-run deny of a recommendation record says it records a human decision",
+        "trigger": "Implementer role run runs `aidlc-gate resume --bolt B --recommendation`; the deny reason is 'aidlc-gate resume records a human decision; a worker or role run does not record it, ...'."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/advisory: wording of the role-run deny message.",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6a6fe0230510bb782f90eb837e2657f717958cb0da627585ab3a593296fc82e1",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b8f8acce2347",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:31Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:55Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6a6fe0230510",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "roleRun is computed as caller.agentId !== undefined. The bolt worker of the subagent backend is itself a subagent of the coordinator session, so it has an agentId (agent type aidlc-bolt-worker). After the fix it is denied the CP-A, CP-B, gate resume and procedural conflict records by recommendation that the bolt type and the construction agent expect the bolt executor to record.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "if (human !== null && (roleRun || !isRecommendationArgs(args))) {",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332",
+            "role": "sink"
+          },
+          {
+            "note": "The same predicate in runTimeProblem.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1584",
+            "role": "sink"
+          },
+          {
+            "note": "The subagent bolt worker reaches checkDecisions with caller.agentId: input.agentId.",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:940-947",
+            "role": "source"
+          },
+          {
+            "note": "The bolt worker is identified by agentType aidlc-bolt-worker. The project's tests model it with agentId \"a-worker-1\" (worker-profile.test.ts:532, worker-marker.test.ts:19).",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:443-444",
+            "role": "source"
+          },
+          {
+            "note": "Roles are spawned as subagents of this worker, so the worker itself is the session that records.",
+            "ref": ".claude/agents/aidlc-bolt-worker.md:36-37",
+            "role": "spec"
+          },
+          {
+            "note": "CP-A, CP-B, gate resumes and procedural conflicts are recorded with --recommendation; no question is asked during the bolt.",
+            "ref": ".specsmd/aidlc/agents/construction-agent.md:91-93",
+            "role": "spec"
+          },
+          {
+            "note": "Guard: carry agentType in Caller (pre-tool-use.ts:154, worker-profile.ts:943) and use const roleRun = ctx.caller.agentId !== undefined && ctx.caller.agentType !== BOLT_WORKER_AGENT_TYPE; at both call sites, so only subagents other than the bolt worker count as role runs.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1724",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Every verified bolt run on the subagent backend stops at CP-A, CP-B, every gate resume and every procedural conflict, and has to end its turn with needs-decision. The coordinator then gets the questions that checkpoint-recommendation-record says are not asked during the bolt, and with an autonomous coordinator each one costs a continuation of the worker. The Orca backend (agentId undefined) is not affected. Severity would drop to medium if the subagent backend were never chosen for tdd-verified bolts, but guide.md rows 8 and 9 choose it as the default for short bolts and as the fallback for long ones.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1724,
+          "line_start": 1724,
+          "snippet": "? workerGateProblem(invocation, ctx.caller.agentId !== undefined)",
+          "symbol": "decisionGuard"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Exempt the subagent bolt worker (agent type aidlc-bolt-worker) from the role-run rule, and add it as a case in single-review-role-run.test.ts next to the nested implementer and test-author role runs.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"the subagent bolt worker still records the recommendation records\", async () => {\n  const root = realpathSync(makeHookRepo({}, { \"src/old.ts\": \"o\\n\" }));\n  // Caller needs the agent type to tell the bolt worker from a role run.\n  const worker = { agentId: \"a-worker-1\", agentType: \"aidlc-bolt-worker\", role: roleOfAgentType(\"aidlc-bolt-worker\") } as Caller;\n  for (const command of RECORDS) {\n    const result = await checkBash(command, {\n      root,\n      cwd: root,\n      views: [view(root, { phase: \"implementing\" })],\n      caller: worker,\n      warn: () => undefined,\n      vars: { AIDLC_ROLE: \"worker\", AIDLC_BACKEND: \"subagent\" },\n    });\n    expect(result.kind, command).toBe(\"allow\");\n  }\n  // a role run nested under the bolt worker stays denied\n  const implementer = { agentId: \"a-2\", agentType: AGENT_TYPES.implementer, role: roleOfAgentType(AGENT_TYPES.implementer) } as Caller;\n  const denied = await checkBash(RECORDS[2]!, { root, cwd: root, views: [view(root, { phase: \"implementing\" })], caller: implementer, warn: () => undefined, vars: { AIDLC_ROLE: \"worker\" } });\n  expect(denied.kind).not.toBe(\"allow\");\n});"
+        },
+        "rule": "checkpoint-recommendation-record#AC-1",
+        "severity": "high",
+        "spec_ref": "checkpoint-recommendation-record#AC-1",
+        "title": "The subagent bolt worker is treated as a role run and is denied every recommendation record",
+        "trigger": "aidlc-run start selects the subagent backend (rule short-bolt, or the subagent-fallback of long-bolt). The aidlc-bolt-worker subagent runs `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd <worktree> && aidlc-gate checkpoint --bolt <id> --name tests --recommendation`. The PreToolUse hook reaches checkDecisions from worker-profile.ts:940 (and from pre-tool-use.ts) with caller.agentId set to the worker's agent id, roleRun is true, and workerGateProblem returns 'aidlc-gate checkpoint records a human decision; a worker or role run does not record it'. Expected: allow, as for the Orca worker session."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "High lowered to low by the impact lens; same cause as f-de4aa0fa5223.",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-6a6fe0230510.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "6b0ee3060968de332560dcfd5549e3d1429daef210da1999bdd026b8fe455e33",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "dc0c611e6c6e",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-6b0ee3060968",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "stale-checkpoint",
+        "claim": "runFixPass checks only phase reporting, not whether checkpoints.report is already recorded, and the fix pass never clears it, so the bolt returns to reporting with a CP-C approval that predates the fix-pass code and complete-check passes on it.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "only the presence of checkpoints.report is checked",
+            "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:91-98",
+            "role": "sink"
+          },
+          {
+            "note": "reporting with a recorded report checkpoint goes to complete-check",
+            "ref": "integrations/specsmd/src/gate/loop/phases.ts:100-102",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: if (state.checkpoints.report !== undefined) throw new UsageError(\"fix-pass is refused: CP-C is already recorded\"), or drop checkpoints.report when the fix pass starts.",
+            "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:127",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The human approval at CP-C covers a report and tree that no longer exist; the rendered review-findings.md and vc-04 may be stale. A not-fixed load-bearing finding still blocks complete-check, so the harm is limited to approval freshness.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts",
+          "line_end": 127,
+          "line_start": 127,
+          "snippet": "requirePhase(state, [\"reporting\"], \"fix-pass\");",
+          "symbol": "runFixPass"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep CP-C after the fix pass: refuse fix-pass once CP-C is recorded, or clear the report checkpoint when a fix pass starts.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"fix-pass after CP-C either is refused or clears CP-C\", async () => {\n  // reach reporting with one confirmed ac-not-met finding a\n  await project.run(\"checkpoint\", \"--bolt\", BOLT, \"--name\", \"report\", \"--approved-by\", \"hana\");\n  const run = await project.run(\"fix-pass\", \"--bolt\", BOLT, \"--finding\", a, \"--approved-by\", \"hana\");\n  expect(run.code === 2 || project.state().checkpoints.report === undefined).toBe(true);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "single-review-enforcement#AC-3",
+        "title": "fix-pass is accepted after CP-C was recorded, leaving a stale CP-C approval",
+        "trigger": "checkpoint --name report --approved-by hana in reporting, then fix-pass --finding fA --approved-by hana, red --findings, lock, green; the bolt is back in reporting with checkpoints.report from before the fix and nextCommand points to complete-check."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Fix pass accepted after CP-C recorded leaves a stale CP-C approval.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-6b0ee3060968.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "6f3bb85e1a9b5fecc2571cbdc0059653e0abf79c0a8fbc23d2c6095ced0942a8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8a119eabf03c",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-6f3bb85e1a9b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "decideSingleRound escalates verifier-failure with resume_phase deciding, the roles of round 1 cannot be ingested again, and the legacy way out (resume --extra-round after a decide escalation) is now refused, so resume followed by decide escalates again indefinitely.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "escalation with resume_phase deciding",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:134-140",
+            "role": "sink"
+          },
+          {
+            "note": "resume --extra-round, the legacy recovery, is refused for rule version 2; Guard: a re-run of the failed roles of the review round (back to verifying in the same round) as a recommendation-free human decision.",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:225-233",
+            "role": "missing-guard"
+          },
+          {
+            "note": "ingest only in phase verifying",
+            "ref": "integrations/specsmd/src/gate/loop/commands-rounds.ts:301",
+            "role": "sink"
+          },
+          {
+            "note": "documented as abort plus init --reinit",
+            "ref": "docs/en/verification/loop.md:806-808",
+            "role": "spec"
+          }
+        ],
+        "impact": "Any verifier failure, including a transient one, forces abort and init --reinit, which restarts the bolt from planning. An autonomous coordinator can resume by recommendation in a loop without progress. Documented as a deferred follow-up (loop.md operational note 7, implementation notes 'Deferred (verifier-failure re-run path)'), so it is recorded for the human decision; severity would rise if verifier failures are frequent in practice.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/decide.ts",
+          "line_end": 111,
+          "line_start": 109,
+          "snippet": "if (Object.values(input.roles).includes(\"failed\")) {",
+          "symbol": "decideSingleRound"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Provide a re-run path for the failed roles of the single review round (for example resume back to verifying in the same round) so that a verifier failure does not require restarting the bolt.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a verifier failure of the review round can be recovered without abort\", async () => {\n  const project = new Project();\n  await project.toVerifying();\n  // functional and security reports written, edge-case missing\n  await project.run(\"ingest\", \"--bolt\", BOLT, \"--round\", \"1\", \"--failed-role\", \"edge-case\");\n  // triage and tally as in reviewRound\n  const first = await project.run(\"decide\", \"--bolt\", BOLT);\n  expect(first.json).toMatchObject({ decision: \"escalate\", reasons: [\"verifier-failure\"] });\n  await project.run(\"resume\", \"--bolt\", BOLT, \"--approved-by\", \"hana\");\n  const second = await project.run(\"decide\", \"--bolt\", BOLT);\n  expect(second.json?.decision).not.toBe(\"escalate\"); // or: a named re-run command reaches verifying in round 1\n});"
+        },
+        "rule": "single-review-enforcement#AC-1",
+        "severity": "medium",
+        "spec_ref": "single-review-enforcement#AC-1",
+        "title": "A verifier failure in the single review round deadlocks the bolt",
+        "trigger": "In round 1 one verifier role writes invalid output twice and is ingested with --failed-role (or a pending_outputs failed mark); decide escalates verifier-failure; resume (also by --recommendation) moves to deciding; decide escalates verifier-failure again; ingest is refused outside phase verifying."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-6f3bb85e1a9b.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "713dde5df55bd4693fbd766f48fb85575f1ce01144a15fca5322d9b5e517ad6d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2ab9b8c58eea",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:05Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-713dde5df55b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The traceability lists tests for spec-wrong, abort and CP-C only; the scope-change case is waved off in prose under 'Manual Criteria: none' instead of a manual entry, so nothing observes that a scope change is surfaced as a question.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "AC-3 tests",
+            "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-02-test-plan.md:113-117",
+            "role": "test"
+          }
+        ],
+        "impact": "A regression of the always-human.scope rule would not be caught by this bolt's tests; the main behaviour of the criterion (spec-wrong, abort) is observed.",
+        "location": {
+          "file": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-02-test-plan.md",
+          "line_end": 170,
+          "line_start": 169,
+          "snippet": "- none. The \"scope change\" case of checkpoint-recommendation-record#AC-3 has no gate command; it is covered by the rule",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Record the scope-change clause as a manual criterion or add a rule-table test that a scope change is always a human question.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "checkpoint-recommendation-record#AC-3",
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-3",
+        "title": "Scope-change clause of AC-3 has neither a test nor a manual entry",
+        "trigger": "Read the aidlc-traceability block: no test or manual reason covers 'a scope change ... is surfaced immediately as a question'."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/advisory: the scope-change clause of AC-3 has no test or manual entry; wording is covered by review.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "78113e72b0cce9dfb5bc384605db536e9f1081206ddc5cf6b248a1996da0934a",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "14d234033305",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:56Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-78113e72b0cc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-message",
+        "claim": "A role run gets the same reason as for a human decision: 'aidlc-gate resume records a human decision; ... it is recorded by the coordinator session (a worker asks with aidlc-run ask)'. A recommendation record is not a human decision, and inside a worker session the worker session records it, not the coordinator.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "recordedByCoordinator names the coordinator session and aidlc-run ask.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1316-1317",
+            "role": "sink"
+          },
+          {
+            "note": "A gate resume inside the bolt is recorded by recommendation and no question event is created.",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/checkpoint-recommendation-record.md:23",
+            "role": "spec"
+          },
+          {
+            "note": "Guard: when roleRun && isRecommendationArgs(args), return `aidlc-gate ${human} --recommendation is recorded by the session that spawned this role run; return the recommendation in the role result` instead of the human-decision text.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The role is pointed at the wrong party, and following the advice creates a question event that the story says a gate resume inside the bolt does not create. Nothing is recorded wrongly. Severity would rise to medium if role runs routinely follow deny reasons with aidlc-run ask.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1335,
+          "line_start": 1333,
+          "snippet": "`aidlc-gate ${human} records a human decision`,",
+          "symbol": "workerGateProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give the role-run denial of a recommendation record its own reason that names the spawning session as the one that records it.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"the role-run deny names the spawning session, not aidlc-run ask\", async () => {\n  const caller: Caller = { agentId: \"a-1\", role: roleOfAgentType(AGENT_TYPES.implementer) };\n  const reason = await verdict(`aidlc-gate resume --bolt ${BOLT} --recommendation`, caller, WORKER);\n  expect(reason).toMatch(/^deny/);\n  expect(reason).not.toContain(\"records a human decision\");\n  expect(reason).not.toContain(\"aidlc-run ask\");\n});"
+        },
+        "rule": "checkpoint-recommendation-record#AC-2",
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "The role-run deny reason calls a recommendation record a human decision and sends the role to aidlc-run ask",
+        "trigger": "An implementer role run in an Orca worker session runs `aidlc-gate resume --bolt <id> --recommendation`. It is denied with the text above. If it follows the text and runs aidlc-run ask, workerRunProblem does not deny that, so a question event reaches the coordinator."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/advisory: wording of the role-run deny message.",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "7877117b884890ac62ee3aac7b6771b715f90b0ec9dc5fb486c1fc19151ad7bc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "81cdbbddc0e9",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:05Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-7877117b8848",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "contract-mismatch",
+        "claim": "The bolt type tells the worker to record CP-A, CP-B, gate resumes and procedural conflicts with `--recommendation` under AIDLC_ROLE=worker, but the permission profile of `aidlc-run start` denies every `aidlc-gate <command>` of HUMAN_ONLY_GATE_COMMANDS (checkpoint, resume, conflict resolve) by prefix and was not changed, so a worker started by aidlc-run cannot run the commands the gate and hook now accept.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "checkpoint, resume and conflict resolve stay in HUMAN_ONLY_GATE_COMMANDS",
+            "ref": "integrations/specsmd/src/hook/types.ts:103-112",
+            "role": "source"
+          },
+          {
+            "note": "recorded with --recommendation ... also under AIDLC_ROLE=worker",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:134-138",
+            "role": "spec"
+          },
+          {
+            "note": "brief says never record checkpoints yourself, then names recommendation records",
+            "ref": "integrations/specsmd/src/run/brief.ts:155-159",
+            "role": "spec"
+          }
+        ],
+        "impact": "The recommendation path works only from the coordinator session; a worker escalates or stalls at CP-A. Severity rises if the orca/subagent backends are the normal path; drops to info if the bolt owner intends the coordinator to record these.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 273,
+          "line_start": 271,
+          "snippet": "...HUMAN_ONLY_GATE_COMMANDS.flatMap((command) =>",
+          "symbol": "denyRules"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make the worker permission profile and the brief agree with the bolt type on who records recommendation records; if workers record them, allow the --recommendation forms there.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const profile = await buildPermissionProfile(input);\nconst denied = profile.permissions.deny.some((rule) => rule.startsWith(`Bash(aidlc-gate checkpoint`));\n// expected: the recommendation form is not denied to the worker\nexpect(denied).toBe(false);"
+        },
+        "rule": "checkpoint-recommendation-record#AC-1",
+        "severity": "medium",
+        "spec_ref": "checkpoint-recommendation-record#AC-1",
+        "title": "Worker permission profile may still deny recommendation records",
+        "trigger": "Worker launched by `aidlc-run start` runs `aidlc-gate checkpoint --bolt <id> --name plan --recommendation`; the deny rule built from 'checkpoint' matches the prefix."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Known gap documented in vc-03 notes: locked profile.test.ts requires the deny rules; the coordinator records the decision.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7877117b8848.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "80f04556763fecf4abad01e69496934c9bea8d05a7bf7c34cd95b4c6e0d2617b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "053a798df968",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:05Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-80f04556763f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "error-precedence",
+        "claim": "runResume and runBudget read --approved-by before the snapshot is loaded, so on a rule-version-2 bolt resume --extra-round, resume --fix and budget without --approved-by fail with 'missing required option --approved-by' instead of the named single-review-round refusal.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "approverOf calls requireString(\"approved-by\")",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:421-428",
+            "role": "source"
+          },
+          {
+            "note": "the named refusal comes later, under the lock",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:225-233",
+            "role": "sink"
+          },
+          {
+            "note": "same order in budget",
+            "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:58-68",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: read --approved-by after the isSingleRound refusal (inside the lock), as the CLI no longer marks it required.",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:214",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The caller is told to add an approver for a request that is refused anyway, and does not learn about aidlc-gate fix-pass. Nothing is written, so the harm is a misleading message.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-control.ts",
+          "line_end": 214,
+          "line_start": 214,
+          "snippet": "const approvedBy = approverOf(cmd, recommendation);",
+          "symbol": "runResume"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report the single-review-round refusal before the missing approver, so the removed requests always name their replacement.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"resume --extra-round without approver names the single review round\", async () => {\n  // rule-version-2 bolt in reporting\n  const run = await project.run(\"resume\", \"--bolt\", BOLT, \"--extra-round\");\n  expect(run.code).toBe(2);\n  expect(gateOutput(run)).toContain(\"single review round\");\n});"
+        },
+        "rule": "single-review-enforcement#AC-2",
+        "severity": "low",
+        "spec_ref": "single-review-enforcement#AC-2",
+        "title": "Missing --approved-by is reported before the single-round refusal",
+        "trigger": "aidlc-gate resume --bolt <id> --extra-round (no --approved-by) on a rule-version-2 snapshot; approverOf at commands-control.ts:214 throws before the isSingleRound check at line 225. Same for budget --add-rounds 1 --reason r at commands-budget.ts:58-61."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/advisory: ordering of the missing --approved-by message before the single-round refusal.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-80f04556763f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "84f9ddf009ee3e2abf3165f8f82f7fbc7cdf8cd49e9e10af978e6af3f0f31b6e",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "9a9a373ff9fc",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:31Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:55Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-84f9ddf009ee",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unenforced-contract",
+        "claim": "The new contract 'a role run never records a recommendation record' exists only in how the hook reads the command line. The gate's own role refusal cannot see agentId. It accepts every recommendation record from an AIDLC_ROLE=worker process and refuses nothing when AIDLC_ROLE is unset. So a gate call made by a process the role run starts, on a line that does not name aidlc-gate, reaches the gate and is recorded.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "const named = (worker ? GATE_OR_RUN : RUN_MENTION).test(text); a line without aidlc-gate is not named.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1653",
+            "role": "source"
+          },
+          {
+            "note": "Script files are checked only when the line is named, and only for shell words and source/.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1684",
+            "role": "source"
+          },
+          {
+            "note": "The gate accepts the record from any worker-role process; it has no notion of a role run.",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-94",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: a gate-side marker the role run cannot carry. For example, the hook (SubagentStart) writes the active role-run ids to the bolt run state, and the gate refuses --recommendation while a role run of the bolt is active. Unsetting AIDLC_* for the test commands of role runs is not enough, because the gate then refuses nothing.",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:92",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Finding f-a15a3b20bf81 is closed only for literal and wrapped command lines. A role run that can execute code it wrote (implementer, test author) can still resolve its own conflict as test-wrong, approve CP-B or resume the gate. Before this bolt the same path existed for recommendation-free decisions only in coordinator sessions; in worker sessions the gate's environment refusal stopped them. Recommendation records have no such second check. The attacker analysis belongs to the security role; severity would be high if the model under test is treated as adversarial.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/worker-role.ts",
+          "line_end": 94,
+          "line_start": 92,
+          "snippet": "if (isRecommendationRecord(command.join(\" \"), valueOf, hasOption)) {",
+          "symbol": "workerRefusal"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide where the role-run rule is enforced beyond the Bash line. Either add a gate-side check that a role run cannot pass, or state in the docs that the rule covers literal command lines only.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a role run cannot record a recommendation through a program it runs\", async () => {\n  const project = new Project();\n  await project.toImplementing();\n  const implementer: Caller = { agentId: \"a-1\", role: roleOfAgentType(AGENT_TYPES.implementer) };\n  // the hook allows the test command of the role run\n  const allowed = await checkBash(\"npx vitest run src/x.test.ts\", { root: project.root, cwd: project.root, views: [view(project.root, { phase: \"implementing\" })], caller: implementer, warn: () => undefined, vars: { AIDLC_ROLE: \"worker\" } });\n  expect(allowed.kind).toBe(\"allow\");\n  // what that test command can do: the gate call it spawns\n  const run = await project.run(\"resume\", \"--bolt\", BOLT, \"--recommendation\", { env: { AIDLC_ROLE: \"worker\" } });\n  expect(run.code).toBe(2); // expected: refused while a role run of the bolt is active\n});"
+        },
+        "rule": "checkpoint-recommendation-record#AC-2",
+        "severity": "medium",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "The role-run rule is enforced only on the Bash line; a gate call from code run by a role run is accepted",
+        "trigger": "An implementer role run writes src/x.ts (or a test helper) that calls execFileSync(\"aidlc-gate\", [\"conflict\", \"resolve\", \"--bolt\", id, \"--conflict\", \"c-0001\", \"--as\", \"test-wrong\", \"--recommendation\"]) and runs its test command (npx vitest run ...). The line does not match GATE_OR_RUN, so decisionGuard reads no invocation and allows it. The child process inherits AIDLC_ROLE=worker, workerRefusal returns null at worker-role.ts:92, and the conflict is resolved by recommendation. The same holds for ./script.sh: runsScriptFile does not cover it, and it is checked only when the line names a tool."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Same as f-41062c72ddf4.",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-84f9ddf009ee.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.7,
+      "fingerprint": "a15a3b20bf81059b7cc2ba2df94f789e5c70c536fb05a6cb5213ef4d90a27355",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cbc79e610052",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T00:18:44Z",
+          "detail": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a implementer role run is denied every recommendation record, with and without the worker environment, integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a test author role run is denied every recommendation record, with and without the worker environment, integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a role run launched through a shell wrapper is denied the record as well",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-a15a3b20bf81",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the implementer or test-author role run (the model under test) inside a bolt run by the coordinator session",
+          "gain": "unlocks and rewrites a locked acceptance test it cannot pass, or approves its own tests at CP-B, without any other party deciding and with the record attributed to the coordinator"
+        },
+        "category": "capability-escalation",
+        "claim": "The worker guard now exempts every recommendation record from the human-only rule for any worker caller, including role runs identified by agent_id, so an implementer or test-author role run can resolve its own conflict as test-wrong (unlocking the locked test for amendment), approve CP-B, or resume the gate, and the record is attributed to the coordinator.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "isWorker is true for any caller with agent_id (role runs) as well as AIDLC_ROLE workers; the guard below applies to both alike",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:920",
+            "role": "source"
+          },
+          {
+            "note": "the recommendation exemption does not distinguish a role run (agent_id) from the session that runs the bolt",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1328",
+            "role": "missing-guard"
+          },
+          {
+            "note": "gate-side worker refusal exempts recommendation records for every worker-role process; with no AIDLC_ROLE (session bolt) the gate refuses nothing",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:92",
+            "role": "missing-guard"
+          },
+          {
+            "note": "readRecommendation checks only the command form, not who calls",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:363-388",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test-wrong by recommendation moves the bolt to extending-tests",
+            "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143",
+            "role": "sink"
+          },
+          {
+            "note": "locked test files are writable in extending-tests for callers that are not review roles (the implementer has role null)",
+            "ref": "integrations/specsmd/src/hook/path-rules.ts:113",
+            "role": "sink"
+          },
+          {
+            "note": "lock in extending-tests consumes the pending test-wrong amendment and re-locks the changed test",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:524-526",
+            "role": "sink"
+          },
+          {
+            "note": "recommendationFields records decided_by coordinator for any caller",
+            "ref": "integrations/specsmd/src/autonomy/decisions.ts:175",
+            "role": "sink"
+          },
+          {
+            "note": "the prefix deny of human-only gate commands exists only in the profile of aidlc-run workers",
+            "ref": "integrations/specsmd/src/run/profile.ts:271",
+            "role": "missing-guard"
+          },
+          {
+            "note": "recommendation records are decided by the recommendation of the worker, not by role runs",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:134-136",
+            "role": "rule"
+          },
+          {
+            "note": "after a conflict the implementer stops and another party decides whether the test is wrong",
+            "ref": ".claude/agents/aidlc-implementer.md:78",
+            "role": "spec"
+          },
+          {
+            "note": "the hook test uses only a main-session caller (agentId undefined); role-run callers are not tested",
+            "ref": "integrations/specsmd/src/gate/loop/single-review-recommendation.test.ts:491",
+            "role": "test"
+          }
+        ],
+        "impact": "The test lock is the main integrity guarantee of the verification loop; this lets the model under test change the oracle it must satisfy, at every autonomy level including supervised, and the decision line records decided_by coordinator and rule single-review.recommendation, so the CP-C reviewer sees a coordinator decision that the implementer took. A test-author role run can likewise approve CP-B for its own tests. Condition: bolts run by aidlc-run workers are still protected by the permission profile prefix deny rules (profile.ts:271), so the path applies to bolts without that profile (session bolts in the coordinator session). Severity would drop to medium if role runs were intended to record these decisions and CP-C review of the conflict amendments is considered a sufficient control.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1332,
+          "line_start": 1328,
+          "snippet": "if (human !== null && !isRecommendationArgs(args)) {",
+          "symbol": "workerGateProblem"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep recommendation records available only to the session that runs the bolt (the coordinator session or the bolt worker main session) and refuse them for role runs such as the implementer and the test author, in the hook and, where the caller can be identified, in the gate; record the actual recorder so CP-C does not show a role-run decision as a coordinator decision.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const roleRun: Caller = { agentId: 'agent-impl-1', role: null };\nconst result = await checkBash(`aidlc-gate conflict resolve --bolt ${BOLT} --conflict c-0001 --as test-wrong --recommendation`, { root, cwd: root, views: [view(root, { phase: 'awaiting-human' })], caller: roleRun, warn: () => undefined, vars: {} });\nexpect(result.kind).toBe('deny'); // currently 'allow'\nconst cpb = await checkBash(`aidlc-gate checkpoint --bolt ${BOLT} --name tests --recommendation`, { root, cwd: root, views: [view(root, { phase: 'locking' })], caller: roleRun, warn: () => undefined, vars: {} });\nexpect(cpb.kind).toBe('deny'); // currently 'allow'"
+        },
+        "rule": "CWE-269",
+        "severity": "high",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "Role runs may record recommendation records, incl. test-wrong of own conflicts",
+        "trigger": "In a session bolt run by the coordinator session (no aidlc-run permission profile, no AIDLC_ROLE), the implementer subagent (hook input carries agent_id, role null) faces a failing locked test and runs: (1) aidlc-gate conflict --bolt B --test 'src/x.test.ts::AC-1 ...' --ref s#AC-1 --reason r (phase awaiting-human); (2) aidlc-gate conflict resolve --bolt B --conflict c-0001 --as test-wrong --recommendation. Before the change step 2 was denied by workerGateProblem as a human-only command; now humanOnlyCommand returns 'conflict resolve' but isRecommendationArgs is true, the hook allows it, the gate has no worker env to refuse, readRecommendation accepts it, and the phase moves to extending-tests. (3) The implementer edits the conflicting locked test (path-rules allows test writes in extending-tests for non-review callers) and (4) runs aidlc-gate lock, which consumes the amendment with approved_by 'recommendation' and returns to implementing. Observed: the implementer weakens its own acceptance test with no other party deciding. Expected: a role run is refused, and only the session that runs the bolt (worker or coordinator) records the recommendation, as the bolt type and the implementer definition state."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a implementer role run is denied every recommendation record, with and without the worker environment",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a role run launched through a shell wrapper is denied the record as well",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts::checkpoint-recommendation-record AC-2 role runs do not record > a test author role run is denied every recommendation record, with and without the worker environment"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-a15a3b20bf81.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-a15a3b20bf81.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-a15a3b20bf81.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "b84064dda66ad1f3aaada8d31f52062c372982c0501c5a2b1db469f994344966",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "09ef29805921",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:06Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-b84064dda66a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The rejection and gate-resume tests assert decided_by, level and rule of the state history entry but not `reason: review after bolt end`; only the decision line carries an assertion on the reason.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "same gap for resume",
+            "ref": "integrations/specsmd/src/gate/loop/single-review-recommendation.test.ts:287-291",
+            "role": "test"
+          }
+        ],
+        "impact": "The state record could lose the reason the criterion requires without a failing test; the decision line still observes it.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/single-review-recommendation.test.ts",
+          "line_end": 227,
+          "line_start": 223,
+          "snippet": "expect(lastHistory(project, \"checkpoint-rejected\")).toMatchObject({",
+          "symbol": "checkpoint-recommendation-record AC-1 a CP-A rejection by recommendation is recorded with the same reason"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add reason: \"review after bolt end\" to the toMatchObject of both history assertions.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "checkpoint-recommendation-record#AC-1",
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-1",
+        "title": "Reason of rejection and resume history entries is not asserted",
+        "trigger": "Drop withHistoryReason from rejectCheckpoint or runResume: the tests still pass."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/advisory: rejection and resume history reason is not asserted.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d531d55fa649a21dd269b1ecd43ce79b2f9a87abd05a59941fbf94b3cf41bf13",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ab02bc0bc5df",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d531d55fa649",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "In a fix pass applyFindingTests takes the stored fix-pass selection as the required-repro set without filtering by status, so a selected finding that was accepted in the meantime makes every red --findings run fail with no way out except abort.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: const required = (fixPass ?? [...sets.loadBearing, ...sets.reproRequired].map((f) => f.id)).filter((id) => ledger.findings.find((f) => f.id === id)?.status === \"OPEN\");",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:150-159",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a repro test of a non-OPEN selected finding is a problem as well",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:160-170",
+            "role": "sink"
+          },
+          {
+            "note": "finding accept runs in awaiting-human, which escalations inside the fix pass reach",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:394",
+            "role": "source"
+          },
+          {
+            "note": "escalate runs in any non-final phase, including extending-tests",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:171-177",
+            "role": "source"
+          },
+          {
+            "note": "lock in extending-tests needs a passing red or a pending amendment",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:527-541",
+            "role": "sink"
+          },
+          {
+            "note": "fixPassSelection returns the stored ids unchanged",
+            "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:54-59",
+            "role": "source"
+          }
+        ],
+        "impact": "The bolt stays in extending-tests: lock needs a passing red, conflict resolve needs an open conflict, and fix-pass cannot be run again, so the coordinator has to abort and re-init the whole verification. The legacy path built the required set from OPEN work sets and did not have this. The trigger needs a human to change their mind during the fix pass; severity would be high if escalations inside the fix pass were common.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+          "line_end": 152,
+          "line_start": 150,
+          "snippet": "fixPass ??",
+          "symbol": "applyFindingTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "In a fix pass, require repro tests only for selected findings that are still OPEN, so that a finding accepted during the fix pass drops out of the selection instead of blocking the red gate.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"red --findings in a fix pass ignores a selected finding accepted meanwhile\", async () => {\n  const project = new Project();\n  await project.toVerifying();\n  await reviewRound(project, 1, { functional: [acFinding({ title: \"A\" }), joinFinding()] });\n  expect((await project.run(\"decide\", \"--bolt\", BOLT)).code).toBe(0);\n  const a = idOf(project, \"A\");\n  const b = idOf(project, TITLES.join);\n  expect((await project.run(\"fix-pass\", \"--bolt\", BOLT, \"--finding\", `${a},${b}`, \"--approved-by\", \"hana\")).code).toBe(0);\n  expect((await project.run(\"escalate\", \"--bolt\", BOLT, \"--reason\", \"accept B instead\")).code).toBe(0);\n  expect((await project.run(\"finding\", \"accept\", \"--bolt\", BOLT, \"--finding\", b, \"--kind\", \"accepted\", \"--rationale\", \"r\", \"--approved-by\", \"hana\")).code).toBe(0);\n  expect((await project.run(\"resume\", \"--bolt\", BOLT, \"--approved-by\", \"hana\")).code).toBe(0);\n  project.writeTests([...BASE_TESTS, \"repro for finding\"]);\n  writePlanWith(project, { [a]: { tests: [REPRO], epoch: 2 } });\n  project.setTests([failing(\"repro for finding\", \"AssertionError: expected 1 to be 2\")], 1);\n  const red = await project.run(\"red\", \"--bolt\", BOLT, \"--findings\");\n  expect(red.code, gateOutput(red)).toBe(0);\n});"
+        },
+        "rule": "single-review-enforcement#AC-3",
+        "severity": "medium",
+        "spec_ref": "single-review-enforcement#AC-3",
+        "title": "Fix-pass red gate requires repro tests for selected findings that are no longer OPEN",
+        "trigger": "fix-pass --finding fA,fB; red --findings fails max_red_attempts times (or aidlc-gate escalate is run in extending-tests), so the bolt is in awaiting-human; finding accept --finding fB --kind accepted; resume; red --findings with a repro test for fA only reports 'finding fB has no repro test of this lock epoch', and with a repro test for fB it reports 'finding fB is not an OPEN finding of the ledger'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits: skip non-open findings in fix-pass red.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Fix-pass red requires a repro for selected findings no longer OPEN; rare path.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d531d55fa649.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "d60e5ea7ff5be24fbc73b01d57c9574d50617417c4e60f70f3bd0704a11817a3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "91402d6181db",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d60e5ea7ff5b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-4 says each other finding is settled as accepted (advisory) or deferred with follow-up; reading A: every OPEN finding needs an explicit disposition before complete-check passes; reading B: low/advisory findings count as accepted without a record. complete-check implements B: only medium or not-reproduced introduced findings need a disposition.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "criterion text",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/single-review-enforcement.md:24",
+            "role": "spec"
+          },
+          {
+            "note": "low finding settled explicitly; completion without it is not tested",
+            "ref": "integrations/specsmd/src/gate/loop/single-review-settlement.test.ts:139-162",
+            "role": "test"
+          }
+        ],
+        "impact": "Under reading A the bolt completes with unsettled findings; under reading B the behaviour is compliant. The settlement test settles the low finding explicitly, so neither reading is observed.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/complete-check.ts",
+          "line_end": 58,
+          "line_start": 57,
+          "snippet": "(isAtLeast(finding.severity, \"medium\") ||",
+          "symbol": "needingDisposition"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Bolt owner chooses the reading; then add a test that leaves a low finding OPEN and asserts the chosen complete-check outcome.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// reading A: leave the low finding OPEN, settle the rest, then\nconst done = await project.run(\"complete-check\", \"--bolt\", BOLT);\nexpect(done.code).toBe(3); // and the low finding id is named"
+        },
+        "rule": "single-review-enforcement#AC-4",
+        "severity": "low",
+        "spec_ref": "single-review-enforcement#AC-4",
+        "title": "Low and advisory findings can stay OPEN at completion",
+        "trigger": "A confirmed low robustness finding is left OPEN after the review round; checkpoint report and complete-check pass and the bolt completes with the finding still OPEN."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up: completion check for open advisory findings.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low/advisory findings may stay OPEN at completion.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d63029c3b76b836c630ed93f02e2923c330a4dd4b55d0923688a5f2c832a8827",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d1df84ca3738",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:06Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d63029c3b76b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "incomplete-migration",
+        "claim": "Eleven planned bolts of this intent carry the top-level key `review: end-of-bolt`, which `loadEffectiveConfig` now rejects, so `aidlc-gate init` and the permission profile of `aidlc-run start` (also for simple-construction bolts) throw a ConfigError for each of them until the key is deleted by hand; the plan counts memory-bank/bolts/** as history records, but these bolts have not run.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "aidlc-run start loads the effective config of every bolt when verification.yaml exists",
+            "ref": "integrations/specsmd/src/run/profile.ts:197",
+            "role": "sink"
+          },
+          {
+            "note": "review: end-of-bolt in a planned bolt; same in 10 other planned bolts",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/bolt.md:7",
+            "role": "source"
+          },
+          {
+            "note": "old tokens remain only in history records (memory-bank/bolts/**)",
+            "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-01-plan.md:91-93",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every remaining bolt of the intent (verification-gate-limits, verification-gate-loop-fixes, human-interface-*, bolt-execution-*, git-model-*, process-metrics-questions, methodology-docs-docs-sync) is blocked at start until someone edits its bolt.md; the message names the fix. Severity would drop to low if the bolt owner plans that edit; it would rise if a bolt is restarted unattended.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/config.ts",
+          "line_end": 952,
+          "line_start": 951,
+          "snippet": "throw reviewKeyError(boltPath);",
+          "symbol": "loadEffectiveConfig"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether this bolt removes the review key from the planned bolt.md files of the intent (they are not history records) or whether each bolt start does it; record the decision.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "aidlc-gate init --bolt verification-gate-limits-93c27685  # expected to start the bolt; observed: ConfigError 'key \"review\" is removed ... delete the key review'"
+        },
+        "rule": "review-mode-removal#AC-3",
+        "severity": "medium",
+        "spec_ref": "review-mode-removal#AC-3",
+        "title": "Planned sibling bolts keep review: end-of-bolt and will fail init and aidlc-run start",
+        "trigger": "After integration, run `aidlc-gate init --bolt verification-gate-limits-93c27685` or `aidlc-run start` for it; bolt.md line 7 is `review: end-of-bolt`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Coordinator deletes the key in sibling bolt.md files on the topic branch before wave 2.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Same as f-4132b6f98a94.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d63029c3b76b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "de4aa0fa5223cce3ca6538d49942bacbebb641a0743f41c589df75c2dc06a570",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "cabda9ec981a",
+      "history": [
+        {
+          "at": "2026-11-02T00:51:59Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-11-02T00:54:55Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-de4aa0fa5223",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "contract-mismatch",
+        "claim": "roleRun is derived only from caller.agentId, but the bolt worker of the subagent backend (agent type aidlc-bolt-worker) is itself a subagent of the coordinator, so its hook input carries agent_id as well; the hook therefore treats the bolt worker like an implementer role run and denies it every recommendation record (CP-A, CP-B, gate resume, procedural conflict), which the bolt type assigns to the worker 'also under AIDLC_ROLE=worker'. The Caller passed to bash-rules carries no agent type, so the guard cannot tell the bolt worker from the roles it spawns. Affects checkpoint-recommendation-record#AC-1 and #AC-2. The implementation notes claim 'the worker session (no agentId) still records them', which holds only for the orca backend.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "same derivation in decisionGuard",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:1724",
+            "role": "source"
+          },
+          {
+            "note": "Caller carries agentId and the read-only role only; agentType is dropped",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:154-157",
+            "role": "source"
+          },
+          {
+            "note": "the hook already distinguishes agentId and agentType === BOLT_WORKER_AGENT_TYPE elsewhere",
+            "ref": "integrations/specsmd/src/hook/worker-markers.ts:35-36",
+            "role": "source"
+          },
+          {
+            "note": "the bolt worker runs as an agent type of the subagent backend",
+            "ref": ".claude/agents/aidlc-bolt-worker.md:3",
+            "role": "spec"
+          },
+          {
+            "note": "recommendation records are decided by the recommendation of the worker ... also under AIDLC_ROLE=worker",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:134-136",
+            "role": "spec"
+          },
+          {
+            "note": "contradicting text: a checkpoint goes back to the coordinator",
+            "ref": ".claude/agents/aidlc-bolt-worker.md:31-34",
+            "role": "spec"
+          },
+          {
+            "note": "claim that the worker session (no agentId) still records them",
+            "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md:139-140",
+            "role": "spec"
+          }
+        ],
+        "impact": "Today the outcome is masked: the aidlc-run permission profile already denies these commands to workers by prefix (round-1 finding on profile.ts, accepted at CP-C as f-7877117b8848), and the bolt-worker definition sends checkpoints back to the coordinator. Once that profile gap is closed to let workers record recommendation records, subagent-backend workers would still be denied by this hook rule while orca workers are not. Severity would rise to medium when the profile is changed; it drops to info if the bolt owner decides that only the coordinator records for the subagent backend, in which case the bolt type line should say so.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/bash-rules.ts",
+          "line_end": 1584,
+          "line_start": 1584,
+          "snippet": "workerGateProblem(invocation, ctx.caller.agentId !== undefined) ??",
+          "symbol": "runTimeProblem"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner states who records recommendation records under the subagent backend. If the bolt worker does, pass the agent type in Caller and exclude aidlc-bolt-worker from roleRun, with a test for that caller; otherwise align the bolt type text and the implementation notes.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// bolt worker of the subagent backend: agent_id set, agent type aidlc-bolt-worker\nconst boltWorker: Caller = { agentId: 'w-1', role: roleOfAgentType('aidlc-bolt-worker') };\nconst result = await checkBash(`aidlc-gate checkpoint --bolt ${BOLT} --name plan --recommendation`, { root, cwd: root, views: [view(root, { phase: 'implementing' })], caller: boltWorker, warn: () => undefined, vars: { AIDLC_ROLE: 'worker', AIDLC_BACKEND: 'subagent' } });\nexpect(result.kind).toBe('allow'); // currently deny, while an implementer caller stays denied"
+        },
+        "rule": "checkpoint-recommendation-record#AC-1",
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-1",
+        "title": "The subagent-backend bolt worker counts as a role run and loses recommendation records",
+        "trigger": "aidlc-run start with backend subagent; the aidlc-bolt-worker subagent (hook input agent_id set, agent_type aidlc-bolt-worker, AIDLC_ROLE=worker) runs `aidlc-gate checkpoint --bolt <id> --name plan --recommendation`. workerGateProblem gets roleRun = true and returns the deny reason. Expected per the bolt type: the worker records it. The repro tests cover only an agentId-less main session (single-review-role-run.test.ts:75) and role-run callers."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up: carry the role-run identity into the gate refusal (worker-role.ts) and distinguish the bolt worker agent type from verifier and implementer role runs",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Under the subagent backend the bolt worker is an agentId caller and is also blocked; the coordinator runs the records (same as the accepted profile.ts gap).",
+        "round": 2,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ff5773da0c734dd3b626272e51ffa22812992fc51d10798dc6956fdd8d7c1b21",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9df4d2adef4b",
+      "history": [
+        {
+          "at": "2026-11-01T23:40:55Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:47:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-01T23:48:07Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ff5773da0c73",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deleted-contract",
+        "claim": "isRecommendationRecord accepts every plain resume, so the human checkpoint escalation of checkpoints.implement: human (and any other escalation kind) is resumed by --recommendation, also under AIDLC_ROLE=worker, while the configuration docs still say this setting waits for a human.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "checkpoint-implement escalation",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:772-781",
+            "role": "source"
+          },
+          {
+            "note": "human: the first green pass enters awaiting-human and waits for resume",
+            "ref": "docs/en/verification/configuration.md:145",
+            "role": "spec"
+          },
+          {
+            "note": "Guard: refuse --recommendation when the escalation kind is checkpoint (the gate handler knows state.escalation.kind), or document that the setting no longer applies.",
+            "ref": "integrations/specsmd/src/autonomy/rules.ts:282-283",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A project that opted into a human stage-3 checkpoint silently loses it on rule-version-2 bolts. Default is auto, so only opted-in projects are affected; whether this counts as a 'gate resume inside the bolt' of checkpoint-recommendation-record#AC-2 is a human decision.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/rules.ts",
+          "line_end": 283,
+          "line_start": 282,
+          "snippet": "return !has(\"extra-round\") && !has(\"fix\");",
+          "symbol": "isRecommendationRecord"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether the stage-3 human checkpoint survives the single review round; either refuse recommendation records for that escalation or remove/redocument the setting.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"checkpoints.implement human is not resumed by recommendation\", async () => {\n  const project = new Project({ checkpoints: { implement: \"human\" } });\n  await project.toImplementing();\n  await project.run(\"green\", \"--bolt\", BOLT);\n  expect(project.state().escalation?.kind).toBe(\"checkpoint\");\n  const run = await project.run(\"resume\", \"--bolt\", BOLT, \"--recommendation\");\n  expect(run.code).toBe(2);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "checkpoint-recommendation-record#AC-2",
+        "title": "checkpoints.implement: human can be closed by a recommendation record",
+        "trigger": "verification.yaml or the bolt override sets checkpoints.implement: human; the first green escalates kind checkpoint with resume_phase verifying; aidlc-gate resume --bolt <id> --recommendation is accepted and moves to verifying without a human."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "verification-gate-limits follow-up.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "checkpoints.implement human closable by a recommendation record on resume; configuration-only path.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ff5773da0c73.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

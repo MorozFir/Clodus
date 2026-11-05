@@ -54,6 +54,34 @@ A delivery is recorded as `pending`, `delivered` or `failed`. An answer delivere
 afterwards can be repeated with `answer <question-id> --redeliver`; `--confirm-delivery` finishes a delivery that was
 completed by hand.
 
+Details of the Orca path:
+
+- **Resume of a died ask.** `ask --resume <question-id>` without a message id re-issues the ask with the timeout, the
+  retry key and the body stored in the state file of the worker (the timeout of the resume call when the file has none),
+  so Orca accepts the retry and no second question is created. With a message id the timeout of the resume call is used.
+- **Rows without an asking terminal.** An answer to an escalation row or to a free-text message cannot reach a terminal:
+  Orca names no asker for it. `answer` records a final failed delivery with the reason `not deliverable: ...`, makes no
+  terminal call and exits `3`; `--redeliver` of such a delivery is refused with the recorded reason, and `inbox
+  --undelivered` does not list it. Act on the answer by hand.
+- **Asker that is not known to be idle.** The reply is posted once. When the idle wait of the asker times out or is not
+  satisfied, the delivery is recorded `pending` with `replied: true` and the Orca-named `asker`; the wake is sent later
+  by `answer --redeliver`, which then sends the wake only (the reply is never posted twice) to the recorded asker. The
+  wake counts as delivered only when the terminal result reports `send.accepted: true`. An answer to a worker that is
+  still blocked in `ask` therefore shows `pending` until `--confirm-delivery`, or until `inbox --undelivered` lists it
+  after 600 seconds. A delivery line without `replied` (written by an earlier version) keeps the earlier redelivery.
+- **Questions of another intent.** `inbox` leaves a question body of another intent out of the log of the current
+  intent and prints one warning naming the message id and the intent. The batch is acknowledged, so the message is not
+  routed to the log of the other intent; follow it up by hand.
+- **Back-off and bounds.** After a failed acknowledgement of a replayed batch, `inbox --wait` sleeps the poll interval
+  (250 ms) before the next read, and warns once per call. `--timeout-ms` above 2147453647 (the timer range of Orca minus
+  the margin of the call) exits `2` for `ask`, `ask --resume` and `inbox --wait` before any Orca call.
+- **Notification command.** The `notify:` block is validated when `answer` or `inbox` (every mode) loads it; an invalid
+  `notify.command` exits `5` naming the key. The autonomy commands of `aidlc-run` do not validate it at load (accepted
+  limit).
+- **Events commit.** The commit of `events.jsonl` runs under the event-log lock. When the intent names
+  `git.topic_branch` and the work tree is on another branch, a log with uncommitted lines is not committed: the call
+  fails with an `events-commit` error naming both branches, before anything is staged.
+
 ### 3.3 Event log
 
 Each line of `events.jsonl` is a JSON object with `v: 1` and a `type`:
@@ -87,7 +115,7 @@ A decision is one of seven kinds:
 | Kind | Meaning |
 |------|---------|
 | `checkpoint` | Approval of CP-A, CP-B or CP-C of a bolt |
-| `disposition` | Settlement of a finding (fix, accept, defer) and a raise of the loop budget |
+| `disposition` | Settlement of a finding (fix pass, accept, defer); the raise of the round budget of a legacy snapshot |
 | `procedural` | Lint, test-structure and consequent conflicts, gate resume and similar decisions without a change of scope |
 | `push-mr` | Push of a branch and creation of a MR/PR |
 | `spec-wrong` | A conflict that shows an error in the specification |
@@ -107,9 +135,9 @@ same table is printed by `aidlc-run autonomy get`.
 
 Exceptions that always go to the developer:
 
-- A raise of the loop budget (`aidlc-gate budget`, `resume --extra-round`) when no round is left and a load-bearing
-  finding is open (rule `always-human.budget-exhausted-load-bearing`); a budget raise is a coordinator decision only at
-  `autonomous`.
+- A raise of the round budget of a bolt with a legacy snapshot (`aidlc-gate budget`, `resume --extra-round`) when no
+  round is left and a load-bearing finding is open (rule `always-human.budget-exhausted-load-bearing`); such a raise is
+  a coordinator decision only at `autonomous`. A bolt of the single review round refuses both commands.
 - Any decision whose level cannot be read from a trusted source (rule `always-human.level-untrusted`): the level is read
   from the coordinator worktree, never from a file that a worker can change.
 
@@ -120,8 +148,22 @@ Exceptions that always go to the developer:
 | Project | `default_level` of `memory-bank/autonomy.yaml` (shipped value `assisted`; without the file `supervised`) | `aidlc-run autonomy set --project --level <level> --set-by <name>` |
 | Intent | `autonomy:` in the front matter of `requirements.md`, chosen at the start of the intent | `aidlc-run autonomy set --intent <intent-id> --level <level> --set-by <name>` |
 
+The level is asked in three places, each one only when the intent has no `autonomy:` key of its own:
+
+| Place | When |
+|-------|------|
+| Intent creation | Step 0a of the `create-intent` skill, before the requirements are gathered |
+| Activation of the inception agent | The intent is known (named by the developer or selected in the menu) and `aidlc-run autonomy get --intent <intent-id>` prints a source other than `intent`; asked before any artifact is created or changed |
+| Activation of the construction agent | The same check on the intent of `--intent`, of the unit or of the bolt; asked before any bolt work or bolt selection |
+
+The answer is one of `supervised`, `assisted`, `autonomous`, with the printed project level as the recommended option, and
+is recorded with `aidlc-run autonomy set --intent <intent-id> --level <level> --set-by "<name>"`. This covers an intent
+whose `requirements.md` was written by hand: it no longer runs at the project default without a question. The check is a
+rule of the vendored agent definitions (patch `autonomy-check-on-activation`, see
+[Vendoring](../aidlc/vendoring.md)), not a program check.
+
 The level in effect is the intent value, else the project value, else `supervised`. `aidlc-run autonomy get --intent
-<intent-id>` (or `--project`) prints the level, where it comes from and the table. Each `set` appends an entry to
+<intent-id>` (or `--project`) prints the level, where it comes from (`intent`, `project` or `default`) and the table. Each `set` appends an entry to
 `history` of the project file. Raising the level is a decision of the developer: run the command from the terminal
 with the `!` prefix; the hook refuses a raise from a session. The recommended project level is `assisted`; a run that
 should proceed without checkpoints sets `autonomous` for that intent only.
@@ -129,43 +171,73 @@ should proceed without checkpoints sets `autonomous` for that intent only.
 ### 4.2 Decision record
 
 Every decision command of `aidlc-gate` (`checkpoint`, `resume`, `abort`, `budget`, `finding accept`,
-`conflict resolve`, `lock --upstream`) writes the fields `decided_by` (`human` or `coordinator`), `level` (one of the
-levels or `unknown`) and `rule` (`human` for a human decision, else the rule of the table) into its record and a
-`decision` line into `events.jsonl`. `--approved-by <name>` names the person on whose behalf the decision is recorded.
-With the level `autonomous` the coordinator records a delegated decision with the rule `autonomous.<kind>` after
-`decide-allowed` returned `allow`.
+`conflict resolve`, `lock --upstream`, `fix-pass`) writes the fields `decided_by` (`human` or `coordinator`), `level`
+(one of the levels or `unknown`) and `rule` (`human` for a human decision, else the rule of the table) into its record
+and a `decision` line into `events.jsonl`. `--approved-by <name>` names the person on whose behalf the decision is
+recorded. With the level `autonomous` the coordinator records a delegated decision with the rule `autonomous.<kind>`
+after `decide-allowed` returned `allow`. A recommendation record also carries `reason` in the record and in the
+`decision` line.
 
-### 4.3 Review once at the end of a bolt
+### 4.3 Single review round and recommendation records
 
-A verified bolt may set `review: end-of-bolt` in `bolt.md`. The worker then decides checkpoints, conflicts and
-dispositions by its recommendation during the bolt, the coordinator records them with the reason `review after bolt
-end`, and the only question of the bolt is CP-C with the full summary. See [Verified construction
-loop](../verification/loop.md), section 12.
+Every verified bolt runs a single review round, at the end of the bolt, after the green gate. CP-A, CP-B, gate resumes
+and procedural conflicts (`conflict resolve --as test-wrong|implementation-wrong`) are decided by the recommendation of
+the worker and recorded with `--recommendation` instead of `--approved-by`, at every level and also by a worker
+(`AIDLC_ROLE=worker`): the record carries `approved_by: recommendation`, `decided_by: coordinator`, the level, the rule
+`single-review.recommendation` and the reason `review after bolt end`, and no question event is created. Spec-wrong
+conflicts, scope changes and abort are raised to the developer at once; CP-C is the question of the bolt with the full
+summary, including the recommendation records, and settles every finding (accepted, deferred, or the fix pass
+`aidlc-gate fix-pass` for a confirmed `high`/`critical` security finding or a load-bearing `ac-not-met` finding). See
+[Verified construction loop](../verification/loop.md), section 12.
 
 ## 5. Workers and the human-only guard
 
 The runner marks every worker process with `AIDLC_ROLE` (a worker role), `AIDLC_BOLT`, `AIDLC_COORDINATOR_ROOT` and
 `AIDLC_BACKEND` (`orca` or `subagent`); a subagent carries its own `agent_id` in the hook input. For a marked caller:
 
-- `aidlc-gate` refuses the human-only commands listed in section 4.2 (exit `3`); the refusal is made by the program that
-  performs the action, so it does not depend on the text of a command line.
-- `aidlc-run` refuses `answer`, `inbox` and `autonomy set` (exit `3`); `finish` is allowed only for the bolt of the
-  worker; `start`, `cleanup` and the other scheduling commands are denied by the permission profile.
+- `aidlc-gate` refuses the human-only commands listed in section 4.2 (exit `3`), except the recommendation records of
+  section 4.3; the refusal is made by the program that performs the action, so it does not depend on the text of a
+  command line.
+- `aidlc-run` refuses `answer`, `inbox`, `autonomy set` and `finish` (exit `3`; `finish` is refused before anything is
+  read or written, and is no longer on the allow list of the worker profile); `start`, `cleanup` and the other
+  scheduling commands are denied by the permission profile.
 - `aidlc-hook pre-tool-use` denies the same commands in subagents as defense in depth.
+
+The read-only rule of the worker and the decision guard cover these forms, in addition to the plain command line:
+
+- a `sed -n` script in which a label or branch command (`:`, `b`, `t`, `T`) is followed by `;` and a writing or executing
+  command (the label ends at the semicolon); `a`, `i`, `c` take the rest of the line;
+- a redirect target that starts with a quoted or escaped `~`, and `~//x` (resolved under the home directory like the shell
+  does);
+- a worker-marked Bash call without `cwd`, checked against the directory of the hook process instead of being skipped;
+- `xargs` long options with a separate value, `coproc`, `trap` command strings, `ssh` words and nested command strings;
+  the arguments of a nested gate invocation are read without quote marks, fail closed: `bash -c "aidlc-gate escalate
+  --reason '[x]'"` is denied for a worker when the arguments hold `$`, a backtick, brackets or braces;
+- a worker shell that reads its script from input, denied even when the line names no tool;
+- a parenthesized group glued to a word (a zsh glob), denied for a worker and classified `unreadable` by the decision
+  guard;
+- the coordinator work tree of a bolt worktree is taken from the trusted topic resolution, not from `requirements.md` of
+  the worker-writable tree;
+- a budget raise of a bolt without `verification/state.json` is a human decision (rule `always-human.bolt-state-missing`).
+
+Accepted limit: a script that clears `AIDLC_ROLE` before it runs a gate command is not seen by the hook; the refusal of
+the gate program under `AIDLC_ROLE=worker` blocks the effect (gate commands started by `xargs`, a `bash` coproc or EXIT
+trap, a pipe into `sh` or a zsh glob path are refused there).
 
 A worker therefore records nothing on behalf of the developer: it raises the question, ends its turn or waits, and the
 coordinator runs the decision command in the bolt worktree after the answer.
 
 ## 6. Example
 
-A worker of the bolt `indexer-core-chunking-87d7fac1` reaches CP-B and runs `aidlc-run ask --kind checkpoint ...` with
-the options `approve` and `need changes` and the recommendation `approve`. The coordinator, at the level `assisted`, sees
-`needs human (assisted.checkpoint)` in `inbox`, shows the summary to the developer, and records the answer with
-`aidlc-run answer <question-id> --option approve --approved-by "<name>"`. The reply reaches the worker, which is woken
-if idle, and the coordinator runs `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name tests
---approved-by "<name>"` in the bolt worktree. At the level `autonomous` the same question is answered by the
-coordinator with the recommendation, and the decision line carries `decided_by: coordinator` and
-`rule: autonomous.checkpoint`.
+A worker of the bolt `indexer-core-chunking-87d7fac1` reaches CP-B; its recommendation is `approve`. At every level it
+is recorded without a question: `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name tests
+--recommendation` sets phase `implementing`, and the decision line carries `approver: recommendation`,
+`decided_by: coordinator`, `rule: single-review.recommendation` and `reason: review after bolt end`. At CP-C the
+worker runs `aidlc-run ask --kind checkpoint ...` with the options `approve` and `need changes` and the recommendation
+`approve`. The coordinator, at the level `assisted`, sees `needs human (assisted.checkpoint)` in `inbox`, shows the
+summary to the developer, and records the answer with `aidlc-run answer <question-id> --option approve --approved-by
+"<name>"`; then it runs `aidlc-gate checkpoint --bolt indexer-core-chunking-87d7fac1 --name report --approved-by
+"<name>"` in the bolt worktree.
 
 ## 7. Operational notes
 
@@ -181,7 +253,11 @@ coordinator with the recommendation, and the decision line carries `decided_by: 
 | `ask` exits `3` with a message id | The answer did not arrive within the timeout | `ask --resume <question-id>` |
 | `inbox --undelivered` lists a question | The reply reached a worker that went idle, or the delivery failed | `answer <question-id> --redeliver` |
 | `decide-allowed` returns `always-human.level-untrusted` | The gate state of the bolt cannot be read or validated | Check `verification/state.json` of the bolt; decide as the developer |
-| A worker is refused `answer` or `autonomy set` | Human-only guard | Raise the question to the coordinator |
+| A worker is refused `answer`, `autonomy set` or `finish` | Human-only guard | Raise the question to the coordinator; the coordinator runs `finish` |
+| `answer` exits `3` with `not deliverable: ...` | The answer is for an escalation row or a free-text message; Orca names no asking terminal | Act on the answer by hand |
+| `inbox` warns about a question of another intent | An Orca message for another intent reached this mailbox | Route it by hand; it is not added to this log |
+| `--timeout-ms` exits `2` | The value is above 2147453647 | Use a smaller value |
+| `events-commit` error naming two branches | The work tree is not on `git.topic_branch` | Check out the topic branch and repeat |
 
 ## 9. Related documents
 

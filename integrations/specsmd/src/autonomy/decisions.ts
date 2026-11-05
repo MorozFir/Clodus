@@ -9,6 +9,7 @@ import {
   AUTONOMY_LEVELS,
   decide,
   HUMAN_RULE,
+  RECOMMENDATION_RULE,
   type AutonomyLevel,
   type BudgetSnapshot,
   type Decider,
@@ -137,6 +138,9 @@ export interface DecisionLineInput {
   readonly question: string | null;
   readonly at: string;
   readonly id?: string;
+  // EN: Reason of a recommendation record (`review after bolt end`); absent for other decisions.
+  // RU: Причина записи по рекомендации (`review after bolt end`); у прочих решений отсутствует.
+  readonly reason?: string;
 }
 
 // EN: One `decision` line of `events.jsonl`, keys in the order of the format.
@@ -155,13 +159,30 @@ export interface DecisionLine {
   readonly approver: string;
   readonly question: string | null;
   readonly at: string;
+  readonly reason?: string;
+}
+
+/**
+ * EN: Fields of a recommendation record: decided by the coordinator under the rule `single-review.recommendation`, at
+ * EN: the resolved level (`unknown` when it cannot be resolved); allowed at every level.
+ * RU: Поля записи по рекомендации: решение координатора по правилу `single-review.recommendation` на определенном
+ * RU: уровне (`unknown`, если его нельзя определить); допустимо на любом уровне.
+ */
+export function recommendationFields(
+  level: AutonomyLevel | null,
+): DecisionFields {
+  return {
+    decided_by: "coordinator",
+    level: level ?? UNKNOWN_LEVEL,
+    rule: RECOMMENDATION_RULE,
+  };
 }
 
 /**
  * EN: Builds the `decision` line with the keys `v, type, id, intent, bolt, kind, command, decided_by, level, rule,
- * EN: approver, question, at`; a new id is drawn when none is given.
+ * EN: approver, question, at` and, for a recommendation record, `reason`; a new id is drawn when none is given.
  * RU: Строит строку `decision` с ключами `v, type, id, intent, bolt, kind, command, decided_by, level, rule,
- * RU: approver, question, at`; новый идентификатор выбирается, если он не задан.
+ * RU: approver, question, at` и, для записи по рекомендации, `reason`; новый идентификатор выбирается, если он не задан.
  */
 export function decisionLine(input: DecisionLineInput): DecisionLine {
   return {
@@ -178,5 +199,6 @@ export function decisionLine(input: DecisionLineInput): DecisionLine {
     approver: input.approver,
     question: input.question,
     at: input.at,
+    ...(input.reason === undefined ? {} : { reason: input.reason }),
   };
 }

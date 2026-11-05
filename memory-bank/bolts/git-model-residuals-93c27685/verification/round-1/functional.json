@@ -1,0 +1,145 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-residuals-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "2028d0a761ef42bd0ed7369d13b7d6710ed886d7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts", "verdict": "reviewed", "note": "readIntegrationIntent orders candidates with orderHolders; bolt and stage targets" },
+    { "file": "integrations/specsmd/src/git/commands/start-intent-unconverted.test.ts", "verdict": "reviewed", "note": "regression only (f-5a0a9008082e), not linked in traceability" },
+    { "file": "integrations/specsmd/src/git/commands/start-scan-enotdir.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/start.ts", "verdict": "reviewed", "note": "ENOTDIR treated like ENOENT in assertNoActiveSession" },
+    { "file": "integrations/specsmd/src/git/commands/status-deciding-record.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/status-sources.ts", "verdict": "reviewed", "note": "orderHolders, problemsOf, branchOfTree" },
+    { "file": "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/status.ts", "verdict": "reviewed", "note": "intentBlock ordering and refusal text" },
+    { "file": "integrations/specsmd/src/git/finish/checks-bolt-branches.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/checks.ts", "verdict": "reviewed", "note": "built bolt/<id> added to the branch check" },
+    { "file": "integrations/specsmd/src/git/state/integration-history.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/state/integration.ts", "verdict": "reviewed", "note": "--grep filters and refusal on a thrown runner error" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "git-finish-checks-and-scans#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/finish/checks.ts:166",
+        "integrations/specsmd/src/git/finish/checks.ts:167",
+        "integrations/specsmd/src/git/finish/checks.ts:285-298",
+        "integrations/specsmd/src/git/finish/checks-bolt-branches.test.ts:124-136",
+        "integrations/specsmd/src/git/finish/checks-bolt-branches.test.ts:138-147"
+      ]
+    },
+    {
+      "ref": "git-finish-checks-and-scans#AC-2",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/git-model-residuals-93c27685/vc-02-test-plan.md:64",
+        "integrations/specsmd/src/git/finish/checks.ts:140-156",
+        "integrations/specsmd/src/git/state/verify-loop-legacy.test.ts:97"
+      ]
+    },
+    {
+      "ref": "git-finish-checks-and-scans#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/git-model-residuals-93c27685/vc-02-test-plan.md:65",
+        "integrations/specsmd/src/git/finish/checks.ts:291"
+      ]
+    },
+    {
+      "ref": "git-integration-robustness#AC-1",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/git-model-residuals-93c27685/vc-02-test-plan.md:66",
+        "integrations/specsmd/src/git/commands/integrate-single-merge.test.ts:152-163"
+      ]
+    },
+    {
+      "ref": "git-integration-robustness#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/state/integration.ts:161-162",
+        "integrations/specsmd/src/git/state/integration.ts:167-175",
+        "integrations/specsmd/src/git/state/integration-history.test.ts:148",
+        "integrations/specsmd/src/git/state/integration-history.test.ts:161-163",
+        "integrations/specsmd/src/git/state/integration-history.test.ts:281-287"
+      ]
+    },
+    {
+      "ref": "git-integration-robustness#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/commands/start.ts:617",
+        "integrations/specsmd/src/git/commands/start-scan-enotdir.test.ts:38-42",
+        "integrations/specsmd/src/git/commands/status-sources.ts:53-76",
+        "integrations/specsmd/src/git/commands/status.ts:481-486",
+        "integrations/specsmd/src/git/commands/integrate-resolve.ts:124",
+        "integrations/specsmd/src/git/commands/status-deciding-record.test.ts:163-172",
+        "integrations/specsmd/src/git/commands/status-deciding-record.test.ts:188-197",
+        "integrations/specsmd/src/git/commands/status-deciding-record.test.ts:239-245",
+        "integrations/specsmd/src/git/commands/status.ts:506-510",
+        "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts:55-60"
+      ]
+    },
+    {
+      "ref": "git-integration-robustness#AC-4",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/git-model-residuals-93c27685/vc-02-test-plan.md:69",
+        "memory-bank/bolts/git-model-residuals-93c27685/vc-03-implementation-notes.md:51-67",
+        "memory-bank/intents/parallelisation-followups-93c27685/requirements.md:141-143"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "git-integration-robustness#AC-3",
+      "title": "Status refusal for a record that cannot be read (not parsed) is untested",
+      "claim": "The new read-problem branch that feeds the status refusal text (a requirements.md that exists but readFile fails with a code other than ENOENT/ENOTDIR) is not exercised by any test; only the parse-error branch is asserted.",
+      "trigger": "requirements.md of the intent in the current tree is unreadable (for example EACCES or EISDIR) and no other source holds a v2 record; status --intent refuses, and no test asserts that the refusal names the file and the read error.",
+      "impact": "If the read branch stopped pushing to problems, the refusal would fall back to the bare convert instruction and hide the cause again without any test failing; the parse-error case, the main case of f-65d4bb85df9a, stays observed, so this is an untested clause.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/status-sources.ts",
+        "line_start": 282,
+        "line_end": 284,
+        "symbol": "SourceReader.load",
+        "snippet": "this.problems.push({ path, text: problem });"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/status-sources.ts:282-284", "role": "missing-guard", "note": "read-problem branch added by the bolt" },
+        { "ref": "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts:96-113", "role": "test", "note": "only an unterminated frontmatter (parse error) is used" },
+        { "ref": "integrations/specsmd/src/git/commands/status.ts:506-510", "role": "sink", "note": "refusal text built from problemsOf(file)" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "git-integration-robustness#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('status refusal names an unreadable requirements.md', async () => { const env = makeTopicEnv(); /* replace requirements.md by a directory of the same name, or chmod 000 when not root */ const run = await runGitCli(env.repo, ['status', '--intent', INTENT_ID], {}, env.deps); expect(run.code).toBe(3); expect(run.err).toContain(REQUIREMENTS_PATH); expect(run.err).toContain('cannot read'); });"
+      },
+      "recommendation": "Add one test that makes the record unreadable (not unparsable) and asserts the refusal names the file and the read error.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does git log honour grep.patternType=fixed for --grep? If so, IntegrationHistory.read (integrations/specsmd/src/git/state/integration.ts:161-162) would match the patterns '^Bolt:' and '^merge(.*): integrate bolt ' literally, list no commit, and every bolt would be reported as not integrated by intent finish and status; the code already neutralises log.showSignature with --no-show-signature but passes no --basic-regexp. This is a configuration boundary for the edge-case auditor.",
+      "why_unresolved": "The permission profile of the bolt blocks creating a scratch repository and running git with -c grep.patternType=fixed, so the git behaviour could not be confirmed."
+    },
+    {
+      "question": "Do the six new test files pass in this tree when run directly?",
+      "why_unresolved": "npx vitest and npm test are not on the allowlist of the permission profile; the verdicts rely on the green gate report green-0-1.json (ok true, failing_tests empty, tamper ok) and on reading the tests."
+    },
+    {
+      "question": "Should the docstring of checkWorkBranches (integrations/specsmd/src/git/finish/checks.ts:258-261, 'Branches recorded in git.branch of the bolts ... no other branch is read') be updated now that checkBoltRecords also passes the built bolt/<id> names that no record holds?",
+      "why_unresolved": "Documentation accuracy only; no behaviour depends on it and no standards rule covers stale docstrings."
+    }
+  ]
+}

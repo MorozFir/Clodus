@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-question-path-93c27685",
+  "round": 1,
+  "finding": "f-f52fe959a242",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:502-515",
+      "note": "a reply result with a question row but no asker_handle returns failed with NOT_DELIVERABLE_NO_ASKER, replied: true, final: true"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:237-242",
+      "note": "a final failure exits 3 and states that a redelivery cannot deliver it"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:282-286",
+      "note": "--redeliver refuses a delivery line with final: true"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/inbox.ts:465",
+      "note": "inbox --undelivered lists a failed delivery only when final !== true"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:45",
+      "note": "plan makes only a reply result without question (plain message row) final"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-03-implementation-notes.md:33",
+      "note": "the extension to question rows without asker is recorded as an implementation decision"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-03-implementation-notes.md:43",
+      "note": "Deviations section states no other deviation from the plan"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/test-helpers.ts:517-536",
+      "note": "replyRule always sets asker_handle (default WORKER_HANDLE); no test file references the NOT_DELIVERABLE_NO_ASKER reason"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a reply result that carries a question row without asker_handle is made final although the plan names only the no-question case, and whether this branch was redeliverable at base and is untested. bridge-orca.ts:502-515 makes it final (exit 3 at answer.ts:237-242, --redeliver refused at answer.ts:282-286, hidden from --undelivered at inbox.ts:465), while vc-01-plan.md:45 names only the plain message row, git show 1317ce0b of deliverThroughOrca returned a non-final failed outcome with 'redeliver once the worker is known', and rg finds no test using the NO_ASKER reason. The behaviour goes beyond the plan without being listed as a deviation and without a locked test, so it is a real low-severity scope decision for the bolt owner, as reported."
+}

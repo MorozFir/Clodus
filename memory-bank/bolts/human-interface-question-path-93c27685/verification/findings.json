@@ -1,0 +1,800 @@
+{
+  "bolt": "human-interface-question-path-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4f42982202c5c966c3b6755a6d5a1909dd07751f93f5c5ba7ce9d3b1053035e6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ce3948a0ef00",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:53:55Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:40Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-4f42982202c5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The digit-count regex rejects a value of 11 or more digits before the new range check, so such a value is refused with the message that it is not a positive whole number instead of the message that names the upper bound.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Guard: test /^[1-9][0-9]*$/ first, then refuse value.length > 10 || Number(value) > MAX_TIMEOUT_MS with the bound message.",
+            "ref": "integrations/specsmd/src/run/questions/commands.ts:134-137",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Plan: `timeoutOf` refuses a value above 2147453647 with exit 2 naming the bound.",
+            "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:48",
+            "role": "spec"
+          }
+        ],
+        "impact": "The user sees a wrong reason for a valid whole number beyond the timer range and is not told the limit; exit code 2 is still correct, so only the message is affected.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/commands.ts",
+          "line_end": 138,
+          "line_start": 128,
+          "snippet": "if (!/^[1-9][0-9]{0,9}$/.test(value)) {",
+          "symbol": "timeoutOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse every whole number above the bound with the message that names the bound, whatever its number of digits.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"names the bound for an 11-digit --timeout-ms\", async () => {\n  const result = await run(root, [\"ask\", \"--resume\", RESUME_ID, \"--timeout-ms\", \"99999999999\"], { env });\n  expect(result.exitCode).toBe(2);\n  expect(result.stderr).toContain(\"2147453647\");\n});"
+        },
+        "rule": "question-log-hygiene#AC-3",
+        "severity": "low",
+        "spec_ref": "question-log-hygiene#AC-3",
+        "title": "--timeout-ms with 11 or more digits is refused without naming the bound",
+        "trigger": "`aidlc-run ask --resume q-0000000a --timeout-ms 99999999999` (or `inbox --intent <id> --wait --timeout-ms 99999999999`): line 128 fails, exit 2 with `--timeout-ms must be a positive whole number of milliseconds`; line 134, which names 2147453647, is never reached. A 10-digit value such as 9999999999 gets the bound message."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info advisory finding; rationale in the verification report.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4f42982202c5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "60f8de0799097806a8cfdc0889ab0236535bc892321408b791a32b82562d0043",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "87703df5f063",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-60f8de079909",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "A reply call that fails with an exec timeout may still have been committed by Orca, but it is recorded as `failed` / `reply` without `replied`, and a coordinator process that ends after a successful reply but before recordDelivery leaves no delivery line at all; in both cases `--redeliver` takes the full path and posts the reply a second time.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "A killed reply call is a failed response with errorCode `exec-timeout`; whether Orca committed the reply is unknown.",
+            "ref": "integrations/specsmd/src/run/questions/orca.ts:57-64",
+            "role": "source"
+          },
+          {
+            "note": "A line without `replied` (or no line) takes the full redelivery, which posts the reply again.",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:301-310",
+            "role": "sink"
+          },
+          {
+            "note": "The delivery line is written only after the wake finishes. Guard: when reply.errorCode === \"exec-timeout\", record the attempt as reply-unknown and let the redelivery accept an already answered row (reply result `duplicate: true` or `question.status === \"answered\"`) as replied before it wakes.",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:226",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Both states are listed with the `--redeliver` command.",
+            "ref": "integrations/specsmd/src/run/questions/inbox.ts:463-467",
+            "role": "sink"
+          }
+        ],
+        "impact": "The worker receives a second answer message, or, if Orca refuses a second reply to an answered question row, every redelivery fails at the reply and the wake is never sent. This contradicts the AC-2 clause that `--redeliver` does not repeat replies. Both triggers need a slow Orca runtime or an interrupted coordinator, so the severity stays low; it would be raised if Orca turns a second reply into a second worker-visible message.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 497,
+          "line_start": 495,
+          "snippet": "return outcome(\"failed\", \"reply\", `reply: ${reply.error ?? \"failed\"}`);",
+          "symbol": "deliverThroughOrca"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Distinguish a reply whose outcome is unknown from one that certainly failed, and make the redelivery after it detect an already answered Orca row so that it proceeds to the wake without a second post.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not post a second reply after a reply whose outcome is unknown\", async () => {\n  // first answer: reply rule with delayMs > ORCA_CALL_TIMEOUT_MS (or a mocked callOrca returning errorCode \"exec-timeout\") while the fake records the call\n  await run(root, [\"answer\", ID, \"--intent\", INTENT, \"--option\", \"a\", \"--approved-by\", HUMAN], { env });\n  await run(root, [\"answer\", ID, \"--intent\", INTENT, \"--redeliver\"], { env });\n  const replies = orca.calls().filter((argv) => isCall(argv, \"orchestration\", \"reply\"));\n  expect(replies).toHaveLength(1);\n});"
+        },
+        "rule": "ask-resume-and-delivery#AC-2",
+        "severity": "low",
+        "spec_ref": "ask-resume-and-delivery#AC-2",
+        "title": "Reply with unknown outcome is not marked replied, so --redeliver posts it again",
+        "trigger": "(1) `orca orchestration reply --id msg_... --body ... --json` takes longer than ORCA_CALL_TIMEOUT_MS (30 s) and Orca commits the reply; callOrca returns `errorCode: \"exec-timeout\"`, line 496 returns a failed outcome without `replied`; `inbox --undelivered` lists the question with `--redeliver`, and redeliver (answer.ts:305-310) calls deliver -> deliverThroughOrca -> a second `orchestration reply`. (2) The coordinator terminal is closed during the up to 63 s of askerState plus terminal send after a successful reply; no delivery line is written (answer.ts:226 runs after the wake), `inbox --undelivered` lists it (last === null, inbox.ts:463-464), and `--redeliver` posts the reply again."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: Orca bridge idle/reply-outcome handling (run/questions/orca-bridge.ts).",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Pre-existing Orca bridge idle and reply-outcome handling.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "69ac25d77a80753f9f603542bf6aa10ae023ee02b12aeeb00664a84ecb139885",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7f7c0334674a",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:53:55Z",
+          "detail": "predates",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:41Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-69ac25d77a80",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-legacy-state",
+        "claim": "A failed delivery line written by the earlier code after a posted reply (error 'reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known', no `replied` field) still falls through to deliver() on --redeliver, so the reply to an escalation or free-text row is posted a second time before it is recorded final.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "wake-only path requires last.replied === true, absent on legacy lines",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:293",
+            "role": "missing-guard"
+          },
+          {
+            "note": "comment states lines without `replied` post the reply again",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:301-302",
+            "role": "source"
+          },
+          {
+            "note": "legacy failed line is not final, so it is listed with --redeliver",
+            "ref": "integrations/specsmd/src/run/questions/inbox.ts:465",
+            "role": "sink"
+          }
+        ],
+        "impact": "One duplicate 'Re:' message per legacy undelivered answer, exactly the symptom of f-40e50d42c178, for logs written before this change; no such line exists in the repository's intent logs today, which keeps it low.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/answer.ts",
+          "line_end": 310,
+          "line_start": 305,
+          "snippet": "await deliver(root, run, question, answer, request.method),",
+          "symbol": "redeliver"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a legacy failed line whose recorded error shows the reply was already posted as replied (or final) so --redeliver does not post the reply again.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "writeLog(root,[questionLine({id:QID,bolt:null,stage:null,source:{backend:'orca',message_id:'msg_esc7',terminal:null,run:RUN}}), answeredLine(QID,at(-60)), deliveryLine(QID,at(-60),{status:'failed',method:'reply',error:'reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known'})]); const orca = makeFakeOrca([REPLY_WITHOUT_QUESTION, ...coordinatorRules()]); await run(root,['answer',QID,'--intent',INTENT,'--redeliver'],{env:coordinatorOrcaEnv(orca)}); expect(replyCalls(orca)).toHaveLength(0);"
+        },
+        "rule": "ask-resume-and-delivery#AC-2",
+        "severity": "low",
+        "spec_ref": "ask-resume-and-delivery#AC-2",
+        "title": "--redeliver of a pre-change failed reply line posts the reply again",
+        "trigger": "Log with question (escalation row), answered, delivery {status:'failed', method:'reply', error:'reply sent, but Orca names no asking terminal to wake; redeliver once the worker is known'} from base 1317ce0b; inbox --undelivered lists it with the --redeliver command; running it calls orchestration reply a second time."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info advisory finding; rationale in the verification report.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "predates",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-69ac25d77a80.independent.json",
+            "verdict": "predates"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "6a81362005b2970035c7c9230299aa52957df443a09893a116aba541c42cb3da",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3a38edf0b1b0",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:41Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-6a81362005b2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "any principal able to append lines to the coordinator events.jsonl (for example through a bolt branch merged into the topic branch)",
+          "gain": "submitted text in an arbitrary Orca terminal, including the coordinator session"
+        },
+        "category": "control-regression",
+        "claim": "A redelivery after a posted reply types the wake line into the terminal handle stored in the last events.jsonl delivery line, so the rule that only the asker Orca names in the reply result may receive input now rests on the integrity of the event log file plus a form check.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "any string asker of a delivery line in events.jsonl is kept",
+            "ref": "integrations/specsmd/src/run/questions/log.ts:189",
+            "role": "source"
+          },
+          {
+            "note": "replied:true on the last delivery line selects the wake-only path",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:293",
+            "role": "source"
+          },
+          {
+            "note": "only the handle form is checked; the handle is not confirmed by Orca as the asker of the question's message id",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:325",
+            "role": "missing-guard"
+          },
+          {
+            "note": "terminal send --terminal <asker> --text <wake line> --enter",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:426-429",
+            "role": "sink"
+          },
+          {
+            "note": "stated control: only the asker Orca names in the reply result may receive typed input",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:498-503",
+            "role": "rule"
+          }
+        ],
+        "impact": "Whoever can append lines to the coordinator events.jsonl can steer the wake line (with the answer option and note text recorded in the same log) into any Orca terminal, including the coordinator or another worker, as submitted input. Reported as info because no path was found by which a non-coordinator principal writes the coordinator log (worker writes are bounded by the permission profile; the hook appends JSON-serialized lines only), and anyone who can write that log can already forge decision lines. Raise to medium if a worker or a merged bolt branch can add delivery lines to the coordinator events.jsonl.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/answer.ts",
+          "line_end": 332,
+          "line_start": 324,
+          "snippet": "? wakeAsker(run.env, question, answer, asker)",
+          "symbol": "wakeOnly"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Before a wake-only redelivery, obtain the asker for the question's Orca message id from Orca (a read-only query of the message row) and wake only when it equals the stored handle; otherwise refuse, so the event log can never choose a wake target on its own.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-693",
+        "severity": "info",
+        "spec_ref": "ask-resume-and-delivery#AC-2",
+        "title": "Redelivery wakes a terminal named by the event log, not by Orca",
+        "trigger": "The last delivery line of an Orca question in memory-bank/intents/<intent>/events.jsonl of the coordinator work tree is {\"type\":\"delivery\",\"status\":\"pending\",\"method\":\"reply\",\"replied\":true,\"asker\":\"term_<any-handle>\",...}; after 600 s inbox --undelivered lists it with the command 'aidlc-run answer <id> --redeliver', and running it calls terminal send --terminal term_<any-handle> --text 'aidlc-answer <id>: option ...; note: ...' --enter without asking Orca who the asker of the message is. At base_commit the same redelivery re-posted the reply and woke only the asker_handle Orca returned."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info advisory finding; rationale in the verification report.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "83d6249b5e82928c4e063ffd94b27aef61384792d58433565ca4cf2888c5d008",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1c1803a4acc2",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:42Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-83d6249b5e82",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "askerState treats only the Orca error code `timeout` as busy; when the `terminal wait` call itself is killed by the exec timer (error code `exec-timeout`), the state is `unknown`, so wakeAsker types the wake line into a terminal whose idleness is not known and records `delivered` / `reply+wake` once Orca accepts the input.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "An ExecTimeoutError becomes failure(error.code, ...), so errorCode is the exec error code, not `timeout`.",
+            "ref": "integrations/specsmd/src/run/questions/orca.ts:57-64",
+            "role": "source"
+          },
+          {
+            "note": "ExecTimeoutError sets code \"exec-timeout\".",
+            "ref": "integrations/specsmd/src/shared/errors.ts:91",
+            "role": "source"
+          },
+          {
+            "note": "Only `busy` skips the wake; `unknown` falls through to terminal send and a `delivered` outcome at line 453.",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:418-420",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: return response.errorCode === \"timeout\" || response.errorCode === \"exec-timeout\" ? \"busy\" : \"unknown\";",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:395",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The wake line lands in the input of a worker that is still blocked in `ask` and the delivery is recorded as delivered although idleness was never established - the outcome f-f689a887a0ae closed for the Orca-reported timeout. It needs an Orca runtime that hangs for more than 30 s, so it is rare; it would be raised if the Orca CLI runs against a remote runtime (pairing code), where slow calls are common.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 396,
+          "line_start": 394,
+          "snippet": "return response.errorCode === \"timeout\" ? \"busy\" : \"unknown\";",
+          "symbol": "askerState"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Treat a locally timed-out idle wait like the Orca-reported timeout: the asker is not known to be idle, so record `pending` and leave the wake to `--redeliver` or `--confirm-delivery`.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "vi.mock(\"./orca.js\", async (orig) => ({ ...(await orig()), callOrca: vi.fn(async (_env, args) => args[0] === \"terminal\" && args[1] === \"wait\" ? { ok: false, result: null, errorCode: \"exec-timeout\", error: \"timed out\" } : args[1] === \"send\" ? { ok: true, result: { send: { accepted: true } }, errorCode: null, error: null } : { ok: true, result: {}, errorCode: null, error: null }) }));\nit(\"does not wake an asker whose idle wait timed out locally\", async () => {\n  const outcome = await wakeAsker({}, question, answer, \"term_worker-1\");\n  expect(outcome).toMatchObject({ status: \"pending\", method: \"reply\", replied: true });\n  expect(vi.mocked(callOrca).mock.calls.some(([, a]) => a[1] === \"send\")).toBe(false);\n});"
+        },
+        "rule": "ask-resume-and-delivery#AC-3",
+        "severity": "low",
+        "spec_ref": "ask-resume-and-delivery#AC-3",
+        "title": "Idle wait that exceeds the call timeout counts as unknown and wakes a busy asker",
+        "trigger": "The coordinator runs `aidlc-run answer q-0a1b2c3d --option a --approved-by <name>` while the worker is still blocked in `ask` and the Orca runtime does not answer `orca terminal wait --terminal term_worker-1 --for tui-idle --timeout-ms 3000 --json` within IDLE_WAIT_MS + ORCA_CALL_TIMEOUT_MS (33 s); callOrca returns `{ ok: false, errorCode: \"exec-timeout\" }` (orca.ts:57-64, errors.ts:91) and line 395 maps it to `unknown`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: Orca bridge idle/reply-outcome handling (run/questions/orca-bridge.ts).",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Pre-existing Orca bridge idle and reply-outcome handling.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "ac759645feaffb733523e76516305f9ec754b6f8ca76ade77b9af079c5304821",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "30a567a19964",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:41Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ac759645feaf",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The new boolean members `replied` and `final` of DeliveryOutcome (and DeliveryEvent in types.ts:105,112) do not use the is/has/can prefix the standard requires, while the same diff names OrcaBatch.isAcked with the prefix.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`).",
+            "ref": "memory-bank/standards/coding-standards.md:64",
+            "role": "rule"
+          },
+          {
+            "note": "same diff uses isAcked",
+            "ref": "integrations/specsmd/src/run/questions/orca-import.ts:63",
+            "role": "source"
+          },
+          {
+            "note": "plan names the line fields replied and final",
+            "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:53",
+            "role": "spec"
+          }
+        ],
+        "impact": "Naming inconsistency only; the plan named the persisted line fields `replied` and `final`, so the field names of the JSON line may be an intended exception that the bolt owner can confirm.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 77,
+          "line_start": 77,
+          "snippet": "readonly replied?: boolean;",
+          "symbol": "DeliveryOutcome"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Use prefixed names for the in-memory DeliveryOutcome members, or record that persisted log-line fields are exempt from the boolean prefix rule.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#naming-conventions",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "New boolean fields replied and final lack is/has/can prefix",
+        "trigger": "Reading bridge-orca.ts:77 and :83 and types.ts:105 and :112."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info advisory finding; rationale in the verification report.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "cf1a86d6fa02d95828b6e26e5263911c01ea91957cae0f0f2c03d200a6e4f9fa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ccd2e91ebaaa",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:41Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-cf1a86d6fa02",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ignored-option",
+        "claim": "When the state file has no message id and a stored timeout, the resume re-issues the ask with the stored timeout and drops the `--timeout-ms` the worker passed, without telling the worker.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "timeoutOf returns the default 600000 when the option is absent, so an explicit value cannot be told apart from the default inside resumeThroughOrca.",
+            "ref": "integrations/specsmd/src/run/questions/commands.ts:167-171",
+            "role": "source"
+          },
+          {
+            "note": "Guard: when the re-issued wait differs from the requested one, run.stderr(`note: ${id} is re-issued with its stored timeout ${waitMs} ms; --timeout-ms applies only when the Orca message id is known\\n`).",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:324-328",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The worker's turn blocks far longer (or shorter) than the value it asked for with no indication why. Using the stored value is required by AC-1 (Orca rejects other parameters), so only the missing note is at issue.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 304,
+          "line_start": 303,
+          "snippet": "state.message_id === null ? (state.timeout_ms ?? timeoutMs) : timeoutMs;",
+          "symbol": "resumeThroughOrca"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Tell the worker on stderr that the stored timeout replaces the requested one for a re-issued ask.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "ask-resume-and-delivery#AC-1",
+        "severity": "info",
+        "spec_ref": "ask-resume-and-delivery#AC-1",
+        "title": "Resume of a died ask ignores an explicit --timeout-ms without a note",
+        "trigger": "A worker ran `aidlc-run ask ... --timeout-ms 3600000`, the process died before the message id was stored, and the worker resumes with `aidlc-run ask --resume q-0000000a --timeout-ms 60000`; line 304 picks 3600000 and the resume blocks up to one hour."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info advisory finding; rationale in the verification report.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f52fe959a242947f5c1aa27dcffa8ce20c4d177d551fb849e684e7505fe2e70a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "207cf8ddf2f3",
+      "history": [
+        {
+          "at": "2026-11-03T03:52:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:53:55Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:54:40Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f52fe959a242",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "deliverThroughOrca records a reply result that has a question row but no asker_handle as a final not-deliverable failure (exit 3, --redeliver refused, hidden from inbox --undelivered), whereas the plan makes only reply results without a question row final and the earlier code kept this case redeliverable; the branch has no test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "plan design: only a reply result without `question` (plain message row) is final",
+            "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:45",
+            "role": "spec"
+          },
+          {
+            "note": "decision taken during implementation; Deviations at line 43 says no other deviation",
+            "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-03-implementation-notes.md:33",
+            "role": "spec"
+          },
+          {
+            "note": "the only question-row reply fixture always carries asker_handle; no test reaches NOT_DELIVERABLE_NO_ASKER",
+            "ref": "integrations/specsmd/src/run/questions/test-helpers.ts:525-531",
+            "role": "test"
+          }
+        ],
+        "impact": "The coordinator loses the redeliver route for a real question whose asker Orca did not name at reply time; the worker can still read the posted reply via ask --resume. Raised to medium if Orca can name the asker later (transiently missing handle), lowered to info if the bolt owner accepts the decision recorded in the implementation notes.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 514,
+          "line_start": 504,
+          "snippet": "row === null ? NOT_DELIVERABLE_PLAIN_ROW : NOT_DELIVERABLE_NO_ASKER,",
+          "symbol": "deliverThroughOrca"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner decide whether a question row without asker is final; record the decision in the plan and lock a test for the chosen behaviour.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('question row without asker_handle: decided behaviour', async () => { const root = makeQuestionsRoot(); seedOrcaQuestion(root); const orca = makeFakeOrca([{ match: ['orchestration','reply'], stdout: ok({ message: { id: 'msg_r' }, question: { message_id: 'msg_q1', status: 'answered' } }) }, ...coordinatorRules()]); const r = await run(root, answerArgs(), { env: coordinatorOrcaEnv(orca) }); expect(r.exitCode).toBe(3); expect(eventsOfType(root,'delivery')[0]).toMatchObject({ final: true, error: 'not deliverable: Orca names no asking terminal for the question row of the reply' }); /* or exit 1 and listed in --undelivered, per the owner's decision */ });"
+        },
+        "rule": "ask-resume-and-delivery#AC-2",
+        "severity": "low",
+        "spec_ref": "ask-resume-and-delivery#AC-2",
+        "title": "Question row reply without asker_handle made final, beyond the plan",
+        "trigger": "orchestration reply returns {message:{...}, question:{message_id:'msg_q1', status:'answered'}} without asker_handle for an aidlc question asked with orchestration ask; answer exits 3 with 'not deliverable: Orca names no asking terminal for the question row of the reply' and the answer never appears in inbox --undelivered."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low/info advisory finding; rationale in the verification report.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f52fe959a242.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

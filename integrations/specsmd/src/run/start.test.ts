@@ -8,8 +8,13 @@
 // RU: планировщиком, запись и продолжение (истории bolt-runner-contract, backend-selection, stage-delegation-reconcile
 // RU: AC-7/EC-2; runner-plan PC-10..PC-12; worker-permission-profile EC-2; aidlc-run-wiring AC-2, AC-3, EC-1, EC-2).
 // RU: `aidlc-git` выполняется в процессе; ответы Orca дает поддельный запуск процессов.
+// EN: Admission and recording of concurrent starts under one lock, the retry of a failed start and the named causes of
+// EN: a failed start (stories run-start-admission-lock AC-1, AC-2, run-named-causes AC-1).
+// RU: Допуск и запись одновременных запусков под одной блокировкой, повтор неудавшегося запуска и именованные причины
+// RU: неудавшегося запуска (истории run-start-admission-lock AC-1, AC-2, run-named-causes AC-1).
 import {
   existsSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -23,16 +28,21 @@ import { loadExecutionConfig } from "./execution-config.js";
 import { admitStart } from "./scheduler/admit.js";
 import { readIntentBolts } from "./scheduler/dag.js";
 import { limitsFromConfig } from "./scheduler/limits.js";
-import { readRunState as readSchedulerState } from "./scheduler/state.js";
+import {
+  readRunState as readSchedulerState,
+  runStateLockDir,
+} from "./scheduler/state.js";
 import type {
   LimitKey,
   LoadedLimits,
   RunEntry as SchedulerRunEntry,
 } from "./scheduler/types.js";
+import type { RunExec } from "./types.js";
 import {
   B,
   INTENT,
   NOW,
+  PLENTY_MEMORY_MB,
   briefPath,
   cleanEnv,
   cleanupTempDirs,
@@ -1038,4 +1048,372 @@ describe("aidlc-run start admission property", () => {
       `counterexample ${JSON.stringify(details.counterexample)}: ${String(details.errorInstance)}`,
     ).toBe(false);
   }, 120_000);
+});
+
+// EN: A meeting point of concurrent starts: `arrive` resolves once every party has arrived, or `fallbackMs` after the
+// EN: first arrival, so a start that holds a lock while it waits never blocks the others for longer than that.
+// RU: Точка встречи одновременных запусков: `arrive` разрешается, когда пришли все участники, или через `fallbackMs`
+// RU: после первого прихода, поэтому запуск, ждущий под блокировкой, не задерживает остальных дольше этого.
+interface Barrier {
+  arrive(): Promise<void>;
+}
+
+function arrivalBarrier(parties: number, fallbackMs = 3000): Barrier {
+  let arrived = 0;
+  let release: () => void = () => undefined;
+  const opened = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    arrive(): Promise<void> {
+      arrived += 1;
+      if (arrived === 1) {
+        setTimeout(release, fallbackMs).unref();
+      }
+      if (arrived >= parties) {
+        release();
+      }
+      return opened;
+    },
+  };
+}
+
+// EN: Scheduler ports of one start: its first free-memory query of the admission waits at the barrier, so the
+// EN: admissions of all concurrent starts read the run state before any of them records its run.
+// RU: Порты планировщика одного запуска: его первый запрос свободной памяти при допуске ждет у барьера, поэтому
+// RU: допуски всех одновременных запусков читают состояние запусков до того, как любой из них запишет свой запуск.
+function barrierPorts(barrier: Barrier): TestPorts {
+  let first = true;
+  return {
+    scheduler: {
+      memAvailableMb: async () => {
+        if (first) {
+          first = false;
+          await barrier.arrive();
+        }
+        return PLENTY_MEMORY_MB;
+      },
+    },
+  };
+}
+
+// EN: Bolts without dependencies and with disjoint owned paths, started concurrently.
+// RU: Болты без зависимостей и с непересекающимися путями владения, запускаемые одновременно.
+const CONCURRENT = [B.long, B.many, B.short, B.simple] as const;
+
+// EN: Starts `bolts` at once on the subagent backend with the simulated git step.
+// RU: Запускает `bolts` одновременно на бэкенде subagent с имитацией шага git.
+async function startConcurrently(
+  fixture: RunFixture,
+  bolts: readonly string[],
+): Promise<RunResult[]> {
+  const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+  const barrier = arrivalBarrier(bolts.length);
+  return Promise.all(
+    bolts.map((bolt) =>
+      start(
+        fixture,
+        bolt,
+        ["--backend", "subagent"],
+        fake,
+        cleanEnv(),
+        barrierPorts(barrier),
+      ),
+    ),
+  );
+}
+
+describe("aidlc-run start admission and recording under one lock", () => {
+  it("run-start-admission-lock#AC-1 two concurrent starts at the limit max_parallel_bolts 1 admit exactly one and record one run", async () => {
+    // EN: Arrange: the limit is reached by one start.
+    // RU: Подготовка: лимит достигается одним запуском.
+    const fixture = makeRunFixture({ limits: { max_parallel_bolts: 1 } });
+    const bolts = [B.long, B.short];
+
+    // EN: Act: both starts at once.
+    // RU: Действие: оба запуска одновременно.
+    const runs = await startConcurrently(fixture, bolts);
+
+    // EN: Assert: one admitted, one refused by the limit, one run recorded.
+    // RU: Проверка: один допущен, один отклонен лимитом, записан один запуск.
+    const codes = runs.map((run) => run.code);
+    expect(
+      [...codes].sort((a, b) => a - b),
+      `exit codes ${codes.join(", ")}: ${runs.map((run) => run.stderr).join("\n")}`,
+    ).toEqual([0, 3]);
+    const refused = runs.find((run) => run.code !== 0);
+    expect(refused?.stderr).toContain("limit:max_parallel_bolts=1");
+    const recorded = await schedulerRuns(fixture.root);
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]?.bolt).toBe(bolts[codes.indexOf(0)]);
+  });
+
+  it("run-start-admission-lock#AC-1 property: for any number N of concurrent starts above the limit L, exactly L are admitted", async () => {
+    const fixture = makeRunFixture();
+    // EN: Generator: N from 2 to 4 concurrent starts and a limit L from 1 to N - 1.
+    // RU: Генератор: от 2 до 4 одновременных запусков N и лимит L от 1 до N - 1.
+    const sizes = fc
+      .integer({ min: 2, max: CONCURRENT.length })
+      .chain((count) =>
+        fc.tuple(fc.constant(count), fc.integer({ min: 1, max: count - 1 })),
+      );
+    const details = await fc.check(
+      fc.asyncProperty(sizes, async ([count, limit]) => {
+        rmSync(runStateFile(fixture.root), { force: true });
+        for (const bolt of CONCURRENT) {
+          rmSync(runDir(fixture.root, bolt), { recursive: true, force: true });
+        }
+        writeFileSync(
+          join(fixture.root, "memory-bank", "execution.yaml"),
+          `schema: aidlc-execution/v1\nmax_parallel_bolts: ${String(limit)}\nmin_free_memory_mb: 1024\n`,
+        );
+        const bolts = CONCURRENT.slice(0, count);
+
+        const runs = await startConcurrently(fixture, bolts);
+
+        const admitted = runs.filter((run) => run.code === 0);
+        expect(admitted, runs.map((run) => run.stderr).join("\n")).toHaveLength(
+          limit,
+        );
+        for (const run of runs.filter((item) => item.code !== 0)) {
+          expect(run.code, run.stderr).toBe(3);
+          expect(run.stderr).toContain(
+            `limit:max_parallel_bolts=${String(limit)}`,
+          );
+        }
+        expect(await schedulerRuns(fixture.root)).toHaveLength(limit);
+      }),
+      {
+        numRuns: 4,
+        seed: 20261103,
+        endOnFailure: true,
+        examples: [[[2, 1]]],
+      },
+    );
+    // EN: The outcome of the property is checked as an assertion with the counterexample in the message.
+    // RU: Итог свойства проверяется как утверждение с контрпримером в сообщении.
+    expect(
+      details.failed,
+      `counterexample ${JSON.stringify(details.counterexample)}: ${String(details.errorInstance)}`,
+    ).toBe(false);
+  }, 180_000);
+
+  it("run-start-admission-lock AC-2 regression: a start retried after a failed git step leaves one run entry of the bolt", async () => {
+    // EN: Arrange: a first start whose git step fails.
+    // RU: Подготовка: первый запуск, чей шаг git завершается сбоем.
+    const fixture = makeRunFixture();
+    const failed = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent"],
+      makeFakeExec(fixture, { gitExit: 4 }),
+    );
+    expect(failed.code).toBe(4);
+
+    // EN: Act: the retry.
+    // RU: Действие: повтор.
+    const retried = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent"],
+      makeFakeExec(fixture, { gitStart: "simulated" }),
+    );
+
+    // EN: Assert: one run entry of the bolt.
+    // RU: Проверка: одна запись запуска болта.
+    expect(retried.code, retried.stderr).toBe(0);
+    const runs = await schedulerRuns(fixture.root);
+    expect(runs.filter((entry) => entry.bolt === B.short)).toHaveLength(1);
+  });
+});
+
+// EN: Holds the run-state lock of the fixture intent as a live process would (the pid of the test process, created
+// EN: now), so every writer of the run state waits for it until its lock timeout.
+// RU: Удерживает блокировку состояния запусков намерения фикстуры так, как это сделал бы живой процесс (pid тестового
+// RU: процесса, создана сейчас), поэтому каждая запись состояния запусков ждет ее до тайм-аута блокировки.
+function holdRunStateLock(root: string): string {
+  const dir = runStateLockDir(root, INTENT);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, ".lock"),
+    JSON.stringify({
+      pid: process.pid,
+      createdAt: new Date().toISOString(),
+      token: "held-by-another-start",
+    }),
+  );
+  return dir;
+}
+
+const isBoltStart = (argv: readonly string[]): boolean =>
+  argv.some(
+    (word, index) =>
+      word.endsWith("aidlc-git.js") && argv[index + 1] === "bolt",
+  );
+
+describe("aidlc-run start named causes", () => {
+  it("run-named-causes#AC-1 start --resume of a run whose worktree is missing names the missing worktree and its path", async () => {
+    // EN: Arrange: the recorded worktree of the run is not a registered worktree.
+    // RU: Подготовка: записанный worktree запуска не зарегистрирован.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const stray = join(makeTempDir("aidlc-run-missing-"), "removed");
+    writeSchedulerRuns(fixture.root, [
+      schedulerRun(B.short, {
+        backend: "subagent",
+        worktree: stray,
+        branch: `bolt/${B.short}`,
+        handle: "agent-1",
+      }),
+    ]);
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await start(
+      fixture,
+      B.short,
+      ["--backend", "subagent", "--resume"],
+      fake,
+    );
+
+    // EN: Assert: the class and the path.
+    // RU: Проверка: класс и путь.
+    expect(run.code, run.stderr).toBe(3);
+    expect(run.stderr).toMatch(/missing worktree/i);
+    expect(run.stderr).toContain(stray);
+  });
+
+  it("run-named-causes#AC-1 start with an invalid run entry in run-state.json names the bad record and the file", async () => {
+    // EN: Arrange: a run entry with a status outside the schema.
+    // RU: Подготовка: запись запуска со статусом вне схемы.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+    writeSchedulerRuns(fixture.root, [
+      {
+        ...schedulerRun(B.long, { backend: "subagent" }),
+        status: "lost",
+      } as unknown as SchedulerRunEntry,
+    ]);
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await start(fixture, B.short, ["--backend", "subagent"], fake);
+
+    // EN: Assert: the class and the file; nothing started.
+    // RU: Проверка: класс и файл; ничего не запущено.
+    expect(run.code).not.toBe(0);
+    expect(run.stderr).toMatch(/bad record/i);
+    expect(run.stderr).toContain(
+      `memory-bank/intents/${INTENT}/run-state.json`,
+    );
+    expect(fake.gitCalls()).toEqual([]);
+  });
+
+  it("run-named-causes#AC-1 start while the run-state lock is held names the lock timeout and the lock directory", async () => {
+    // EN: Arrange: another live writer holds the run-state lock.
+    // RU: Подготовка: другой живой писатель удерживает блокировку состояния запусков.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitStart: "simulated" });
+    holdRunStateLock(fixture.root);
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await start(fixture, B.short, ["--backend", "subagent"], fake);
+
+    // EN: Assert: the class and the lock directory; no run recorded, no git step.
+    // RU: Проверка: класс и каталог блокировки; запуск не записан, шага git нет.
+    expect(run.code).not.toBe(0);
+    // EN: The class is checked as a boolean, so the failure text carries only the actual message.
+    // RU: Класс проверяется как логическое значение, поэтому текст сбоя содержит только фактическое сообщение.
+    expect(
+      run.stderr.toLowerCase().includes("lock timeout"),
+      `class of the lock wait named in: ${run.stderr}`,
+    ).toBe(true);
+    expect(run.stderr).toContain(`memory-bank/intents/${INTENT}/.run-lock`);
+    expect(runEntryOf(fixture.root, B.short)).toBeUndefined();
+    expect(fake.gitCalls()).toEqual([]);
+  }, 60_000);
+
+  it("run-named-causes#AC-1 a failed aidlc-git bolt start names the git failure and the command and keeps its exit code", async () => {
+    // EN: Arrange: the git step exits 4.
+    // RU: Подготовка: шаг git завершается с кодом 4.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, { gitExit: 4 });
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await start(fixture, B.short, ["--backend", "subagent"], fake);
+
+    // EN: Assert: the class, the command and the exit code.
+    // RU: Проверка: класс, команда и код завершения.
+    expect(run.code).toBe(4);
+    expect(run.stderr).toMatch(/git failure/i);
+    expect(run.stderr).toContain(`aidlc-git bolt start ${B.short}`);
+  });
+
+  it("run-named-causes#AC-1 a failing rollback is appended to the error of the failed start and never replaces it", async () => {
+    // EN: Arrange: the git step exits 4 and, while it runs, the run state becomes unreadable, so the removal of the
+    // EN: recorded run fails during the rollback.
+    // RU: Подготовка: шаг git завершается с кодом 4, и пока он идет, состояние запусков становится нечитаемым, поэтому
+    // RU: удаление записанного запуска при откате завершается сбоем.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture, {
+      gitExit: 4,
+      onBoltStart: () => {
+        writeFileSync(runStateFile(fixture.root), "{ not json\n");
+      },
+    });
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await start(fixture, B.short, ["--backend", "subagent"], fake);
+
+    // EN: Assert: the original error with its exit code first, the failed rollback appended, no claim of a rollback.
+    // RU: Проверка: сначала исходная ошибка с ее кодом, затем дописанный сбой отката, без утверждения об откате.
+    expect(run.code, run.stderr).toBe(4);
+    expect(run.stderr).toContain(`aidlc-git bolt start ${B.short}`);
+    expect(run.stderr).toContain("worktree path is taken by another bolt");
+    expect(run.stderr).toContain("run-state.json");
+    expect(
+      run.stderr.indexOf("worktree path is taken by another bolt"),
+    ).toBeLessThan(run.stderr.indexOf("run-state.json"));
+    expect(run.stderr).not.toContain("the run was rolled back");
+  });
+
+  it("run-named-causes#AC-1 a git step that fails after aidlc-git created the worktree names the command, the branch and the worktree and claims no rollback of them", async () => {
+    // EN: Arrange: `aidlc-git bolt start` creates the branch and the worktree, then its output carries no JSON result.
+    // RU: Подготовка: `aidlc-git bolt start` создает ветку и worktree, затем его вывод не содержит JSON-результата.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const exec: RunExec = async (argv, options) => {
+      const result = await fake.exec(argv, options);
+      if (isBoltStart(argv)) {
+        return { ...result, stdout: "bolt started\n" };
+      }
+      return result;
+    };
+    const worktree = worktreeOf(fixture, B.short);
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await runRun(
+      fixture,
+      ["start", B.short, "--backend", "subagent", "--json"],
+      { exec, env: cleanEnv() },
+    );
+
+    // EN: Assert: the command, the planned branch and worktree are named; the worktree is left and no message claims
+    // EN: that the branch or the worktree were removed.
+    // RU: Проверка: названы команда, планируемые ветка и worktree; worktree остается, и сообщение не утверждает, что
+    // RU: ветка или worktree удалены.
+    expect(run.code).not.toBe(0);
+    expect(run.stderr).toContain(`aidlc-git bolt start ${B.short}`);
+    expect(run.stderr).toContain(`bolt/${B.short}`);
+    expect(run.stderr).toContain(worktree);
+    expect(run.stderr).not.toMatch(
+      /(?:branch|worktree)e?s? (?:were|was) (?:removed|rolled back)/i,
+    );
+    expect(existsSync(worktree)).toBe(true);
+    expect(runEntryOf(fixture.root, B.short)).toBeUndefined();
+  });
 });

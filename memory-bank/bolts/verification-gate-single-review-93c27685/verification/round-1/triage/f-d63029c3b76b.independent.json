@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-d63029c3b76b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/config.ts:942-953", "note": "loadEffectiveConfig reads the top-level review key of bolt.md and throws reviewKeyError when it is present; absent at base_commit 2579bec5" },
+    { "ref": "integrations/specsmd/src/gate/tests/config.ts:765-769", "note": "the ConfigError names the key and says to delete it" },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:173", "note": "aidlc-gate init calls loadEffectiveConfig for the bolt" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:194-197", "note": "the aidlc-run start permission profile calls loadEffectiveConfig for any bolt type whenever verification.yaml exists" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:295-299", "note": "buildPermissionProfile always calls verificationCommands" },
+    { "ref": "memory-bank/bolts/verification-gate-limits-93c27685/bolt.md:5-7", "note": "status planned and review: end-of-bolt; grep shows the same line 7 in 10 other planned sibling bolts of the intent" },
+    { "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-01-plan.md:90-93", "note": "plan leaves old tokens in memory-bank/bolts/** as history records, which includes bolts that have not run" },
+    { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/review-mode-removal.md:17-24", "note": "story asks for the key removed everywhere with no dead configuration; AC-3 asks for the named error" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim is that planned sibling bolts still carry `review: end-of-bolt`, and that the new rejection in loadEffectiveConfig blocks `aidlc-gate init` and `aidlc-run start` for them. config.ts:951-952 throws when the key is present, both entry points call it (commands-lifecycle.ts:173, profile.ts:197 via 299 for any bolt type), and 11 planned bolts of the intent have the key on line 7; the plan counts these unrun bolts as history records, so the migration leaves configuration that now breaks, which goes against the story's goal of removing the key everywhere. The harm is limited because the error is the named error AC-3 asks for and it tells the user to delete one line, so each bolt is blocked only until a one-line edit, which fits low better than medium."
+}

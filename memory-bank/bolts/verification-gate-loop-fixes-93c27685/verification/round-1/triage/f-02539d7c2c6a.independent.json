@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-02539d7c2c6a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-03-implementation-notes.md:90-91",
+      "note": "Notes state the fifth reason is reached only when the runner fails for a reason other than a timeout or a spawn failure."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:133-145",
+      "note": "The close handler resolves (does not reject) with status and signal passed through, so a signal-terminated child is a normal result."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:21-22",
+      "note": "ExecResult types status as number | null next to a separate signal field."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:164",
+      "note": "execOk formats result.status ?? result.signal, showing the module itself treats a null status with a signal as the signal-kill case."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-step.ts:69-76",
+      "note": "On the resolved path runStep copies result.status to exitStatus with timedOut false and drops the signal."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:92-97",
+      "note": "exitStatus null without timeout returns the 'did not report an exit status' reason before parseFailingTests at line 99 is ever reached."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a coverage command that the runner resolves normally can still arrive at coverageFailureDetail with exitStatus null. exec.ts resolves the close event with status and signal as given (lines 133-145), and line 164 of the same module shows that a null status with a signal is the expected signal-kill shape; run-step.ts:69-76 then passes exitStatus null with timedOut false and drops the signal, and green.ts:92-97 returns the fifth reason without parsing failing tests. The notes at vc-03-implementation-notes.md:90-91 are therefore wrong to say the reason is reached only on a runner error, and the reported low severity fits because the reason names no invented test."
+}

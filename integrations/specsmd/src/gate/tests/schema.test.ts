@@ -40,6 +40,10 @@ describe("verification-config schema", () => {
     string,
     unknown
   >;
+  const loop = example.loop as Record<string, unknown>;
+  delete loop.max_rounds;
+  delete loop.max_extra_rounds;
+  loop.max_fix_passes = 1;
 
   it("accepts the example config of design 4.15", () => {
     expect(checkSchema(schema, example)).toEqual([]);

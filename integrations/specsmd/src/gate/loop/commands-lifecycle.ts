@@ -10,10 +10,15 @@ import { readFrontmatter } from "../../shared/frontmatter.js";
 import { globMatchAny } from "../../shared/glob.js";
 import { revParse } from "../../shared/git.js";
 import { loadOrCreateLedger } from "../ledger/ledger-file.js";
-import { loadEffectiveConfig, snapshotConfig } from "../tests/config.js";
+import {
+  isSingleRound,
+  loadEffectiveConfig,
+  snapshotConfig,
+} from "../tests/config.js";
 import { readConflicts, openConflicts } from "./conflicts.js";
 import { workSets } from "./decide.js";
 import {
+  approverOf,
   authorizeGateDecision,
   ConditionError,
   decisionRequest,
@@ -26,17 +31,28 @@ import {
   nowOf,
   openContext,
   readBoltType,
+  readRecommendation,
+  recommendationReason,
+  refuseLegacyRecommendation,
   repoPath,
   reply,
   requirePhase,
   recordGateDecision,
   saveState,
+  withHistoryReason,
   type Clock,
 } from "./context.js";
-import { transitionOwner } from "./phases.js";
+import {
+  extensionHolds,
+  extensionStalled,
+  readExtensionStall,
+} from "./advance.js";
+import { nextCommand, transitionOwner } from "./phases.js";
 import { decisionMarkOf } from "./report.js";
 import {
   createState,
+  extraRoundsUsed,
+  fixPassesUsed,
   limitsOf,
   logEvent,
   moveTo,
@@ -202,6 +218,11 @@ export async function runInit(
 // RU: Строки `status` о лимитах; строка истории появляется только после изменения бюджета.
 function budgetLines(state: LoopState): string[] {
   const limits = limitsOf(state);
+  if ("rule_version" in limits) {
+    return [
+      `limits: single review round (rule_version ${String(limits.rule_version)}), fix passes used ${String(limits.fix_passes_used)} of ${String(limits.max_fix_passes)}`,
+    ];
+  }
   const history = state.budget_history ?? [];
   const lines = [
     `limits: max_rounds ${String(limits.max_rounds)}, max_extra_rounds ${String(limits.max_extra_rounds)}, extra rounds used ${String(limits.extra_rounds_used)}, effective ${String(limits.effective_max_rounds)}`,
@@ -232,6 +253,7 @@ export async function runStatus(
     (state.selected_for_fix ?? []).flatMap((item) => item.findings),
   );
   const open = openConflicts(conflicts).length;
+  const stall = extensionStalled(state, ledger, conflicts);
   // EN: Records written before the decision keys existed are shown as human decisions with level unknown.
   // RU: Записи, сделанные до появления ключей решения, показываются как решения человека с уровнем unknown.
   const checkpoints = Object.fromEntries(
@@ -245,10 +267,14 @@ export async function runStatus(
     ...decisionMarkOf(change),
   }));
   return reply(ctx, state, "status", {
+    next: nextCommand(state, stall),
     result: {
+      ...(stall === null ? {} : { advanceable: stall }),
       base_commit: state.base_commit,
       checkpoints,
-      extra_rounds_used: state.extra_rounds_used,
+      ...(isSingleRound(state.config.loop)
+        ? { fix_passes_used: fixPassesUsed(state) }
+        : { extra_rounds_used: extraRoundsUsed(state) }),
       limits: limitsOf(state),
       budget_history: budgetHistory,
       selected_for_fix: state.selected_for_fix ?? [],
@@ -263,6 +289,7 @@ export async function runStatus(
       `round: ${String(state.round)}`,
       `open load-bearing: ${String(sets.loadBearing.length)}`,
       `open conflicts: ${String(open)}`,
+      ...(stall === null ? [] : [`advanceable: ${stall.reason}`]),
       ...budgetLines(state),
     ],
   });
@@ -280,8 +307,13 @@ export async function runPhase(
   return locked(ctx, async () => {
     const state = await loadState(ctx);
     if (state.phase === target) {
+      const stall = await readExtensionStall(ctx.paths, state);
       return reply(ctx, state, "phase", {
-        lines: [`already in phase ${target}`],
+        lines: [
+          `already in phase ${target}`,
+          ...(stall === null ? [] : [`advanceable: ${stall.reason}`]),
+        ],
+        next: nextCommand(state, stall),
       });
     }
     const owner = transitionOwner(state.phase, target);
@@ -300,7 +332,21 @@ export async function runPhase(
         `phase ${target} needs CP-A: run aidlc-gate checkpoint --name plan first`,
       );
     }
-    const next = moveTo(state, target, nowOf(ctx), "phase");
+    let detail: string | undefined;
+    if (state.phase === "extending-tests" && target === "reporting") {
+      // EN: The extension advances only when nothing is left to extend; otherwise the holds are named.
+      // RU: Расширение продвигается, только если расширять нечего; иначе называются удерживающие причины.
+      const ledger = await loadOrCreateLedger(ctx.paths.ledgerPath, ctx.bolt);
+      const conflicts = await readConflicts(ctx.paths.conflictsPath, ctx.bolt);
+      const stall = extensionStalled(state, ledger, conflicts);
+      if (stall === null) {
+        throw new UsageError(
+          `phase extending-tests -> reporting is refused while the extension has work: ${extensionHolds(state, ledger, conflicts).join("; ")}`,
+        );
+      }
+      detail = stall.reason;
+    }
+    const next = moveTo(state, target, nowOf(ctx), "phase", detail);
     await saveState(ctx, next);
     return reply(ctx, next, "phase", {
       artifacts: [repoPath(ctx, ctx.paths.statePath)],
@@ -317,10 +363,8 @@ export async function runCheckpoint(
   if (!CHECKPOINT_NAMES.includes(name)) {
     throw new UsageError(`unknown checkpoint "${name}"`);
   }
-  const approvedBy = nonBlank(
-    cmd.requireString("approved-by"),
-    "--approved-by",
-  );
+  const recommendation = readRecommendation(cmd, `checkpoint --name ${name}`);
+  const approvedBy = approverOf(cmd, recommendation);
   const isReject = cmd.getFlag("reject");
   const reasonOption = cmd.getString("reason");
   if (!isReject && reasonOption !== undefined) {
@@ -330,13 +374,15 @@ export async function runCheckpoint(
     throw new UsageError("--reason is required with --reject");
   }
   const reason = isReject ? nonBlank(reasonOption ?? "", "--reason") : "";
-  const request = decisionRequest(cmd, "checkpoint", [
-    "--name",
-    name,
-    ...(isReject ? ["--reject"] : []),
-  ]);
+  const request = decisionRequest(
+    cmd,
+    "checkpoint",
+    ["--name", name, ...(isReject ? ["--reject"] : [])],
+    recommendation,
+  );
   return locked(ctx, async () => {
     const state = await loadState(ctx);
+    refuseLegacyRecommendation(state, request);
     const required: Record<CheckpointName, Phase> = {
       plan: "planning",
       tests: "locking",
@@ -361,18 +407,24 @@ export async function runCheckpoint(
       );
     }
     const now = nowOf(ctx);
+    const recommended = recommendationReason(request);
     let next: LoopState = {
       ...state,
       checkpoints: {
         ...state.checkpoints,
-        [name]: { approved_by: approvedBy, at: now, ...decision.fields },
+        [name]: {
+          approved_by: approvedBy,
+          at: now,
+          ...decision.fields,
+          ...recommended,
+        },
       },
     };
     next = logEvent(
       next,
       now,
       "checkpoint",
-      `${name} approved by ${approvedBy}`,
+      `${name} approved by ${approvedBy}${recommended.reason === undefined ? "" : ` (${recommended.reason})`}`,
     );
     if (name === "tests") {
       next = moveTo(next, "implementing", now, "checkpoint", "tests approved");
@@ -458,13 +510,9 @@ async function rejectCheckpoint(
       artifacts.push(repoPath(ctx, to));
     }
   }
-  const next = moveTo(
-    base,
-    target,
-    now,
-    "checkpoint-rejected",
-    detail,
-    decision.fields,
+  const next = withHistoryReason(
+    moveTo(base, target, now, "checkpoint-rejected", detail, decision.fields),
+    recommendationReason(decision.request),
   );
   try {
     await saveState(ctx, next);

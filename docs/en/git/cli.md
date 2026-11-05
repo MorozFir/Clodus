@@ -142,7 +142,8 @@ aidlc-git bolt start <bolt-id> [--isolated]
 Without `--isolated` and with `bolt_branches: when-isolated` the bolt is a session bolt: no branch is created and the `git:`
 block of `bolt.md` records the topic branch, the topic worktree, `provider: null` and the topic tip as `base_commit`. With
 `--isolated` the block records the provider, `bolt/<bolt-id>`, its worktree and the topic tip, and a `branch-created` event
-is added to `construction-log.md`. Exit codes: `0` success; `2` an invalid bolt id; `3` `bolt.md` missing at the topic
+is added to `construction-log.md`. A regular file named like a bolt id (not a directory) in the bolt scan is ignored
+instead of failing with `ENOTDIR`. Exit codes: `0` success; `2` an invalid bolt id; `3` `bolt.md` missing at the topic
 tip, a bolt of another intent, a bolt already integrated or already started, a bolt of `requires_bolts` not integrated into
 the topic branch (named), a session bolt requested outside the topic worktree or while another session bolt of the intent
 is not complete, an existing path or branch, a failed worktree provider; `7` invalid configuration. Result: `bolt`,
@@ -234,7 +235,11 @@ Reports, for the intent or for every intent of the current tree, the topic branc
 worktree and state: `integrated`, `unmerged`, `missing`, `legacy` or `unknown`. Whether a bolt is integrated is read from the
 history of the topic branch (the trailer `Bolt: <bolt-id>`); a session bolt reports the topic branch as its branch. Records
 come from the current tree, from every worktree and from the tips of the branches the records name, in that order of
-precedence. Intents without a `git:` block are marked `(legacy)`. Text output: `intent <id>`, then one line for the topic
+precedence. When the record is held only outside the current tree, the deciding record is chosen by content, not by the
+order of the worktrees: a record of schema v2 first, then the worktree named by `topic_worktree` or holding the topic
+branch of the block, then path order; `integrate` uses the same order. A record that is not v2 or cannot be parsed is
+refused with the conversion instruction and, appended, the file and the parse error. Intents without a `git:` block are
+marked `(legacy)`. Text output: `intent <id>`, then one line for the topic
 branch and one per bolt. Result: `intents`, `warnings`. Exit codes: `0` unless the intent is not found (`3`) or the
 configuration is invalid (`7`).
 
@@ -246,13 +251,27 @@ aidlc-git intent finish [<intent-id>] [--summary <text>] [--breaking <text>]... 
 
 Run on the topic branch (in the topic worktree). Fetches (unless `--no-fetch`), runs the completion checks and, if all pass,
 writes `memory-bank/intents/<intent-id>/merge-request.md`. Checks: every bolt and unit complete; every bolt with a `git:`
-block integrated into `HEAD` (a commit with the trailer `Bolt: <bolt-id>`); no unmerged bolt branch of the intent; mirrored
+block integrated into `HEAD` (a commit with the trailer `Bolt: <bolt-id>`; the integration history is read with
+`--grep` filters on the trailer and on the integration subject, and a failed or oversized read is a refusal naming the
+ref); no unmerged bolt branch of the intent, including `bolt/<directory name>` of every bolt record of the intent also
+when the record names no branch (the id is the directory name, never parsed from a branch name); mirrored
 `docs/en` and `docs/ru` paths and README files for the changed paths; no added line in the diff against
 `<remote>/<target>` that matches `commit.forbidden_patterns` outside `.claude/`, `.specsmd/`, `memory-bank/`, `CLAUDE.md`,
 `CLAUDE.local.md`. A failed check never hides another: every failure is reported with its evidence and the command exits
 `3` with `result.failures` (fields `check`, `message`, `path`, `line`, `pattern`, `branch`, `bolt`, `unit`). A bolt without a
 `git:` block only produces a warning. Exit codes: `0` success; `3` failed checks or a missing target branch; `5` the fetch
 failed; `7` invalid configuration. Result: `intent`, `topic`, `base`, `file`, `title`, `warnings`.
+
+The body of the MR/PR file stays within `merge_request.body_max_length` (default 65536 characters, see
+[Configuration](configuration.md), section 3.4). When the full body is longer, the changes section is condensed step by
+step, each step only if the previous result is still too long: (1) files under `memory-bank/` that belong to other bolts
+and intents than the finished one are replaced by one summary line (a bolt belongs to the intent when its id ends with `-`
+and the intent hash; an intent directory belongs only when its name equals the intent id); (2) modules with more than
+`merge_request.module_files_threshold` files are listed as counts per status and directory; (3) every module is listed as
+counts; (4) one total line. Counts are printed in the order A, M, D, T, U, X and kinds without changes are omitted. When
+even the total line does not fit, the command exits `3` naming the limit and `body_max_length`. The full per-file list is
+never lost: the frontmatter of the MR/PR file holds the key `files` with one `<kind> <path>` entry per file, validated
+when the file is read. The same applies to the documents of `release` and `hotfix`.
 
 ### 3.10 pr prepare
 

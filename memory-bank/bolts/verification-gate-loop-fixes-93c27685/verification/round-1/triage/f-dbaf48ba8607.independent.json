@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-dbaf48ba8607",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:133-144",
+      "note": "On close the child resolves with status and signal; a signal-terminated child has status null and signal set."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-step.ts:69-76",
+      "note": "runStep copies result.status into exitStatus and drops result.signal; StepRun (lines 11-23) has no signal field."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:103-113",
+      "note": "Output above maxBuffer rejects with ExecError code exec-output-limit and no spawnErrorCode."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-step.ts:87-102",
+      "note": "That ExecError skips the ConfigError branch and returns exitStatus null with only the error message as output."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:92-97",
+      "note": "exitStatus null returns the generic reason before parseFailingTests at line 99 is reached, so no failing_tests for either case."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/green.ts:509-527",
+      "note": "Coverage step with no data (exitStatus not 0) always takes coverageFailureDetail."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/coverage-failure-names-test.md:22-23",
+      "note": "AC-1 asks to name the failing test, AC-2 asks to name the reason for other failures."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a signal-killed or output-overflowing coverage run reaches coverageFailureDetail with exitStatus null and loses the real cause and the failing tests. exec.ts resolves a signal kill with status null and runStep drops the signal, while an output overflow becomes a non-spawn ExecError that runStep maps to exitStatus null; green.ts:92-97 then returns 'coverage command did not report an exit status' and returns before parseFailingTests at line 99 runs. The code was added by this bolt (absent at base_commit d2e6da9d), so the defect is real as stated; low fits because the cases are rare and output_tail still shows the overflow message or the last output lines."
+}

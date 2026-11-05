@@ -458,12 +458,26 @@ patches:
     result_sha256:
       .claude/agents/specsmd-construction-agent.md: 453fd4a469c8b42648702bddd6aaf18c306cbc70df1f2bc4720a5b0a951bbbab
       .claude/commands/specsmd-construction-agent.md: 67557844deb890ca0a27d723c26863795acf2609bc781a431e57e0a992f06601
-      .specsmd/aidlc/agents/construction-agent.md: 8388a4b48cef4ab19de87fc34f3ac32707bbbcbb0e04cee5cc02a21ce5872810
-      .specsmd/aidlc/scripts/bolt-complete.cjs: 0ee9c3f285b2370e18f8183962e53a60ac99410b4de855d74141a1e8a9779c09
+      .specsmd/aidlc/agents/construction-agent.md: b6fee8a084685ad32d24d5206c9cfae6b7b63e98b9b41c8e475b21fca68fb5df
+      .specsmd/aidlc/scripts/bolt-complete.cjs: 76375a5a4ff02b74e4a8267a146b4df4e40a85203761587473ae16c13b282011
       .specsmd/aidlc/skills/construction/bolt-list.md: 4c1c6b67aa29f5d80f01b5729407cee67cc56467a824be0786dad89c679e55e2
       .specsmd/aidlc/skills/construction/bolt-start.md: bce9436f7b27582f1fcaf972333b3b07a64c27fe75a3f2e0b8ae3fd5f765c4d6
       .specsmd/aidlc/skills/inception/bolt-plan.md: 138672293c4eb3adca4421b39df04ebceb0af890dd7c7bd27c2d6ddf20088411
       .specsmd/aidlc/skills/inception/units.md: 52fcd02c440382b85e856159ba098ebd28a46b0edc85127bd5da25b6336ad7c1
+    upstreamable: false
+  - id: autonomy-check-on-activation
+    file: third_party/specsmd/patches/autonomy-check-on-activation.patch
+    summary: Inception and construction agents ask for the autonomy level on activation when the intent has no autonomy key of its own
+    rationale: An intent written by hand reached inception at the project default without a question; intent-create step 0a was the only place the level was asked
+    targets:
+      - .specsmd/aidlc/agents/construction-agent.md
+      - .specsmd/aidlc/agents/inception-agent.md
+    base_sha256:
+      .specsmd/aidlc/agents/construction-agent.md: b6fee8a084685ad32d24d5206c9cfae6b7b63e98b9b41c8e475b21fca68fb5df
+      .specsmd/aidlc/agents/inception-agent.md: 5e3298c820911f7c1c87d458240a556bc159c7ab5bb73638d9b4ecd36414f5d0
+    result_sha256:
+      .specsmd/aidlc/agents/construction-agent.md: d4518bfb147431f591a2e421187513a90ff889d7bf8de44c27591d0153cc4583
+      .specsmd/aidlc/agents/inception-agent.md: d9b40087708542a4153957c2a658a18714ce60843bb777b4ef46c5c9d26f0e87
     upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"

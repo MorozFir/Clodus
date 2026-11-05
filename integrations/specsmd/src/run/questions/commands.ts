@@ -11,7 +11,12 @@ import { AidlcError, formatError, UsageError } from "../../shared/errors.js";
 import { EXIT_ERROR } from "../../shared/exit-codes.js";
 import { runAnswer, type AnswerRequest } from "./answer.js";
 import { runAsk, runResume } from "./ask.js";
-import { DEFAULT_ASK_TIMEOUT_MS, type AskOutcome } from "./bridge-orca.js";
+import {
+  DEFAULT_ASK_TIMEOUT_MS,
+  MAX_TIMEOUT_MS,
+  ORCA_CALL_TIMEOUT_MS,
+  type AskOutcome,
+} from "./bridge-orca.js";
 import { importSubagentResult } from "./bridge-subagent.js";
 import {
   escapeControl,
@@ -20,6 +25,7 @@ import {
   type RunContext,
 } from "./context.js";
 import { DEFAULT_WAIT_MS, listInbox, listUndelivered } from "./inbox.js";
+import { readNotifySettings } from "./notify.js";
 import { resolveCoordinatorRoot } from "./worktrees.js";
 
 // EN: Commands this module answers, in help order.
@@ -110,6 +116,10 @@ function intentOf(parsed: Parsed): string {
   return intent;
 }
 
+// EN: `--timeout-ms` as a whole number of milliseconds from 1 to `MAX_TIMEOUT_MS`; a value beyond the timer range is
+// EN: refused (exit 2 naming the bound) before any Orca call, so no timer overflows.
+// RU: `--timeout-ms` как целое число миллисекунд от 1 до `MAX_TIMEOUT_MS`; значение за пределами диапазона таймера
+// RU: отклоняется (код 2 с названием границы) до любого вызова Orca, поэтому ни один таймер не переполняется.
 function timeoutOf(parsed: Parsed, fallback: number): number {
   const value = text(parsed, "timeout-ms");
   if (value === null) {
@@ -120,7 +130,13 @@ function timeoutOf(parsed: Parsed, fallback: number): number {
       "--timeout-ms must be a positive whole number of milliseconds",
     );
   }
-  return Number(value);
+  const timeoutMs = Number(value);
+  if (timeoutMs > MAX_TIMEOUT_MS) {
+    throw new UsageError(
+      `--timeout-ms must be at most ${String(MAX_TIMEOUT_MS)} ms (the timer range minus the ${String(ORCA_CALL_TIMEOUT_MS)} ms margin of an Orca call), got ${value}`,
+    );
+  }
+  return timeoutMs;
 }
 
 function refuseWorker(run: RunContext, command: string): void {
@@ -196,7 +212,13 @@ async function inbox(
   });
   refuseWorker(run, "inbox");
   const intent = intentOf(parsed);
+  const waitMs = flag(parsed, "wait")
+    ? timeoutOf(parsed, DEFAULT_WAIT_MS)
+    : null;
   const root = await resolveCoordinatorRoot(run.root, intent);
+  // EN: The `notify:` block is validated at load in every mode (exit 5 naming the key), not only where it is used.
+  // RU: Блок `notify:` проверяется при загрузке в каждом режиме (код 5 с именем ключа), а не только там, где он нужен.
+  await readNotifySettings(root);
   const isJson = flag(parsed, "json");
   const result = text(parsed, "import-result");
   if (result !== null) {
@@ -214,9 +236,6 @@ async function inbox(
     }
     return listUndelivered(run, root, { intent, isJson });
   }
-  const waitMs = flag(parsed, "wait")
-    ? timeoutOf(parsed, DEFAULT_WAIT_MS)
-    : null;
   return listInbox(run, root, { intent, isJson, waitMs });
 }
 
@@ -279,6 +298,9 @@ async function answer(
   refuseWorker(run, "answer");
   const request = answerRequest(parsed);
   const root = await resolveCoordinatorRoot(run.root, request.intent);
+  // EN: The `notify:` block is validated at load in every mode (exit 5 naming the key), before the log is touched.
+  // RU: Блок `notify:` проверяется при загрузке в каждом режиме (код 5 с именем ключа) до обращения к журналу.
+  await readNotifySettings(root);
   return runAnswer(run, root, request);
 }
 

@@ -22,6 +22,12 @@ const COMMANDS = [
   "triage-plan",
   "tally",
   "budget",
+  // EN: The single fix pass of a CP-C `fix` decision (single review round).
+  // RU: Единственный проход исправлений по решению `fix` на CP-C (единственный раунд проверки).
+  "fix-pass",
+  // EN: Amends `config.stub_files` of the snapshot before red (story stub-files-amend).
+  // RU: Изменяет `config.stub_files` снимка до red (история stub-files-amend).
+  "stub-files",
   "decide",
   "escalate",
   "resume",

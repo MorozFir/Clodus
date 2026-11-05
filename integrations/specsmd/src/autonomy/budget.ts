@@ -6,7 +6,8 @@ import { stat } from "node:fs/promises";
 import { loadBearingSet } from "../gate/ledger/ledger.js";
 import { loadOrCreateLedger } from "../gate/ledger/ledger-file.js";
 import { boltPaths } from "../gate/loop/paths.js";
-import { readLoopState } from "../gate/loop/state.js";
+import { extraRoundsUsed, readLoopState } from "../gate/loop/state.js";
+import { isSingleRound } from "../gate/tests/config.js";
 import type { BudgetSnapshot } from "./rules.js";
 
 async function exists(path: string): Promise<boolean> {
@@ -37,11 +38,15 @@ export async function readBudgetSnapshot(
   }
   const state = await readLoopState(paths.statePath);
   const ledger = await loadOrCreateLedger(paths.ledgerPath, bolt);
+  const { loop } = state.config;
+  // EN: A bolt of the single review round has one round and no extra round, so its budget counts as used up.
+  // RU: У болта единственного раунда проверки один раунд и нет дополнительных, поэтому его бюджет считается исчерпанным.
+  const single = isSingleRound(loop);
   return {
     round: state.round,
-    maxRounds: state.config.loop.max_rounds,
-    extraRoundsUsed: state.extra_rounds_used,
-    maxExtraRounds: state.config.loop.max_extra_rounds,
+    maxRounds: single ? 1 : loop.max_rounds,
+    extraRoundsUsed: extraRoundsUsed(state),
+    maxExtraRounds: single ? 0 : loop.max_extra_rounds,
     openLoadBearing: loadBearingSet(ledger).length,
   };
 }

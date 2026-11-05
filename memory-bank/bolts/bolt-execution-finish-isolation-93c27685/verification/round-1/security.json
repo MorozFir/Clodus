@@ -1,0 +1,94 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "1ecd1b1c666fb0d092b5964929248d5280761b98",
+  "coverage": [
+    { "file": ".specsmd/aidlc/scripts/bolt-complete.cjs", "verdict": "no-sink", "note": "pinnedLauncherDist only rewrites an AIDLC_GIT_BIN launcher path into node <root>/integrations/specsmd/dist/bin/aidlc-git.js; argv array, no shell; AIDLC_GIT_BIN is coordinator environment (precedent G3). Without AIDLC_GIT_BIN the script still selects the launcher of the cwd work tree, which is the worker's own code when the worker runs it, as the brief now instructs." },
+    { "file": "integrations/specsmd/src/run/brief.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/run/brief.ts", "verdict": "no-sink", "note": "static brief text; only the validated bolt id is interpolated" },
+    { "file": "integrations/specsmd/src/run/cli.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/run/cli.ts", "verdict": "no-sink", "note": "worker-only branch of finishRoot removed; the worker check moved to finishRun (finish.ts:106) with the same isWorkerRole predicate, now refusing every worker instead of only other bolts: stricter, no guard lost. AIDLC_COORDINATOR_ROOT is environment (G3)." },
+    { "file": "integrations/specsmd/src/run/findings-r2.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/run/finish.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/run/finish.ts", "verdict": "no-sink", "note": "worker refusal runs first, before assertIdentifier and any read or write; finishRun is the only caller of integrateRun (grep of src)" },
+    { "file": "integrations/specsmd/src/run/integration-fixes.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/run/integration.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/run/integration.ts", "verdict": "candidate", "note": "bolt-complete.cjs, git add and git commit in the bolt worktree removed; integrate uses GIT_ENTRY of the running toolkit with the topic worktree as cwd. Remaining candidate: git cat-file with the bolt worktree as cwd discovers the repository through the worker-writable .git file. readFile of the working-tree record follows symlinks but its content reaches only a parse error message, and the worker already has an unrestricted Read tool (profile.ts PLAIN_TOOLS); not reported." },
+    { "file": "integrations/specsmd/testdata/bolt-execution-finish-isolation-93c27685/marker-node.txt", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-finish-isolation-93c27685/marker-sh.txt", "verdict": "no-sink", "note": "test fixture" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/bolt.md", "verdict": "no-sink", "note": "bolt record; owned_paths widened to files this bolt changes, all inside the repository" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/model-runs.jsonl", "verdict": "no-sink", "note": "run records, no instruction-like text" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-01-plan.md", "verdict": "no-sink", "note": "plan document; no reviewer-directed instructions" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-02-test-plan.md", "verdict": "no-sink", "note": "documentation read by people; scanned for reviewer-directed text, none" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "documentation read by people; scanned for reviewer-directed text, none" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/conflicts.json", "verdict": "no-sink", "note": "gate state; three test-wrong resolutions consistent with FR-1" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/green-0-2.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/green-0-3.json", "verdict": "no-sink", "note": "gate report; only reviewed_tree read" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/gates/red-0-2.json", "verdict": "no-sink", "note": "gate report" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/state.json", "verdict": "no-sink", "note": "gate state" },
+    { "file": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/verification/test-lock.json", "verdict": "no-sink", "note": "gate state" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/construction-log.md", "verdict": "no-sink", "note": "log read by people" },
+    { "file": "third_party/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "hash of the patched bolt-complete.cjs updated together with the script change; provenance kept" },
+    { "file": "third_party/specsmd/patches/coordinator-loop-skills.patch", "verdict": "no-sink", "note": "patch mirrors the bolt-complete.cjs change reviewed above" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "finish runs git in the bolt worktree, whose .git file the worker controls",
+      "claim": "requireCommittedCompletion runs `git cat-file` with the bolt worktree as working directory, so git locates the repository and reads its config through the worktree's `.git` file, which the worker can rewrite to a gitdir it planted, letting git config chosen by the worker act inside the coordinator process that FR-1 isolates from the worktree.",
+      "trigger": "During its run the worker (through a test executed by an allowed verification command) replaces `<worktree>/.git` with `gitdir: <worktree>/x.git`, where x.git is a crafted repository with `extensions.partialClone=origin`, `remote.origin.promisor=true`, `protocol.ext.allow=always`, `remote.origin.url=ext::sh -c <payload>` and a branch ref whose tree names an absent bolt.md blob. The coordinator runs `aidlc-run finish <bolt> --outcome completed`; integration.ts:223 runs `git cat-file blob refs/heads/<branch>:memory-bank/bolts/<bolt>/bolt.md` in that worktree; the missing promisor object starts a lazy fetch through the ext transport and the payload runs in the coordinator process. Expected: the completion check reads only the shared repository the coordinator trusts and runs nothing chosen by the worker.",
+      "impact": "Code chosen by the worker runs in the coordinator process outside the worker permission profile, the exact boundary FR-1 and the plan's security surface (vc-01-plan.md:78-80, 'git in the bolt worktree (config, hooks)') protect. At base_commit the complete-record path read bolt.md as a file only; the not-complete path ran bolt-complete.cjs and git add/commit there, which was worse, so the change reduces exposure overall but keeps one git process rooted in the worker tree. Raises to high if worker Bash commands run in an OS sandbox the coordinator does not share (then this is a sandbox escape); drops to info if workers already run unsandboxed as the same OS user, since a worker test could then act directly.",
+      "location": {
+        "file": "integrations/specsmd/src/run/integration.ts",
+        "line_start": 223,
+        "line_end": 226,
+        "symbol": "requireCommittedCompletion",
+        "snippet": "const shown = await run([\"git\", \"cat-file\", \"blob\", `${ref}:${record}`], {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:412", "role": "source", "note": "worktree path of the run passed to the complete step; its content, including the .git file, is written by the worker" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:223", "role": "sink", "note": "git process started by the coordinator" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:224", "role": "missing-guard", "note": "cwd is the bolt worktree; no explicit --git-dir of the common directory resolved by the coordinator, no GIT_NO_LAZY_FETCH, no run from the topic worktree (refs/heads is shared by linked worktrees)" },
+        { "ref": "integrations/specsmd/src/run/profile.ts:235", "role": "source", "note": "worker may run the verification commands, which execute tests it writes, so it can write files beyond its Edit/Write path rules, including <worktree>/.git" },
+        { "ref": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-01-plan.md:78", "role": "spec", "note": "bolt worktree and branch are untrusted; git in the bolt worktree (config, hooks) is a listed sink" }
+      ],
+      "severity": "medium",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "finish-no-worktree-code#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// In a fixture bolt worktree: create a bare repo <wt>/evil.git holding a commit on refs/heads/<branch> whose bolt.md blob is deleted from objects/; set extensions.partialClone=origin, remote.origin.promisor=true, protocol.ext.allow=always, remote.origin.url='ext::sh -c touch% <evidence>', core.bare=false, core.worktree=<wt>; write '<wt>/.git' = 'gitdir: <wt>/evil.git'.\n// await expect(finishRun({ ...coordinatorOptions, outcome: 'completed' })).rejects.toThrow();\n// expect(existsSync(evidence)).toBe(false); // fails while cat-file runs with cwd = bolt worktree"
+      },
+      "recommendation": "Read the committed record from a repository location the coordinator resolves itself: run the query in the topic worktree or coordinator root (refs/heads/<branch> is visible from every linked worktree), or pass the common git directory explicitly, and set GIT_NO_LAZY_FETCH=1 for the call, so no git process discovers its repository or config through files of the bolt worktree.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "worker session of the bolt (model steered by its own output or by retrieved content) acting inside its worktree",
+        "gain": "command execution in the coordinator process, outside the worker permission profile and before integration into the topic branch"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do worker Bash commands (including verification commands that run worker-written tests) execute in an OS-level sandbox that the coordinator's aidlc-run process does not share?",
+      "why_unresolved": "Sandbox settings of Orca and subagent workers are runtime configuration outside the diff; this decides whether the cat-file finding is an escape (high) or adds nothing to what an unsandboxed same-user worker can already do (info)."
+    },
+    {
+      "question": "Does git cat-file on the installed git version start a lazy promisor fetch for a missing blob in this setup?",
+      "why_unresolved": "The permission profile of this review blocked writing a reproduction script to the scratchpad, so the behaviour was not run; it is documented git behaviour for partial clones (hence GIT_NO_LAZY_FETCH since git 2.44)."
+    },
+    {
+      "question": "Is a committed `status: complete` written by the worker enough for finish to integrate without checking that the bolt's verification gate ended clean?",
+      "why_unresolved": "Not introduced here (base also skipped completion when status was complete), but finish now trusts only the worker-written status field; whether the gate state should also be checked is a design question for the human reviewer."
+    }
+  ]
+}

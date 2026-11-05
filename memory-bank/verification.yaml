@@ -8,13 +8,15 @@
 # EN: Answers of the human review (inception-log.md, 2026-10-05) to the open questions that shape this file:
 # EN:   Q1 mutation testing is advisory, not a gate (`mutation.mode: advisory`; no tool is installed, commands are null);
 # EN:   Q2 the refuter runs with a fresh context on the default model of its role definition;
-# EN:   Q3 loop limits: max_rounds 3, max_extra_rounds 1, max_fix_attempts 2; the owner of escalations is the bolt owner;
+# EN:   Q3 loop limits: max_fix_attempts 2; the owner of escalations is the bolt owner (the round limits of that answer
+# EN:      were replaced by the single review round: one review round per bolt, max_fix_passes 1);
 # EN:   Q4 hidden holdout tests are off;
 # EN:   Q5 stage 3 is validated automatically on a green gate (`checkpoints.implement: auto`).
 # RU: Ответы человеческого ревью (inception-log.md, 2026-10-05) на открытые вопросы, влияющие на этот файл:
 # RU:   Q1 мутационное тестирование рекомендательное, не ворота (`mutation.mode: advisory`; инструмент не установлен, команды null);
 # RU:   Q2 рефьютер работает со свежим контекстом на модели по умолчанию из определения роли;
-# RU:   Q3 лимиты цикла: max_rounds 3, max_extra_rounds 1, max_fix_attempts 2; владелец эскалаций - владелец болта;
+# RU:   Q3 лимиты цикла: max_fix_attempts 2; владелец эскалаций - владелец болта (лимиты раундов этого ответа заменены
+# RU:      единственным раундом проверки: один раунд проверки на болт, max_fix_passes 1);
 # RU:   Q4 скрытые holdout-тесты выключены;
 # RU:   Q5 этап 3 проверяется автоматически по зеленым воротам (`checkpoints.implement: auto`).
 schema: aidlc-verification/v1
@@ -75,9 +77,13 @@ thresholds:
   stability_runs: 3
 mutation:
   mode: advisory
+# EN: Every bolt runs one review round after the green gate; a CP-C `fix` decision on confirmed load-bearing findings
+# EN: runs at most max_fix_passes fix passes (aidlc-gate fix-pass). init writes loop.rule_version 2 into the snapshot.
+# RU: Каждый болт выполняет один раунд проверки после зеленых ворот; решение `fix` на CP-C по подтвержденным несущим
+# RU: замечаниям выполняет не более max_fix_passes проходов исправлений (aidlc-gate fix-pass). init записывает
+# RU: loop.rule_version 2 в снимок.
 loop:
-  max_rounds: 3
-  max_extra_rounds: 1
+  max_fix_passes: 1
   max_red_attempts: 3
   max_green_attempts: 3
   max_fix_attempts: 2

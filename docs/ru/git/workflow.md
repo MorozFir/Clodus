@@ -245,19 +245,23 @@ aidlc-git commit --intent rag-indexing-87d7fac1 --bolt indexer-core-chunking-87d
 
 Пути коммита bolt — каталог bolt `memory-bank/bolts/<bolt-id>`, `owned_paths` из `bolt.md` и каталог unit; стадия `complete`
 дополнительно включает `requirements.md` intent. Выбранная ветка должна совпадать с веткой, записанной в `git.branch` bolt.
-Сообщение коммита `complete` заканчивается трейлерами `Bolt: <bolt-id>` и `Intent: <intent-id>`. Коммит завершения и
-интеграцию выполняет `.specsmd/aidlc/scripts/bolt-complete.cjs`:
+Сообщение коммита `complete` заканчивается трейлерами `Bolt: <bolt-id>` и `Intent: <intent-id>`. Коммит завершения
+выполняет `.specsmd/aidlc/scripts/bolt-complete.cjs`, который запускает рабочий bolt в собственном worktree; интеграция —
+отдельный шаг координатора (`aidlc-run finish`, см. [Параллельное выполнение болтов](../execution/guide.md), раздел 4.1):
 
 ```sh
 node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking-87d7fac1
 ```
 
-Скрипт обновляет статусы, выполняет `aidlc-git commit ... --stage complete` в worktree bolt, затем `aidlc-git integrate --bolt`
-в worktree тематической ветки, записанном в `git.topic_worktree`, и выводит `aidlc-git commit exit <n>` и
-`aidlc-git integrate exit <n>`. Bolt без блока `git:` пропускает оба вызова. Если вызов завершился ошибкой, статусы уже
-обновлены; нужно выполнить выведенные команды повтора, а не скрипт. Исполняемый файл обоих вызовов — `AIDLC_GIT_BIN`, если
-он задан, иначе `integrations/specsmd/bin/aidlc-git` из корня рабочего дерева, в котором выполняется вызов, иначе
-`aidlc-git` из `PATH`.
+Скрипт обновляет статусы и выполняет `aidlc-git commit ... --stage complete` в worktree bolt; он выводит
+`aidlc-git commit exit <n>` и завершается с кодом `1`, если вызов не удался. Ветку bolt скрипт не интегрирует. Bolt без
+блока `git:` пропускает вызов. Если вызов завершился ошибкой, статусы уже обновлены; нужно выполнить выведенную команду
+повтора, а не скрипт. Исполняемый файл — `AIDLC_GIT_BIN`, если он задан, иначе `integrations/specsmd/bin/aidlc-git` из
+корня рабочего дерева, в котором выполняется вызов, иначе `aidlc-git` из `PATH`; `AIDLC_GIT_BIN`, указывающий на лаунчер
+`<root>/integrations/specsmd/bin/aidlc-git`, запускает `dist/bin/aidlc-git.js` рядом с этим лаунчером напрямую, так как
+лаунчер выбрал бы dist по верхнему уровню git рабочего каталога (worktree bolt). Координатор никогда не запускает этот
+скрипт, лаунчер или файл dist из worktree bolt: `aidlc-run finish` требует, чтобы коммит завершения уже был в ветке bolt,
+и выполняет `aidlc-git integrate --bolt` из worktree тематической ветки собственной программой.
 
 О проверяемом цикле (`tdd-verified-construction-bolt`) см. [Цикл проверяемой разработки](../verification/loop.md). Заметки о
 gate этого intent описаны там и в [Конфигурация проверки](../verification/configuration.md): `aidlc-gate checkpoint --reject`

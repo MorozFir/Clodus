@@ -1,0 +1,133 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "2579bec5e537693958708917c384f7549287cc7f",
+  "reviewed_tree": "76d898be7c9d5d5f5914fc242c90ccc840f35473",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "fix hunks of 8a915de7 (workerGateProblem and its two call sites) and the deny reason helper read" },
+    { "file": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts", "verdict": "reviewed", "note": "all four tests read; red-1-1.json shows the three repro tests failing with 'allow' before the fix" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-02-test-plan.md", "verdict": "reviewed", "note": "extensions entry for f-a15a3b20bf81 resolves to the three tests" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "section 'Review Fix (extra round, finding f-a15a3b20bf81)' claims-checked after tracing" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/findings.json", "verdict": "reviewed", "note": "entry f-a15a3b20bf81 only" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/gates/red-1-1.json", "verdict": "reviewed", "note": "failure messages of the repro tests" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/state.json", "verdict": "skipped", "note": "gate-owned" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "gate-owned" }
+  ],
+  "ac_verdicts": [
+    { "ref": "single-review-enforcement#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/decide.ts:61-63", "integrations/specsmd/src/gate/loop/single-review-decide.test.ts:103-126"] },
+    { "ref": "single-review-enforcement#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-control.ts:222-233", "integrations/specsmd/src/gate/loop/single-review-refusals.test.ts:44-55"] },
+    { "ref": "single-review-enforcement#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/commands-fix-pass.ts:107-177", "integrations/specsmd/src/gate/loop/single-review-fix-pass.test.ts:120-189"] },
+    { "ref": "single-review-enforcement#AC-4", "verdict": "needs_human_verification", "evidence": ["integrations/specsmd/src/gate/loop/complete-check.ts:47-62", "integrations/specsmd/src/gate/loop/single-review-settlement.test.ts:125-167"] },
+    {
+      "ref": "checkpoint-recommendation-record#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/bash-rules.ts:1332",
+        "integrations/specsmd/src/hook/bash-rules.ts:1584",
+        "integrations/specsmd/src/hook/bash-rules.ts:1724",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:74-79",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:46-63"
+      ]
+    },
+    {
+      "ref": "checkpoint-recommendation-record#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/bash-rules.ts:1332",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:20-26",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:65-72",
+        "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:74-79"
+      ]
+    },
+    { "ref": "checkpoint-recommendation-record#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/autonomy/rules.ts:266-293", "integrations/specsmd/src/gate/loop/single-review-recommendation.test.ts:351-421", "integrations/specsmd/src/hook/bash-rules.ts:1332"] },
+    { "ref": "review-mode-removal#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/run/brief.ts:156-159", "integrations/specsmd/src/gate/loop/single-review-removal.test.ts:105-153"] },
+    { "ref": "review-mode-removal#AC-2", "verdict": "compliant", "evidence": ["docs/en/verification/loop.md:547-666", "integrations/specsmd/src/gate/loop/single-review-removal.test.ts:157-195"] },
+    { "ref": "review-mode-removal#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/tests/config.ts:951-952", "integrations/specsmd/src/gate/loop/single-review-config.test.ts:92-176"] },
+    { "ref": "running-bolt-snapshot#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/decide.ts:194-200", "integrations/specsmd/src/gate/loop/single-review-legacy-snapshot.test.ts:79-246"] },
+    { "ref": "running-bolt-snapshot#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/tests/config.ts:911-913", "integrations/specsmd/src/gate/loop/single-review-legacy-snapshot.test.ts:250-280"] }
+  ],
+  "previous": [
+    {
+      "id": "f-a15a3b20bf81",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/hook/bash-rules.ts:1332 denies human-only gate commands to any caller with agentId set, recommendation form included; both call sites (1584, 1724) pass ctx.caller.agentId !== undefined; red-1-1.json shows the repro tests failing with 'allow' before the fix"
+    }
+  ],
+  "findings": [
+    {
+      "category": "contract-mismatch",
+      "rule": "checkpoint-recommendation-record#AC-1",
+      "title": "The subagent-backend bolt worker counts as a role run and loses recommendation records",
+      "claim": "roleRun is derived only from caller.agentId, but the bolt worker of the subagent backend (agent type aidlc-bolt-worker) is itself a subagent of the coordinator, so its hook input carries agent_id as well; the hook therefore treats the bolt worker like an implementer role run and denies it every recommendation record (CP-A, CP-B, gate resume, procedural conflict), which the bolt type assigns to the worker 'also under AIDLC_ROLE=worker'. The Caller passed to bash-rules carries no agent type, so the guard cannot tell the bolt worker from the roles it spawns. Affects checkpoint-recommendation-record#AC-1 and #AC-2. The implementation notes claim 'the worker session (no agentId) still records them', which holds only for the orca backend.",
+      "trigger": "aidlc-run start with backend subagent; the aidlc-bolt-worker subagent (hook input agent_id set, agent_type aidlc-bolt-worker, AIDLC_ROLE=worker) runs `aidlc-gate checkpoint --bolt <id> --name plan --recommendation`. workerGateProblem gets roleRun = true and returns the deny reason. Expected per the bolt type: the worker records it. The repro tests cover only an agentId-less main session (single-review-role-run.test.ts:75) and role-run callers.",
+      "impact": "Today the outcome is masked: the aidlc-run permission profile already denies these commands to workers by prefix (round-1 finding on profile.ts, accepted at CP-C as f-7877117b8848), and the bolt-worker definition sends checkpoints back to the coordinator. Once that profile gap is closed to let workers record recommendation records, subagent-backend workers would still be denied by this hook rule while orca workers are not. Severity would rise to medium when the profile is changed; it drops to info if the bolt owner decides that only the coordinator records for the subagent backend, in which case the bolt type line should say so.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 1584, "line_end": 1584, "symbol": "runTimeProblem", "snippet": "    workerGateProblem(invocation, ctx.caller.agentId !== undefined) ??" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1724", "role": "source", "note": "same derivation in decisionGuard" },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:154-157", "role": "source", "note": "Caller carries agentId and the read-only role only; agentType is dropped" },
+        { "ref": "integrations/specsmd/src/hook/worker-markers.ts:35-36", "role": "source", "note": "the hook already distinguishes agentId and agentType === BOLT_WORKER_AGENT_TYPE elsewhere" },
+        { "ref": ".claude/agents/aidlc-bolt-worker.md:3", "role": "spec", "note": "the bolt worker runs as an agent type of the subagent backend" },
+        { "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:134-136", "role": "spec", "note": "recommendation records are decided by the recommendation of the worker ... also under AIDLC_ROLE=worker" },
+        { "ref": ".claude/agents/aidlc-bolt-worker.md:31-34", "role": "spec", "note": "contradicting text: a checkpoint goes back to the coordinator" },
+        { "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md:139-140", "role": "spec", "note": "claim that the worker session (no agentId) still records them" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-1",
+      "repro": { "kind": "test", "language": "ts", "sketch": "// bolt worker of the subagent backend: agent_id set, agent type aidlc-bolt-worker\nconst boltWorker: Caller = { agentId: 'w-1', role: roleOfAgentType('aidlc-bolt-worker') };\nconst result = await checkBash(`aidlc-gate checkpoint --bolt ${BOLT} --name plan --recommendation`, { root, cwd: root, views: [view(root, { phase: 'implementing' })], caller: boltWorker, warn: () => undefined, vars: { AIDLC_ROLE: 'worker', AIDLC_BACKEND: 'subagent' } });\nexpect(result.kind).toBe('allow'); // currently deny, while an implementer caller stays denied" },
+      "recommendation": "Bolt owner states who records recommendation records under the subagent backend. If the bolt worker does, pass the agent type in Caller and exclude aidlc-bolt-worker from roleRun, with a test for that caller; otherwise align the bolt type text and the implementation notes.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "checkpoint-recommendation-record#AC-2",
+      "title": "Repro tests accept any deny, not the role-run deny",
+      "claim": "The role-run tests assert only that the verdict starts with 'deny' (toMatch(/^deny/)), not the reason; a deny produced by any other rule (for example a parse failure or a path rule that happens to hit role runs) would satisfy them while the role-run guard itself was removed. The allow test of the main session limits but does not close this, because it uses a caller without agentId.",
+      "trigger": "Replace `roleRun ||` at bash-rules.ts:1332 with a guard that never fires and add any unrelated deny for callers with agentId: the three repro tests still pass.",
+      "impact": "Small: before the fix the same assertions saw 'allow' (red-1-1.json), so the main regression of re-allowing role runs is caught; only a deny for the wrong reason goes unobserved.",
+      "location": { "file": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts", "line_start": 57, "line_end": 58, "symbol": "checkpoint-recommendation-record AC-2 role runs do not record > a %s role run is denied every recommendation record, with and without the worker environment", "snippet": "        expect(await verdict(command, caller, WORKER), command).toMatch(" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts:71", "role": "test", "note": "same pattern in the shell wrapper test" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1316-1317", "role": "source", "note": "the guard's reason text ('a worker or role run does not record it') is available to assert" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Assert the reason, for example toMatch(/^deny: .*a worker or role run does not record it/).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "misleading-message",
+      "rule": "checkpoint-recommendation-record#AC-2",
+      "title": "Role-run deny of a recommendation record says it records a human decision",
+      "claim": "For a role run the recommendation form is denied through the human-only branch, so the reason reads 'aidlc-gate checkpoint records a human decision; ...', although the recommendation record is by definition not a human decision (comment at 1327) and the same command is allowed to the worker session.",
+      "trigger": "Implementer role run runs `aidlc-gate resume --bolt B --recommendation`; the deny reason is 'aidlc-gate resume records a human decision; a worker or role run does not record it, ...'.",
+      "impact": "The role run and the CP-C reader get a reason that names the wrong cause; behaviour is correct.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 1332, "line_end": 1335, "symbol": "workerGateProblem", "snippet": "  if (human !== null && (roleRun || !isRecommendationArgs(args))) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1327-1328", "role": "source", "note": "comment: a recommendation record is no human decision" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Give the role-run branch its own reason, for example 'a role run does not record recommendation records; the session that runs the bolt records them'.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Do the round-1 verdicts of the criteria the fix does not touch still hold?", "why_unresolved": "The fix commit 8a915de7 changes only bash-rules.ts and adds a test file under integrations/; the verdicts and evidence for single-review-enforcement, review-mode-removal, running-bolt-snapshot and checkpoint-recommendation-record#AC-3 are carried over from round 1 without re-reading those files in this round." },
+    { "question": "Does the hook input of the aidlc-bolt-worker subagent carry agent_id in every PreToolUse call?", "why_unresolved": "Inferred from worker-markers.ts:35-36 and worker-profile.ts:443-444, which treat agentId and the bolt-worker agent type as separate markers; no hook fixture of a bolt-worker subagent Bash call was opened. Confidence of the contract-mismatch finding is 0.65 for this reason." },
+    { "question": "Do the repro tests pass on the reviewed tree?", "why_unresolved": "vitest is outside the read-only allowlist of this role; the green gate report green-1-1.json lists the test file and passing statuses, which were not checked per test." },
+    { "question": "Should the gate side (worker-role.ts:92) also refuse recommendation records of role runs, as the finding recommendation suggests 'where the caller can be identified'?", "why_unresolved": "The gate sees only the environment, not agent_id; the fix relies on the hook alone, which is the only place the caller is known. Left to the security role." }
+  ]
+}

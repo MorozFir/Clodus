@@ -7,7 +7,7 @@
 // RU: тематического рабочего дерева (если в нем выгружена тематическая ветка) или из самой тематической ветки; файлы
 // RU: рабочего дерева болта игнорируются. Любое несоответствие приводит к отказу в безопасную сторону.
 import { readFile, realpath, stat } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { boltPaths } from "../gate/loop/paths.js";
 import { readLoopState } from "../gate/loop/state.js";
 import { AidlcError } from "../shared/errors.js";
@@ -227,6 +227,22 @@ export async function canonical(path: string): Promise<string> {
   }
 }
 
+/**
+ * EN: Whether `path` equals `dir` or lies below it, decided by the relative path from `dir` to `path`, so a sibling
+ * EN: whose name shares a prefix with `dir` is outside. Both arguments are compared as given: pass real paths
+ * EN: (`canonical`) to see through symlinks and `..` segments.
+ * RU: Совпадает ли `path` с `dir` или лежит ли внутри него; решается по относительному пути от `dir` к `path`, поэтому
+ * RU: соседний каталог с общим префиксом имени лежит снаружи. Аргументы сравниваются как есть: передайте реальные пути
+ * RU: (`canonical`), чтобы учесть символические ссылки и сегменты `..`.
+ */
+export function isWithinPath(path: string, dir: string): boolean {
+  const rel = relative(dir, path);
+  return (
+    rel === "" ||
+    (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
+  );
+}
+
 async function isDirectory(path: string): Promise<boolean> {
   try {
     return (await stat(path)).isDirectory();
@@ -340,6 +356,18 @@ async function topicLevel(
     named !== null && (await isDirectory(resolve(root, named)))
       ? await canonical(resolve(root, named))
       : null;
+  if (topicWorktree !== null) {
+    // EN: A topic worktree that resolves to the bolt worktree or inside it is a tree the worker controls, whatever the
+    // EN: lexical form of `git.topic_worktree`; it is refused before the work tree list is consulted.
+    // RU: Тематическое рабочее дерево, которое разрешается в рабочее дерево болта или внутрь него, контролирует рабочий,
+    // RU: какой бы ни была лексическая форма `git.topic_worktree`; оно отклоняется до обращения к списку рабочих деревьев.
+    const own = await canonical(root);
+    if (isWithinPath(topicWorktree, own)) {
+      return failClosed(
+        `git.topic_worktree ${JSON.stringify(named)} of ${requirementsFile} at base_commit ${base} resolves to ${topicWorktree}, which is the bolt worktree ${own} or lies inside it`,
+      );
+    }
+  }
   const ref = `refs/heads/${topicBranch}`;
   if (topicWorktree !== null) {
     for (const entry of await listWorktrees(root)) {

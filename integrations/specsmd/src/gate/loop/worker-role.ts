@@ -4,6 +4,7 @@
 // RU: Отказ по роли в `aidlc-gate`: процесс, у которого `AIDLC_ROLE` непуст и не равен в точности `coordinator`, не может
 // RU: выполнять команду решения человека; отказ (код 3) происходит до чтения или записи состояния. Предикат - единое
 // RU: определение роли рабочего, общее для хука (`isWorker` из `bash-rules.ts`) и `aidlc-run`.
+import { isRecommendationRecord } from "../../autonomy/rules.js";
 import { AidlcError, type AidlcErrorOptions } from "../../shared/errors.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { HUMAN_ONLY_GATE_COMMANDS } from "../../hook/types.js";
@@ -81,8 +82,14 @@ export function workerRefusal(
   command: readonly string[],
   hasOption: (name: string) => boolean,
   vars: Readonly<Record<string, string | undefined>>,
+  valueOf: (name: string) => string | undefined = () => undefined,
 ): string | null {
   if (!isWorkerRole(vars)) {
+    return null;
+  }
+  // EN: A recommendation record (CP-A, CP-B, gate resume, procedural conflict) is not a human decision.
+  // RU: Запись по рекомендации (CP-A, CP-B, возобновление ворот, процедурный конфликт) не является решением человека.
+  if (isRecommendationRecord(command.join(" "), valueOf, hasOption)) {
     return null;
   }
   const human = humanDecisionName(command, hasOption);

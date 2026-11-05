@@ -1,5 +1,7 @@
 // EN: Phase machine of the verification loop (design 4.3).
 // RU: Автомат фаз цикла проверки (дизайн 4.3).
+import { isSingleRound } from "../tests/config.js";
+import type { ExtensionStall } from "./advance.js";
 import { FINAL_PHASES, PHASES, type LoopState, type Phase } from "./types.js";
 
 export type TransitionOwner =
@@ -26,14 +28,22 @@ const DIRECT: Partial<Record<Phase, Partial<Record<Phase, TransitionOwner>>>> =
     planning: { "test-authoring": "phase" },
     "test-authoring": { locking: "red" },
     locking: { implementing: "checkpoint", "test-authoring": "checkpoint" },
-    implementing: { verifying: "green" },
+    // EN: `implementing -> reporting` is the green gate of the fix pass of the single review round.
+    // RU: `implementing -> reporting` - зеленые ворота прохода исправлений единственного раунда проверки.
+    implementing: { verifying: "green", reporting: "green" },
     verifying: { triaging: "ingest" },
     triaging: { deciding: "tally" },
     deciding: {
       "extending-tests": "decide",
       reporting: "decide",
     },
-    "extending-tests": { implementing: "lock" },
+    // EN: `extending-tests -> reporting`: `phase --set reporting` of a stalled extension (no open finding of the
+    // EN: extension work, no lock or test amendment pending); `runPhase` checks the stall.
+    // RU: `extending-tests -> reporting`: `phase --set reporting` остановившегося расширения (нет открытых замечаний
+    // RU: работы расширения, не ожидаются блокировка и поправка тестов); остановку проверяет `runPhase`.
+    "extending-tests": { implementing: "lock", reporting: "phase" },
+    // EN: `reporting -> extending-tests`: `resume --extra-round` of a legacy snapshot, `fix-pass` of the single review round.
+    // RU: `reporting -> extending-tests`: `resume --extra-round` снимка прежнего вида, `fix-pass` единственного раунда.
     reporting: { complete: "complete-check", "extending-tests": "resume" },
   };
 
@@ -61,10 +71,15 @@ export function transitionOwner(
 }
 
 /**
- * EN: The command to run next for the current state, or `null` when the bolt is final.
- * RU: Команда для следующего шага в текущем состоянии или `null`, если болт завершен.
+ * EN: The command to run next for the current state, or `null` when the bolt is final. `stall` is the result of
+ * EN: `extensionStalled` for the state: a stalled `extending-tests` names its advance command.
+ * RU: Команда для следующего шага в текущем состоянии или `null`, если болт завершен. `stall` - результат
+ * RU: `extensionStalled` для состояния: остановившееся `extending-tests` называет свою команду продвижения.
  */
-export function nextCommand(state: LoopState): string | null {
+export function nextCommand(
+  state: LoopState,
+  stall: ExtensionStall | null = null,
+): string | null {
   const base = `aidlc-gate`;
   const bolt = `--bolt ${state.bolt}`;
   switch (state.phase) {
@@ -87,11 +102,14 @@ export function nextCommand(state: LoopState): string | null {
     case "deciding":
       return `${base} decide ${bolt}`;
     case "extending-tests":
+      if (stall !== null) {
+        return stall.command;
+      }
       return state.lock_pending
         ? `${base} lock ${bolt}`
         : `${base} red ${bolt} --findings`;
     case "awaiting-human":
-      return `${base} resume ${bolt} --approved-by <name> [--extra-round] | ${base} finding accept ${bolt} --finding <id> --kind accepted|deferred --rationale <text> --approved-by <name> | ${base} conflict resolve ${bolt} --conflict <id> --as test-wrong|spec-wrong|implementation-wrong --approved-by <name> | ${base} abort ${bolt} --reason <text> --approved-by <name>`;
+      return `${base} resume ${bolt} --approved-by <name>${isSingleRound(state.config.loop) ? "" : " [--extra-round]"} | ${base} finding accept ${bolt} --finding <id> --kind accepted|deferred --rationale <text> --approved-by <name> | ${base} conflict resolve ${bolt} --conflict <id> --as test-wrong|spec-wrong|implementation-wrong --approved-by <name> | ${base} abort ${bolt} --reason <text> --approved-by <name>`;
     case "reporting":
       return state.checkpoints.report === undefined
         ? `${base} checkpoint ${bolt} --name report --approved-by <name>`

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-7877117b8848",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:134-139",
+      "note": "The bolt type says CP-A, CP-B, gate resumes and procedural conflicts are recorded with --recommendation also under AIDLC_ROLE=worker."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1332",
+      "note": "The worker guard now lets a human-only gate command through when isRecommendationArgs(args) holds; this exception is absent at base_commit 2579bec5."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:271-273",
+      "note": "denyRules still emits one deny rule per HUMAN_ONLY_GATE_COMMANDS entry and launcher form, with no exception for --recommendation."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:129",
+      "note": "bashRule renders the deny as Bash(<form> checkpoint:*), a prefix rule."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/types.ts:103-112",
+      "note": "checkpoint, resume and conflict resolve remain in HUMAN_ONLY_GATE_COMMANDS."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:566-570",
+      "note": "A deny prefix rule matches any text starting with the prefix, so aidlc-gate checkpoint --bolt X --name plan --recommendation matches."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:927-949",
+      "note": "checkWorkerProfile runs bashProblem (deny check at 808-812) before checkDecisions, so the profile deny ends the call before the hook's recommendation exception is reached."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a worker started with the aidlc-run permission profile can run the --recommendation forms of checkpoint, resume and conflict resolve that the bolt type and the changed worker guard now allow. profile.ts:271-273 still builds prefix deny rules for every HUMAN_ONLY_GATE_COMMANDS entry, and worker-profile.ts:808-812 rejects any matching command before checkDecisions (where the bash-rules.ts:1328 exception lives) runs. So the worker is denied and has to escalate, which contradicts tdd-verified-construction-bolt.md:134-139; the coordinator path of AC-1 still works, so medium fits."
+}

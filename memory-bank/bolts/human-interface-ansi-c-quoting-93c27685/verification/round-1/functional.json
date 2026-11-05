@@ -1,0 +1,107 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "6093e2c7cc9002e40ea746f1917a3a3197ebd10e",
+  "reviewed_tree": "ba40043cb861ff4793f409150318881041d6c401",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "ANSI-C decoding in scan, closeAnsiC, skipDollarQuote, decodeAnsiC and the closer changes traced against both criteria; code identical to the green reviewed tree (git diff ba40043c..HEAD on integrations/ is empty)." },
+    { "file": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts", "verdict": "reviewed", "note": "All 8 traced test ids resolve to tests in this file; oracles assert decoded words, unparsable state, read rule refusal and preToolUse decisions." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/bolt.md", "verdict": "skipped", "note": "Process record, no behavior." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "Process record, no behavior." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/vc-01-plan.md", "verdict": "reviewed", "note": "Criterion list and planned approach." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/vc-02-test-plan.md", "verdict": "reviewed", "note": "Traceability block and properties." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "Read after tracing; claims checked against shell.ts, none falsified." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "Gate output, no behavior." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/verification/state.json", "verdict": "skipped", "note": "Loop state, no behavior." },
+    { "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "Test lock hashes; green tamper step passed." },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md", "verdict": "skipped", "note": "Process log, no behavior." }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "ansi-c-quoting-in-sed-rule#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/shell.ts:1024",
+        "integrations/specsmd/src/hook/shell.ts:1036",
+        "integrations/specsmd/src/hook/shell.ts:1030",
+        "integrations/specsmd/src/hook/worker-profile.ts:811",
+        "integrations/specsmd/src/hook/worker-profile.ts:834",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:411",
+        "integrations/specsmd/src/hook/worker-read-forms.ts:473",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:140",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:193",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:248",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:274",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:341"
+      ]
+    },
+    {
+      "ref": "ansi-c-quoting-in-sed-rule#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/shell.ts:1024",
+        "integrations/specsmd/src/hook/shell.ts:1262",
+        "integrations/specsmd/src/hook/shell.ts:932",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:427",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:461",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:478",
+        "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:576"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "ansi-c-quoting-in-sed-rule#AC-2",
+      "title": "The $$-before-quote rule that keeps $$'x' out of ANSI-C decoding is untested",
+      "claim": "The plainDollar check that reads $$'x' as the PID parameter followed by a plain single-quoted string (and the matching $$ pair skip in skipDollarQuote used by closeParen, closeBrace, closeBracket and closeArithmetic) is observed by no assertion, so a regression that decodes $$'x' as $ plus ANSI-C text would pass every test.",
+      "trigger": "echo $$'\\x41' must give the word $$\\x41 (bash: PID then single-quoted \\x41) and echo $$$'\\x41' must give $$A; no test in ansi-c-quoting.test.ts or another hook test contains $$' (grep -rnF \"$$'\" integrations/specsmd/src/hook/ returns nothing).",
+      "impact": "Low: a line with $$' before a quote is rare and both readings yield a word with a leading $, but a regression would make the parser show sed or other checks a word bash never passes; it would be medium if a hidden write could be expressed through it.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 1024,
+        "line_end": 1024,
+        "symbol": "scan",
+        "snippet": "if (char === \"$\" && next === \"'\" && plainDollar !== index - 1) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:1262-1264", "role": "missing-guard", "note": "plainDollar tracking of a plain $ that decides the $$ pair." },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:161-170", "role": "missing-guard", "note": "skipDollarQuote skips $$ as a pair inside the closers." },
+        { "ref": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:427-434", "role": "test", "note": "The non-ANSI-C literal list covers '$p', \"$'x'\", \\$'x', \"$\"'x', $p and '\\x41' but not $$'x'." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "ansi-c-quoting-in-sed-rule#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reads $$ before a quote as the PID parameter, not ANSI-C quoting\", () => {\n  const words = (line: string) => parseCommandLine(line).commands.map((c) => [...c.words]);\n  expect(words(String.raw`echo $$'\\x41'`)).toEqual([[\"echo\", String.raw`$$\\x41`]]);\n  expect(words(String.raw`echo $$$'\\x41'`)).toEqual([[\"echo\", \"$$A\"]]);\n});"
+      },
+      "recommendation": "Add $$'x' and $$$'x' (top level and inside $( )) to the AC-2 literal table so the pair rule is pinned by an assertion.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the sibling locale quoting $\"...\" a bypass of the same sed rule? scan appends a plain $ (shell.ts:1262-1265) and then the double-quoted text, so `sed -n -e p $\"-i\" src/x.ts` yields the word $-i, which sedReadProblem treats as an ignored operand (worker-read-forms.ts:434), while bash passes -i (in-place edit).",
+      "why_unresolved": "Outside this criterion (AC-1 names only $'...'); pre-existing and not executed here because the permission profile blocks ad-hoc commands. Left for the security and edge-case roles."
+    },
+    {
+      "question": "Does bash apply ANSI-C decoding to a here-document delimiter written as $'...'? The parser now decodes it (shell.ts:1036-1040, delimiter recorded at shell.ts:765), which decides which following lines skipHeredocs treats as body.",
+      "why_unresolved": "Bash delimiter quote-removal behavior for $'...' not confirmed; a mismatch would change which lines are checked as commands. Edge-case/security territory."
+    },
+    {
+      "question": "Byte values 0x80-0xff from \\xHH and \\ooo are represented as Latin-1 characters (shell.ts:211), not the bytes bash passes; could a path or rule check compare such a word differently from what the program receives?",
+      "why_unresolved": "No effect on the sed rule (sed command letters and separators are ASCII), but path-based checks on non-ASCII names were not traced."
+    },
+    {
+      "question": "Do the 8 mapped tests pass on the reviewed tree?",
+      "why_unresolved": "The functional role could not run vitest (npx/npm not on the read-only allowlist); the green report green-0-1.json shows exit 0, no failing tests and a stability run of the 8 tests, which is relied on instead."
+    }
+  ]
+}

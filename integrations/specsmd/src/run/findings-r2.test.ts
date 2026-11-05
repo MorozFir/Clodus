@@ -131,7 +131,7 @@ describe("round 2: read-only search commands of the worker profile", () => {
 });
 
 describe("round 2: aidlc-run finish by a subagent worker", () => {
-  it("f-f2f5b5b7d843 a subagent worker in its worktree may finish its own run and still not another one", async () => {
+  it("f-f2f5b5b7d843 a subagent worker in its worktree is refused aidlc-run finish for its own run and for another one", async () => {
     const fixture = makeRunFixture();
     const own = await startBolt(fixture, B.short, "subagent");
     await startBolt(fixture, B.simple, "subagent");
@@ -154,8 +154,10 @@ describe("round 2: aidlc-run finish by a subagent worker", () => {
       ["finish", B.short, "--outcome", "completed", "--json"],
       { env, cwd: worktree, ports },
     );
-    expect(mine.code, mine.stderr).toBe(0);
-    expect(jsonLines(runsLog(fixture.root, B.short))).toHaveLength(1);
-    expect(typeof runEntryOf(fixture.root, B.short)?.["ended"]).toBe("string");
+    // EN: A worker is refused for its own run as well, before any write: no run record, the run stays active.
+    // RU: Рабочему отказано и для собственного запуска, до любой записи: записи запуска нет, запуск остается активным.
+    expect(mine.code, mine.stderr).toBe(3);
+    expect(jsonLines(runsLog(fixture.root, B.short))).toHaveLength(0);
+    expect(runEntryOf(fixture.root, B.short)?.["ended"] ?? null).toBeNull();
   });
 });

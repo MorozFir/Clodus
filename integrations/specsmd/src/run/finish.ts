@@ -2,6 +2,7 @@
 // RU: `aidlc-run finish <bolt-id>`: одна запись запуска и завершение запуска в `run-state.json`.
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { isWorkerRole, workerRoleText } from "../gate/loop/worker-role.js";
 import { assertIdentifier } from "../git/ids/ids.js";
 import { loadLayers, relativeTo } from "../models/cli/context.js";
 import {
@@ -9,13 +10,21 @@ import {
   clipNote,
   composeRecord,
 } from "../models/runs/assemble.js";
-import { appendRunRecord, runsFileFor } from "../models/runs/log.js";
+import {
+  appendRunRecord,
+  readRunRecords,
+  runsFileFor,
+} from "../models/runs/log.js";
 import { readOrcaUsage } from "../models/runs/orca.js";
 import type { CachedUsage, RunRecord } from "../models/runs/types.js";
 import type { CommandOutcome } from "../shared/cli.js";
 import { UsageError, exitCodeOf, formatError } from "../shared/errors.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
-import { integrateRun, type IntegrateRunResult } from "./integration.js";
+import {
+  integrableRun,
+  integrateRun,
+  type IntegrateRunResult,
+} from "./integration.js";
 import { activeRun, readRunState, type RunEntry } from "./run-state.js";
 import { WORKER_STAGE } from "./start.js";
 import { RunRefusedError, type Env, type RunDeps } from "./types.js";
@@ -35,8 +44,10 @@ export interface FinishOptions {
 }
 
 export interface FinishResult {
-  // EN: The run entry after the integration: `integrated`, `finished` (conflict) or `failed`.
-  // RU: Запись запуска после интеграции: `integrated`, `finished` (конфликт) или `failed`.
+  // EN: The run entry after the integration: `integrated`, `failed`, or unchanged when nothing was merged (`ended: null`
+  // EN: for an active run).
+  // RU: Запись запуска после интеграции: `integrated`, `failed` или без изменений, если ничего не слито (`ended: null` у
+  // RU: активного запуска).
   readonly run: RunEntry;
   readonly outcome: FinishOutcome;
   readonly record: RunRecord;
@@ -79,34 +90,38 @@ async function intentOf(root: string, bolt: string): Promise<string> {
   return intent;
 }
 
-/**
- * EN: Ends the active run of a bolt: composes one `aidlc-model-run/v1` record of stage `construction.worker` with the
- * EN: backend as `executor`, the outcome and the note `backend-rule:<rule>`, appends it to
- * EN: `memory-bank/bolts/<bolt>/model-runs.jsonl` of the root, then integrates the run (`integrateRun`): a completed run
- * EN: completes the bolt record, merges the bolt branch from the topic worktree, becomes `integrated` and has its
- * EN: coordinator events committed; a conflict leaves it `finished`; a failed run becomes `failed`. A bolt without an
- * EN: active run is a `RunRefusedError` (exit 3) and nothing is written.
- * RU: Завершает активный запуск болта: составляет одну запись `aidlc-model-run/v1` стадии `construction.worker` с
- * RU: бэкендом в `executor`, итогом и примечанием `backend-rule:<rule>`, дописывает ее в
- * RU: `memory-bank/bolts/<bolt>/model-runs.jsonl` корня, затем интегрирует запуск (`integrateRun`): завершенный запуск
- * RU: завершает запись болта, сливает ветку болта из worktree topic, получает статус `integrated`, а события координатора
- * RU: коммитятся; конфликт оставляет его `finished`; неудачный запуск становится `failed`. Болт без активного запуска -
- * RU: `RunRefusedError` (код 3), ничего не пишется.
- */
-export async function finishRun(
+// EN: Note of a run record that ties it to its run: the `started` time of the run entry.
+// RU: Примечание записи запуска, связывающее ее с ее запуском: время `started` записи запуска.
+const runStartedNote = (run: RunEntry): string => `run-started:${run.started}`;
+
+// EN: The `construction.worker` record already written for `run` (note `run-started:<started>`), `undefined` when the
+// EN: run has none yet.
+// RU: Запись `construction.worker`, уже написанная для `run` (примечание `run-started:<started>`), `undefined`, если у
+// RU: запуска ее еще нет.
+async function recordOfRun(
+  file: string,
+  run: RunEntry,
+): Promise<RunRecord | undefined> {
+  const note = runStartedNote(run);
+  return (await readRunRecords(file)).find(
+    (record) =>
+      record.stage === WORKER_STAGE &&
+      record.bolt === run.bolt &&
+      record.notes.includes(note),
+  );
+}
+
+// EN: The candidate record of a run: stage `construction.worker`, the backend as `executor`, the outcome, the usage of
+// EN: the Orca dispatch and the notes `backend-rule:<rule>` and `run-started:<started>`.
+// RU: Запись-кандидат запуска: стадия `construction.worker`, бэкенд в `executor`, итог, расход отправки Orca и
+// RU: примечания `backend-rule:<rule>` и `run-started:<started>`.
+async function composeRunRecord(
   options: FinishOptions,
-  deps: RunDeps = {},
-): Promise<FinishResult> {
+  deps: RunDeps,
+  run: RunEntry,
+  ts: string,
+): Promise<Record<string, unknown>> {
   const { root, bolt } = options;
-  assertIdentifier(bolt, "bolt id");
-  const intent = await intentOf(root, bolt);
-  const ts = (deps.now ?? isoSeconds)();
-  const run = activeRun(await readRunState(root, intent), bolt);
-  if (run === undefined) {
-    throw new RunRefusedError(
-      `bolt ${bolt} has no active run: it was never started or its run is already finished`,
-    );
-  }
   const assigned = await assignedFields({
     cwd: root,
     stage: WORKER_STAGE,
@@ -126,7 +141,7 @@ export async function finishRun(
     output_tokens: null,
     ...orca?.usage,
   };
-  const composed = composeRecord({
+  return composeRecord({
     ts,
     stage: WORKER_STAGE,
     target: { bolt },
@@ -139,12 +154,65 @@ export async function finishRun(
     usage,
     notes: [
       `backend-rule:${run.rule}`,
+      runStartedNote(run),
       ...(orca?.note == null ? [] : [clipNote(orca.note)]),
     ],
     prices: loadLayers(root).project.prices,
   });
+}
+
+/**
+ * EN: Ends the active run of a bolt: composes one `aidlc-model-run/v1` record of stage `construction.worker` with the
+ * EN: backend as `executor`, the outcome and the notes `backend-rule:<rule>` and `run-started:<started>`, appends it to
+ * EN: `memory-bank/bolts/<bolt>/model-runs.jsonl` of the root unless the run already has its record (a retried finish
+ * EN: reuses it), then integrates the run (`integrateRun`): a completed run requires the bolt record completed and
+ * EN: committed by the worker, merges the bolt branch from the topic worktree, has its coordinator events committed and
+ * EN: then becomes `integrated`; mode `pr` and a non-zero exit of `aidlc-git integrate` leave it active with the reason;
+ * EN: a refused events commit leaves it `finished`, and a later completed finish retries it; a failed run becomes
+ * EN: `failed`. No file of the bolt worktree is executed. A call under the worker role (`AIDLC_ROLE` of `options.env`)
+ * EN: and a bolt without a run to end are a `RunRefusedError` (exit 3); the worker role is refused first, before
+ * EN: anything is read or written.
+ * RU: Завершает активный запуск болта: составляет одну запись `aidlc-model-run/v1` стадии `construction.worker` с
+ * RU: бэкендом в `executor`, итогом и примечаниями `backend-rule:<rule>` и `run-started:<started>`, дописывает ее в
+ * RU: `memory-bank/bolts/<bolt>/model-runs.jsonl` корня, если у запуска еще нет записи (повторный finish использует ее),
+ * RU: затем интегрирует запуск (`integrateRun`): завершенный запуск требует запись болта, завершенную и закоммиченную
+ * RU: рабочим, сливает ветку болта из worktree topic, коммитит события координатора и затем получает статус
+ * RU: `integrated`; режим `pr` и ненулевой код `aidlc-git integrate` оставляют его активным с причиной; отклоненный
+ * RU: коммит событий оставляет его `finished`, и следующий finish с итогом completed повторяет его; неудачный запуск
+ * RU: становится `failed`. Ни один файл worktree болта не исполняется. Вызов под ролью рабочего (`AIDLC_ROLE` из
+ * RU: `options.env`) и болт без запуска для завершения - `RunRefusedError` (код 3); роль рабочего отклоняется первой, до
+ * RU: любого чтения или записи.
+ */
+export async function finishRun(
+  options: FinishOptions,
+  deps: RunDeps = {},
+): Promise<FinishResult> {
+  const { root, bolt } = options;
+  if (isWorkerRole(options.env)) {
+    throw new RunRefusedError(
+      `aidlc-run finish ${bolt} is refused under the worker role (${workerRoleText(options.env)}): the worker completes and commits its bolt record and reports done, the coordinator ends the run`,
+    );
+  }
+  assertIdentifier(bolt, "bolt id");
+  const intent = await intentOf(root, bolt);
+  const ts = (deps.now ?? isoSeconds)();
+  const state = await readRunState(root, intent);
+  const run =
+    options.outcome === "completed"
+      ? integrableRun(state, bolt)
+      : activeRun(state, bolt);
+  if (run === undefined) {
+    throw new RunRefusedError(
+      `bolt ${bolt} has no active run: it was never started or its run is already finished`,
+    );
+  }
   const file = runsFileFor(root, { bolt });
-  const record = await appendRunRecord(file, composed);
+  const record =
+    (await recordOfRun(file, run)) ??
+    (await appendRunRecord(
+      file,
+      await composeRunRecord(options, deps, run, ts),
+    ));
   const integration = await integrateRun(
     {
       root,
@@ -168,8 +236,12 @@ export async function finishRun(
 }
 
 /**
- * EN: The `finish` command outcome of a finished run.
- * RU: Итог команды `finish` для завершенного запуска.
+ * EN: The `finish` command outcome: the run, its record and the `integration` block (topic worktree, exit code of
+ * EN: `aidlc-git integrate`, events commit, `--continue` procedure, mode, reason and MR/PR text). A run that was not
+ * EN: merged is reported as not integrated with the reason; the exit code is the one of `aidlc-git integrate`.
+ * RU: Итог команды `finish`: запуск, его запись и блок `integration` (worktree topic, код `aidlc-git integrate`, коммит
+ * RU: событий, процедура `--continue`, режим, причина и текст MR/PR). Не слитый запуск сообщается как не
+ * RU: интегрированный с причиной; код завершения - код `aidlc-git integrate`.
  */
 export function finishOutcome(
   root: string,
@@ -177,14 +249,26 @@ export function finishOutcome(
 ): CommandOutcome {
   const file = relativeTo(root, finished.file);
   const { integration } = finished;
+  const merged =
+    integration.status === "integrated" || integration.status === "failed";
   const lines = [
-    `bolt ${finished.run.bolt}: run ended (${finished.outcome}), recorded in ${file}${integration.status === "integrated" ? ", integrated" : ""}`,
+    merged
+      ? `bolt ${finished.run.bolt}: run ended (${finished.outcome}), recorded in ${file}${integration.status === "integrated" ? ", integrated" : ""}`
+      : `bolt ${finished.run.bolt}: run recorded (${finished.outcome}) in ${file}; not merged, the run is ${integration.status === "active" ? "still active" : "finished"} and not integrated`,
   ];
-  if (integration.status === "finished") {
+  if (!merged) {
     lines.push(
-      `integration of bolt ${finished.run.bolt} exited ${String(integration.exitCode)}; the run is finished and not integrated`,
-      integration.procedure ?? integration.integrate?.stderr.trim() ?? "",
+      integration.reason ??
+        `aidlc-git integrate exited ${String(integration.exitCode)}`,
     );
+    if (integration.mergeRequest !== null) {
+      lines.push(
+        "",
+        integration.mergeRequest.title,
+        "",
+        integration.mergeRequest.body,
+      );
+    }
   }
   return {
     exitCode: integration.exitCode,
@@ -203,10 +287,14 @@ export function finishOutcome(
           exit_code: integration.integrate?.exitCode ?? null,
           events_commit: integration.events?.sha ?? null,
           procedure: integration.procedure,
+          status: integration.status,
+          mode: integration.mode,
+          reason: integration.reason,
+          merge_request: integration.mergeRequest,
         },
       },
     },
-    text: lines.filter((line) => line !== "").join("\n"),
+    text: lines.join("\n"),
   };
 }
 

@@ -26,7 +26,12 @@ import { extractTraceability } from "../tests/traceability.js";
 import type { GateReport, LockAmendment, TestLock } from "../tests/types.js";
 import { readConflicts } from "./conflicts.js";
 import type { BoltPaths } from "./paths.js";
-import { limitsOf, readLoopState, StateInvalidError } from "./state.js";
+import {
+  extraRoundsUsed,
+  limitsOf,
+  readLoopState,
+  StateInvalidError,
+} from "./state.js";
 import {
   CHECKPOINT_NAMES,
   type Approval,
@@ -177,13 +182,14 @@ function decisionOf(
 }
 
 const REJECTED = /^(\S+) rejected by (.*?): /s;
+const FIX_PASS = / approved by (.*)$/s;
 const EXTRA_ROUND = /^extra round \d+ granted by (.*)$/s;
 const RESUMED = /^approved by (.*)$/s;
 const UPSTREAM = /^upstream epoch (\d+) from /;
 
-// EN: Decision of a history entry (`checkpoint-rejected`, `resume`, upstream `lock`); `null` for other events. The
-// EN: approver is read from the detail text, or from the upstream amendment of the test lock.
-// RU: Решение записи истории (`checkpoint-rejected`, `resume`, `lock` от upstream); `null` для прочих событий.
+// EN: Decision of a history entry (`checkpoint-rejected`, `resume`, `fix-pass`, upstream `lock`); `null` for other
+// EN: events. The approver is read from the detail text, or from the upstream amendment of the test lock.
+// RU: Решение записи истории (`checkpoint-rejected`, `resume`, `fix-pass`, `lock` от upstream); `null` для прочих событий.
 // RU: Утверждающий читается из текста detail или из upstream-поправки блокировки тестов.
 function historyDecision(
   entry: HistoryEntry,
@@ -209,6 +215,14 @@ function historyDecision(
       kind: "disposition",
       command: extra === null ? "resume" : "resume --extra-round",
       approver: extra?.[1] ?? RESUMED.exec(detail)?.[1] ?? null,
+      at,
+    });
+  }
+  if (entry.event === "fix-pass") {
+    return decisionOf(entry, {
+      kind: "disposition",
+      command: "fix-pass",
+      approver: FIX_PASS.exec(detail)?.[1] ?? null,
       at,
     });
   }
@@ -387,7 +401,7 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
     phase: state.phase,
     round: state.round,
     base_commit: state.base_commit,
-    extra_rounds_used: state.extra_rounds_used,
+    extra_rounds_used: extraRoundsUsed(state),
     limits: limitsOf(state),
     budget_history: state.budget_history ?? [],
     selected_for_fix: state.selected_for_fix ?? [],

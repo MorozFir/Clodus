@@ -1,0 +1,92 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-stop-hook-worker-text-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "b534bc9d4523fd5ef2d2a0edd170a64e0dcbb41c",
+  "reviewed_tree": "e4fb1f8a051a9a0b345551dc7960582dd4faa067",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/session.ts",
+      "verdict": "reviewed",
+      "note": "Paths walked: stopHookActive/cwd undefined, no worktree root, null state, non-automatic phase, alreadyBlocked, runsElsewhere skip, mutateState throw (stop allowed), fresh phase changed under the lock, worker x each automatic phase. nextCommand (gate/loop/phases.ts:79-121) returns green only for implementing; verifying/triaging/deciding/extending-tests return ingest/tally/decide/lock/red, none of which is in HUMAN_ONLY_GATE_COMMANDS (hook/types.ts:103-112), so the worker text keeps 'Continue with' there as AC-2 requires. The `?? \"aidlc-gate status\"` fallback is unreachable in automatic phases (null only for complete/aborted). isWorker (hook/bash-rules.ts:922-927) is the same predicate coordinatorQuestions uses; values like `Coordinator` fail closed as worker by design (gate/loop/worker-role.ts:32-42). The dropped checkpoint mapping of the plan is a documented deviation (vc-03-implementation-notes.md, Deviations) and is reported as info."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts",
+      "verdict": "reviewed",
+      "note": "Test-only file; read for call-site contracts of mainStop/input/makeEnv/hookState. No unhandled path found; test quality is out of scope for this role."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Worker text covers only the green gate; checkpoint next commands fall through",
+      "claim": "stopReason recognises a coordinator-run next command only by the pattern `^aidlc-gate green`, so any other coordinator-only command nextCommand can return (`aidlc-gate checkpoint ... --approved-by <name>` in planning, locking and reporting) falls into the `Continue with:` branch for a worker.",
+      "trigger": "AUTOMATIC_PHASES (hook/types.ts:85-91) gains `reporting` or `locking`; a worker session (AIDLC_ROLE=worker) stops in reporting with no report checkpoint; nextCommand returns `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>` and the block reason says `Continue with: aidlc-gate checkpoint ...`, a command the gate refuses under the worker role (HUMAN_ONLY_GATE_COMMANDS lists `checkpoint`). Not reachable with the current AUTOMATIC_PHASES.",
+      "impact": "Today none: no automatic phase has a checkpoint as next command. If the automatic phase list is widened, workers are again told to run a coordinator-only command, the exact defect this story fixes, and the AC-1 tests (implementing only) would not catch it. Raise to low/medium if a phase with a checkpoint next command becomes automatic.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/session.ts",
+        "line_start": 49,
+        "line_end": 53,
+        "symbol": "stopReason",
+        "snippet": "worker && COORDINATOR_GREEN.test(command)"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/session.ts:41",
+          "role": "missing-guard",
+          "note": "Guard sketch: map coordinator-only commands explicitly, e.g. `const COORDINATOR_MESSAGES: readonly [RegExp, string][] = [[/^aidlc-gate green(\\s|$)/, 'run green'], [/^aidlc-gate checkpoint .*--name plan(\\s|$)/, 'CP-A ready'], [/^aidlc-gate checkpoint .*--name tests(\\s|$)/, 'CP-B ready'], [/^aidlc-gate checkpoint .*--name report(\\s|$)/, 'CP-C ready']];` and pick the message from the first match; or keep green only and add a unit test asserting nextCommand of every AUTOMATIC_PHASES member is not in HUMAN_ONLY_GATE_COMMANDS other than green."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/phases.ts:86-95",
+          "role": "source",
+          "note": "planning and locking return `aidlc-gate checkpoint ... --approved-by <name>`."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/phases.ts:113-116",
+          "role": "source",
+          "note": "reporting returns `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>`."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/types.ts:103-112",
+          "role": "rule",
+          "note": "`checkpoint` is a human-only gate command refused under the worker role."
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:27-30",
+          "role": "spec",
+          "note": "Plan interpretation: the mapping covers checkpoint so that a later change of AUTOMATIC_PHASES does not bring the defect back; dropped as a documented deviation in vc-03-implementation-notes.md."
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "stop-hook-worker-text#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "import { AUTOMATIC_PHASES, HUMAN_ONLY_GATE_COMMANDS } from './types.js';\nimport { nextCommand } from '../gate/loop/phases.js';\n// For any automatic phase, the next command is green (handled by the worker text) or not a human-only command.\nit('no automatic phase hands a worker a coordinator-only command other than green', () => {\n  for (const phase of AUTOMATIC_PHASES) {\n    for (const lock_pending of [false, true]) {\n      const cmd = nextCommand({ ...hookState({ phase, round: 1 }), lock_pending, checkpoints: {} } as LoopState) ?? '';\n      const sub = cmd.replace(/^aidlc-gate /, '').split(' ')[0];\n      expect(sub === 'green' || !HUMAN_ONLY_GATE_COMMANDS.some((c) => c.split(' ')[0] === sub)).toBe(true);\n    }\n  }\n});"
+      },
+      "recommendation": "Either restore the explicit checkpoint mapping of the plan, or pin the assumption that green is the only coordinator-run next command of an automatic phase with a test over AUTOMATIC_PHASES so that widening the list fails loudly.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the message 'run green' (session.ts:52) a convention the coordinator session actually recognises?",
+      "why_unresolved": "The repository defines it nowhere else: renderBrief (integrations/specsmd/src/run/brief.ts:150-197) has no 'run green' or green-gate rule, and grep over .claude, .specsmd, docs/en and integrations/specsmd/src finds it only in session.ts. The plan cites 'the worker brief' as source; the coordinator-side brief or dispatch text is outside this worktree. Also the text does not say how to send the message (brief.ts:105-106 names `aidlc-run ask` for questions)."
+    },
+    {
+      "question": "Should a worker still be told 'To hand over to a human instead run: aidlc-gate escalate --bolt <id> --reason <text>' (session.ts:57)?",
+      "why_unresolved": "The gate does not refuse `escalate` for a worker (HUMAN_ONLY_GATE_COMMANDS, hook/types.ts:103-112), and vc-03-implementation-notes.md keeps it on purpose, but the worker brief routes escalations through the coordinator (brief.ts:105-106, 180-186). Whether a worker may move the bolt to awaiting-human directly is a policy question not settled by the code."
+    },
+    {
+      "question": "Can a worker worktree contain the active state of a different bolt (for example a session bolt on the topic branch with a committed state.json and no `worktree` in its git block)?",
+      "why_unresolved": "discoverActive (hook/active.ts:81-154) returns every active bolt of the worktree and runsElsewhere (session.ts:67-86) returns false for a bolt without `worktree`. In that case a worker would get 'Bolt <other> is in phase implementing ... send the coordinator the message run green', a message without a bolt id that the coordinator would apply to the worker's own bolt; mainStop does not compare view.bolt with AIDLC_BOLT. Whether a session bolt can run concurrently with isolated bolts could not be confirmed; only this bolt is active in the reviewed tree."
+    }
+  ]
+}

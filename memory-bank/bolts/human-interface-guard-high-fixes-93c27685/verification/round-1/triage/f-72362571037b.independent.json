@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guard-high-fixes-93c27685",
+  "round": 1,
+  "finding": "f-72362571037b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/guard-high-fixes.test.ts:31-37",
+      "note": "HIDDEN_WRITES builds every AC-1 script as `${prefix}${label}}${text};${writer}`, with LABELS = b, t, T, : (line 15): the `}` always follows the command letter directly, with no label name and no blank."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/guard-high-fixes.test.ts:41-49",
+      "note": "PRINT_ONLY also uses only empty labels before `}`."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-323",
+      "note": "The second reading is queued whenever the GNU end differs from the earliest end; a mutant gated on script[at + 1] === \"}\" still queues it for every test script but not for `bx}a;w f` (earliest end 2 at `}`, GNU end 4 at `;`), which then reads `a;w f` as text and returns null."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:189-233",
+      "note": "The other label property test uses named labels (`ba`, `b end`) but never a `}` after them, so it does not cover the clause either."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/guard-high-findings-fix.md:22",
+      "note": "AC-1 covers any `b`, `t`, `T` or `:` label followed by `}`, not only the empty label."
+    }
+  ],
+  "rationale": "The claim turns on whether any test checks a named label, or a blank before the label, followed by `}` and a text command hiding a write. guard-high-fixes.test.ts:31-37 builds only `<letter>}` scripts, and human-interface-guards.test.ts:189-233 uses named labels without `}`, so a mutant of worker-read-forms.ts:320 that queues the GNU reading only when `}` follows the letter directly passes both AC-1 tests while `bx}a;w f` returns null. The clause is untested while the main empty-label behavior is asserted, so under the coverage rule the reported `low` fits."
+}

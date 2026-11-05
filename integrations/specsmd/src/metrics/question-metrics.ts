@@ -1,6 +1,7 @@
 // EN: Question and decision metrics of an intent from its coordinator event log.
 // RU: Метрики вопросов и решений интента по журналу событий координатора.
 import { join } from "node:path";
+import { parseInstant } from "./time.js";
 import { readOptionalText } from "./intent-data.js";
 import { okMetric, unavailableMetric } from "./metric.js";
 import {
@@ -24,12 +25,14 @@ const QUESTION_NAMES: readonly { name: string; unit: string }[] = [
 
 const source = "event-log";
 
-// EN: Seconds from `from` to `to`; `null` when either is not a time.
-// RU: Секунды от `from` до `to`; `null`, если одно из значений не время.
+// EN: Whole seconds (rounded) from `from` to `to`; `null` when either is not a time.
+// RU: Целые секунды (с округлением) от `from` до `to`; `null`, если одно из значений не время.
 function secondsBetween(from: string, to: string): number | null {
-  const start = Date.parse(from);
-  const end = Date.parse(to);
-  return Number.isNaN(start) || Number.isNaN(end) ? null : (end - start) / 1000;
+  const start = parseInstant(from);
+  const end = parseInstant(to);
+  return start === null || end === null
+    ? null
+    : Math.round((end - start) / 1000);
 }
 
 // EN: Median (nearest rank) and maximum of the values.
@@ -128,6 +131,7 @@ export async function eventLogMetrics(
 ): Promise<Metric[]> {
   const relative = `memory-bank/intents/${intent}/events.jsonl`;
   const content = await readOptionalText(
+    root,
     join(root, "memory-bank", "intents", intent, "events.jsonl"),
   );
   if (content === null) {

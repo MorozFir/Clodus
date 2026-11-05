@@ -8,6 +8,31 @@ import { acFinding, BOLT, Project } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);
 
+// EN: Loop of a snapshot written before the single review round: round limits, no rule version, no fix passes. The
+// EN: extra round with `--fix` exists only for such a snapshot.
+// RU: Цикл снимка, записанного до единственного раунда проверки: лимиты раундов, без версии правила и проходов
+// RU: исправлений. Дополнительный раунд с `--fix` существует только для такого снимка.
+const LEGACY_LOOP = {
+  max_rounds: 3,
+  max_extra_rounds: 1,
+  max_red_attempts: 3,
+  max_green_attempts: 3,
+  max_fix_attempts: 2,
+  max_parallel_refuters: 4,
+  refuter_votes: { default: 1, security_high: 3 },
+};
+
+// EN: Turns the snapshot of a running project into the legacy loop shape.
+// RU: Переводит снимок запущенного проекта в прежний вид цикла.
+function makeLegacy(project: Project): void {
+  project.patchState((state) => {
+    state.config = { ...state.config, loop: structuredClone(LEGACY_LOOP) };
+    const raw = state as unknown as Record<string, unknown>;
+    delete raw["fix_passes_used"];
+    raw["extra_rounds_used"] = 0;
+  });
+}
+
 function ledgerOf(project: Project): Ledger {
   const parsed: unknown = JSON.parse(
     readFileSync(project.paths.ledgerPath, "utf8"),
@@ -37,6 +62,7 @@ function patchFinding(
 async function reporting(): Promise<{ project: Project; id: string }> {
   const project = new Project();
   await project.toVerifying();
+  makeLegacy(project);
   project.writeAllRoles(1, {
     functional: [
       acFinding({

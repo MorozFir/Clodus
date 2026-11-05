@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-0196678b307a",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:937-954",
+      "note": "the command string of any worker Bash tool call is passed to bashProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:811",
+      "note": "bashProblem parses the command with parseCommandLine"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1024-1040",
+      "note": "every $'...' word goes through decodeAnsiC and the decoded text becomes the word or redirect target"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+      "note": "\\x followed by { reads no hex digits and yields the literal text \\x, leaving {2f} in the word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:842-850",
+      "note": "redirect target goes to writeTarget and writeProblem with no other check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:772-797",
+      "note": "only $ and backtick mark a run-time word; \\x{2f}home... is relative and resolved inside the current directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434-436",
+      "note": "the undecoded word \\x{2d}i does not start with - and is pushed as an operand, never checked as an option"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:547",
+      "note": "sedReadProblem runs on the parsed words of a sed call"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The question is whether a worker-controlled $'\\x{..}' word reaches the decoder and then the write-target and sed option checks in undecoded form. checkWorkerProfile passes every worker Bash command to bashProblem and parseCommandLine (worker-profile.ts:937-954, 811), where shell.ts:1036 decodes it and shell.ts:248-251 leaves \\x{2f} and \\x{2d} as literal text; the PreToolUse hook in this session printed the parsed word as \\x{2f}etc, which shows the same path. The text then reaches writeTarget (no $ or backtick, relative, so it is resolved inside the current directory) and sedReadProblem (an operand, never an option) with no guard in between, so the path is reachable; whether bash itself turns \\x{2f} into / is a question for the impact lens."
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "round": 1,
+  "finding": "f-cb5ab3b2d984",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:223-226",
+      "note": "git cat-file is spawned with cwd = input.worktree; the existence of the recorded worktree is not checked first anywhere in requireCommittedCompletion"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:278-284",
+      "note": "only an already integrated bolt skips the check; a gone worktree of a not-yet-integrated bolt reaches requireCommittedCompletion"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:405-414",
+      "note": "integrateRun passes run.worktree from run-state unchanged to steps.complete when it is not null"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:114-170",
+      "note": "finishRun has no worktree existence check between the activeRun check and integrateRun"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:123-131",
+      "note": "a spawn failure rejects with ExecError 'cannot start git: <spawn error message>', not a RunRefusedError, and the message carries neither the cwd nor the bolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:240-250",
+      "note": "the refusals naming the bolt and worktree are never reached because the rejection escapes from line 223"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a recorded but deleted bolt worktree of a not-integrated run is turned into a refusal naming the bolt and worktree, or escapes as a spawn error. Nothing in finishRun, integrateRun or the complete step checks that run.worktree exists before requireCommittedCompletion spawns git with it as cwd (integration.ts:223-226), and exec.ts:123-131 turns a spawn failure into ExecError 'cannot start git: ...' without the cwd or bolt, so the RunRefusedError messages at integration.ts:240-250 are bypassed. At base_commit the same state failed in readFrontmatter with an ENOENT naming <worktree>/memory-bank/bolts/<bolt>/bolt.md, so the less informative error is introduced by this change, and low severity fits a rare manual-cleanup trigger with only a misleading message as harm."
+}

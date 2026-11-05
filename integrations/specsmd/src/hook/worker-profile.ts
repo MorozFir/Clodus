@@ -81,12 +81,17 @@ const messageOf = (error: unknown): string =>
 
 /**
  * EN: Prefix every Bash command of a subagent bolt worker must start with: it marks the processes of the command as a
- * EN: worker and enters the bolt worktree. The single definition used by the brief and by the hook.
+ * EN: worker of its bolt (`AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT`) and enters the bolt worktree. The single definition
+ * EN: used by the brief and by the hook. Without `bolt` it is the earlier prefix without `AIDLC_BOLT`, which the hook
+ * EN: still accepts from workers started before `AIDLC_BOLT` was added.
  * RU: Префикс, с которого должна начинаться каждая команда Bash рабочего-субагента: он помечает процессы команды как
- * RU: рабочие и входит в рабочее дерево болта. Единое определение для задания и для хука.
+ * RU: рабочие для его болта (`AIDLC_ROLE`, `AIDLC_BACKEND`, `AIDLC_BOLT`) и входит в рабочее дерево болта. Единое
+ * RU: определение для задания и для хука. Без `bolt` это прежний префикс без `AIDLC_BOLT`, который хук по-прежнему
+ * RU: принимает от рабочих, запущенных до появления `AIDLC_BOLT`.
  */
-export function subagentCommandPrefix(worktree: string): string {
-  return `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent; cd ${quoted(worktree)} && `;
+export function subagentCommandPrefix(worktree: string, bolt?: string): string {
+  const boltMarker = bolt === undefined ? "" : ` AIDLC_BOLT=${quoted(bolt)}`;
+  return `export AIDLC_ROLE=worker AIDLC_BACKEND=subagent${boltMarker}; cd ${quoted(worktree)} && `;
 }
 
 // ---------------------------------------------------------------------------
@@ -489,14 +494,23 @@ export async function findWorkerContext(
   if (input.toolName === "Bash") {
     const command = input.toolInput["command"];
     const text = typeof command === "string" ? command : "";
+    // EN: The prefix with `AIDLC_BOLT` of the run first, then the earlier prefix without it.
+    // RU: Сначала префикс запуска с `AIDLC_BOLT`, затем прежний префикс без него.
     for (const run of runs) {
-      const prefix = subagentCommandPrefix(run.worktree ?? "");
-      if (text.startsWith(prefix)) {
+      const accepted = [
+        subagentCommandPrefix(run.worktree ?? "", run.bolt),
+        subagentCommandPrefix(run.worktree ?? ""),
+      ];
+      const prefix = accepted.find((candidate) => text.startsWith(candidate));
+      if (prefix !== undefined) {
         return contextOf(run, "subagent", prefix, cwd);
       }
     }
     const required = runs
-      .map((run) => `"${subagentCommandPrefix(run.worktree ?? "")}"`)
+      .map(
+        (run) =>
+          `"${subagentCommandPrefix(run.worktree ?? "", run.bolt)}" (earlier form "${subagentCommandPrefix(run.worktree ?? "")}")`,
+      )
       .join(" or ");
     throw new WorkerContextError(
       `every Bash command of a subagent bolt worker starts with the prefix of its run: ${required}`,
@@ -771,7 +785,9 @@ function writeTarget(
         problem: "the file is under the home directory, which is not known",
       };
     }
-    return resolve(home, tilde[2] ?? "");
+    // EN: `~//x` is `$HOME//x`: extra slashes do not make the path absolute.
+    // RU: `~//x` - это `$HOME//x`: лишние слеши не делают путь абсолютным.
+    return resolve(home, (tilde[2] ?? "").replace(/^\/+/, ""));
   }
   if (isAbsolute(target)) {
     return resolve(target);

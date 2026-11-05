@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-687aa23eb2fc",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2011-2031",
+      "note": "max-lines is in XARGS_LONG_VALUES; any `--` word without `=` that is a prefix of a listed name (`--max-lines`, `--max-l`) is treated as taking the next word as its value"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2035-2046",
+      "note": "for such a word the loop skips the next word (position += 1) and returns the first later non-option word as the command, so `--max-lines aidlc-gate abort` yields `abort`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1237-1243",
+      "note": "programAt reads only the word at filledCommandPosition for xargs; toolAt at bash-rules.ts:942 matches the gate only at that word, so a skipped `aidlc-gate` is not recorded"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/launcher-and-decision-guard.md:22",
+      "note": "AC-1 requires denying a command that hides aidlc-gate behind xargs options"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether GNU xargs parses `--max-lines` as an optional-argument option, so that the next word is the command instead of the option value. The repository code at bash-rules.ts:2011-2046 and 1237-1243 does skip the word after `--max-lines` or an abbreviation of it and reads only the word after that as the xargs command, so the guard misses `aidlc-gate` exactly when xargs runs that word. The getopt table of xargs is not in the repository, and the permission profile blocked both `xargs --help` and reading the local man page, so I could not check which form xargs uses from code. A repro test should run `printf 'x\\n' | xargs --max-lines echo HIT` (expected output `HIT x` when the argument is optional) and assert that a worker running `xargs --max-lines aidlc-gate abort --bolt <bolt> --reason r` and `xargs --max-l aidlc-gate ...` is denied by decisionGuard and reported by classifyCommandLine."
+}

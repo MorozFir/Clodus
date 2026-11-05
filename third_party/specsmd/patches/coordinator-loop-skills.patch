@@ -102,9 +102,9 @@ diff --git a/.specsmd/aidlc/agents/construction-agent.md b/.specsmd/aidlc/agents
 +   `Bolt: <bolt-id>`, in dependency order), marks the run integrated and commits `events.jsonl`. A session bolt that
 +   ran on the topic branch needs no integration. Then repeat from `aidlc-run next`.
 +8. **Cleanup**: `aidlc-run cleanup --intent <intent-id>` removes the worktrees and branches of integrated bolts.
-+9. **Review mode**: a verified bolt may be configured to review once, after the bolt is finished
-+   (`review: end-of-bolt` in `bolt.md`, see the tdd-verified bolt type); the coordinator then expects no checkpoints
-+   during the bolt except CP-C and spec-wrong, scope and abort escalations.
++9. **Single review round**: every verified bolt is reviewed once, after the green gate; CP-A, CP-B, gate resumes and
++   procedural conflicts are recorded with `--recommendation` (reason `review after bolt end`), so the coordinator expects
++   no question during the bolt except CP-C and spec-wrong, scope and abort escalations (see the tdd-verified bolt type).
 +
 +### Single bolt (`--bolt-id`)
 +
@@ -150,7 +150,7 @@ diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/b
   *
   *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events-87d7fac1 --summary "<summary>"
   *
-@@ -129,19 +129,19 @@
+@@ -129,19 +129,23 @@
   * └──────────────────────────────────────────────────────────────────────────┘
   *
   *   EN: When bolt.md has a `git:` block with `branch`, after the status updates the script runs
@@ -161,25 +161,118 @@ diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/b
 + *       worktree, prints `aidlc-git commit exit <n>` and exits 1 if the call failed. It does not integrate the
 + *       bolt branch: integration is done by the coordinator with `aidlc-run finish <bolt-id>`.
   *       The executable is AIDLC_GIT_BIN, else the work tree launcher integrations/specsmd/bin/aidlc-git, else
-  *       `aidlc-git` on PATH; arguments are passed as an argv array without a shell. A bolt without a `git:` block
+- *       `aidlc-git` on PATH; arguments are passed as an argv array without a shell. A bolt without a `git:` block
 - *       or without `branch` skips both calls.
++ *       `aidlc-git` on PATH; an AIDLC_GIT_BIN that names a launcher <root>/integrations/specsmd/bin/aidlc-git runs
++ *       `node <root>/integrations/specsmd/dist/bin/aidlc-git.js` instead of the launcher, so the dist of the bolt
++ *       worktree never runs. Arguments are passed as an argv array without a shell. A bolt without a `git:` block
 + *       or without `branch` skips the call.
   *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
 - *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>`, затем
 - *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, печатает
 - *       `aidlc-git commit exit <n>` и `aidlc-git integrate exit <n>` и завершается с кодом 1, если любой вызов
 - *       не удался. Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
+- *       дерева, иначе `aidlc-git` из PATH; аргументы передаются массивом argv без оболочки. Болт без блока `git:`
+- *       или без `branch` пропускает оба вызова.
 + *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` в worktree болта,
 + *       печатает `aidlc-git commit exit <n>` и завершается с кодом 1, если вызов не удался. Ветку болта скрипт
 + *       не интегрирует: интеграцию выполняет координатор командой `aidlc-run finish <bolt-id>`.
 + *       Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
-  *       дерева, иначе `aidlc-git` из PATH; аргументы передаются массивом argv без оболочки. Болт без блока `git:`
-- *       или без `branch` пропускает оба вызова.
-+ *       или без `branch` пропускает вызов.
++ *       дерева, иначе `aidlc-git` из PATH; AIDLC_GIT_BIN, указывающий на лаунчер
++ *       <root>/integrations/specsmd/bin/aidlc-git, запускает `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
++ *       вместо лаунчера, поэтому dist worktree болта не запускается. Аргументы передаются массивом argv без
++ *       оболочки. Болт без блока `git:` или без `branch` пропускает вызов.
   *
   * ═══════════════════════════════════════════════════════════════════════════════
   */
-@@ -592,40 +592,16 @@
+@@ -548,18 +552,59 @@
+ }
+ 
+ /**
+- * Choose the `aidlc-git` executable for a directory
+- * Выбирает исполняемый файл `aidlc-git` для каталога
++ * Command of the `aidlc-git` dist beside a pinned launcher
++ * Команда dist `aidlc-git` рядом с заданным лаунчером
+  *
+- * EN: AIDLC_GIT_BIN first, then the launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`,
+- *     then `aidlc-git` on PATH.
+- * RU: Сначала AIDLC_GIT_BIN, затем launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`,
+- *     затем `aidlc-git` из PATH.
++ * EN: When `bin` is a launcher named aidlc-git in <root>/integrations/specsmd/bin, returns
++ *     [node, <root>/integrations/specsmd/dist/bin/aidlc-git.js]: the launcher selects the dist of its working
++ *     directory, which is the bolt worktree, so it is bypassed. Any other value returns null.
++ * RU: Если `bin` - лаунчер с именем aidlc-git в <root>/integrations/specsmd/bin, возвращает
++ *     [node, <root>/integrations/specsmd/dist/bin/aidlc-git.js]: лаунчер выбирает dist своего рабочего каталога,
++ *     то есть worktree болта, поэтому он обходится. Для любого другого значения возвращает null.
++ */
++function pinnedLauncherDist(bin) {
++    const launcher = path.resolve(bin);
++    const binDir = path.dirname(launcher);
++    const packageDir = path.dirname(binDir);
++    if (
++        path.basename(launcher) !== 'aidlc-git' ||
++        path.basename(binDir) !== 'bin' ||
++        path.basename(packageDir) !== 'specsmd' ||
++        path.basename(path.dirname(packageDir)) !== 'integrations'
++    ) {
++        return null;
++    }
++    return [process.execPath, path.join(packageDir, 'dist', 'bin', 'aidlc-git.js')];
++}
++
++/**
++ * Choose the `aidlc-git` command for a directory
++ * Выбирает команду `aidlc-git` для каталога
++ *
++ * EN: Returns the program and its leading arguments. AIDLC_GIT_BIN first: a launcher
++ *     <root>/integrations/specsmd/bin/aidlc-git runs as `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
++ *     (pinnedLauncherDist), any other value runs as given. Then the launcher integrations/specsmd/bin/aidlc-git of
++ *     the work tree root of `cwd`, then `aidlc-git` on PATH.
++ * RU: Возвращает программу и ее начальные аргументы. Сначала AIDLC_GIT_BIN: лаунчер
++ *     <root>/integrations/specsmd/bin/aidlc-git запускается как `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
++ *     (pinnedLauncherDist), любое другое значение запускается как задано. Затем launcher
++ *     integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`, затем `aidlc-git` из PATH.
+  */
+-function gitExecutable(cwd) {
++function gitCommand(cwd) {
+     if (process.env.AIDLC_GIT_BIN) {
+-        return process.env.AIDLC_GIT_BIN;
++        return pinnedLauncherDist(process.env.AIDLC_GIT_BIN) || [process.env.AIDLC_GIT_BIN];
+     }
++    return [gitExecutable(cwd)];
++}
++
++/**
++ * Choose the `aidlc-git` executable of the work tree of a directory
++ * Выбирает исполняемый файл `aidlc-git` рабочего дерева каталога
++ *
++ * EN: The launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`, else `aidlc-git` on PATH.
++ * RU: Launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`, иначе `aidlc-git` из PATH.
++ */
++function gitExecutable(cwd) {
+     const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', shell: false });
+     if (top.status === 0) {
+         const launcher = path.join(top.stdout.trim(), 'integrations', 'specsmd', 'bin', 'aidlc-git');
+@@ -574,14 +619,14 @@
+  * Run one `aidlc-git` call in a directory and report its exit code
+  * Запускает один вызов `aidlc-git` в каталоге и сообщает его код выхода
+  *
+- * EN: The executable comes from gitExecutable; arguments are an argv array, no shell is involved.
++ * EN: The command comes from gitCommand; arguments are an argv array, no shell is involved.
+  *     A call that cannot start counts as a failure.
+- * RU: Исполняемый файл выбирает gitExecutable; аргументы - массив argv, оболочка не используется.
++ * RU: Команду выбирает gitCommand; аргументы - массив argv, оболочка не используется.
+  *     Вызов, который не удалось запустить, считается неудачным.
+  */
+ function runGit(label, args, cwd) {
+-    const executable = gitExecutable(cwd || process.cwd());
+-    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false, cwd });
++    const [executable, ...leading] = gitCommand(cwd || process.cwd());
++    const result = spawnSync(executable, [...leading, ...args], { stdio: 'inherit', shell: false, cwd });
+     const code = typeof result.status === 'number' ? result.status : -1;
+     if (result.error) {
+         console.error(`${colors.red}Error:${colors.reset} cannot run ${executable}: ${result.error.message}`);
+@@ -592,39 +637,15 @@
  }
  
  /**
@@ -190,13 +283,7 @@ diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/b
   *
 - * EN: Returns { path } for an existing directory, or { missing } with the reason.
 - * RU: Возвращает { path } для существующего каталога или { missing } с причиной.
-+ * EN: `commit` runs in the start directory (the bolt worktree). The bolt branch is integrated by the coordinator
-+ *     with `aidlc-run finish`. Returns null when the bolt has no `git:` block with `branch`, otherwise { ok }
-+ *     after printing the report and, on failure, the exact retry command. `boltId` is the validated folder id.
-+ * RU: `commit` запускается в стартовом каталоге (worktree болта). Ветку болта интегрирует координатор
-+ *     командой `aidlc-run finish`. Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok }
-+ *     после печати отчета и, при неудаче, точной команды повтора. `boltId` - проверенный id каталога.
-  */
+- */
 -async function readTopicWorktree(intent) {
 -    const requirementsPath = path.join(INTENTS_DIR, intent, 'requirements.md');
 -    if (!await fs.pathExists(requirementsPath)) {
@@ -224,11 +311,16 @@ diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/b
 - * RU: `commit` запускается в стартовом каталоге (worktree болта); `integrate` - в git.topic_worktree.
 - *     Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok } после печати отчета и,
 - *     при неудаче, точных команд повтора. `boltId` - проверенный id каталога.
-- */
++ * EN: `commit` runs in the start directory (the bolt worktree). The bolt branch is integrated by the coordinator
++ *     with `aidlc-run finish`. Returns null when the bolt has no `git:` block with `branch`, otherwise { ok }
++ *     after printing the report and, on failure, the exact retry command. `boltId` is the validated folder id.
++ * RU: `commit` запускается в стартовом каталоге (worktree болта). Ветку болта интегрирует координатор
++ *     командой `aidlc-run finish`. Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok }
++ *     после печати отчета и, при неудаче, точной команды повтора. `boltId` - проверенный id каталога.
+  */
  async function gitCompletion(bolt, boltId, summary) {
      const block = bolt.frontmatter.git;
-     if (!block || typeof block.branch !== 'string' || block.branch === '') {
-@@ -642,28 +618,12 @@
+@@ -642,28 +663,12 @@
          'commit', '--intent', intent, '--bolt', boltId,
          '--stage', 'complete', '--summary', summary
      ];
@@ -257,7 +349,7 @@ diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/b
      }
  
      if (retry.length > 0) {
-@@ -756,7 +716,7 @@
+@@ -756,7 +761,7 @@
          console.log(`${colors.bright}${colors.green}✓ Bolt Complete: ${boltId}${colors.reset}`);
          console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
  

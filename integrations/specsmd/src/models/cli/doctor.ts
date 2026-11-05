@@ -25,6 +25,7 @@ import { mergeStage, stageEffort } from "../resolve/merge.js";
 import {
   chooseClient,
   effectiveProfile,
+  effortNote,
   resolveStage,
 } from "../resolve/resolve.js";
 import type { ResolveContext } from "../resolve/types.js";
@@ -47,15 +48,15 @@ export interface DoctorRow {
 
 const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-// EN: Tier and effort of a stage from the layers alone, before any model is chosen; the effort follows the
-// EN: precedence of resolve and the nearest effort the client supports.
-// RU: Уровень и усилие стадии только по слоям, до выбора модели; усилие следует приоритету resolve и ближайшему
-// RU: поддерживаемому клиентом усилию.
+// EN: Tier, effort and note of a stage from the layers alone, before any model is chosen; the effort follows the
+// EN: precedence of resolve and the nearest effort the client supports, the note names a replaced effort.
+// RU: Уровень, усилие и примечание стадии только по слоям, до выбора модели; усилие следует приоритету resolve и
+// RU: ближайшему поддерживаемому клиентом усилию, примечание называет замененное усилие.
 function layerRow(
   context: ResolveContext,
   stage: string,
   level: Complexity,
-): Pick<DoctorRow, "tier" | "effort" | "layer"> {
+): Pick<DoctorRow, "tier" | "effort" | "layer" | "notes"> {
   const merged = mergeStage({
     catalogue: context.catalogue,
     project: context.project,
@@ -73,15 +74,18 @@ function layerRow(
     tier,
     level,
   });
-  const profile = effectiveProfile(context, chooseClient(context));
+  const client = chooseClient(context);
+  const profile = effectiveProfile(context, client);
+  const replaced = nearestSupportedEffort(
+    profile,
+    effort,
+    context.project.on_unavailable === "nearest-lower",
+  );
   return {
     tier,
-    effort: nearestSupportedEffort(
-      profile,
-      effort,
-      context.project.on_unavailable === "nearest-lower",
-    ),
+    effort: replaced,
     layer: `tier:${merged.tierSource} effort:${source}`,
+    notes: effortNote(effort, replaced, `client ${client}`),
   };
 }
 
@@ -126,7 +130,6 @@ function rowOf(
       model: NONE,
       ...layerRow(context, stage, level),
       flags: discovered ? ["failed"] : [],
-      notes: [],
       error: discovered ? error.message : null,
     };
   }
@@ -206,6 +209,7 @@ function table(rows: readonly DoctorRow[]): string {
     row.layer,
     [
       ...row.flags,
+      ...row.notes.filter((note) => note.startsWith("effort: ")),
       ...(row.error === null ? [] : [row.error.replace(/\s+/g, " ")]),
     ].join(" "),
   ]);

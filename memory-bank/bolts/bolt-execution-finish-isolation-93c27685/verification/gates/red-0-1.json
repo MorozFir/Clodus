@@ -1,0 +1,141 @@
+{
+  "attempt": 1,
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "classifications": [
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-no-worktree-code#AC-1"
+      ],
+      "finding": null,
+      "message": "AssertionError: in-progress: expected [ Array(1) ] to deeply equal []\n    at /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-finish-isolation-93c27685/integrations/specsmd/src/run/finish.test.ts:753:52\n    at processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at file:///home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups/node_modules/@vitest/runner/dist",
+      "test": "integrations/specsmd/src/run/finish.test.ts::finish runs no code of the bolt worktree > finish-no-worktree-code#AC-1 finish runs no planted marker of the bolt worktree (bolt-complete.cjs, launcher, dist file, other executable)"
+    },
+    {
+      "accepted": false,
+      "class": "panic",
+      "criteria": [
+        "finish-no-worktree-code#AC-1",
+        "finish-no-worktree-code#AC-1"
+      ],
+      "finding": null,
+      "message": "Error: Property failed after 1 tests\n{ seed: 1911301332, path: \"0\", endOnFailure: true }\nCounterexample: [\"in-progress\",[\"scripts/complete.cjs\",\"run.sh\"]]\nShrunk 0 time(s)\n\nHint: Enable verbose mode in order to have the list of all failing values encountered during the run",
+      "test": "integrations/specsmd/src/run/finish.test.ts::finish runs no code of the bolt worktree > finish-no-worktree-code#AC-1 property: for any path of the bolt worktree, finish does not execute the file at that path"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-no-worktree-code#AC-2"
+      ],
+      "finding": null,
+      "message": "AssertionError: in-progress: {\"schema\":\"aidlc-run-result/v1\",\"command\":\"finish\",\"ok\":true,\"exit_code\":0,\"result\":{\"bolt\":\"core-simple-1a2b3c4d\",\"backend\":\"subagent\",\"rule\":\"flag\",\"outcome\":\"completed\",\"status\":\"integrated\",\"ended\":\"2026-10-20T14:00:00Z\",\"file\":\"memory-bank/bolts/core-simple-1a2b3c4d/model-runs.jsonl\",\"record\":{\"ts\":\"2026-10-20T14:00:00Z\",\"stage\":\"construction.worker\",\"bolt\":\"core-",
+      "test": "integrations/specsmd/src/run/finish.test.ts::finish runs no code of the bolt worktree > finish-no-worktree-code#AC-2 finish refuses a bolt record that is not marked complete and committed, names the missing completion and leaves the run active"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-no-worktree-code#AC-2"
+      ],
+      "finding": null,
+      "message": "AssertionError: in-progress: {\"status\":\"integrated\",\"run\":{\"bolt\":\"core-short-1a2b3c4d\",\"backend\":\"subagent\",\"rule\":\"flag\",\"model\":\"sonnet\",\"effort\":\"medium\",\"worktree\":\"/tmp/aidlc-repo-vY2Q6B\",\"branch\":\"bolt/core-short-1a2b3c4d\",\"handle\":\"agent-1\",\"status\":\"integrated\",\"started\":\"2026-10-20T13:00:00Z\",\"ended\":\"2026-10-20T14:00:00Z\",\"limits\":{\"backend\":\"auto\",\"max_parallel_bolts\":5,\"verifiers_per_",
+      "test": "integrations/specsmd/src/run/integration.test.ts::completion step of a finished run on a real bolt worktree > finish-no-worktree-code#AC-2 the complete step refuses a bolt record that is not complete and committed in the bolt worktree, names the missing completion and leaves the run active"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-no-worktree-code#AC-3"
+      ],
+      "finding": null,
+      "message": "AssertionError: in-progress: expected [ Array(1) ] to deeply equal []\n    at /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-finish-isolation-93c27685/integrations/specsmd/src/run/finish.test.ts:876:52\n    at file:///home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20",
+      "test": "integrations/specsmd/src/run/finish.test.ts::finish runs no code of the bolt worktree > finish-no-worktree-code#AC-3 with AIDLC_GIT_BIN pinned to the topic launcher, finish runs aidlc-git integrate from the running toolkit in the topic worktree and never the dist of the bolt worktree"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-no-worktree-code#AC-3",
+        "worker-completes-record-order#AC-1"
+      ],
+      "finding": null,
+      "message": "AssertionError: \u001b[1m\u001b[34m════════════════════════════════════════\u001b[0m\n\u001b[1m\u001b[34mBolt Completion: core-short-1a2b3c4d\u001b[0m\n\u001b[1m\u001b[34m════════════════════════════════════════\u001b[0m\n\n\u001b[90mBolt: core-short-1a2b3c4d\u001b[0m\n\u001b[90mIntent: alpha-1a2b3c4d\u001b[0m",
+      "test": "integrations/specsmd/src/run/integration.test.ts::bolt-complete.cjs and AIDLC_GIT_BIN > finish-no-worktree-code#AC-3 worker-completes-record-order#AC-1 bolt-complete.cjs with AIDLC_GIT_BIN pinned to the topic launcher runs the dist beside that launcher with node and never the launcher or the dist of the bolt worktree"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-refused-for-worker#AC-1"
+      ],
+      "finding": null,
+      "message": "AssertionError: orca worker: expected null to be an instance of RunRefusedError\n    at Proxy.<anonymous> (file:///home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups/node_modules/@vitest/expect/dist/index.js:1254:15)\n    at Proxy.<anonymous> (file:///home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups/node_modules/@vitest/expect/dist/index.js:1029:14)\n    at Proxy.met",
+      "test": "integrations/specsmd/src/run/finish.test.ts::finish under the worker role > finish-refused-for-worker#AC-1 finishRun refuses under AIDLC_ROLE=worker before any write: run state, run records, branches and work trees stay unchanged"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "finish-refused-for-worker#AC-1"
+      ],
+      "finding": null,
+      "message": "AssertionError: orca worker: {\"schema\":\"aidlc-run-result/v1\",\"command\":\"finish\",\"ok\":true,\"exit_code\":0,\"result\":{\"bolt\":\"core-short-1a2b3c4d\",\"backend\":\"subagent\",\"rule\":\"flag\",\"outcome\":\"completed\",\"status\":\"integrated\",\"ended\":\"2026-10-20T14:00:00Z\",\"file\":\"memory-bank/bolts/core-short-1a2b3c4d/model-runs.jsonl\",\"record\":{\"ts\":\"2026-10-20T14:00:00Z\",\"stage\":\"construction.worker\",\"bolt\":\"core-sh",
+      "test": "integrations/specsmd/src/run/cli.test.ts::aidlc-run finish under the worker role > finish-refused-for-worker#AC-1 aidlc-run finish of the own bolt under AIDLC_ROLE=worker exits 3 with a refusal and writes nothing"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "worker-completes-record-order#AC-1"
+      ],
+      "finding": null,
+      "message": "AssertionError: in-progress: expected [ Array(1) ] to deeply equal []\n    at /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-finish-isolation-93c27685/integrations/specsmd/src/run/integration.test.ts:409:41\n    at file:///home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20",
+      "test": "integrations/specsmd/src/run/integration.test.ts::completion step of a finished run on a real bolt worktree > worker-completes-record-order#AC-1 the completion commit is the one the worker made in the bolt worktree: finish runs no completion script and makes no commit or staged change there"
+    },
+    {
+      "accepted": true,
+      "class": "assertion",
+      "criteria": [
+        "worker-completes-record-order#AC-1"
+      ],
+      "finding": null,
+      "message": "AssertionError: orca: completion of the bolt record: expected -1 not to be -1 // Object.is equality\n    at /home/morozfir/orca/workspaces/Clodus/bolt-bolt-execution-finish-isolation-93c27685/integrations/specsmd/src/run/brief.test.ts:132:75\n    at file:///home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20",
+      "test": "integrations/specsmd/src/run/brief.test.ts::brief of a started run > worker-completes-record-order#AC-1 the brief of a worker states that the worker completes the bolt record before the coordinator ends the run with aidlc-run finish"
+    }
+  ],
+  "created": "2026-11-02T14:41:30.072Z",
+  "exit_code": 3,
+  "failing_tests": [
+    "integrations/specsmd/src/run/finish.test.ts::finish runs no code of the bolt worktree > finish-no-worktree-code#AC-1 property: for any path of the bolt worktree, finish does not execute the file at that path"
+  ],
+  "gate": "red",
+  "mode": "planned",
+  "ok": false,
+  "problems": [],
+  "profile": "ts",
+  "reviewed_tree": null,
+  "round": 0,
+  "schema": "aidlc-gate-report/v1",
+  "steps": [
+    {
+      "name": "traceability",
+      "status": "pass"
+    },
+    {
+      "command": [
+        "npx",
+        "vitest",
+        "run",
+        "--reporter=json",
+        "--outputFile={out}",
+        "-t",
+        "{regex}"
+      ],
+      "exit_status": 1,
+      "name": "tests",
+      "status": "fail"
+    }
+  ]
+}

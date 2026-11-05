@@ -54,24 +54,24 @@ the gate commands; it never overrules a gate result.
 ## 4. Stages
 
 The bolt type exposes five linear AI-DLC stages. `bolt.md` records them in `stages_completed` as for any upstream bolt
-type; the verify/fix loop runs inside stage 4, and its position lives in `verification/state.json`.
+type; the single review round runs inside stage 4, and its position lives in `verification/state.json`.
 
 | # | Stage | Stage id | Executor | Artifacts | Validation |
 |---|-------|----------|----------|-----------|------------|
-| 1 | Plan | `plan` | orchestrator | `vc-01-plan.md` | human checkpoint CP-A |
-| 2 | Test | `test` | test author role, `aidlc-gate red`, `aidlc-gate lock` | tests, stubs, `vc-02-test-plan.md`, `verification/test-lock.json` | human checkpoint CP-B (approve the oracle) |
+| 1 | Plan | `plan` | orchestrator | `vc-01-plan.md` | CP-A, recommendation record |
+| 2 | Test | `test` | test author role, `aidlc-gate red`, `aidlc-gate lock` | tests, stubs, `vc-02-test-plan.md`, `verification/test-lock.json` | CP-B (approve the oracle), recommendation record |
 | 3 | Implement | `implement` | implementer role, `aidlc-gate green` | source code, `vc-03-implementation-notes.md` | automatic: green gate (`checkpoints.implement: human` asks a human) |
-| 4 | Verify | `verify` | verifier roles, refuter role, gates | `verification/round-<r>/**`, `verification/findings.json`, `review-findings.md` | automatic; human on escalation |
-| 5 | Report | `report` | orchestrator, `aidlc-gate render`, `aidlc-gate report`, `aidlc-gate complete-check` | `vc-04-verification-report.md` | human checkpoint CP-C, then `bolt-complete.cjs` |
+| 4 | Verify | `verify` | verifier roles, refuter role, gates | `verification/round-1/**`, `verification/findings.json`, `review-findings.md` | automatic, one review round; human on escalation |
+| 5 | Report | `report` | orchestrator, `aidlc-gate render`, `aidlc-gate report`, `aidlc-gate complete-check` | `vc-04-verification-report.md` | human checkpoint CP-C (settlement, optional fix pass), then `bolt-complete.cjs` |
 
 Stage 1, Plan. `aidlc-gate init --bolt <id>` creates `verification/` and `state.json` with phase `planning`, records
-`base_commit` = `HEAD` and snapshots the resolved configuration. It refuses (exit code `3`) when production or test
-files in scope have uncommitted changes, because the reviewed diff starts at `base_commit`. The plan copies every
-acceptance criterion verbatim as `<story-slug>#AC-<n>` and every story edge case as `<story-slug>#EC-<n>`, defines
-`production_globs`, `test_globs` and `stub_files`, maps each criterion to planned tests or marks it `manual` with a
-reason, states invariants as "For any ..., ... SHALL ..." properties, lists the security surface, states the loop
-budget (`max_rounds`, `max_extra_rounds`, justification) in the mandatory section "Loop budget" and records other
-overrides with a justification. The budget is agreed at CP-A (see section 12).
+`base_commit` = `HEAD` and snapshots the resolved configuration with `loop.rule_version: 2` (the single review round).
+It refuses (exit code `3`) when production or test files in scope have uncommitted changes, because the reviewed diff
+starts at `base_commit`. The plan copies every acceptance criterion verbatim as `<story-slug>#AC-<n>` and every story
+edge case as `<story-slug>#EC-<n>`, defines `production_globs`, `test_globs` and `stub_files`, maps each criterion to
+planned tests or marks it `manual` with a reason, states invariants as "For any ..., ... SHALL ..." properties, lists
+the security surface, states the loop settings (one review round, `max_fix_passes`, justification) in the mandatory
+section "Loop settings" and records other overrides with a justification (see section 12).
 
 Stage 2, Test. The test author role writes tests and stubs from the criteria, never from code, and the single
 `yaml aidlc-traceability` block of `vc-02-test-plan.md` (criterion -> test ids `<file>::<full test name>`). The red
@@ -81,10 +81,11 @@ Stage 3, Implement. The implementer role makes the locked tests pass with a gene
 `vc-03-implementation-notes.md` (files changed, decisions, deviations, no code). When a test contradicts the stories,
 it records a conflict instead of working around the test (section 12). The green gate decides (section 8).
 
-Stage 4, Verify. Rounds of parallel review, triage, tally and decision, with a fix branch that turns confirmed
-findings into new failing tests (sections 9 to 11).
+Stage 4, Verify. The single review round: parallel review, triage, tally and decision (sections 9 to 11). After it
+`decide` goes to the report phase whatever findings are open.
 
-Stage 5, Report. The remaining findings are settled with a human, `review-findings.md` and
+Stage 5, Report. Every finding is settled with a human at CP-C; a CP-C `fix` decision runs the single fix pass
+(`aidlc-gate fix-pass`) that turns the selected findings into new failing tests. `review-findings.md` and
 `vc-04-verification-report.md` are written, and the completion commands run (section 12).
 
 ## 5. Loop phases
@@ -105,13 +106,13 @@ stateDiagram-v2
   implementing --> verifying: green pass
   verifying --> triaging: ingest
   triaging --> deciding: tally
-  deciding --> reporting: decide done
-  deciding --> extending_tests: decide fix
+  deciding --> reporting: decide done (single-round)
+  reporting --> extending_tests: fix-pass (CP-C fix)
   extending_tests --> implementing: red findings, lock
+  implementing --> reporting: green pass of the fix pass
   deciding --> awaiting_human: decide escalate
   implementing --> awaiting_human: conflict, attempts used up
   awaiting_human --> deciding: resume
-  awaiting_human --> extending_tests: resume extra round
   awaiting_human --> aborted: abort
   reporting --> complete: CP-C, complete-check
   complete --> [*]
@@ -127,9 +128,9 @@ stateDiagram-v2
 | `verifying` | green gate pass | the round output of each verifier role |
 | `triaging` | `aidlc-gate ingest` | the verdict files of the refuter role |
 | `deciding` | `aidlc-gate tally` | none |
-| `extending-tests` | `aidlc-gate decide` with decision `fix` | test globs (additive only at the next lock), bolt documents |
+| `extending-tests` | `aidlc-gate fix-pass` (CP-C `fix`), or `conflict resolve --as test-wrong` | test globs (additive only at the next lock), bolt documents |
 | `awaiting-human` | escalation, conflict, used-up attempts, `checkpoints.implement: human` | none until `aidlc-gate resume` or a resolution command |
-| `reporting` | `aidlc-gate decide` with decision `done` | bolt documents |
+| `reporting` | `aidlc-gate decide` with decision `done`, the green gate of the fix pass, or `aidlc-gate phase --set reporting` / a plain `resume` from a stalled `extending-tests` (section 15) | bolt documents |
 | `complete` | `aidlc-gate complete-check` pass after CP-C | none |
 | `aborted` | `aidlc-gate abort` | none |
 
@@ -405,7 +406,11 @@ Known limitations (deferred to a follow-up fix of the gate):
    is flaky; a rerun without a report fails the step with `stability rerun <n> produced no test report`.
 5. `coverage`: the profile `coverage` command writes `lcov` (TypeScript) or a Go cover profile; it is intersected with
    the added and changed lines of `production_globs` since `base_commit`. Thresholds `changed_line_coverage` (default
-   0.8) and, where the format has branches, `changed_branch_coverage` (default 0.75).
+   0.8) and, where the format has branches, `changed_branch_coverage` (default 0.75). When the step yields no
+   coverage data, its detail in the report keeps `timed_out` and `output_tail` and adds a `reason`: `timed out`;
+   `tests failed` with `failing_tests` (`<file> > <test path>` pairs read from vitest `FAIL` lines or Go `--- FAIL:`
+   lines of the whole bounded output, at most 50, the rest counted in `failing_tests_omitted`); `coverage command exited
+   with status <n>`; `coverage command did not report an exit status`; or `no coverage data` (exit `0` and no data file).
 6. `mutation`: `mutation.mode` is `advisory` in this project and no mutation command is configured, so the step is
    recorded as `skipped`. With a configured command, surviving mutants on changed files are listed under
    `gate_advisory` of `aidlc-gate report` in `advisory` mode and fail the gate in `gate` mode.
@@ -431,9 +436,17 @@ run is `tests.max_workers` in `memory-bank/execution.yaml` (defaults 1 and 2; se
 waited; a lock whose holder is gone is taken over. Polling loops and private lock files around test commands are not
 used.
 
+The gate itself runs under this lock: the test command of the red, green and stability steps and the `coverage` step
+take a slot, and a command that runs vitest receives `--maxWorkers=<tests.max_workers>` unless its profile already
+passes `--maxWorkers`, `--max-workers` or `--poolOptions*`. A slot reclaimed from a dead or unreadable holder is
+logged. A process that runs inside a slot (the holder exports `AIDLC_TEST_RUN_SLOT=<pid>:<common dir>`) takes no second
+slot, so nested test runs do not deadlock; a marker of another repository or of a dead holder is ignored. A lock that is
+not acquired in time is a configuration error (exit `5`). Outside a git repository there is no shared lock domain and the
+command runs without a lock.
+
 ## 9. Verify round
 
-Round `r` starts at 1.
+A bolt runs a single review round, `r` = 1, after the green gate (a legacy snapshot keeps its rounds, section 12).
 
 1. Phase `verifying`. The orchestrator starts the security verifier, the functional verifier and the edge-case auditor
    in parallel, each with the bolt id, the round, `base_commit`, `reviewed_tree`, the paths of the stories, plan, test
@@ -450,17 +463,20 @@ Round `r` starts at 1.
    unverified and of severity `>= medium` or with a repro. One `independent` verdict by default; three lens verdicts
    (`reachability`, `impact`, `defenses`) for security findings of severity `high` or `critical`. The orchestrator
    starts the refuter role per finding and lens, up to `loop.max_parallel_refuters` (default 4) at a time; each run
-   writes `verification/round-<r>/triage/<finding-id>.<lens>.json`.
+   writes `verification/round-<r>/triage/<finding-id>.<lens>.json`. The limit is resolved with the precedence
+   `memory-bank/execution.yaml`, the bolt override, `memory-bank/verification.yaml`, the default 4; the effective value
+   and its source are printed on stderr (`max_parallel_refuters: <n> (<source>)`) and each conflict warning once per
+   process.
 5. `aidlc-gate tally --bolt <id> --round <r>` counts the votes (2 of 3 for a lens panel, the single verdict otherwise),
    may only lower severity, and updates the ledger. Phase `deciding`.
-6. `aidlc-gate decide --bolt <id>` returns `done`, `fix` or `escalate` (section 11).
-7. Fix branch (`fix`, exit code `3`): `decide` sets phase `extending-tests` itself. The test author role writes failing
-   repro tests for the findings of the work set and links them in the `extensions` of the traceability block; then
+6. `aidlc-gate decide --bolt <id>` returns `done` with reason `single-round` or `escalate` (section 11); phase
+   `reporting` follows `done`.
+7. Fix pass (only after a CP-C `fix` decision, section 12): the test author role writes failing repro tests for the
+   selected findings and links them in the `extensions` of the traceability block; then
    `aidlc-gate red --bolt <id> --findings`, `aidlc-gate lock --bolt <id>` (next epoch, phase `implementing`), the
-   implementer role, `aidlc-gate green --bolt <id>`, and round `r+1`.
-8. Every round reviews the full diff `base_commit..reviewed_tree`, not only the last fix. From round 2 the verifier
-   roles also get the previous ledger projection and report each entry as `still-present`, `resolved` or
-   `cannot-tell`.
+   implementer role and `aidlc-gate green --bolt <id>`, which re-checks the selected findings and returns to
+   `reporting` without a new review round.
+8. The round reviews the full diff `base_commit..reviewed_tree`.
 
 ## 10. Findings ledger
 
@@ -471,7 +487,7 @@ Round `r` starts at 1.
 stateDiagram-v2
   [*] --> OPEN: ingest of a role report
   OPEN --> REFUTED: tally, refute majority with cited code
-  OPEN --> FIXED: green pass, repro tests pass, absent in the next round
+  OPEN --> FIXED: green pass of the fix pass, repro tests pass
   OPEN --> ACCEPTED: human, finding accept (accepted or deferred)
   REFUTED --> [*]
   FIXED --> [*]
@@ -479,7 +495,8 @@ stateDiagram-v2
 ```
 
 - Statuses are forward-only: OPEN -> FIXED, REFUTED or ACCEPTED, and terminal statuses never change. FIXED is set only
-  by `aidlc-gate ingest`; ACCEPTED only by `aidlc-gate finding accept` from the main session.
+  by the gate: by the green gate of the fix pass for the selected findings (by `aidlc-gate ingest` of the next round
+  for a legacy snapshot); ACCEPTED only by `aidlc-gate finding accept` from the main session.
 - `verification.status` records triage: `unverified` (no decisive verdict yet), `confirmed`, `refuted`, `predates`
   (the defect exists at `base_commit`; advisory, never load-bearing) and `not-reproduced` (the repro test passed before
   the fix; advisory, needs a human disposition at CP-C).
@@ -491,41 +508,44 @@ stateDiagram-v2
 - Load-bearing (`LB`): OPEN, introduced, `confirmed` and one of: severity `critical` or `high` with confidence
   `>= 0.7` (the `blocking` rule), category `ac-not-met`, a quoted standards violation, a failing repro test.
 - Repro-required (`RR`): OPEN, introduced, non-advisory, `unverified` findings of severity `>= medium` that need no
-  human decision. Their repro test settles them in the fix loop: a failing repro confirms the finding.
+  human decision. They are settled at CP-C (for a legacy snapshot their repro test settles them in the fix rounds).
 - Severity can only be lowered by verdicts; `severity_reported` keeps the reported level.
 
 ## 11. Termination rules
 
-`aidlc-gate decide --bolt <id>` evaluates the rows in order; the first match wins. The work set `W(r)` = `LB(r)` +
-`RR(r)` after the tally of round `r`.
+`aidlc-gate decide --bolt <id>` evaluates the rows in order; the first match wins. The rule is selected only by
+`loop.rule_version` of the snapshot in `verification/state.json`. With `rule_version: 2` (every bolt initialised after
+the single review round was introduced):
 
 | # | Condition | Decision | Reason code | Exit code |
 |---|-----------|----------|-------------|-----------|
 | 1 | an open spec/test conflict | escalate | `conflict` | `6` |
-| 2 | an OPEN finding that needs a decision | escalate | `decision-needed` | `6` |
-| 3 | a verifier role `failed` in round `r` | escalate | `verifier-failure` | `6` |
-| 4 | a FIXED fingerprint reported again | escalate | `oscillation` | `6` |
-| 5 | `W(r)` is empty | done | `clean` | `0` |
-| 6 | `r >= loop.max_rounds` (default 3, plus granted extra rounds) | escalate | `budget` | `6` |
-| 7 | `r >= 2` and the size of `W(r)` is not smaller than the size of `W(r-1)` | escalate | `no-progress` | `6` |
-| 8 | a finding of `W(r)` reached `loop.max_fix_attempts` (default 2) | escalate | `no-progress` | `6` |
-| 9 | otherwise | fix | `open-load-bearing` and/or `repro-required` | `3` |
+| 2 | a verifier role `failed` in the review round | escalate | `verifier-failure` | `6` |
+| 3 | otherwise, whatever findings are open (load-bearing, unverified, needing a decision) | done | `single-round` | `0` |
 
-`done` sets phase `reporting`; `fix` sets `extending-tests`; `escalate` sets `awaiting-human`. In `awaiting-human`,
-`decide` only evaluates and writes nothing.
+`decide` never returns `fix` for such a bolt; the open findings are settled at CP-C. A legacy snapshot (no
+`rule_version`) keeps the table of its loop: conflict, decision-needed, verifier failure, oscillation, clean, round
+budget, no progress, fix (section 12, "Legacy snapshots").
+
+`done` sets phase `reporting`; `escalate` sets `awaiting-human`. In `awaiting-human`, `decide` only evaluates and
+writes nothing.
 
 ## 12. Checkpoints and escalation
 
-Human decisions are recorded with `--approved-by <name>` by the main session; `aidlc-hook pre-tool-use` denies
-`checkpoint`, `resume`, `budget`, `abort`, `finding accept`, `conflict resolve` and `lock --upstream` inside role runs.
+Every bolt runs a single review round. CP-A, CP-B, gate resumes and procedural conflicts are recorded by
+recommendation (`--recommendation`, reason `review after bolt end`); CP-C, spec-wrong conflicts, scope changes, abort
+and the other human decisions are recorded with `--approved-by <name>` by the main session. `aidlc-hook pre-tool-use`
+denies `checkpoint`, `resume`, `budget`, `abort`, `finding accept`, `conflict resolve`, `lock --upstream` and
+`fix-pass` inside role runs and workers, except the recommendation records.
 
-| Checkpoint | Stage | The human approves | Command on approval |
-|------------|-------|--------------------|---------------------|
-| CP-A | Plan | criteria list, scope globs, planned traceability, manual criteria, overrides | `aidlc-gate checkpoint --bolt <id> --name plan --approved-by <name>` |
-| CP-B | Test | test list, red evidence per test, traceability, manual criteria: the tests become the acceptance oracle | `aidlc-gate checkpoint --bolt <id> --name tests --approved-by <name>` |
-| CP-C | Report | verification report, dispositions of remaining findings | `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>` |
+| Checkpoint | Stage | What is decided | Command |
+|------------|-------|-----------------|---------|
+| CP-A | Plan | criteria list, scope globs, planned traceability, manual criteria, overrides | `aidlc-gate checkpoint --bolt <id> --name plan --recommendation` |
+| CP-B | Test | test list, red evidence per test, traceability, manual criteria: the tests become the acceptance oracle | `aidlc-gate checkpoint --bolt <id> --name tests --recommendation` |
+| CP-C | Report | verification report, settlement of every finding, optional fix pass | `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>` |
 
-"Need changes" at a checkpoint is recorded with
+A human may still record CP-A and CP-B with `--approved-by <name>`. "Need changes" at a checkpoint is recorded with
+`aidlc-gate checkpoint --bolt <id> --name plan|tests --reject --reason <text> --recommendation` or
 `aidlc-gate checkpoint --bolt <id> --name plan|tests|report --reject --reason <text> --approved-by <name>`; `--reason`
 is required. Every rejection appends a history entry `checkpoint-rejected` with
 `detail: "<name> rejected by <approver>: <reason>"`, and the checkpoint stays unrecorded, so a later approval is
@@ -539,66 +559,64 @@ possible.
 
 In any other phase the reject exits `2` naming the required phase and changes nothing.
 
-### Loop budget agreed at CP-A
+### Loop settings and the rule version
 
-The plan of a bolt contains the section "Loop budget" with `max_rounds`, `max_extra_rounds` and a justification that
-follows from the size, risk and number of criteria. The project defaults are `max_rounds: 3` and `max_extra_rounds: 1`.
-CP-A presents the budget together with the criteria and asks whether it fits. When the agreed budget differs from the
-defaults, it is written to the `verification.loop` override in `bolt.md` before `aidlc-gate init`:
+The plan of a bolt contains the section "Loop settings": one review round after the green gate and `max_fix_passes`
+(project default 1) with a justification that follows from the size, risk and number of criteria. A different value
+is written to the `verification.loop` override in `bolt.md` before `aidlc-gate init`:
 
 ```yaml
 verification:
-  loop: { max_rounds: 4, max_extra_rounds: 2 }
+  loop: { max_fix_passes: 1 }
 ```
 
-`init` snapshots the merged configuration in `verification/state.json`; later edits of `bolt.md` do not change a
-running loop. When CP-A raises the budget after `init`, write the override for the record and apply the increase to
-the running loop with `aidlc-gate budget`; lowering the limits requires `aidlc-gate abort` and
-`aidlc-gate init --bolt <id> --reinit`.
+`init` snapshots the merged configuration in `verification/state.json` and adds `loop.rule_version: 2`, the marker of
+the single review round; it is never a configuration key, and `loop.rule_version` in `verification.yaml` or in
+`bolt.md` fails with a named error. Later edits of `bolt.md` or `verification.yaml` do not change a running loop. The
+removed keys `loop.max_rounds` and `loop.max_extra_rounds` fail with a named error that points to `loop.max_fix_passes`,
+and a top-level `review` key in `bolt.md` fails with a named error that tells to delete it.
 
-### Raising the budget: `aidlc-gate budget`
+### Fix pass: `aidlc-gate fix-pass`
 
-`aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <name>` adds to
-`loop.max_rounds` and `loop.max_extra_rounds` of the running loop. At least one amount is required; amounts are
-positive integers; `--reason` and `--approved-by` must not be blank. The command is refused in phases `complete` and
-`aborted`. Each change is appended to `budget_history` of `verification/state.json` (time, approver, reason, old and
-new limits) and to the loop history as `budget-raised`. `aidlc-gate status` and `aidlc-gate report` show the effective
-limits and the history. The command only raises limits and does not change the phase; it is a human-only command and
-the hook denies it inside role runs.
-
-```sh
-aidlc-gate budget --bolt indexer-core-chunking --add-extra-rounds 1 \
-  --reason "one more fix round for the remaining medium finding" --approved-by "Jane Doe"
-```
-
-### Extra round for selected findings: `resume --extra-round --fix`
-
-`aidlc-gate resume --bolt <id> --extra-round --fix <f-id>[,<f-id>...] --approved-by <name>` grants one extra round
-(phase `awaiting-human` after a `decide` escalation, or `reporting`) and selects the findings to fix in it. `--fix`
-is valid only with `--extra-round`. The list is trimmed and deduplicated, an empty item is a usage error. Every id must
-be an OPEN finding of the work set: unknown, non-OPEN, advisory and `predates_change` findings are rejected, and
-nothing changes on a rejection. The selection is stored as `selected_for_fix` (round, findings, approver, time); a
-selected unverified finding needs a repro test regardless of its severity. When `loop.max_extra_rounds` is used up,
-the command exits `2` with the `aidlc-gate budget` call to run first.
+After the review round, `aidlc-gate resume --fix`, the grant of another round and `aidlc-gate budget` are refused with
+exit code `2` and a message that names the single review round and `aidlc-gate fix-pass`; nothing is written. When
+CP-C decides `fix` for a confirmed `high`/`critical` security finding (confidence `>= 0.7`) or a load-bearing
+`ac-not-met` finding, `aidlc-gate fix-pass --bolt <id> --finding <f-id>[,<f-id>...] --approved-by <name>` runs the fix
+pass. It is valid in phase `reporting`, at most `loop.max_fix_passes` times (`fix_passes_used` in `state.json`); every
+id must be an OPEN finding of that set, otherwise the command exits `2` naming the finding and the reason. It records
+the selection in `selected_for_fix` and moves the bolt to `extending-tests`. The repro tests, `red --findings` (repro
+tests only for the selected findings), `lock` and `green` follow. The passing green gate re-checks the selected
+findings by their repro tests (FIXED by the gate), returns the bolt to `reporting` and keeps the round; a second fix
+pass beyond the limit exits `2` with `fix pass already used`. The command is a human decision (kind `disposition`).
 
 ```sh
-aidlc-gate resume --bolt indexer-core-chunking --extra-round --fix f-879cd561a67e,f-75e2002d0700 \
+aidlc-gate fix-pass --bolt indexer-core-chunking --finding f-879cd561a67e,f-75e2002d0700 \
   --approved-by "Jane Doe"
 ```
 
-Without `--fix` the extra round fixes the work set `W(r)` as before. To finish without further rounds, accept or defer
-the remaining findings instead.
+### Recommendation records: `--recommendation`
 
-Escalation options (phase `awaiting-human`; the checkpoint summary comes from `aidlc-gate decide --bolt <id> --json`):
+`--recommendation` (without `--approved-by` and `--decided-by`) records a decision by the recommendation of the
+coordinator for `checkpoint --name plan|tests` (also with `--reject --reason`), `resume` without options and
+`conflict resolve --as test-wrong|implementation-wrong`, at every autonomy level and under `AIDLC_ROLE=worker`. The
+record carries `approved_by: recommendation`, `decided_by: coordinator`, the level, the rule
+`single-review.recommendation` and the reason `review after bolt end` in `state.json` and in the `decision` line of
+`events.jsonl`; no question event is written. It is refused (exit code `2`) for CP-C, `conflict resolve --as
+spec-wrong`, `abort`, `finding accept`, `budget`, `fix-pass`, `lock --upstream`, `resume --extra-round` and for a legacy
+snapshot; together with `--approved-by` it is a usage error.
 
-1. Grant one more round: `aidlc-gate resume --bolt <id> --extra-round [--fix <f-id>[,<f-id>...]] --approved-by <name>`,
-   at most `loop.max_extra_rounds` (default 1) per bolt; phase `extending-tests`. When no extra round is left,
-   raise the budget first (item 2).
-2. Raise the budget: `aidlc-gate budget --bolt <id> --add-rounds <n> --add-extra-rounds <m> --reason <text> --approved-by <name>`.
-3. Accept or defer findings: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <name>`
-   or `--kind deferred --follow-up <text>`; a `critical` finding also needs `--force-critical`. Then
-   `aidlc-gate resume --bolt <id> --approved-by <name>` returns to `deciding`.
-4. Resolve a conflict: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as <resolution> --approved-by <name>`.
+```sh
+aidlc-gate checkpoint --bolt indexer-core-chunking --name plan --recommendation
+```
+
+Escalation options (phase `awaiting-human`; the summary comes from `aidlc-gate decide --bolt <id> --json`):
+
+1. Resume a procedural escalation: `aidlc-gate resume --bolt <id> --recommendation` (or `--approved-by <name>`).
+2. Accept or defer findings: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <name>`
+   or `--kind deferred --follow-up <text>`; a `critical` finding also needs `--force-critical`.
+3. Resolve a conflict: `aidlc-gate conflict resolve --bolt <id> --conflict <c-id> --as test-wrong|implementation-wrong --recommendation`;
+   `--as spec-wrong` is a question to the human at once, recorded with `--approved-by <name>`.
+4. Raise the round budget: refused for a bolt of the single review round (exit code `2`).
 5. Stop the bolt: `aidlc-gate abort --bolt <id> --reason <text> --approved-by <name>` sets phase `aborted` and
    `status: blocked` in `bolt.md`; route to `bolt-replan` or inception. `aidlc-gate init --bolt <id> --reinit` starts
    again and keeps the old directory as `verification.aborted-<timestamp>/`.
@@ -613,8 +631,8 @@ Conflict channel. When a locked test contradicts the stories or the design, the 
 | `spec-wrong` | the bolt is aborted; the next step is `bolt-replan` or inception |
 | `implementation-wrong` | phase `implementing`; the test stays |
 
-Stage 5 settles the open advisory findings (medium confirmed and `not-reproduced`): fix now (one extra round, optionally
-with `--fix`), accept or defer. Completion requires CP-C and `aidlc-gate complete-check` with exit code `0`: phase `reporting`, last decision
+Stage 5 settles every finding at CP-C: accepted (advisory), deferred with follow-up text, or fixed in the fix pass.
+Completion requires CP-C and `aidlc-gate complete-check` with exit code `0`: phase `reporting`, last decision
 `done`, last green passed and its `reviewed_tree` equals the tree computed now, no OPEN load-bearing finding, no OPEN
 finding that needs a decision, every OPEN medium or `not-reproduced` finding disposed by a human, no open conflict,
 lock intact. Only then `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>` runs; the hook denies it while
@@ -622,12 +640,10 @@ lock intact. Only then `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`
 
 ### Disposition policy
 
-The recommendation presented with an escalation or at CP-C follows these rules:
+The recommendation presented at CP-C follows these rules:
 
-1. A finding reported only by the `edge-case` role with severity `low` is never selected for
-   `aidlc-gate resume --fix` or `--extra-round --fix`. It is settled at CP-C as `accepted` (advisory) or `deferred` with
-   follow-up text. The recommended option of a decision escalation excludes these findings from the fix round and lists
-   them for CP-C.
+1. A finding reported only by the `edge-case` role with severity `low` is never selected for `aidlc-gate fix-pass`. It
+   is settled at CP-C as `accepted` (advisory) or `deferred` with follow-up text.
 2. A low edge-case finding that is also reported by `security` or `functional`, that is load-bearing (`ac-not-met`),
    that is a regression of an earlier fix, or whose fix touches the scope of several roles is handled as a normal
    finding. An explicit request of the developer to fix a low finding overrides the policy.
@@ -649,21 +665,20 @@ the tool-level enforcement exists or is planned. A unit or bolt that introduces 
 tool-level enforcement point in the same bolt; the text guard may ship with it but never alone. The same principle is
 recorded in the coding standards of the project.
 
-### Review once at the end of a bolt
+### Legacy snapshots
 
-The default is `review: per-round` (not written): the loop reviews after every fix round, and checkpoints and
-dispositions are raised as they occur. The key `review: end-of-bolt` at the top level of the `bolt.md` front matter (not
-in `verification:`; `aidlc-gate` does not read it) runs the review once, after the bolt is finished:
+A bolt whose `verification/state.json` was written before the single review round has a snapshot without
+`loop.rule_version`, with the round limits of its loop and `extra_rounds_used`. The current `aidlc-gate` finishes such
+a bolt under its snapshot and never applies the single review round to it:
 
-1. Stages 1 to 3 run without CP-A, CP-B, procedural conflicts, gate resumes or dispositions raised to the coordinator:
-   the worker decides them by its recommendation, the coordinator (or the developer) records them with the reason
-   `review after bolt end`, and the worker leaves no question open until the end.
-2. The first verify round after the green gate is the final review of the bolt. After it there are no further fix rounds
-   and no budget raises: every finding is settled at CP-C as `accepted` (advisory) or `deferred` with follow-up text.
-3. Two kinds of findings go to CP-C with a recommendation and are decided by the coordinator or the developer: a
-   confirmed `high` or `critical` security finding and a load-bearing `ac-not-met` finding. Spec-wrong conflicts,
-   scope changes and abort are raised immediately.
-4. CP-C is the only question of the bolt, with the full summary.
+1. `decide` uses the table of its loop: `decision-needed`, `oscillation`, `clean`, the round `budget` and
+   `no-progress` rows and the decision `fix`, which opens the next round.
+2. `aidlc-gate resume --extra-round [--fix <f-id>[,<f-id>...]]` grants the extra rounds of the snapshot, and
+   `aidlc-gate budget --add-rounds <n> --add-extra-rounds <m>` raises its limits; both record `--approved-by <name>`.
+3. `aidlc-gate fix-pass` and `--recommendation` are refused with exit code `2` and a message that names the legacy
+   rule.
+
+Only the snapshot selects the rule: editing `bolt.md` or `verification.yaml` of a running bolt never changes it.
 
 ## 13. Runtime artifacts
 
@@ -685,9 +700,9 @@ memory-bank/bolts/<bolt-id>/
 
 ## 14. End-to-end example
 
-This example follows the scenario `integrations/specsmd/test/e2e/fix-converges.test.ts`: one finding of the
-functional verifier role in round 1 (an acceptance criterion not met for empty input) is confirmed, reproduced by a new
-test in lock epoch 2, fixed, and absent in round 2. The bolt is `indexer-core-chunking` of unit `indexer-core`.
+This example follows the single review round with one fix pass: one finding of the functional verifier role in the
+review round (an acceptance criterion not met for empty input) is confirmed, CP-C decides `fix`, and the fix pass
+reproduces it by a new test in lock epoch 2 and fixes it. The bolt is `indexer-core-chunking` of unit `indexer-core`.
 
 1. Plan the bolt in inception and set the type in `bolt.md` (or inherit it from `default_bolt_type`):
 
@@ -713,21 +728,22 @@ git status --short
 /specsmd-construction-agent --unit=indexer-core --bolt-id=indexer-core-chunking
 ```
 
-3. Stage 1: the loop is initialized, `vc-01-plan.md` is written and approved at CP-A:
+3. Stage 1: the loop is initialized (snapshot with `loop.rule_version: 2`), `vc-01-plan.md` is written and CP-A is
+   recorded by recommendation:
 
 ```sh
 aidlc-gate init --bolt indexer-core-chunking
-aidlc-gate checkpoint --bolt indexer-core-chunking --name plan --approved-by hana
+aidlc-gate checkpoint --bolt indexer-core-chunking --name plan --recommendation
 aidlc-gate phase --bolt indexer-core-chunking --set test-authoring
 ```
 
 4. Stage 2: the test author role writes the tests and `vc-02-test-plan.md`; the red gate passes, the tests are locked
-   (epoch 1) and approved at CP-B, which sets phase `implementing`:
+   (epoch 1) and CP-B is recorded by recommendation, which sets phase `implementing`:
 
 ```sh
 aidlc-gate red --bolt indexer-core-chunking
 aidlc-gate lock --bolt indexer-core-chunking
-aidlc-gate checkpoint --bolt indexer-core-chunking --name tests --approved-by hana
+aidlc-gate checkpoint --bolt indexer-core-chunking --name tests --recommendation
 ```
 
 5. Stage 3: the implementer role writes the code; the green gate passes and opens round 1:
@@ -736,8 +752,8 @@ aidlc-gate checkpoint --bolt indexer-core-chunking --name tests --approved-by ha
 aidlc-gate green --bolt indexer-core-chunking
 ```
 
-6. Stage 4, round 1: the three verifier roles write their reports; the functional report contains one finding of
-   category `ac-not-met`. Ingest, triage (one `independent` verdict: `confirm`), tally and decide:
+6. Stage 4, the review round: the three verifier roles write their reports; the functional report contains one
+   finding of category `ac-not-met`. Ingest, triage (one `independent` verdict: `confirm`), tally and decide:
 
 ```sh
 aidlc-gate ingest --bolt indexer-core-chunking --round 1
@@ -746,27 +762,26 @@ aidlc-gate tally --bolt indexer-core-chunking --round 1
 aidlc-gate decide --bolt indexer-core-chunking --json
 ```
 
-`decide` returns decision `fix`, reason `open-load-bearing`, exit code `3`, and sets phase `extending-tests`; the hook
-now allows test files and denies production files.
+`decide` returns decision `done`, reason `single-round`, exit code `0`, and sets phase `reporting`; the confirmed
+finding stays OPEN for CP-C.
 
-7. Fix loop: the test author role adds a failing repro test for empty input and links it under `extensions` with
+7. CP-C decides `fix` for the load-bearing finding; the fix pass moves the bolt to `extending-tests`, where the hook
+   allows test files and denies production files:
+
+```sh
+aidlc-gate fix-pass --bolt indexer-core-chunking --finding f-879cd561a67e --approved-by hana
+```
+
+8. Fix pass: the test author role adds a failing repro test for empty input and links it under `extensions` with
    `epoch: 2`; the red gate in findings mode proves it fails, the lock writes epoch 2 (`kind: extension`), the
-   implementer role fixes the code and the green gate opens round 2:
+   implementer role fixes the code, and the green gate re-checks the finding (FIXED, `resolution.by: gate`) and returns
+   the bolt to `reporting` in round 1:
 
 ```sh
 aidlc-gate red --bolt indexer-core-chunking --findings
 aidlc-gate lock --bolt indexer-core-chunking
 aidlc-gate green --bolt indexer-core-chunking
-```
-
-8. Round 2: the verifier roles report no finding; ingest marks the finding FIXED (`resolution.by: gate`), the triage
-   plan is empty, and `decide` returns `done` with reason `clean` and exit code `0` (phase `reporting`):
-
-```sh
-aidlc-gate ingest --bolt indexer-core-chunking --round 2
-aidlc-gate triage-plan --bolt indexer-core-chunking --json
-aidlc-gate tally --bolt indexer-core-chunking --round 2
-aidlc-gate decide --bolt indexer-core-chunking --json
+aidlc-gate status --bolt indexer-core-chunking --json
 ```
 
 9. Stage 5: render the ledger, write `vc-04-verification-report.md` from the report data, approve at CP-C and
@@ -797,11 +812,27 @@ The commands use the launcher name `aidlc-gate`; from the repository root it is
      history entry) under the same lock `verification/.lock` with atomic writes; a hook that cannot take the lock
      within 3 seconds writes nothing and allows the stop.
   2. `reviewed_tree` covers the whole work tree with `memory-bank/` kept at `base_commit`.
-  3. Reason code `repro-required` and the work set `W` = `LB` + `RR` in rows 5 to 9 of the termination table.
-  4. `decide` sets `extending-tests` itself on `fix` and is read-only in `awaiting-human`.
+  3. Reason code `single-round` of the single review round; for a legacy snapshot the reason code `repro-required`
+     and the work set `W` = `LB` + `RR` of its termination table.
+  4. `decide` is read-only in `awaiting-human`; for a legacy snapshot it sets `extending-tests` itself on `fix`.
   5. Mutation is advisory and not configured; surviving mutants would appear under `gate_advisory`, not in the ledger.
   6. Command options beyond the design: `init --reinit`, `ingest --failed-role`, `finding accept --force-critical`,
-     `expect --role refuter`.
+     `expect --role refuter`, `fix-pass`, `--recommendation`.
+  7. A verifier failure of the single review round escalates with `verifier-failure`; the round cannot be repeated,
+     and `decide` escalates again after `resume`, so such a bolt is stopped with `abort` and started again with
+     `init --reinit`.
+- Stalled extension: a bolt in `extending-tests` with no pending lock, no unconsumed test-wrong amendment and no OPEN
+  finding in the extension work (in the fix pass: the OPEN findings of the latest selection) has nothing left to do.
+  `aidlc-gate status` reports it as `advanceable` with the reason and the command; `aidlc-gate phase --set reporting`
+  performs the transition `extending-tests -> reporting` and records the reason, and a plain `resume` whose resume phase
+  is a stalled extension goes to `reporting`. `aidlc-gate phase --set reporting` in an extension that still has work
+  exits `2` and names the holds (open finding ids, a pending lock, a pending amendment). `red --findings` in a stalled
+  extension does not run the gate, counts no attempt and exits `2` with `next` set to the advance command.
+- Stub files: `aidlc-gate stub-files --bolt <id> --files <path>[,<path>...]` replaces `verification.stub_files` of the
+  snapshot (the list the hook reads; `bolt.md` is not rewritten) in `planning`, and in `test-authoring` while no red
+  report exists; later it exits `2` naming the phase. Entries are trimmed, deduplicated with their order kept, and
+  refused when they hold control characters, an absolute prefix (`/`, `\` or a drive letter), `..`, `.` or empty
+  segments. An unchanged list writes nothing; a change records the history event `stub-files`.
 - Calibration of the verifier roles against seeded defects is described in [Verifier and worker roles](roles.md).
 
 ## 16. Related documents

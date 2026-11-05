@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-b6eae2929994",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:301-326",
+      "note": "The extra-round branch builds next in phase extending-tests, writes the gate decision (321-324) and the state (325), and only then calls readExtensionStall (326); no readConflicts runs earlier on this branch (252-320)."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/advance.ts:123-132",
+      "note": "For phase extending-tests readExtensionStall reads the ledger and calls readConflicts, so the read always happens after the grant is persisted."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/conflicts.ts:115-134",
+      "note": "readConflicts throws StateInvalidError for invalid JSON, a schema violation or a conflicts file of another bolt."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:252-268",
+      "note": "The extra-round branch is entered from reporting or a decide escalation; nothing on this path touches conflicts.json before the writes."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether resume --extra-round reads conflicts.json only after it has persisted the grant. In commands-control.ts the decision record and saveState(ctx, next) at 321-325 come before readExtensionStall at 326, which for the extending-tests phase calls readConflicts (advance.ts:131), and readConflicts throws StateInvalidError on invalid or foreign content (conflicts.ts:115-134); the base commit returned straight after saveState, so the bolt introduced this. The command therefore reports a failure after extra_rounds_used and the phase were already saved, as claimed, and low fits since an invalid conflicts file is rare and breaks other commands as well."
+}

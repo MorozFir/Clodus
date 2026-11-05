@@ -230,7 +230,19 @@ command files stay unchanged. Rationale: the loader of `.claude/agents/` definit
 upstream copies are byte copies of the command files without it. `aidlc-sync doctor` checks `name` and
 `description` in every `.claude/agents/*.md`.
 
-### 6.5 Known upstream issues not patched
+### 6.5 `autonomy-check-on-activation`
+
+Registered after `coordinator-loop-skills`; targets `.specsmd/aidlc/agents/inception-agent.md` and
+`.specsmd/aidlc/agents/construction-agent.md`. Both agent definitions gain a step in "On Activation" that runs
+`aidlc-run autonomy get --intent <intent-id>` for the intent being worked on and, when the printed source is not `intent`
+(the intent has no `autonomy:` key of its own, as with a hand-written `requirements.md`), asks the developer for
+`supervised`, `assisted` or `autonomous` before any artifact or bolt work, and records the answer with
+`aidlc-run autonomy set --intent`. The `.claude/agents/` and `.claude/commands/` forms only point to these definitions
+and are not patched. Rationale: the level was asked only by step 0a of the `create-intent` skill, so an intent created
+by hand ran at the project default without a question ([Human interface](../execution/human-interface.md), section 4.1).
+After a change of a patch, `aidlc-sync verify` must report no drift.
+
+### 6.6 Known upstream issues not patched
 
 | Issue | Effect | Handling |
 |-------|--------|----------|

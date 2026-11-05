@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-7a0e1db94a6f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2011-2019",
+      "note": "XARGS_LONG_VALUES lists max-lines among options whose value is the next word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2025-2031",
+      "note": "--max-lines and its prefixes without = are treated as taking a separate value"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2035-2046",
+      "note": "xargsCommandIndex skips the word after --max-lines and returns the following word as the command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:966-973",
+      "note": "filledCommandPosition takes the xargs command position from xargsCommandIndex"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1237-1243",
+      "note": "only the word at the filled position is read as a program; for `autonomy` no tool or run-time invocation is recorded"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1775-1810",
+      "note": "with no invocation the raise guard check is never run and a non-worker caller gets ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2611-2627",
+      "note": "checkBash relies on decisionGuard for the raise guard; no other check of the line precedes it"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the guard and GNU xargs agree on which word follows `--max-lines`; the installed man page (/usr/share/man/man1/xargs.1.gz lines 170-178) declares `--max-lines[=max-lines]` and states the argument is optional, so `xargs --max-lines aidlc-run autonomy set ...` runs aidlc-run. xargsCommandIndex (bash-rules.ts:2039-2040, via xargsLongWithSeparateValue at 2025-2031 and the list at 2014) skips `aidlc-run` as a value and returns `autonomy`, which programAt (1237-1242) does not record as an invocation, so decisionGuard reaches ALLOW at 1810 for a coordinator without calling levelProblem. The base commit version of xargsCommandIndex had only short options with values and read `aidlc-run` as the command, so the bolt introduced the regression, and medium fits a raise-guard bypass that other coordinator bypasses already partly match."
+}

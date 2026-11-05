@@ -1,0 +1,153 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-topic-worktree-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "6093e2c7cc9002e40ea746f1917a3a3197ebd10e",
+  "reviewed_tree": "1b3032cd5728c77884c0ed2692b1a87d6ec7a39a",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+      "verdict": "reviewed",
+      "note": "New same-or-inside check in resolveCoordinatorRoot and helper isSameOrInside; callers ask.ts:79 and commands.ts:218/300 unchanged and propagate the AidlcError."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+      "verdict": "reviewed",
+      "note": "Five tests mapped in the traceability block; all ids resolve to existing describe/it titles. Red gate red-0-1.json shows each failing on an assertion before the change; green-0-1.json shows them passing at the reviewed tree."
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "topic-worktree-not-bolt-worktree#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/worktrees.ts:121-127",
+        "integrations/specsmd/src/run/questions/worktrees.ts:160-166",
+        "integrations/specsmd/src/run/questions/ask.ts:79",
+        "integrations/specsmd/src/run/questions/commands.ts:300",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:332-357",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:359-383",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:385-426",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:428-489",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:153-168"
+      ]
+    },
+    {
+      "ref": "topic-worktree-not-bolt-worktree#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/questions/worktrees.ts:128",
+        "integrations/specsmd/src/run/questions/worktrees.ts:160-166",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:245-303",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:493-534"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "weak-assertion",
+      "rule": "topic-worktree-not-bolt-worktree#AC-1",
+      "title": "Tests never observe the real-path normalization done in resolveCoordinatorRoot",
+      "claim": "Every fixture passes the bolt worktree as an already canonical path and resolveTrustedLevel already returns a canonical coordinatorRoot (trusted-root.ts:341), so dropping both canonical() calls at worktrees.ts:121-122 leaves all five tests green.",
+      "trigger": "Smallest regression let through: replace `canonical(trusted.coordinatorRoot)` with `trusted.coordinatorRoot` and `canonical(root)` with `root`. A root given through a symlinked path (root `<outside>/wt-link` -> `<parent>/wt`, git.topic_worktree `.`) then yields relative(`<outside>/wt-link`, `<parent>/wt`) starting with `..`, and the bolt worktree is returned instead of an error; no test uses a non-canonical root.",
+      "impact": "The bolt-worktree side of the 'by real path' clause of AC-1 can regress unnoticed. Impact is limited because run.root normally comes from repositoryRoot(process.cwd()) (cli.ts:118-130), which is canonical on Linux; it would rise if a caller passes a non-canonical root (a symlinked workspace path or a cwd override).",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+        "line_start": 79,
+        "line_end": 83,
+        "symbol": "topicFixture",
+        "snippet": "const parent = realpathSync(makeTempDir(\"aidlc-bolt-wt-\"));"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/questions/worktrees.ts:121-122",
+          "role": "missing-guard",
+          "note": "The canonical() calls the tests do not exercise."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:339-342",
+          "role": "source",
+          "note": "topicLevel already canonicalizes the topic worktree, so canonical(trusted.coordinatorRoot) is redundant for every fixture."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:143",
+          "role": "test",
+          "note": "outcomeOf always calls resolveCoordinatorRoot with paths.worktree, which is built from realpathSync(parent)."
+        },
+        {
+          "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/topic-worktree-not-bolt-worktree.md:22",
+          "role": "spec",
+          "note": "resolves, by real path, to the bolt worktree itself or inside it"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "topic-worktree-not-bolt-worktree#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects `.` when the bolt worktree is given through a symlinked path\", async () => {\n  const paths = topicFixture({ topicWorktree: () => \".\" });\n  const link = join(paths.outside, \"wt-link\");\n  symlinkSync(paths.worktree, link);\n  const outcome = await outcomeOf(link);\n  expectRejected(\"symlinked root\", outcome, { resolved: paths.worktree, worktree: link, source: `main:${REQUIREMENTS}` });\n});"
+      },
+      "recommendation": "Add a row in which resolveCoordinatorRoot receives the bolt worktree through a non-canonical path, so the real-path comparison on the bolt worktree side is observed by an assertion.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "topic-worktree-not-bolt-worktree#AC-2",
+      "title": "AC-2 relation table omits a topic worktree that contains the bolt worktree",
+      "claim": "The OUTSIDE table covers unrelated, sibling and symlinked-outside topic worktrees but no ancestor relation, so an over-broad check that also rejects a topic worktree containing the bolt worktree passes every test.",
+      "trigger": "Smallest regression let through: change the condition at worktrees.ts:122 to `isSameOrInside(resolved, canonical(root)) || isSameOrInside(canonical(root), resolved)`. A bolt worktree created at `<topic>/.worktrees/wt` with git.topic_worktree `<topic>` is then rejected instead of returning `<topic>` unchanged; no row of the table has this layout (paths.topic and paths.parent are separate temp directories).",
+      "impact": "AC-2 ('result is unchanged') can regress for repositories whose worktrees live under the topic worktree (a worktree_root inside the repository), making ask and answer fail for every bolt there. The current code handles the case correctly (relative() yields `../..`), so the gap is coverage only.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+        "line_start": 245,
+        "line_end": 303,
+        "symbol": null,
+        "snippet": "const OUTSIDE: readonly Relation[] = ["
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:77-84",
+          "role": "test",
+          "note": "topic and parent come from two unrelated makeTempDir calls, so the bolt worktree is never under the topic worktree."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/worktrees.ts:160-166",
+          "role": "source",
+          "note": "isSameOrInside is one-directional; the ancestor case is correct today but unobserved."
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-topic-worktree-93c27685/vc-01-plan.md:58",
+          "role": "spec",
+          "note": "Property claims coverage 'by a table of the finite set of path relations'; the ancestor relation is not in the set."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "topic-worktree-not-bolt-worktree#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"returns a topic worktree that contains the bolt worktree unchanged\", async () => {\n  // topic repository on main with git.topic_worktree = <topic>; bolt worktree added at <topic>/.worktrees/wt on bolt/<BOLT>\n  const topic = realpathSync(makeQuestionsRepo());\n  const worktree = join(topic, \".worktrees\", \"wt\");\n  // ... commit requirements (topic_worktree: <topic>) and bolt.md, `git worktree add -b bolt/<BOLT> <worktree>`, write state.json ...\n  expect(await resolveCoordinatorRoot(worktree, INTENT)).toBe(topic);\n});"
+      },
+      "recommendation": "Add the ancestor relation (bolt worktree nested under the topic worktree) to the OUTSIDE rows so the property table covers every relation it claims.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the five mapped tests pass at the reviewed tree when run in this review?",
+      "why_unresolved": "The bolt permission profile denied `npm test` and `npx vitest` for this role; the verdicts rely on traced code plus gates/green-0-1.json (test, typecheck, lint, stability, coverage pass, changed lines 14/14, branches 5/5) and red-0-1.json (all five tests failed on assertions before the change)."
+    },
+    {
+      "question": "Is `aidlc-run inbox` meant to be covered by 'an answer command' in AC-1?",
+      "why_unresolved": "inbox also calls resolveCoordinatorRoot (commands.ts:218) and therefore fails the same way, but no test runs it in a bolt worktree; the criterion text does not say whether inbox counts as an answer command."
+    }
+  ]
+}

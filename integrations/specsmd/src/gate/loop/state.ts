@@ -7,7 +7,7 @@ import { DECIDERS } from "../../autonomy/rules.js";
 import { AidlcError } from "../../shared/errors.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { canonicalJson } from "../tests/canonical-json.js";
-import { parseSnapshot } from "../tests/config.js";
+import { isSingleRound, parseSnapshot } from "../tests/config.js";
 import { isRecord, Shape } from "../tests/shape.js";
 import type { EffectiveConfig } from "../tests/types.js";
 import {
@@ -41,6 +41,11 @@ export function createState(input: {
   config: EffectiveConfig;
   now: string;
 }): LoopState {
+  // EN: The counter follows the rule of the snapshot: fix passes for the single review round, extra rounds otherwise.
+  // RU: Счетчик следует правилу снимка: проходы исправлений для единственного раунда проверки, иначе доп. раунды.
+  const counter = isSingleRound(input.config.loop)
+    ? { fix_passes_used: 0 }
+    : { extra_rounds_used: 0 };
   return {
     schema: LOOP_STATE_SCHEMA,
     bolt: input.bolt,
@@ -50,7 +55,7 @@ export function createState(input: {
     created: input.now,
     updated: input.now,
     config: input.config,
-    extra_rounds_used: 0,
+    ...counter,
     attempts: {},
     checkpoints: {},
     last_red: null,
@@ -75,7 +80,6 @@ const STATE_KEYS = [
   "created",
   "updated",
   "config",
-  "extra_rounds_used",
   "attempts",
   "checkpoints",
   "last_red",
@@ -89,7 +93,12 @@ const STATE_KEYS = [
   "abort",
   "history",
 ];
-const OPTIONAL_STATE_KEYS = ["budget_history", "selected_for_fix"];
+const OPTIONAL_STATE_KEYS = [
+  "budget_history",
+  "selected_for_fix",
+  "extra_rounds_used",
+  "fix_passes_used",
+];
 const LIMIT_CHANGE_KEYS = ["from", "to"];
 const BUDGET_KEYS = [
   "at",
@@ -131,16 +140,30 @@ export function checkDecisionMark(
   shape.string(record["rule"], `${path}.rule`);
 }
 
+// EN: The optional `reason` of a recommendation record: a non-empty string when present.
+// RU: Необязательная `reason` записи по рекомендации: непустая строка, если задана.
+function optionalReason(
+  shape: Shape,
+  record: Readonly<Record<string, unknown>>,
+  path: string,
+): void {
+  if (record["reason"] !== undefined) {
+    shape.string(record["reason"], `${path}.reason`);
+  }
+}
+
 function approval(shape: Shape, value: unknown, path: string): void {
   const record = shape.object(value, path, [
     ...APPROVAL_KEYS,
     ...DECISION_MARK_KEYS,
+    "reason",
   ]);
   if (record !== null) {
     shape.required(record, APPROVAL_KEYS, path);
     shape.string(record["approved_by"], `${path}.approved_by`);
     shape.string(record["at"], `${path}.at`);
     checkDecisionMark(shape, record, path);
+    optionalReason(shape, record, path);
   }
 }
 
@@ -291,13 +314,22 @@ function roundStat(shape: Shape, value: unknown, path: string): void {
 }
 
 function historyEntry(shape: Shape, value: unknown, path: string): void {
-  const keys = ["at", "event", "from", "to", "detail", ...DECISION_MARK_KEYS];
+  const keys = [
+    "at",
+    "event",
+    "from",
+    "to",
+    "detail",
+    ...DECISION_MARK_KEYS,
+    "reason",
+  ];
   const record = shape.object(value, path, keys);
   if (record === null) {
     return;
   }
   shape.required(record, ["at", "event"], path);
   checkDecisionMark(shape, record, path);
+  optionalReason(shape, record, path);
   shape.string(record["at"], `${path}.at`);
   shape.string(record["event"], `${path}.event`);
   for (const key of ["from", "to"]) {
@@ -308,6 +340,36 @@ function historyEntry(shape: Shape, value: unknown, path: string): void {
   if (record["detail"] !== undefined && typeof record["detail"] !== "string") {
     shape.fail(`${path}.detail`, "must be a string");
   }
+}
+
+/**
+ * EN: Counters of the rule of the snapshot: a legacy snapshot needs `extra_rounds_used` and has no `fix_passes_used`;
+ * EN: a snapshot of the single review round may carry `fix_passes_used` (and an unused `extra_rounds_used`).
+ * RU: Счетчики правила снимка: снимку прежнего вида нужен `extra_rounds_used` и не нужен `fix_passes_used`; снимок
+ * RU: единственного раунда проверки может нести `fix_passes_used` (и неиспользуемый `extra_rounds_used`).
+ */
+function roundCounters(
+  shape: Shape,
+  state: Readonly<Record<string, unknown>>,
+  config: EffectiveConfig | null,
+): void {
+  const single = config !== null && isSingleRound(config.loop);
+  if (state["extra_rounds_used"] !== undefined) {
+    shape.integer(state["extra_rounds_used"], "extra_rounds_used", 0);
+  } else if (!single) {
+    shape.fail("$.extra_rounds_used", "is required");
+  }
+  if (state["fix_passes_used"] === undefined) {
+    return;
+  }
+  if (config !== null && !single) {
+    shape.fail(
+      "fix_passes_used",
+      "is valid only with loop.rule_version 2 (single review round)",
+    );
+    return;
+  }
+  shape.integer(state["fix_passes_used"], "fix_passes_used", 0);
 }
 
 function recordOf(
@@ -356,14 +418,15 @@ export function validateLoopState(value: unknown): string[] {
   shape.string(state["base_commit"], "base_commit");
   shape.string(state["created"], "created");
   shape.string(state["updated"], "updated");
+  let config: EffectiveConfig | null = null;
   if (state["config"] !== undefined) {
     try {
-      parseSnapshot(canonicalJson(state["config"]));
+      config = parseSnapshot(canonicalJson(state["config"]));
     } catch (error) {
       shape.fail("config", error instanceof Error ? error.message : "invalid");
     }
   }
-  shape.integer(state["extra_rounds_used"], "extra_rounds_used", 0);
+  roundCounters(shape, state, config);
   recordOf(shape, state["attempts"], "attempts", (item, path) => {
     shape.integer(item, path, 0);
   });
@@ -521,20 +584,57 @@ export function logEvent(
   };
 }
 
-// EN: Effective round limits of the bolt: the configured limits plus the extra rounds granted so far.
-// RU: Действующие лимиты раундов болта: настроенные лимиты плюс уже выданные дополнительные раунды.
-export function limitsOf(state: LoopState): {
+// EN: Round limits of a legacy snapshot.
+// RU: Лимиты раундов снимка прежнего вида.
+export interface LegacyLimits {
   max_rounds: number;
   max_extra_rounds: number;
   extra_rounds_used: number;
   effective_max_rounds: number;
-} {
-  const { max_rounds: maxRounds, max_extra_rounds: maxExtra } =
-    state.config.loop;
+}
+
+// EN: Limits of a snapshot of the single review round.
+// RU: Лимиты снимка единственного раунда проверки.
+export interface SingleRoundLimits {
+  rule_version: number;
+  review_rounds: 1;
+  max_fix_passes: number;
+  fix_passes_used: number;
+}
+
+export type LoopLimitsView = LegacyLimits | SingleRoundLimits;
+
+// EN: Fix passes used by a snapshot of the single review round (0 when the key is absent).
+// RU: Израсходованные проходы исправлений снимка единственного раунда проверки (0, если ключа нет).
+export function fixPassesUsed(state: LoopState): number {
+  return state.fix_passes_used ?? 0;
+}
+
+// EN: Extra rounds granted to a legacy snapshot (0 when the key is absent).
+// RU: Дополнительные раунды, выданные снимку прежнего вида (0, если ключа нет).
+export function extraRoundsUsed(state: LoopState): number {
+  return state.extra_rounds_used ?? 0;
+}
+
+// EN: Effective limits of the bolt: for a legacy snapshot the configured round limits plus the extra rounds granted so
+// EN: far; for the single review round the one review round and the fix passes.
+// RU: Действующие лимиты болта: для снимка прежнего вида настроенные лимиты раундов плюс выданные дополнительные
+// RU: раунды; для единственного раунда проверки один раунд проверки и проходы исправлений.
+export function limitsOf(state: LoopState): LoopLimitsView {
+  const { loop } = state.config;
+  if (isSingleRound(loop)) {
+    return {
+      rule_version: loop.rule_version,
+      review_rounds: 1,
+      max_fix_passes: loop.max_fix_passes,
+      fix_passes_used: fixPassesUsed(state),
+    };
+  }
+  const used = extraRoundsUsed(state);
   return {
-    max_rounds: maxRounds,
-    max_extra_rounds: maxExtra,
-    extra_rounds_used: state.extra_rounds_used,
-    effective_max_rounds: maxRounds + state.extra_rounds_used,
+    max_rounds: loop.max_rounds,
+    max_extra_rounds: loop.max_extra_rounds,
+    extra_rounds_used: used,
+    effective_max_rounds: loop.max_rounds + used,
   };
 }

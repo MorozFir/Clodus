@@ -1,0 +1,180 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-guard-high-fixes-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "185a2bc2ef442d815e18e4fd5c8f71445e672f1a",
+  "reviewed_tree": "7939ddadfa36c77e26d15a0dcacde39c232feaba",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+      "verdict": "reviewed",
+      "note": "All paths of sedScriptProblem/sedReadingProblem, ScriptIndex and nextStopTable walked. The per-offset memo (checked) is sound because a reading's state is only its offset; starts queue, duplicate starts and gnu == script.length end cleanly; earliest <= gnu always. Gap: label terminators \\r, \\v, \\f (finding 1)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+      "verdict": "reviewed",
+      "note": "Callers ask.ts:79, commands.ts:218, commands.ts:300 propagate AidlcError to runQuestionsCommand (commands.ts:354-363), exit 1 with the reason. A linked work tree with detached HEAD (kind unknown) now fails instead of using root; this matches the new docstring (worktrees.ts:71-72, 'or a work tree that may be one') and is not reported. The intentExists early return (worktrees.ts:82-84) still returns root before the bolt check, but withEventLock refuses a missing intent directory (autonomy/events.ts:77), so no log is written there. Gap: a trusted coordinatorRoot inside the bolt worktree (finding 2)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/guard-high-fixes.test.ts",
+      "verdict": "reviewed",
+      "note": "Test input for AC-1; read to see which label terminators are exercised (only '}')."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/guard-high-fixes.test.ts",
+      "verdict": "reviewed",
+      "note": "Fixture boltFixture read (topicWorktree option used in the repro of finding 2); assertion quality left to the functional role."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "guard-high-findings-fix#AC-1",
+      "title": "sed label ended by CR, VT or FF hides a write under both readings",
+      "claim": "Neither the earliest label end (stops ' \\t;\\n}') nor the new GNU label end (stops ' \\t;\\n') treats the other C isspace characters \\r, \\v and \\f as a label terminator, while GNU sed's read_label ends a label at any ISSPACE character, so a write or run command after such a character is read as part of the label and the script is allowed.",
+      "trigger": "A worker runs `sed -n ':x<CR>wout' src/x.ts` with a literal carriage return inside the single-quoted script (also `b<CR>wout`, `T<CR>s/a/b/wout`, `:x<CR>e`, or \\v/\\f in place of CR). shell.ts:770 keeps the quoted text verbatim, the allow rule `sed -n` matches by prefix, and sedScriptProblem(':x\\rwout') sees one label 'x\\rwout' running to the end of the script under both readings (labelEnd and gnuLabelEnd both return script.length, so no second reading is queued) and returns null. GNU sed ends the label at \\r and compiles `wout`, writing every input line to ./out (the file is created or truncated at compile time).",
+      "impact": "The worker read rule `sed -n` lets a worker create or overwrite any file it can reach, or run the pattern space as a command with `e`: the same harm as f-b2cca47e5002 that this bolt closes. The gap sits in the stop set of the new ScriptIndex.gnuLabelEnd, which the change added to model where GNU sed ends a label, so AC-1's 'every reading of where the label ends' is not met for these terminators. Lower to low if the human reviewer treats a raw control character as the 'deliberate obfuscation' limit of coding-standards.md 'Security and Enforcement' and a tool-level write enforcement for workers exists; the gap was also present in labelEnd at base_commit.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+        "line_start": 212,
+        "line_end": 212,
+        "symbol": "ScriptIndex.gnuLabelEnd",
+        "snippet": "this.gnuLabelStops ??= nextStopTable(this.script, \" \\t;\\n\");"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:212",
+          "role": "missing-guard",
+          "note": "Guard: this.gnuLabelStops ??= nextStopTable(this.script, \" \\t\\n\\v\\f\\r;\"); and in labelEnd (line 170) search(/[ \\t\\n\\v\\f\\r;}]/). Alternatively report any script containing \\r, \\v or \\f as a problem."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:168-171",
+          "role": "missing-guard",
+          "note": "labelEnd stops only at blank, tab, ';', newline or '}'."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:318-324",
+          "role": "sink",
+          "note": "earliest === gnu === script.length for ':x\\rwout', so no second reading starts and the reading ends with null."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:770",
+          "role": "source",
+          "note": "Single-quoted text is copied verbatim into the word, including a raw CR, VT or FF."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-profile.ts:580-584",
+          "role": "source",
+          "note": "Allow rule `sed -n:*` matches by `startsWith(prefix + ' ')`; control characters later in the line do not affect the match."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/profile.ts:83",
+          "role": "spec",
+          "note": "`sed -n` is a worker read command."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/guard-high-fixes.test.ts:23",
+          "role": "test",
+          "note": "Tests cover only '}' after the label; no \\r, \\v, \\f terminator."
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "guard-high-findings-fix#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { expect, it } from \"vitest\";\nimport { sedReadProblem, sedScriptProblem } from \"./worker-read-forms.js\";\n\n// GNU sed ends a label at any isspace character (read_label: !ISSPACE(ch) && ch != ';').\nconst HIDDEN = [\"\\r\", \"\\v\", \"\\f\"].flatMap((space) => [\n  `:x${space}wout`,\n  `b${space}wout`,\n  `t${space}Wout`,\n  `T${space}s/a/b/wout`,\n  `p;:x${space}e`,\n]);\n\nit(\"reports a write or run after a label ended by CR, VT or FF\", () => {\n  const missed = HIDDEN.filter((script) => sedScriptProblem(script) === null);\n  expect(missed).toEqual([]);\n  for (const script of HIDDEN) {\n    expect(sedReadProblem([\"-n\", script, \"src/x.ts\"]), JSON.stringify(script)).not.toBeNull();\n  }\n  // print-only scripts with the same terminators stay allowed\n  expect(sedScriptProblem(\":a\\rp\")).toBeNull();\n});"
+      },
+      "recommendation": "Make both label readings end at every character GNU sed treats as space (blank, tab, newline, CR, VT, FF) and ';' (the earliest reading also at '}'), or refuse scripts that contain CR, VT or FF outside a text or file-name argument, so no terminator GNU accepts can hide a command.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "guard-high-findings-fix#AC-2",
+      "title": "Trusted coordinatorRoot may be the bolt worktree itself",
+      "claim": "resolveCoordinatorRoot returns trusted.coordinatorRoot without checking that it lies outside the bolt worktree, while topicLevel resolves a relative git.topic_worktree against the bolt worktree root and returns it as coordinatorRoot when the topic branch is read from the branch instead of a listed topic worktree.",
+      "trigger": "requirements.md at base_commit has `topic_worktree: .` (or another relative path naming a directory that exists inside the bolt worktree; relative values occur in this repository, e.g. memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11). From the bolt worktree, `aidlc-run inbox --intent <intent>` (session role): worktreeKind is bolt, topicLevel resolves '.' to the bolt worktree (trusted-root.ts:339-342), no listed worktree on the topic ref has that path, the branch read succeeds and returns { status: 'trusted', coordinatorRoot: <bolt worktree> } (trusted-root.ts:384-389), and line 107 returns it.",
+      "impact": "ask, inbox and answer read and append memory-bank/intents/<intent>/events.jsonl of the bolt worktree, a tree the worker can write, which is the outcome f-4964e6c868b2 and the new docstring ('the bolt worktree is never returned', worktrees.ts:75-76) rule out. Needs a relative topic_worktree in the committed requirements; aidlc-git intent start writes an absolute path, so the trigger is a hand-edited or adopted value. The same value was returned at base_commit (`trusted.coordinatorRoot ?? root`).",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+        "line_start": 107,
+        "line_end": 107,
+        "symbol": "resolveCoordinatorRoot",
+        "snippet": "return trusted.coordinatorRoot;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/questions/worktrees.ts:101-107",
+          "role": "missing-guard",
+          "note": "Guard: const coordinator = await canonical(trusted.coordinatorRoot); const inside = relative(await canonical(root), coordinator); if (inside === \"\" || (!inside.startsWith(\"..\") && !isAbsolute(inside))) throw new AidlcError(\"coordinator-root\", `the coordinator work tree of intent ${intent} named by ${trusted.source} lies inside ${root}`);"
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+          "role": "source",
+          "note": "topic_worktree is resolved against root (the bolt worktree), so '.' or a relative path becomes a path inside it."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+          "role": "source",
+          "note": "Branch-read fallthrough returns coordinatorRoot: topicWorktree even when no listed worktree on the topic ref has that path."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/worktrees.ts:75-76",
+          "role": "spec",
+          "note": "Docstring promises the bolt worktree is never returned."
+        },
+        {
+          "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11",
+          "role": "spec",
+          "note": "A committed relative topic_worktree value exists in the repository."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80",
+          "role": "sink",
+          "note": "The returned root receives the question append through withLog."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/commands.ts:300-304",
+          "role": "sink",
+          "note": "answer reads notify settings and records the answer under the returned root."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "predates_change",
+      "spec_ref": "guard-high-findings-fix#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// in integrations/specsmd/src/run/questions/guard-high-fixes.test.ts, reusing boltFixture\nit(\"never returns the bolt worktree when the trusted topic_worktree resolves into it\", async () => {\n  const { worktree } = boltFixture({ topicWorktree: () => \".\" });\n  await expect(resolveCoordinatorRoot(worktree, INTENT)).rejects.toBeInstanceOf(AidlcError);\n});"
+      },
+      "recommendation": "Reject a coordinator root that equals or lies inside the bolt worktree (compared by real paths) with the coordinator-root error, or have topicLevel accept only an absolute topic_worktree that is a listed work tree on the topic ref.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the GNU sed version used by workers end a label at \\r, \\v and \\f (read_label loop `!ISSPACE (ch) && ch != ';'`)?",
+      "why_unresolved": "Taken from the GNU sed source as recalled, not executed: the bolt permission profile denies `sed --version`, and a read-only probe (`sed -n ':a<CR>p'` on a file) needs a raw CR in the command line, which this review could not type. Finding 1's confidence depends on it."
+    },
+    {
+      "question": "Does the 'deliberate obfuscation (encoding)' clause of coding-standards.md 'Security and Enforcement' cover a raw control character in a sed script, and is there a tool-level write enforcement for workers?",
+      "why_unresolved": "Policy decision for the human reviewer; it decides whether finding 1 is a fix-round finding or a documented limit. Overlap with the security role."
+    },
+    {
+      "question": "Pre-existing, security overlap: shell.ts does not decode ANSI-C quoting `$'...'`, so the guard checks a different sed script than bash runs, e.g. `sed -n $'p\\nw np' src/x.ts` is seen as `$p\\nw np` (address `\\nw n`, command p, allowed) while bash passes 'p<newline>w np', which writes ./np.",
+      "why_unresolved": "Outside the bolt diff (integrations/specsmd/src/hook/shell.ts:752-773 handles only plain quotes; no `$'` case found); not executed. For the security role and the human reviewer."
+    },
+    {
+      "question": "Can the kind of the work tree change between worktreeKind(root) at worktrees.ts:93 and the second worktreeKind call inside resolveTrustedLevel (trusted-root.ts:412)? A flip to `other` makes resolveTrustedLevel return coordinatorRoot: root, which resolveCoordinatorRoot then returns.",
+      "why_unresolved": "Needs a concurrent change of HEAD of the work tree during the call; whether a worker can do that is not visible from the code read. Using the kind computed once (or checking that the result differs from root) would close it."
+    }
+  ]
+}

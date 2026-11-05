@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-limits-93c27685",
+  "round": 1,
+  "finding": "f-8d0efe2d9888",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:163-177",
+      "note": "holdsSlot returns true when the marker names the same common dir and a live pid."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:212-218",
+      "note": "withGateTestRun runs the callback without withTestRunLock when holdsSlot is true."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:238",
+      "note": "The slot holder passes AIDLC_TEST_RUN_SLOT=<pid>:<commonDir> to the callback."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-tests.ts:51-53",
+      "note": "runTestCommand forwards that env to runUnlocked."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-tests.ts:81-87",
+      "note": "The env reaches exec of the test command."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:58-63",
+      "note": "exec merges the given env into process.env, so every child of the test run inherits the marker."
+    },
+    {
+      "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-01-plan.md:53-59",
+      "note": "Design decision 2 describes the lock with no re-entrant path."
+    },
+    {
+      "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-03-implementation-notes.md:32",
+      "note": "The re-entrant lock is listed as an implementation decision, not as a planned behavior or deviation."
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether withGateTestRun skips the slot for a marker-carrying process, whether the plan asks for it, and whether a test observes it. Lines 212-218 skip withTestRunLock when holdsSlot (163-177) accepts the marker that line 238 exports and exec.ts:58-63 propagates to every child, design decision 2 of the plan (vc-01-plan.md:53-59) has no re-entrant path, and git grep finds AIDLC_TEST_RUN_SLOT, SLOT_MARKER and holdsSlot only in test-run-limits.ts, so no test covers it. The behavior is unplanned and untested as claimed, but the bypass applies only to descendants of a live slot holder of the same repository whose runs are nested inside an already counted run, so the AC-1 bound for concurrent gates still holds and the harm is lower than medium."
+}

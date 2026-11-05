@@ -223,7 +223,10 @@ How a stage advances (`.specsmd/aidlc/skills/construction/bolt-start.md`):
 Bolts of an intent run in parallel through the coordinator loop `aidlc-run plan` -> `next` -> `start` -> `finish` ->
 `cleanup`: each bolt runs in a worker on the `orca`, `subagent` or `session` backend, questions reach the coordinator
 terminal only, and the autonomy level of the intent (`supervised`, `assisted`, `autonomous`) decides which decisions the
-coordinator takes without the developer. See [Parallel bolt execution](../execution/guide.md) and
+coordinator takes without the developer. The level is asked at intent creation and, for an intent that has no level of
+its own (for example one written by hand), at the activation of the inception agent and of the construction agent. The
+worker completes and commits the bolt record with `bolt-complete.cjs` in its own worktree; the coordinator integrates the
+bolt with `aidlc-run finish`. See [Parallel bolt execution](../execution/guide.md) and
 [Human interface](../execution/human-interface.md).
 
 ## 8. Operations
@@ -360,8 +363,8 @@ node .specsmd/aidlc/scripts/status-integrity.cjs
 node .specsmd/aidlc/scripts/artifact-validator.cjs
 ```
 
-4. The completion commit and the merge of `bolt/indexer-core-chunking-87d7fac1` into `feature/rag-indexer` are made by the
-   script. When all bolts are integrated and the documentation of the intent exists in `docs/en/` and `docs/ru/`, run
+4. The completion commit on `bolt/indexer-core-chunking-87d7fac1` is made by the script; the merge into
+   `feature/rag-indexer` is made by the coordinator with `aidlc-run finish`. When all bolts are integrated and the documentation of the intent exists in `docs/en/` and `docs/ru/`, run
    `aidlc-git intent finish` and open a merge request from `feature/rag-indexer` into the target branch.
 
 ## 14. Operational notes and known limitations

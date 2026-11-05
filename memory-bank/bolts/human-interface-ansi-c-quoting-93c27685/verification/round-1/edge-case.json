@@ -1,0 +1,121 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "6093e2c7cc9002e40ea746f1917a3a3197ebd10e",
+  "reviewed_tree": "ba40043cb861ff4793f409150318881041d6c401",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "reviewed",
+      "note": "Read in full. Paths walked: closeAnsiC, skipDollarQuote, readDigits, byteText, decodeAnsiC (every escape kind, including the implicit kinds outside the named set), the new $' branch of scan with the plainDollar pair tracking, and the $' / $$ skips added to closeArithmetic, closeBrace, closeBracket and closeParen. Callers checked: bashProblem (worker-profile.ts:804-857) and readFormProblem / sedReadProblem / sedScriptProblem (worker-read-forms.ts). Story edge cases: none listed (vc-01-plan.md, 'Edge cases: none')."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts",
+      "verdict": "reviewed",
+      "note": "Read for the escape classes it covers. It covers no \\x{...} input and no non-UTF-8 locale case."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "ansi-c-quoting-in-sed-rule#AC-1",
+      "title": "decodeAnsiC does not decode the brace hex form \\x{H...} of ANSI-C quoting",
+      "claim": "Bash accepts \\x{H...} inside $'...' (any number of hex digits, then an optional closing brace). decodeAnsiC reads only the plain \\xHH form, so on the brace form it keeps \\x and the brace text as literal characters, and parseCommandLine returns a word that differs from the word Bash passes to the program.",
+      "trigger": "parseCommandLine(\"sed -n $'\\\\x{70}' src/x.ts\") is called. Bash gives sed the script `p`. The parser returns the script `\\x{70}`: readDigits stops at `{` with length 0, so line 251 emits `\\x`, and `{70}` is appended as plain text.",
+      "impact": "The sed read rule and every other check that reads parsed words (path rules, git rules, bash -c / eval unwrapping) judge text that Bash never passes. The check is then made on a different script, which is the class of defect that f-413b69fdd1b9 and AC-1 address. The gap is in decoding, so it reaches any escaped character and is not limited to the cases the tests list. Severity would drop to low if the Bash versions in use reject the brace form. That is the condition the confidence depends on.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 248,
+        "line_end": 251,
+        "symbol": "decodeAnsiC",
+        "snippet": "piece = digits.length === 0 ? \"\\\\x\" : byteText(digits.value);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+          "role": "missing-guard",
+          "note": "Guard: after `kind === \"x\"`, when body.charAt(index) === \"{\", skip it, read every following hex digit (no limit of 2), skip a closing `}` if present, and emit byteText(value). With no digits the value is 0, so the segment ends as for a decoded NUL. Sketch: `if (body.charAt(index) === \"{\") { index += 1; const d = readDigits(body, index, Infinity, 16); index += d.length; if (body.charAt(index) === \"}\") index += 1; piece = byteText(d.value); } else { ...current code... }`. readDigits accumulates as value * 16, so mask or cap long runs to keep the number exact."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:219-225",
+          "role": "spec",
+          "note": "The doc comment says the decoder works 'as bash does (ansicstr)'. ansicstr, called for $'...' by the parser, has the \\x{ branch."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-profile.ts:834",
+          "role": "sink",
+          "note": "readFormProblem(words) receives the undecoded word."
+        },
+        {
+          "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/ansi-c-quoting-in-sed-rule.md:22",
+          "role": "spec",
+          "note": "AC-1: a sed -n script or option written as $'...' must be checked as Bash decodes it."
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "ansi-c-quoting-in-sed-rule#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { expect, it } from \"vitest\";\nimport { parseCommandLine } from \"./shell.js\";\n\nconst words = (line: string) =>\n  parseCommandLine(line).commands.map((c) => [...c.words]);\n\nit(\"decodes the brace hex form of ANSI-C quoting as Bash does\", () => {\n  // EN: \\x{H...} reads all hex digits and an optional closing brace.\n  expect(words(\"sed -n $'\\\\x{70}' src/x.ts\")).toEqual([[\"sed\", \"-n\", \"p\", \"src/x.ts\"]]);\n  expect(words(\"printf %s $'\\\\x{000041}B'\")).toEqual([[\"printf\", \"%s\", \"AB\"]]);\n  expect(words(\"printf %s $'\\\\x{41'\")).toEqual([[\"printf\", \"%s\", \"A\"]]);\n  // EN: No digits after the brace gives the value 0, which ends the segment.\n  expect(words(\"printf %s $'a\\\\x{}b'c\")).toEqual([[\"printf\", \"%s\", \"ac\"]]);\n});"
+      },
+      "recommendation": "Decode the \\x{H...} form as ansicstr does for $'...', with the same NUL cut and byte masking as \\xHH. Alternatively, if decoding is not wanted, make a $'...' word that contains \\x{ unparsable (fail closed). Add the brace form to the escape styles of the AC-1 property generator so later decoder gaps of this kind are caught.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "\\u and \\U above 0x7F are decoded as Unicode regardless of the shell locale",
+      "claim": "decodeAnsiC always turns \\uHHHH and \\UHHHHHHHH into the Unicode character. Bash does that only in a UTF-8 locale. In other locales it converts through iconv and writes the code point back as \\uXXXX or \\UXXXXXXXX text when conversion fails, and a surrogate value (D800-DFFF) becomes a lone UTF-16 surrogate in the parser.",
+      "trigger": "A worker shell runs with LANG=C and the command contains $'\\u00e9'. Bash passes the text `\\u00E9`, while parseCommandLine returns `é`.",
+      "impact": "Words that contain non-ASCII code points can differ from what the program receives. Values of 0x7F and below are decoded the same way in every locale, so ASCII command letters, separators and option characters, which the sed read rule decides on, are not affected. This is recorded as context for the human reviewer. The severity would rise if a later check matched non-ASCII text, for example path rules with non-ASCII names.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/shell.ts",
+        "line_start": 252,
+        "line_end": 264,
+        "symbol": "decodeAnsiC",
+        "snippet": "piece = String.fromCodePoint(digits.value);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:252-264",
+          "role": "missing-guard",
+          "note": "No locale or surrogate branch. Possible guard: for code points above 0x7F that are not valid scalar values (D800-DFFF), emit the \\u escape text as for values above 0x10FFFF, and document the UTF-8 locale assumption (already stated in vc-03-implementation-notes.md, 'Byte values as Latin-1 characters')."
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Keep the UTF-8 assumption, but treat surrogate code points like out-of-range ones (escape text), so the parser never produces a lone surrogate. State the locale assumption in the decoder comment.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the Bash versions that run worker commands accept the \\x{H...} form inside $'...' (ansicstr called by the parser with its parser flag)? The high finding depends on it.",
+      "why_unresolved": "The behavior comes from reading Bash's strtrans.c, not from running it. The bolt permission profile denied running bash and node in this review, so the decoding could not be confirmed by execution."
+    },
+    {
+      "question": "Should a word that starts with an empty ANSI-C segment and then an unquoted tilde ($''~/x) be read with a literal tilde? Bash does not expand the tilde there, but scan reads it as the home directory.",
+      "why_unresolved": "This only over-blocks (a relative ./~ path is treated as the home directory), and the plain-quote spelling ''~/x behaves the same way at base_commit. It is noted for completeness and not reported."
+    },
+    {
+      "question": "Parameter expansions with a default word (${name:-word}), including $'...' inside them in double quotes (Bash extquote, on by default), are kept unexpanded in the parsed words. Is the sed read rule expected to refuse every word that holds an expansion?",
+      "why_unresolved": "This predates the change: the bolt did not touch the double-quote branch or expansion handling, and it does not make the case more reachable. It is left to the security role and the human reviewer."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "round": 1,
+  "finding": "f-979b2d133aee",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:223-226",
+      "note": "git cat-file blob <ref>:<record> runs with cwd set to the bolt worktree, with no --git-dir and no GIT_NO_LAZY_FETCH, so git finds its repository through the worktree's .git file"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:405-414",
+      "note": "the worktree passed to the complete step is run.worktree from run-state; the step runs on every completed finish of a bolt that is not yet integrated"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-251",
+      "note": "the worker profile is made of client permission rules only; Edit/Write are limited to stage paths, so only code run by the allowed verification commands (line 235) could rewrite <worktree>/.git"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:145-153",
+      "note": "the coordinator also runs git commit in the topic worktree with hooks enabled, so a worker that already runs code as the same user can reach the coordinator through the shared git directory without this cat-file call"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-01-plan.md:72",
+      "note": "property: for any path of the bolt worktree, finish SHALL NOT execute the file at that path"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-finish-isolation-93c27685/vc-01-plan.md:78-80",
+      "note": "bolt worktree is untrusted; git in the bolt worktree (config, hooks) is a listed sink"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a git process the coordinator starts in a worker-written tree can be made to run worker-chosen commands through a planted gitdir. integration.ts:223-226 does start git cat-file with cwd set to the bolt worktree and no explicit git dir or GIT_NO_LAZY_FETCH, but the payload depends on git itself (a promisor lazy fetch from cat-file blob, with protocol.ext.allow read from the planted repo config), which is not in the repository. The precondition, worker tests running as the coordinator's user, already reaches the coordinator through the shared hooks fired by commitPath (integration.ts:145-153), so the added harm is probably smaller than medium. A repro would build the gitdir from the finding's sketch, write <worktree>/.git pointing to it, run finish --outcome completed with the real exec, and show whether the ext payload's evidence file appears."
+}

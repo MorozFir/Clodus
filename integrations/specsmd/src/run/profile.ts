@@ -41,10 +41,10 @@ const LAUNCHER_DIR = "integrations/specsmd/bin";
 // RU: Программы инструментария, которые рабочий запускает с любыми аргументами.
 const TOOLKIT_PROGRAMS = ["aidlc-git", "aidlc-gate", "aidlc-models"] as const;
 
-// EN: `aidlc-run` commands a worker runs with any arguments: questions to the coordinator. `finish` is allowed only for
-// EN: the bolt of the worker (see `allowRules`).
-// RU: Команды `aidlc-run`, которые рабочий выполняет с любыми аргументами: вопросы координатору. `finish` разрешен только
-// RU: для болта рабочего (см. `allowRules`).
+// EN: `aidlc-run` commands a worker runs with any arguments: questions to the coordinator. `finish` is not among them:
+// EN: the coordinator records the end of a bolt, so the command falls under `defaultMode: dontAsk` for a worker.
+// RU: Команды `aidlc-run`, которые рабочий выполняет с любыми аргументами: вопросы координатору. `finish` среди них нет:
+// RU: конец болта записывает координатор, поэтому для рабочего команда подпадает под `defaultMode: dontAsk`.
 const WORKER_RUN_COMMANDS = ["ask"] as const;
 
 // EN: Git commands of the allow list that write their output to a file with `--output=<file>` (or an abbreviation of
@@ -236,7 +236,7 @@ function allowRules(
     ...TOOLKIT_PROGRAMS.flatMap((program) =>
       launcherForms(input, program).map(bashRule),
     ),
-    ...[...WORKER_RUN_COMMANDS, `finish ${input.bolt}`].flatMap((command) =>
+    ...WORKER_RUN_COMMANDS.flatMap((command) =>
       launcherForms(input, "aidlc-run").map((form) =>
         bashRule(`${form} ${command}`),
       ),
@@ -282,15 +282,16 @@ function denyRules(input: ProfileInput): string[] {
 
 /**
  * EN: Profile of a bolt: writes inside the worktree for the stage paths of the bolt (bolt directory, `owned_paths`, unit
- * EN: directory), the commands of the verification profile, the toolkit launchers, `aidlc-run ask|finish`, local git and
+ * EN: directory), the commands of the verification profile, the toolkit launchers, `aidlc-run ask`, local git and
  * EN: the Orca `orchestration` commands; `git push`, `gh`, the human-only gate commands (bare and launcher forms) and
- * EN: writes of gate-owned files, `.claude/**` and `run-state.json` are denied. Any other call is denied without a
- * EN: prompt by `defaultMode: dontAsk`. An `owned_paths` entry with `..` or an absolute path is a `RunRefusedError`.
+ * EN: writes of gate-owned files, `.claude/**` and `run-state.json` are denied. Any other call, `aidlc-run finish`
+ * EN: included, is denied without a prompt by `defaultMode: dontAsk`. An `owned_paths` entry with `..` or an absolute
+ * EN: path is a `RunRefusedError`.
  * RU: Профиль болта: запись внутри worktree для путей стадии болта (каталог болта, `owned_paths`, каталог модуля),
- * RU: команды профиля проверки, запускающие скрипты инструментария, `aidlc-run ask|finish`, локальный git и команды Orca
+ * RU: команды профиля проверки, запускающие скрипты инструментария, `aidlc-run ask`, локальный git и команды Orca
  * RU: `orchestration`; `git push`, `gh`, команды ворот только для человека (голые и через путь скрипта) и запись файлов
- * RU: ворот, `.claude/**` и `run-state.json` запрещены. Любой другой вызов запрещается без запроса через
- * RU: `defaultMode: dontAsk`. Запись `owned_paths` с `..` или абсолютным путем - `RunRefusedError`.
+ * RU: ворот, `.claude/**` и `run-state.json` запрещены. Любой другой вызов, включая `aidlc-run finish`, запрещается без
+ * RU: запроса через `defaultMode: dontAsk`. Запись `owned_paths` с `..` или абсолютным путем - `RunRefusedError`.
  */
 export async function buildPermissionProfile(
   input: ProfileInput,

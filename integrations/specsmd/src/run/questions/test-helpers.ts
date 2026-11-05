@@ -400,6 +400,32 @@ export function makeFakeOrca(
   return { command, calls: () => readCalls(logPath) };
 }
 
+export const FAKE_ORCA_REPLAY_SCRIPT = join(
+  PACKAGE_ROOT,
+  "testdata",
+  "human-interface-question-path-93c27685",
+  "fake-orca-replay.mjs",
+);
+
+/**
+ * EN: Replay-checking fake Orca (`fake-orca-replay.mjs`): rejects a replay of `orchestration ask` under a used retry key
+ * EN: with other parameters like Orca 1.4.230, otherwise answers from `rules`.
+ * RU: Поддельная Orca с проверкой повторов (`fake-orca-replay.mjs`): отклоняет повтор `orchestration ask` с
+ * RU: использованным ключом повтора и другими параметрами, как Orca 1.4.230, иначе отвечает по `rules`.
+ */
+export function makeReplayOrca(rules: readonly OrcaRule[]): FakeOrca {
+  const dir = makeTempDir("aidlc-replay-orca-");
+  const logPath = join(dir, "orca-replay.calls.jsonl");
+  const scenarioPath = join(dir, "orca-replay.scenario.json");
+  writeFileSync(scenarioPath, JSON.stringify({ rules }));
+  const command = join(dir, "orca-replay");
+  writeWrapper(command, FAKE_ORCA_REPLAY_SCRIPT, {
+    FAKE_ORCA_LOG: logPath,
+    FAKE_ORCA_SCENARIO: scenarioPath,
+  });
+  return { command, calls: () => readCalls(logPath) };
+}
+
 export const isCall = (argv: readonly string[], ...prefix: string[]): boolean =>
   prefix.every((token, index) => argv[index] === token);
 

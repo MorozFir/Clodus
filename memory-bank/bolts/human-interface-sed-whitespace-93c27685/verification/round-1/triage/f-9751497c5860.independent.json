@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-sed-whitespace-93c27685",
+  "round": 1,
+  "finding": "f-9751497c5860",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:22",
+      "note": "The Given clause fixes the script form: label, CR/VT/FF, a text command and then ';' with a w, W, e or s///w writer; 'every reading' applies to scripts of that form only."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/sed-label-whitespace.md:17",
+      "note": "The user story asks for the label end to be read the way GNU sed reads it, which treats CR, VT and FF alike as isspace."
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-01-plan.md:32-34",
+      "note": "The plan defines the readings covered: GNU isspace or ';', the earliest end with '}', and the older blank/tab/';'/newline readings."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:194-199",
+      "note": "Readings 2 and 3 stop at ';', so in the AC-1 form the label ends at the ';' before the writer and a reading starts there."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:361-371",
+      "note": "Every distinct label end is queued as the start of another reading, so the ';<writer>' tail of the AC-1 form gets checked."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding depends on AC-1 requiring a problem for 'bx\\fa\\rwp', a script with no ';' before the writer that mixes FF and CR. The code does return null for it (readings 0/1 end at the FF at index 2 and line 377 consumes the rest of the line as text; readings 2/3 run to the end of the script), but the AC-1 Given clause at story line 22 only covers '<label><name><CR|VT|FF><text>;<writer>', the story asks for the GNU reading at line 17, and the ';'-stopping readings at lines 197-198, queued at lines 361-371, catch that form. The finding admits this itself, so neither interpretation of 'every reading' makes the criterion require behavior for the reported trigger, and the claimed ambiguity has no effect on what AC-1 demands."
+}

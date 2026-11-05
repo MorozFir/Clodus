@@ -7,22 +7,10 @@ import { analyseWaves, type BoltInterval } from "./exec/waves.js";
 import type { BoltDoc } from "./intent-data.js";
 import { readOptionalText } from "./intent-data.js";
 import { okMetric, round4, unavailableMetric } from "./metric.js";
+import { parseInstant } from "./time.js";
 import type { ExcludedBolt, Metric } from "./types.js";
 
 const EXECUTORS: readonly Executor[] = ["orca", "subagent", "session"];
-
-// EN: Epoch milliseconds of a frontmatter time (text or date); `null` when absent or not a time.
-// RU: Миллисекунды эпохи для времени из frontmatter (текст или дата); `null`, если его нет или это не время.
-function toMillis(value: unknown): number | null {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.getTime();
-  }
-  if (typeof value !== "string") {
-    return null;
-  }
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? null : parsed;
-}
 
 interface Measured {
   readonly intervals: BoltInterval[];
@@ -40,8 +28,8 @@ function measureBolts(bolts: readonly BoltDoc[]): Measured {
       });
       continue;
     }
-    const started = toMillis(bolt.started);
-    const completed = toMillis(bolt.completed);
+    const started = parseInstant(bolt.started);
+    const completed = parseInstant(bolt.completed);
     const missing = [
       ...(started === null ? ["started"] : []),
       ...(completed === null ? ["completed"] : []),
@@ -116,11 +104,12 @@ export function waveMetrics(bolts: readonly BoltDoc[]): Metric[] {
 // EN: Counts the valid records of one file that `accept` takes; every unusable line is skipped and counted.
 // RU: Считает корректные записи одного файла, которые принимает `accept`; каждая негодная строка пропускается и считается.
 async function countFile(
+  root: string,
   path: string,
   accept: (bolt: string | null, intent: string | null) => boolean,
   counts: Record<Executor, number>,
 ): Promise<{ skipped: number; found: boolean }> {
-  const content = await readOptionalText(path);
+  const content = await readOptionalText(root, path);
   if (content === null) {
     return { skipped: 0, found: false };
   }
@@ -163,6 +152,7 @@ export async function runRecordMetrics(
   let files = 0;
   for (const bolt of bolts) {
     const result = await countFile(
+      root,
       join(root, "memory-bank", "bolts", bolt.id, RUNS_FILE),
       () => true,
       counts,
@@ -171,6 +161,7 @@ export async function runRecordMetrics(
     files += result.found ? 1 : 0;
   }
   const own = await countFile(
+    root,
     join(root, "memory-bank", "intents", intent, RUNS_FILE),
     (bolt, owner) => (bolt === null ? owner === intent : ids.has(bolt)),
     counts,

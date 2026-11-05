@@ -614,6 +614,7 @@ async function assertNoActiveSession(
     } catch (error) {
       if (
         (error as NodeJS.ErrnoException).code === "ENOENT" ||
+        (error as NodeJS.ErrnoException).code === "ENOTDIR" ||
         foreign(other)
       ) {
         continue;

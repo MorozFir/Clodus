@@ -14,7 +14,8 @@ detailed finding list is in `review-findings.md`, rendered by the gate.
 - **Bolt**: {bolt-id}
 - **Base commit**: {base_commit}
 - **Reviewed tree**: {reviewed_tree of the last passing green gate}
-- **Rounds**: {n} (extra rounds granted: {n})
+- **Review round**: 1 (fix passes used: {n} of {max_fix_passes})
+- **Recommendation records**: {CP-A, CP-B, gate resumes, procedural conflicts recorded with reason `review after bolt end`}
 - **Last decision**: {done | escalate} ({reason codes})
 - **Findings**: {n} OPEN, {n} FIXED, {n} REFUTED, {n} ACCEPTED
 
@@ -22,7 +23,7 @@ detailed finding list is in `review-findings.md`, rendered by the gate.
 
 | Round | Security | Functional | Edge-case | Findings ingested | Load-bearing open | Decision | Reasons |
 |-------|----------|------------|-----------|-------------------|-------------------|----------|---------|
-| 1 | {ok/failed} | {ok/failed} | {ok/failed} | {n} | {n} | {fix/done/escalate} | {reason codes} |
+| 1 | {ok/failed} | {ok/failed} | {ok/failed} | {n} | {n} | {done/escalate} | {reason codes, e.g. single-round} |
 
 ## Gate Results
 
@@ -78,7 +79,8 @@ Present these options to the human; completion runs only after option 1.
 
 1 - **Approve**: record `aidlc-gate checkpoint --bolt <id> --name report --approved-by <human>`, then run
     `aidlc-gate complete-check --bolt <id>` and `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`
-2 - **Fix now**: grant one extra round with `aidlc-gate resume --bolt <id> --extra-round --approved-by <human>` for the
-    listed medium or not-reproduced findings
+2 - **Fix pass**: `aidlc-gate fix-pass --bolt <id> --finding <f-id>[,<f-id>...] --approved-by <human>` for confirmed
+    `high`/`critical` security findings or load-bearing `ac-not-met` findings; the green gate of the pass re-checks them
+    and returns to this report
 3 - **Accept**: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`
 4 - **Defer**: `aidlc-gate finding accept --bolt <id> --finding <f-id> --kind deferred --follow-up <text> --rationale <text> --approved-by <human>`

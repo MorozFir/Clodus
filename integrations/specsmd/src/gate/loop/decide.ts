@@ -9,13 +9,14 @@ import {
   type Role,
   type RoundRoleState,
 } from "../ledger/types.js";
+import { isSingleRound } from "../tests/config.js";
 import { openConflicts } from "./conflicts.js";
 import type { ConflictsFile, DecisionValue, LoopState } from "./types.js";
 
 export interface DecideInput {
   round: number;
-  // EN: `loop.max_rounds` plus the extra rounds granted so far.
-  // RU: `loop.max_rounds` плюс уже выданные дополнительные раунды.
+  // EN: Legacy snapshot: `loop.max_rounds` plus the extra rounds granted so far; 1 for the single review round.
+  // RU: Снимок прежнего вида: `loop.max_rounds` плюс выданные дополнительные раунды; 1 для единственного раунда.
   maxRounds: number;
   maxFixAttempts: number;
   roles: Partial<Record<Role, RoundRoleState>>;
@@ -30,6 +31,9 @@ export interface DecideInput {
   // EN: Work-set findings whose `fix_attempts` reached the limit.
   // RU: Замечания рабочего набора, у которых `fix_attempts` достиг предела.
   attemptsExhausted: readonly string[];
+  // EN: The snapshot selects the single review round (`loop.rule_version: 2`); absent or false is the legacy table.
+  // RU: Снимок выбирает единственный раунд проверки (`loop.rule_version: 2`); отсутствие или false - прежняя таблица.
+  singleRound?: boolean;
 }
 
 export interface DecisionResult {
@@ -53,6 +57,9 @@ const escalate = (reason: string): DecisionResult => ({
 export function decideTermination(input: DecideInput): DecisionResult {
   if (input.openConflict) {
     return escalate("conflict");
+  }
+  if (input.singleRound === true) {
+    return decideSingleRound(input);
   }
   if (input.needsDecision.length > 0) {
     return escalate("decision-needed");
@@ -87,6 +94,25 @@ export function decideTermination(input: DecideInput): DecisionResult {
       ...(input.reproRequired.length > 0 ? ["repro-required"] : []),
     ],
     exitCode: GATE_EXIT.FAIL,
+  };
+}
+
+/**
+ * EN: The single review round (rule version 2): after the open-conflict row, only a failed verifier role escalates;
+ * EN: otherwise the decision is `done` with reason `single-round` whatever findings are open, because they are settled
+ * EN: at CP-C (accepted, deferred, or the single fix pass). It never returns `fix`.
+ * RU: Единственный раунд проверки (версия правила 2): после строки открытого конфликта эскалирует только сбой роли
+ * RU: верификатора; иначе решение `done` с причиной `single-round` при любых открытых замечаниях, так как они
+ * RU: урегулируются на CP-C (принятие, отсрочка или единственный проход исправлений). `fix` не возвращается никогда.
+ */
+function decideSingleRound(input: DecideInput): DecisionResult {
+  if (Object.values(input.roles).includes("failed")) {
+    return escalate("verifier-failure");
+  }
+  return {
+    decision: "done",
+    reasons: ["single-round"],
+    exitCode: GATE_EXIT.PASS,
   };
 }
 
@@ -162,12 +188,16 @@ export function buildDecideInput(
   const previous = state.round_stats.find(
     (stat) => stat.round === state.round - 1,
   );
-  const { max_fix_attempts: maxFixAttempts, max_rounds: maxRounds } =
-    state.config.loop;
+  const { loop } = state.config;
+  const maxFixAttempts = loop.max_fix_attempts;
+  const single = isSingleRound(loop);
   const work = [...sets.loadBearing, ...sets.reproRequired];
   return {
     round: state.round,
-    maxRounds: maxRounds + state.extra_rounds_used,
+    // EN: The single review round has one round; a legacy snapshot adds the extra rounds granted so far.
+    // RU: У единственного раунда проверки один раунд; снимок прежнего вида добавляет выданные дополнительные раунды.
+    maxRounds: single ? 1 : loop.max_rounds + (state.extra_rounds_used ?? 0),
+    ...(single ? { singleRound: true } : {}),
     maxFixAttempts,
     roles: entry?.roles ?? {},
     openConflict: openConflicts(conflicts).length > 0,

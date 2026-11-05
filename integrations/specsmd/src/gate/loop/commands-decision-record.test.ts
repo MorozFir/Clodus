@@ -61,6 +61,31 @@ const SEED_LINE = `{"v":1,"type":"autonomy-change","intent":"${INTENT}","scope":
 const UPSTREAM_REF = "base-line";
 const NEW_TEST_FILE = "src/new.test.ts";
 
+// EN: Loop of a snapshot written before the single review round: round limits, no rule version, no fix passes. The
+// EN: budget and the extra round exist only for such a snapshot.
+// RU: Цикл снимка, записанного до единственного раунда проверки: лимиты раундов, без версии правила и проходов
+// RU: исправлений. Бюджет и дополнительный раунд существуют только для такого снимка.
+const LEGACY_LOOP = {
+  max_rounds: 3,
+  max_extra_rounds: 1,
+  max_red_attempts: 3,
+  max_green_attempts: 3,
+  max_fix_attempts: 2,
+  max_parallel_refuters: 4,
+  refuter_votes: { default: 1, security_high: 3 },
+};
+
+// EN: Turns the snapshot of a running project into the legacy loop shape.
+// RU: Переводит снимок запущенного проекта в прежний вид цикла.
+function useLegacyLoop(project: Project): void {
+  project.patchState((state) => {
+    state.config = { ...state.config, loop: structuredClone(LEGACY_LOOP) };
+    const raw = state as unknown as Loose;
+    delete raw["fix_passes_used"];
+    raw["extra_rounds_used"] = 0;
+  });
+}
+
 // ---------------------------------------------------------------------------
 // EN: Fixtures.  RU: Фикстуры.
 // ---------------------------------------------------------------------------
@@ -159,6 +184,7 @@ async function planning(level: Level | null): Promise<Project> {
   const project = new Project();
   attach(project, level);
   await project.must("init", "--bolt", BOLT);
+  useLegacyLoop(project);
   return project;
 }
 
@@ -180,6 +206,7 @@ async function withFinding(level: Level | null): Promise<Project> {
   const project = new Project();
   attach(project, level);
   await project.toVerifying();
+  useLegacyLoop(project);
   project.writeAllRoles(1, { functional: [acFinding()] });
   await project.must("ingest", "--bolt", BOLT, "--round", "1");
   const id = ledgerOf(project).findings[0]?.id ?? "";
@@ -867,6 +894,7 @@ it(
   async () => {
     const project = new Project();
     await project.toVerifying();
+    useLegacyLoop(project);
     project.writeAllRoles(1, { functional: [acFinding()] });
     await project.must("ingest", "--bolt", BOLT, "--round", "1");
     const id = ledgerOf(project).findings[0]?.id ?? "";
@@ -1165,8 +1193,9 @@ it("decision-record EC-5 decision line goes to events.jsonl of the topic worktre
 // RU: Исчерпывает все раунды: текущий раунд последний и все дополнительные раунды использованы.
 function exhaust(project: Project): void {
   project.patchState((state) => {
-    state.round = state.config.loop.max_rounds;
-    state.extra_rounds_used = state.config.loop.max_extra_rounds;
+    state.round = state.config.loop.max_rounds ?? LEGACY_LOOP.max_rounds;
+    state.extra_rounds_used =
+      state.config.loop.max_extra_rounds ?? LEGACY_LOOP.max_extra_rounds;
   });
 }
 

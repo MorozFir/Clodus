@@ -259,6 +259,33 @@ export function mapEffort(
 }
 
 /**
+ * EN: Effort of the explicit list `supported` nearest to `effort` on the effort scale; `effort` itself when the list
+ * EN: holds it or is empty. On equal distance the higher level wins unless `preferLower` is set.
+ * RU: Усилие из явного списка `supported`, ближайшее к `effort` по шкале усилий; сам `effort`, если список его содержит
+ * RU: или пуст. При равном расстоянии побеждает более высокий уровень, если не задан `preferLower`.
+ */
+export function nearestEffort(
+  supported: readonly Effort[],
+  effort: Effort,
+  preferLower = false,
+): Effort {
+  if (supported.length === 0 || supported.includes(effort)) {
+    return effort;
+  }
+  const index = EFFORTS.indexOf(effort);
+  const distance = (level: Effort): number =>
+    Math.abs(EFFORTS.indexOf(level) - index);
+  return supported.reduce((best, level) => {
+    const delta = distance(level) - distance(best);
+    if (delta !== 0) {
+      return delta < 0 ? level : best;
+    }
+    const higher = EFFORTS.indexOf(level) > EFFORTS.indexOf(best);
+    return higher !== preferLower ? level : best;
+  });
+}
+
+/**
  * EN: Effort the client supports that is nearest to `effort` on the effort scale; `effort` itself when the profile
  * EN: maps it or has no non-empty effort map. On equal distance the higher level wins unless `preferLower` is set.
  * RU: Поддерживаемое клиентом усилие, ближайшее к `effort` по шкале усилий; сам `effort`, если профиль его отображает
@@ -277,20 +304,7 @@ export function nearestSupportedEffort(
   const supported = EFFORTS.filter(
     (level) => Object.hasOwn(map, level) && typeof map[level] === "string",
   );
-  if (supported.length === 0 || supported.includes(effort)) {
-    return effort;
-  }
-  const index = EFFORTS.indexOf(effort);
-  const distance = (level: Effort): number =>
-    Math.abs(EFFORTS.indexOf(level) - index);
-  return supported.reduce((best, level) => {
-    const delta = distance(level) - distance(best);
-    if (delta !== 0) {
-      return delta < 0 ? level : best;
-    }
-    const higher = EFFORTS.indexOf(level) > EFFORTS.indexOf(best);
-    return higher !== preferLower ? level : best;
-  });
+  return nearestEffort(supported, effort, preferLower);
 }
 
 /**

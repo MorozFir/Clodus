@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-question-path-93c27685",
+  "round": 1,
+  "finding": "f-4f42982202c5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/commands.ts:128-132",
+      "note": "The pattern /^[1-9][0-9]{0,9}$/ accepts at most 10 digits, so 99999999999 throws the generic 'positive whole number' UsageError here."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/commands.ts:133-138",
+      "note": "The message naming MAX_TIMEOUT_MS is reachable only for 10-digit values above the bound; an 11+ digit value never gets here."
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-question-path-93c27685/vc-01-plan.md:48",
+      "note": "Plan: timeoutOf refuses a value above 2147453647 with exit 2 naming the bound."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/question-log-hygiene.md:24",
+      "note": "Story only requires that --timeout-ms beyond the timer range is refused; exit 2 still holds."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a whole number of 11 or more digits reaches the bound check that names 2147453647. Line 128 limits the accepted pattern to 10 digits and throws the generic message first, so lines 134-137 are reached only for 10-digit values, which leaves the plan's 'naming the bound' disposition (vc-01-plan.md:48) unmet for longer values. The refusal and exit 2 still satisfy the story text at question-log-hygiene.md:24, so only the message is wrong and the reported low severity fits."
+}

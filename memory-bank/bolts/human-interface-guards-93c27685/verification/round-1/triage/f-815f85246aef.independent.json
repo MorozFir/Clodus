@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-815f85246aef",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:83-88",
+      "note": "added by the bolt (diff from d2e6da9d): any non-other work tree returns root unless resolveTrustedLevel is trusted with a non-null coordinatorRoot, so the topic-branch lookup at 89-97 is never reached from a bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:275-284",
+      "note": "topicLevel fails closed when verification/state.json of the bolt cannot be read"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:420-425",
+      "note": "resolveTrustedLevel turns that FailClosed into status fail-closed"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+      "note": "coordinatorRoot is null when git.topic_worktree is absent or not a directory, which line 86 of worktrees.ts maps to root"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80",
+      "note": "askInSession writes the question event to the log under the resolved root, here the bolt worktree"
+    },
+    {
+      "ref": "memory-bank/bolts/methodology-docs-docs-sync-93c27685/bolt.md:5",
+      "note": "a simple-construction-bolt of the same intent, a bolt type that has no gate loop state"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/launcher-and-decision-guard.md:23",
+      "note": "AC-2 forbids taking the coordinator root from a worker-writable tree; it does not ask for falling back to the bolt worktree, which is itself worker-writable"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bolt worktree with no readable verification/state.json still gets the coordinator work tree from resolveCoordinatorRoot. The new branch at worktrees.ts:83-88 sends every bolt worktree through resolveTrustedLevel, and topicLevel fails closed at trusted-root.ts:278-284 when the state file is missing, so root (the bolt worktree) is returned and ask.ts:79-80 writes the question there; at base_commit the same input reached the git worktree list lookup at lines 89-97. This is a real regression introduced by the bolt, and AC-2 does not justify it because the fallback root is itself a worker-writable tree. Medium fits a silent loss of a question on the secondary path of state-less or pre-plan bolts."
+}

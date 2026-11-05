@@ -134,6 +134,181 @@ function skipBacktick(text: string, open: number): number {
   return -1;
 }
 
+// EN: Index just after the `'` that closes an ANSI-C quoted string `$'...'` whose text starts at `start` (just after
+// EN: `$'`), or -1. As in bash, a backslash escapes the next character, so `\'` does not close the string.
+// RU: Индекс сразу после `'`, закрывающей строку в кавычках ANSI-C `$'...'`, текст которой начинается с `start` (после
+// RU: `$'`), либо -1. Как в bash, обратная косая черта экранирует следующий символ, поэтому `\'` строку не закрывает.
+function closeAnsiC(text: string, start: number): number {
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") {
+      index += 2;
+    } else if (char === "'") {
+      return index + 1;
+    } else {
+      index += 1;
+    }
+  }
+  return -1;
+}
+
+// EN: Index just after a `$$` (the special parameter, read as a pair as bash reads it) or an ANSI-C quoted string `$'...'`
+// EN: at `index`; -1 when the ANSI-C quoted string does not close; `null` when neither starts at `index`.
+// RU: Индекс сразу после `$$` (специальный параметр, читается парой, как его читает bash) или строки в кавычках ANSI-C
+// RU: `$'...'` в позиции `index`; -1, если строка в кавычках ANSI-C не закрывается; `null`, если ни то ни другое не
+// RU: начинается в `index`.
+function skipDollarQuote(text: string, index: number): number | null {
+  if (text[index] !== "$") {
+    return null;
+  }
+  if (text[index + 1] === "$") {
+    return index + 2;
+  }
+  return text[index + 1] === "'" ? closeAnsiC(text, index + 2) : null;
+}
+
+// EN: Named escapes of ANSI-C quoting and the characters they stand for.
+// RU: Именованные escape-последовательности кавычек ANSI-C и символы, которые они обозначают.
+const ANSI_C_NAMED: Readonly<Record<string, string>> = {
+  a: "\x07",
+  b: "\b",
+  e: "\x1b",
+  E: "\x1b",
+  f: "\f",
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  v: "\v",
+  "\\": "\\",
+  "'": "'",
+  '"': '"',
+  "?": "?",
+};
+
+// EN: Value of the run of at most `limit` digits of the given base that starts at `start`, and the number of digits read.
+// RU: Значение серии не более чем из `limit` цифр заданного основания, начинающейся с `start`, и число прочитанных цифр.
+function readDigits(
+  body: string,
+  start: number,
+  limit: number,
+  base: 8 | 16,
+): { readonly value: number; readonly length: number } {
+  const digit = base === 8 ? /^[0-7]$/ : /^[0-9A-Fa-f]$/;
+  let value = 0;
+  let length = 0;
+  while (length < limit && digit.test(body.charAt(start + length))) {
+    value = value * base + Number.parseInt(body.charAt(start + length), base);
+    length += 1;
+  }
+  return { value, length };
+}
+
+// EN: Text of one byte value: an ASCII character below 0x80, else the character with the same code (Latin-1), since a
+// EN: JavaScript string holds characters, not bytes.
+// RU: Текст одного значения байта: символ ASCII ниже 0x80, иначе символ с тем же кодом (Latin-1), так как строка
+// RU: JavaScript содержит символы, а не байты.
+const byteText = (value: number): string => String.fromCharCode(value & 0xff);
+
+// EN: Bytes of the UTF-8 encoding of a character.
+// RU: Байты кодировки UTF-8 символа.
+const utf8Bytes = (char: string): number[] => [
+  ...new TextEncoder().encode(char),
+];
+
+// EN: Result of decoding an ANSI-C quoted string: the decoded text; whether a decoded NUL ended it; whether it holds an
+// EN: escape whose value differs between shells, so the word the program receives is not known.
+// RU: Результат декодирования строки в кавычках ANSI-C: декодированный текст; закончил ли его декодированный NUL; есть ли
+// RU: в нем escape-последовательность, значение которой различается в разных оболочках, так что слово программы неизвестно.
+interface AnsiC {
+  readonly text: string;
+  readonly endsAtNul: boolean;
+  readonly isShellDependent: boolean;
+}
+
+// EN: Decodes the text between `$'` and `'` as bash does (`ansicstr`): named escapes, `\ooo` (at most 3 octal digits),
+// EN: `\xHH` (at most 2 hex digits), `\uHHHH`, `\UHHHHHHHH` and `\cX`. An unknown escape, and `\x`, `\u`, `\U` without
+// EN: digits, keep the backslash and the character. A decoded NUL ends the decoded text, as the C string of bash does.
+// EN: The brace hex form `\x{H...}` is decoded by bash but not by zsh, so a string that holds it is shell dependent.
+// RU: Декодирует текст между `$'` и `'` так же, как bash (`ansicstr`): именованные последовательности, `\ooo` (не более
+// RU: 3 восьмеричных цифр), `\xHH` (не более 2 шестнадцатеричных цифр), `\uHHHH`, `\UHHHHHHHH` и `\cX`. Неизвестная
+// RU: последовательность, а также `\x`, `\u`, `\U` без цифр сохраняют обратную косую черту и символ. Декодированный NUL
+// RU: заканчивает декодированный текст, как это делает строка C в bash. Шестнадцатеричную форму с фигурными скобками
+// RU: `\x{H...}` bash декодирует, а zsh нет, поэтому строка с ней зависит от оболочки.
+function decodeAnsiC(body: string): AnsiC {
+  let decoded = "";
+  let endsAtNul = false;
+  let isShellDependent = false;
+  let index = 0;
+  while (index < body.length) {
+    const char = body.charAt(index);
+    if (char !== "\\" || index + 1 >= body.length) {
+      if (!endsAtNul) {
+        decoded += char;
+      }
+      index += 1;
+      continue;
+    }
+    const kind = body.charAt(index + 1);
+    index += 2;
+    let piece: string;
+    const named = ANSI_C_NAMED[kind];
+    if (named !== undefined) {
+      piece = named;
+    } else if (/^[0-7]$/.test(kind)) {
+      const rest = readDigits(body, index, 2, 8);
+      index += rest.length;
+      piece = byteText(
+        Number.parseInt(kind, 8) * 8 ** rest.length + rest.value,
+      );
+    } else if (kind === "x" && body.charAt(index) === "{") {
+      isShellDependent = true;
+      piece = "\\x";
+    } else if (kind === "x") {
+      const digits = readDigits(body, index, 2, 16);
+      index += digits.length;
+      piece = digits.length === 0 ? "\\x" : byteText(digits.value);
+    } else if (kind === "u" || kind === "U") {
+      const width = kind === "u" ? 4 : 8;
+      const digits = readDigits(body, index, width, 16);
+      index += digits.length;
+      if (digits.length === 0) {
+        piece = `\\${kind}`;
+      } else if (digits.value > 0x10ffff) {
+        // EN: Bash writes a code point it cannot convert back as an escape.
+        // RU: Bash записывает кодовую точку, которую не может преобразовать, обратно как escape-последовательность.
+        piece = `\\U${digits.value.toString(16).toUpperCase().padStart(8, "0")}`;
+      } else {
+        piece = String.fromCodePoint(digits.value);
+      }
+    } else if (kind === "c" && index < body.length) {
+      const target = String.fromCodePoint(body.codePointAt(index) ?? 0);
+      index += target.length;
+      if (target === "\\" && body.charAt(index) === "\\") {
+        index += 1;
+      }
+      // EN: Bash works on bytes: the first byte becomes the control character, the other bytes stay as they are.
+      // RU: Bash работает с байтами: первый байт становится управляющим символом, остальные байты остаются как есть.
+      const upper = /^[a-z]$/.test(target) ? target.toUpperCase() : target;
+      const [first = 0, ...others] = utf8Bytes(upper);
+      piece =
+        (target === "?" ? "\x7f" : byteText(first & 0x1f)) +
+        others.map(byteText).join("");
+    } else {
+      piece = `\\${kind}`;
+    }
+    // EN: The text after a NUL is still read, so that a shell dependent escape there is found too.
+    // RU: Текст после NUL все равно читается, чтобы найти и зависящую от оболочки последовательность в нем.
+    if (piece.startsWith("\0")) {
+      endsAtNul = true;
+    }
+    if (!endsAtNul) {
+      decoded += piece;
+    }
+  }
+  return { text: decoded, endsAtNul, isShellDependent };
+}
+
 // EN: Index just after the `"` that closes a double-quoted string whose text starts at `start` (just after the opening
 // EN: quote), or -1. As in bash, a backslash skips the next character, and a backtick substitution, `$( )`, `${ }` and `$[ ]`
 // EN: inside are skipped as units: their own quotes and parentheses do not end the string.
@@ -184,6 +359,14 @@ function closeArithmetic(text: string, start: number): number {
     const char = text[index];
     if (char === "\\") {
       index += 2;
+      continue;
+    }
+    const dollarQuote = skipDollarQuote(text, index);
+    if (dollarQuote !== null) {
+      if (dollarQuote === -1) {
+        return -1;
+      }
+      index = dollarQuote;
       continue;
     }
     if (char === "'") {
@@ -237,6 +420,11 @@ function closeBrace(text: string, start: number): number {
       index += 2;
       continue;
     }
+    const dollarQuote = skipDollarQuote(text, index);
+    if (dollarQuote !== null) {
+      index = dollarQuote === -1 ? text.length : dollarQuote;
+      continue;
+    }
     if (char === "'" || char === '"') {
       const end = text.indexOf(char, index + 1);
       index = end === -1 ? text.length : end + 1;
@@ -266,6 +454,11 @@ function closeBracket(text: string, start: number): number {
     const char = text[index];
     if (char === "\\") {
       index += 2;
+      continue;
+    }
+    const dollarQuote = skipDollarQuote(text, index);
+    if (dollarQuote !== null) {
+      index = dollarQuote === -1 ? text.length : dollarQuote;
       continue;
     }
     if (char === "'" || char === '"') {
@@ -436,6 +629,11 @@ function closeParen(text: string, start: number): number {
       index += 2;
       continue;
     }
+    const dollarQuote = skipDollarQuote(text, index);
+    if (dollarQuote !== null) {
+      index = dollarQuote === -1 ? text.length : dollarQuote;
+      continue;
+    }
     if (char === "'") {
       const end = text.indexOf("'", index + 1);
       index = end === -1 ? text.length : end + 1;
@@ -562,6 +760,21 @@ function scan(text: string): Scan {
   // EN: The word consists only of unquoted digits so far: a descriptor prefix if `>` or `<` follows at once.
   // RU: Слово пока состоит только из цифр без кавычек: префикс дескриптора, если сразу идет `>` или `<`.
   let digitsOnly = true;
+  // EN: The word starts with a quoted or escaped `~`: the shell does not expand it to the home directory.
+  // RU: Слово начинается с `~` в кавычках или с экранированием: оболочка не раскрывает его в домашний каталог.
+  let literalTilde = false;
+  // EN: Index of the last unquoted `$` read as plain text that is not the second `$` of a `$$` pair, or -2. A `$` right
+  // EN: after it completes the `$$` parameter, so a quote after that `$` is a plain quote, not ANSI-C quoting.
+  // RU: Индекс последнего `$` без кавычек, прочитанного как простой текст и не являющегося вторым `$` пары `$$`, либо -2.
+  // RU: `$` сразу после него завершает параметр `$$`, поэтому кавычка после этого `$` - простая кавычка, а не ANSI-C.
+  let plainDollar = -2;
+  // EN: Length of the word text just after the first ANSI-C quoted segment of the word that a decoded NUL ended, or -1.
+  // EN: Bash drops only the rest of that segment, zsh ends the whole word at the NUL, so text read after it makes the
+  // EN: word shell dependent.
+  // RU: Длина текста слова сразу после первого сегмента слова в кавычках ANSI-C, который закончил декодированный NUL,
+  // RU: либо -1. Bash отбрасывает только остаток этого сегмента, zsh заканчивает все слово на NUL, поэтому текст,
+  // RU: прочитанный после него, делает слово зависящим от оболочки.
+  let nulEnd = -1;
   let index = 0;
 
   const endWord = (): void => {
@@ -569,11 +782,19 @@ function scan(text: string): Scan {
       return;
     }
     const value = buffer;
+    const literal = literalTilde && value.startsWith("~");
+    if (nulEnd !== -1 && value.length > nulEnd) {
+      unparsable = true;
+    }
+    nulEnd = -1;
     buffer = "";
     inWord = false;
     digitsOnly = true;
+    literalTilde = false;
     if (pending !== null) {
-      redirects.push({ op: pending.op, target: value });
+      // EN: A literal `~` target is a name relative to the current directory, so it is written as `./~...`.
+      // RU: Цель с буквальным `~` - имя относительно текущего каталога, поэтому она записывается как `./~...`.
+      redirects.push({ op: pending.op, target: literal ? `./${value}` : value });
       if (pending.heredoc) {
         heredocs.push({ delimiter: value, stripTabs: pending.stripTabs });
       }
@@ -734,12 +955,18 @@ function scan(text: string): Scan {
         continue;
       }
       if (index + 1 < text.length) {
+        if (buffer === "" && next === "~") {
+          literalTilde = true;
+        }
         append(next, false);
       }
       index += 2;
       continue;
     }
     if (char === "'") {
+      if (buffer === "" && next === "~") {
+        literalTilde = true;
+      }
       const end = text.indexOf("'", index + 1);
       if (end === -1) {
         unparsable = true;
@@ -759,6 +986,9 @@ function scan(text: string): Scan {
       continue;
     }
     if (char === '"') {
+      if (buffer === "" && next === "~") {
+        literalTilde = true;
+      }
       if (!inWord) {
         inWord = true;
       }
@@ -819,6 +1049,38 @@ function scan(text: string): Scan {
       if (!closed) {
         unparsable = true;
       }
+      continue;
+    }
+    // EN: ANSI-C quoting `$'...'`: bash decodes the escapes before the word reaches the program, so the word holds the
+    // EN: decoded text. A string that does not close, and a string whose decoding depends on the shell, make the line
+    // EN: unparsable.
+    // RU: Кавычки ANSI-C `$'...'`: bash декодирует escape-последовательности до того, как слово попадет в программу,
+    // RU: поэтому слово содержит декодированный текст. Незакрывающаяся строка и строка, декодирование которой зависит от
+    // RU: оболочки, делают строку команды неразбираемой.
+    if (char === "$" && next === "'" && plainDollar !== index - 1) {
+      if (!inWord) {
+        inWord = true;
+      }
+      digitsOnly = false;
+      const end = closeAnsiC(text, index + 2);
+      if (end === -1) {
+        unparsable = true;
+        buffer += text.slice(index + 2);
+        index = text.length;
+        break;
+      }
+      const decoded = decodeAnsiC(text.slice(index + 2, end - 1));
+      if (decoded.isShellDependent) {
+        unparsable = true;
+      }
+      if (buffer === "" && decoded.text.startsWith("~")) {
+        literalTilde = true;
+      }
+      buffer += decoded.text;
+      if (decoded.endsAtNul && nulEnd === -1) {
+        nulEnd = buffer.length;
+      }
+      index = end;
       continue;
     }
     if (char === "$" && next === "{") {
@@ -1038,6 +1300,9 @@ function scan(text: string): Scan {
       };
       index += op.length;
       continue;
+    }
+    if (char === "$") {
+      plainDollar = plainDollar === index - 1 ? -2 : index;
     }
     append(char, true);
     index += 1;

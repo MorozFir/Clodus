@@ -19,7 +19,8 @@ import {
 import { parseGoCoverprofile } from "./parse-go-coverprofile.js";
 import { parseLcov } from "./parse-lcov.js";
 import { parseMutationReport } from "./parse-mutation.js";
-import { runStep } from "./run-step.js";
+import { parseFailingTests } from "./failing-tests.js";
+import { runStep, type StepRun } from "./run-step.js";
 import { runTestCommand } from "./run-tests.js";
 import { selectionFor } from "./select.js";
 import type { ParsedTestReport } from "./test-report.js";
@@ -70,6 +71,49 @@ const STEP_ORDER = [
   "coverage",
   "mutation",
 ];
+// EN: Most failing tests named in the detail of a failed coverage step; the rest is counted in `failing_tests_omitted`.
+// RU: Наибольшее число упавших тестов в детализации неуспешного шага покрытия; остальные считаются в
+// RU: `failing_tests_omitted`.
+const MAX_FAILING_TESTS = 50;
+
+/**
+ * EN: Detail of a coverage step that produced no coverage data: the reason (`timed out`, `tests failed`,
+ * EN: `coverage command exited with status <n>`, `no coverage data`) and, only when the full output names failing
+ * EN: tests, `failing_tests` with their file or package; the last lines of the output are kept as `output_tail`.
+ * RU: Детализация шага покрытия без данных покрытия: причина (`timed out`, `tests failed`,
+ * RU: `coverage command exited with status <n>`, `no coverage data`) и, только если полный вывод называет упавшие
+ * RU: тесты, `failing_tests` с их файлом или пакетом; последние строки вывода сохраняются как `output_tail`.
+ */
+function coverageFailureDetail(result: StepRun): Record<string, unknown> {
+  const base = { timed_out: result.timedOut, output_tail: result.outputTail };
+  if (result.timedOut) {
+    return { ...base, reason: "timed out" };
+  }
+  if (result.exitStatus === null) {
+    return {
+      ...base,
+      reason: "coverage command did not report an exit status",
+    };
+  }
+  if (result.exitStatus !== 0) {
+    const failing = parseFailingTests(result.output);
+    if (failing.length > 0) {
+      const omitted = failing.length - MAX_FAILING_TESTS;
+      return {
+        ...base,
+        reason: "tests failed",
+        failing_tests: failing.slice(0, MAX_FAILING_TESTS),
+        ...(omitted > 0 ? { failing_tests_omitted: omitted } : {}),
+      };
+    }
+    return {
+      ...base,
+      reason: `coverage command exited with status ${String(result.exitStatus)}`,
+    };
+  }
+  return { ...base, reason: "no coverage data" };
+}
+
 const signalKey = (signal: GateSignal): string =>
   signal.kind === "special-casing"
     ? [signal.production_file, signal.test_file, signal.literal].join("\0")
@@ -460,6 +504,7 @@ export async function runGreenGate(
         cwd,
         command: coverageCommand,
         read: profile.coverage_format === "lcov" ? "lcov" : "out",
+        testRun: true,
         ...timeout,
       });
       let data: CoverageData | null = null;
@@ -479,10 +524,7 @@ export async function runGreenGate(
           status: "fail",
           command: coverageCommand,
           exit_status: result.exitStatus,
-          detail: {
-            timed_out: result.timedOut,
-            output_tail: result.outputTail,
-          },
+          detail: coverageFailureDetail(result),
         });
         fail();
         return;

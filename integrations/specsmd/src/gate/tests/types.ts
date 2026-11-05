@@ -49,9 +49,8 @@ export interface Thresholds {
   readonly stability_runs: number;
 }
 
-export interface LoopLimits {
-  readonly max_rounds: number;
-  readonly max_extra_rounds: number;
+/** EN: Attempt and refuter limits shared by both loop rules. RU: Лимиты попыток и рефьютеров, общие для обоих правил цикла. */
+export interface LoopAttemptLimits {
   readonly max_red_attempts: number;
   readonly max_green_attempts: number;
   readonly max_fix_attempts: number;
@@ -61,6 +60,46 @@ export interface LoopLimits {
     readonly security_high: number;
   };
 }
+
+/**
+ * EN: Version marker of the single review round in the loop of a snapshot; set by the gate, never a user key.
+ * RU: Маркер версии единственного раунда проверки в цикле снимка; задается воротами, не является ключом пользователя.
+ */
+export const SINGLE_ROUND_RULE_VERSION = 2;
+
+/**
+ * EN: `loop` of `memory-bank/verification.yaml` and of the `verification:` override: one review round per bolt, at
+ * EN: most `max_fix_passes` fix passes after a CP-C `fix` decision.
+ * RU: `loop` из `memory-bank/verification.yaml` и из переопределения `verification:`: один раунд проверки на болт, не
+ * RU: более `max_fix_passes` проходов исправлений после решения `fix` на CP-C.
+ */
+export interface ProjectLoopLimits extends LoopAttemptLimits {
+  readonly max_fix_passes: number;
+}
+
+/**
+ * EN: Loop of a snapshot written with the single review round (`rule_version: 2`).
+ * RU: Цикл снимка, записанного с единственным раундом проверки (`rule_version: 2`).
+ */
+export interface SingleRoundLoop extends ProjectLoopLimits {
+  readonly rule_version: typeof SINGLE_ROUND_RULE_VERSION;
+  readonly max_rounds?: never;
+  readonly max_extra_rounds?: never;
+}
+
+/**
+ * EN: Loop of a snapshot written before the single review round: no `rule_version`, the round limits of the old loop.
+ * RU: Цикл снимка, записанного до единственного раунда проверки: без `rule_version`, с лимитами раундов прежнего цикла.
+ */
+export interface LegacyLoop extends LoopAttemptLimits {
+  readonly rule_version?: never;
+  readonly max_fix_passes?: never;
+  readonly max_rounds: number;
+  readonly max_extra_rounds: number;
+}
+
+/** EN: Loop of an effective config; `rule_version` selects the rule. RU: Цикл эффективной конфигурации; `rule_version` выбирает правило. */
+export type EffectiveLoop = SingleRoundLoop | LegacyLoop;
 
 export interface BlockingConfig {
   readonly severities: readonly string[];
@@ -81,7 +120,7 @@ export interface VerificationConfig {
   readonly profiles: Readonly<Record<string, ProfileConfig>>;
   readonly thresholds: Thresholds;
   readonly mutation: { readonly mode: MutationMode };
-  readonly loop: LoopLimits;
+  readonly loop: ProjectLoopLimits;
   readonly blocking: BlockingConfig;
   readonly checkpoints: { readonly implement: "auto" | "human" };
   readonly exclusions: readonly ExclusionRule[];
@@ -94,7 +133,7 @@ export interface EffectiveConfig {
   readonly profile_config: ProfileConfig;
   readonly thresholds: Thresholds;
   readonly mutation: { readonly mode: MutationMode };
-  readonly loop: LoopLimits;
+  readonly loop: EffectiveLoop;
   readonly blocking: BlockingConfig;
   readonly checkpoints: { readonly implement: "auto" | "human" };
   readonly exclusions: readonly ExclusionRule[];

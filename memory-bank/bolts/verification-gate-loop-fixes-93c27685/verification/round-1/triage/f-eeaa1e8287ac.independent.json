@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "finding": "f-eeaa1e8287ac",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:110-114",
+      "note": "runDecide is the only caller of recordDecision; in a legacy snapshot it writes decision fix on the round before moving to extending-tests (line 134-135)."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/ledger/ledger.ts:293",
+      "note": "A ledger round entry is only appended by applyReports (ingest), so a stalled extension adds no new round and rounds.at(-1) stays the fix round."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:361-383",
+      "note": "resume from an escalation of a stalled extension moves to reporting and writes only state and the gate decision record, no ledger decision."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:336-350",
+      "note": "phase --set reporting of a stalled extension saves state only; the ledger round decision is untouched."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:99-106",
+      "note": "last-decision-done requires ledger.rounds.at(-1).decision === done, so it fails with 'round 1 decision is fix'."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:244-252",
+      "note": "red --findings refuses in a stalled extension, so the path to a new round (red, lock, green, ingest, decide) is closed; reporting exits only to complete or back to the stalled extension (phases.ts:47)."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:157-183",
+      "note": "The legacy repro (decide fix at lines 75-79, escalate and defer) stops at the CP-C next command and never runs complete-check."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/verify-loop-deadlock.md:18-22",
+      "note": "The story goal is that no gate abort is needed; AC-1 names the recorded legacy sequence."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any step after a legacy decide fix records a done decision before complete-check reads the last ledger round. Only runDecide calls recordDecision, round entries are appended only by ingest, and both new advance paths (runPhase and the resume redirect) save state without touching the ledger, while red --findings refuses in a stalled extension so no new round can be decided. The legacy bolt therefore reaches reporting with rounds.at(-1).decision === fix, last-decision-done fails at complete-check.ts:102, and the only exits are a stalled re-extension or abort, so AC-1's named sequence moves its dead end from extending-tests to reporting and high fits."
+}

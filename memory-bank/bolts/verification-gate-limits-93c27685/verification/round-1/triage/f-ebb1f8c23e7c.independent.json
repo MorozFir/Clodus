@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-limits-93c27685",
+  "round": 1,
+  "finding": "f-ebb1f8c23e7c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:91-110",
+      "note": "runsVitest is true when any argv element has basename vitest/vitest(.c|.m)js, and the worker flag is then appended to the end of argv."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:81-86",
+      "note": "Documented contract: other commands are returned unchanged."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/run-tests.ts:65-75",
+      "note": "withWorkers receives the argv after expandCommand, so expanded {packages} operands are scanned."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/select.ts:30-38",
+      "note": "Go selection turns a test file dir into a package operand ./<dir>, e.g. ./internal/vitest."
+    },
+    {
+      "ref": "memory-bank/verification.yaml:36",
+      "note": "Go test_selected carries {packages} as operands."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether withWorkers can append --maxWorkers to a non-vitest command when an operand, not the program, has basename vitest. Lines 91-93 test every argv element with VITEST.test(basename(argument)), and run-tests.ts:65-75 passes the expanded argv, where select.ts:30-38 yields a Go package operand such as ./internal/vitest from a test file in internal/vitest. The Go command therefore gets --maxWorkers=<n> appended, contrary to the 'other commands are returned unchanged' contract at lines 81-86, and the low severity fits the rare precondition of a package directory named vitest."
+}

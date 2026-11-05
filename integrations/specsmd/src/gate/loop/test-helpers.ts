@@ -2,22 +2,52 @@
 // RU: Вспомогательные функции только для тестов управления циклом; исключены из сборки и покрытия.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import fc from "fast-check";
 import { stringify } from "yaml";
 import { runCli } from "../../shared/cli.js";
-import { gitSync, makeRepo, writeFiles } from "../../shared/test-helpers.js";
+import {
+  gitSync,
+  makeRepo,
+  PACKAGE_ROOT,
+  writeFiles,
+} from "../../shared/test-helpers.js";
 import { makeFinding, makeVerdict } from "../ledger/test-helpers.js";
-import type { FindingBody, Role, Verdict } from "../ledger/types.js";
-import { FINDINGS_SCHEMA } from "../ledger/types.js";
+import type {
+  FindingBody,
+  Ledger,
+  LedgerFinding,
+  Role,
+  Verdict,
+  VerdictValue,
+} from "../ledger/types.js";
+import {
+  FINDINGS_SCHEMA,
+  LEDGER_SCHEMA,
+  ORIGINS,
+  SEVERITIES,
+  STATUSES,
+  VERIFICATION_STATUSES,
+} from "../ledger/types.js";
+import {
+  parseVerificationConfig,
+  resolveEffectiveConfig,
+} from "../tests/config.js";
 import {
   makeEffective,
   vitestJson,
   type FakeTest,
 } from "../tests/test-helpers.js";
 import type { EffectiveConfig } from "../tests/types.js";
+import { openConflicts } from "./conflicts.js";
+import { workSets, type DecisionResult } from "./decide.js";
 import { createGateCli } from "./gate-cli.js";
 import { boltPaths, type BoltPaths } from "./paths.js";
 import { createState } from "./state.js";
-import { LOOP_STATE_SCHEMA, type LoopState } from "./types.js";
+import {
+  LOOP_STATE_SCHEMA,
+  type ConflictsFile,
+  type LoopState,
+} from "./types.js";
 
 export const NOW = "2026-10-05T14:00:00Z";
 export const NODE = process.execPath;
@@ -413,3 +443,483 @@ export function acFinding(overrides: Partial<FindingBody> = {}): FindingBody {
 }
 
 export { makeFinding, makeVerdict };
+
+// ---------------------------------------------------------------------------
+// EN: Single review round (bolt verification-gate-single-review): intent binding, decision lines, role runs, review
+// EN: rounds, the configuration of a new snapshot, the legacy fixture and the ledger generator of the properties.
+// RU: Единственный раунд проверки (болт verification-gate-single-review): привязка к намерению, строки решений, запуск
+// RU: под ролью, раунды проверки, конфигурация нового снимка, фикстура прежнего вида и генератор журнала для свойств.
+// ---------------------------------------------------------------------------
+
+export type Loose = Record<string, unknown>;
+
+export const LEVELS = ["supervised", "assisted", "autonomous"] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const INTENT = "demo-intent-1a2b3c4d";
+export const VERIFICATION_DIR = `memory-bank/bolts/${BOLT}/verification`;
+export const STATE_FILE = `${VERIFICATION_DIR}/state.json`;
+export const LEDGER_FILE = `${VERIFICATION_DIR}/findings.json`;
+export const CONFLICTS_FILE = `${VERIFICATION_DIR}/conflicts.json`;
+export const LOCK_FILE = `${VERIFICATION_DIR}/test-lock.json`;
+export const BOLT_FILE = `memory-bank/bolts/${BOLT}/bolt.md`;
+export const REQUIREMENTS_FILE = `memory-bank/intents/${INTENT}/requirements.md`;
+export const EVENTS_FILE = `memory-bank/intents/${INTENT}/events.jsonl`;
+
+// EN: Fields of a recommendation record (plan, design decision 6).
+// RU: Поля записи по рекомендации (план, проектное решение 6).
+export const RECOMMENDATION = {
+  approver: "recommendation",
+  decidedBy: "coordinator",
+  rule: "single-review.recommendation",
+  reason: "review after bolt end",
+} as const;
+
+export const BASE_TESTS = ["splits by heading", "joins parts"];
+
+export const LEGACY_STATE_PATH = join(
+  PACKAGE_ROOT,
+  "testdata",
+  "verification-gate-single-review-93c27685",
+  "legacy-state.json",
+);
+
+/** EN: Standard error and output of a run. RU: Поток ошибок и вывод запуска. */
+export function gateOutput(run: GateRun): string {
+  return `${run.stderr}\n${run.stdout}`;
+}
+
+/**
+ * EN: Binds the bolt to the intent `INTENT` at the given autonomy level, so decisions write `events.jsonl` lines.
+ * RU: Привязывает болт к намерению `INTENT` с заданным уровнем автономности, чтобы решения писали строки `events.jsonl`.
+ */
+export function attachIntent(project: Project, level: Level): void {
+  project.write({
+    [BOLT_FILE]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\nintent: ${INTENT}\n---\n\n# Bolt\n`,
+    [REQUIREMENTS_FILE]: `---\nintent: ${INTENT}\nstatus: construction\nautonomy: ${level}\n---\n\n# Requirements\n`,
+  });
+}
+
+/** EN: Every line of `events.jsonl` of the intent. RU: Все строки `events.jsonl` намерения. */
+export function eventLines(project: Project): Loose[] {
+  if (!project.exists(EVENTS_FILE)) {
+    return [];
+  }
+  return project
+    .read(EVENTS_FILE)
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => JSON.parse(line) as Loose);
+}
+
+export function decisionLines(project: Project): Loose[] {
+  return eventLines(project).filter((line) => line["type"] === "decision");
+}
+
+export function questionLines(project: Project): Loose[] {
+  return eventLines(project).filter((line) => line["type"] === "question");
+}
+
+/**
+ * EN: Contents of the files a refused command must leave unchanged (`null` for an absent file).
+ * RU: Содержимое файлов, которые отклоненная команда должна оставить без изменений (`null` для отсутствующего файла).
+ */
+export function watchedFiles(project: Project): Record<string, string | null> {
+  return Object.fromEntries(
+    [
+      STATE_FILE,
+      LEDGER_FILE,
+      CONFLICTS_FILE,
+      LOCK_FILE,
+      BOLT_FILE,
+      EVENTS_FILE,
+    ].map((path) => [path, project.exists(path) ? project.read(path) : null]),
+  );
+}
+
+export function looseState(project: Project): Loose {
+  return project.state() as unknown as Loose;
+}
+
+export function loopOf(project: Project): Loose {
+  return project.state().config.loop as unknown as Loose;
+}
+
+export function ledgerOf(project: Project): Ledger {
+  return project.readJson(LEDGER_FILE) as unknown as Ledger;
+}
+
+export function findingByTitle(
+  project: Project,
+  title: string,
+): LedgerFinding | undefined {
+  return ledgerOf(project).findings.find(
+    (finding) => finding.report.title === title,
+  );
+}
+
+/**
+ * EN: Runs `aidlc-gate` with `--json` and extra environment variables (for example `AIDLC_ROLE=worker`).
+ * RU: Запускает `aidlc-gate` с `--json` и дополнительными переменными окружения (например `AIDLC_ROLE=worker`).
+ */
+export async function runAs(
+  project: Project,
+  env: Readonly<Record<string, string>>,
+  ...argv: string[]
+): Promise<GateRun> {
+  let stdout = "";
+  let stderr = "";
+  const code = await runCli(
+    createGateCli({ now: project.clock }),
+    [...argv, "--json"],
+    {
+      stdout: (text) => {
+        stdout += text;
+      },
+      stderr: (text) => {
+        stderr += text;
+      },
+      env: { AIDLC_GATE_LOCK_TIMEOUT_MS: "400", ...env },
+      cwd: project.root,
+    },
+  );
+  const last = stdout
+    .trim()
+    .split("\n")
+    .filter((line) => line !== "")
+    .at(-1);
+  let json: Record<string, unknown> = {};
+  if (last !== undefined) {
+    try {
+      json = JSON.parse(last) as Record<string, unknown>;
+    } catch {
+      json = {};
+    }
+  }
+  return { code, stdout, stderr, json };
+}
+
+/**
+ * EN: One review round: role reports, ingest, a verdict per planned triage item (`verdictOf` per finding title,
+ * EN: default `confirm`) and tally. Every step works with the loop before and after the single review round.
+ * RU: Один раунд проверки: отчеты ролей, ingest, вердикт для каждого пункта плана триажа (`verdictOf` по заголовку
+ * RU: замечания, по умолчанию `confirm`) и tally. Каждый шаг работает с циклом до и после единственного раунда.
+ */
+export async function reviewRound(
+  project: Project,
+  round: number,
+  findings: Partial<Record<Role, readonly FindingBody[]>>,
+  verdictOf: (title: string) => VerdictValue = () => "confirm",
+): Promise<void> {
+  project.writeAllRoles(round, findings);
+  await project.must("ingest", "--bolt", BOLT, "--round", String(round));
+  const plan = await project.must("triage-plan", "--bolt", BOLT);
+  const items = (plan.json["plan"] ?? []) as {
+    finding: string;
+    lens: Verdict["lens"];
+  }[];
+  const titles = new Map(
+    ledgerOf(project).findings.map((finding) => [
+      finding.id,
+      finding.report.title,
+    ]),
+  );
+  for (const item of items) {
+    project.writeVerdict(round, item.finding, {
+      lens: item.lens,
+      verdict: verdictOf(titles.get(item.finding) ?? ""),
+    });
+  }
+  await project.must("tally", "--bolt", BOLT, "--round", String(round));
+}
+
+/**
+ * EN: Rewrites the test plan with the base criteria and the given finding extensions.
+ * RU: Перезаписывает план тестов базовыми критериями и заданными расширениями замечаний.
+ */
+export function writePlanWith(
+  project: Project,
+  extensions: Record<string, { tests: string[]; epoch: number }>,
+): void {
+  const lines = Object.entries(extensions)
+    .map(
+      ([id, entry]) =>
+        `  "${id}": { tests: ${JSON.stringify(entry.tests)}, epoch: ${String(entry.epoch)} }`,
+    )
+    .join("\n");
+  project.writePlan(
+    `criteria:\n  "s#AC-1": { tests: ["${T_ONE}"] }\n  "s#AC-2": { tests: ["${T_TWO}"] }\n  "s#EC-1": { manual: "needs a 2 GB file" }${
+      lines === "" ? "" : `\nextensions:\n${lines}`
+    }`,
+  );
+}
+
+/**
+ * EN: A confirmed-able security finding in `src/x.ts` (`attack` set, evidence in the bolt scope).
+ * RU: Замечание безопасности в `src/x.ts`, пригодное для подтверждения (`attack` задан, доказательства в области болта).
+ */
+export function securityFinding(
+  overrides: Partial<FindingBody> = {},
+): FindingBody {
+  return makeFinding({
+    category: "command-injection",
+    rule: "CWE-78",
+    title: "Shell command built from input",
+    claim: "x reaches a shell command unescaped",
+    trigger: "x = '; rm -rf /'",
+    impact: "arbitrary command execution",
+    location: {
+      file: PROD_FILE,
+      line_start: 1,
+      line_end: 1,
+      symbol: "x",
+      snippet: "export const x = 1;",
+    },
+    evidence: [{ ref: "src/x.ts:1", role: "source", note: "" }],
+    severity: "high",
+    confidence: 0.9,
+    ...overrides,
+  });
+}
+
+// EN: Project configuration of the verification config tests, without any loop key.
+// RU: Конфигурация проекта для тестов настроек проверки, без ключей цикла.
+export function projectConfig(loop?: Record<string, unknown>): Loose {
+  return {
+    schema: "aidlc-verification/v1",
+    default_profile: "ts",
+    profiles: {
+      ts: {
+        detect: ["package.json"],
+        production_globs: ["src/**/*.ts"],
+        test_globs: ["**/*.test.ts"],
+        commands: {
+          build: null,
+          typecheck: null,
+          lint: null,
+          test: ["node", "tools/fake-test.mjs", "{out}"],
+          test_selected: null,
+          coverage: null,
+          mutation: null,
+        },
+        report_format: "vitest-json",
+        coverage_format: "lcov",
+        sentinel: "NotImplementedError",
+      },
+    },
+    ...(loop === undefined ? {} : { loop }),
+  };
+}
+
+/**
+ * EN: Effective configuration of a bolt initialised after the change, produced by the real loader.
+ * RU: Эффективная конфигурация болта, инициализированного после изменения, полученная настоящим загрузчиком.
+ */
+export function singleRoundConfig(): EffectiveConfig {
+  return resolveEffectiveConfig(
+    parseVerificationConfig(stringify(projectConfig())),
+    { cwd: PACKAGE_ROOT, override: { profile: "ts" } },
+  );
+}
+
+/** EN: The legacy state fixture (old loop limits, no rule version). RU: Фикстура прежнего состояния (старые лимиты, без версии правила). */
+export function legacyStateFixture(): LoopState {
+  return JSON.parse(readFileSync(LEGACY_STATE_PATH, "utf8")) as LoopState;
+}
+
+// EN: Generated content of one ledger finding.
+// RU: Сгенерированное содержимое одного замечания журнала.
+export interface FindingSeed {
+  readonly category: string;
+  readonly severity: (typeof SEVERITIES)[number];
+  readonly confidence: number;
+  readonly status: (typeof STATUSES)[number];
+  readonly verification: (typeof VERIFICATION_STATUSES)[number];
+  readonly origin: (typeof ORIGINS)[number];
+  readonly needsDecision: boolean;
+  readonly advisory: boolean;
+  readonly fixAttempts: number;
+  readonly hasRepro: boolean;
+  readonly regression: boolean;
+}
+
+const findingSeed: fc.Arbitrary<FindingSeed> = fc.record({
+  category: fc.constantFrom(
+    "ac-not-met",
+    "robustness",
+    "command-injection",
+    "standards-violation",
+  ),
+  severity: fc.constantFrom(...SEVERITIES),
+  confidence: fc.double({ min: 0, max: 1, noNaN: true }),
+  status: fc.constantFrom(...STATUSES),
+  verification: fc.constantFrom(...VERIFICATION_STATUSES),
+  origin: fc.constantFrom(...ORIGINS),
+  needsDecision: fc.boolean(),
+  advisory: fc.boolean(),
+  fixAttempts: fc.nat({ max: 4 }),
+  hasRepro: fc.boolean(),
+  regression: fc.boolean(),
+});
+
+function ledgerFinding(seed: FindingSeed, index: number, round: number) {
+  const id = `f-${index.toString(16).padStart(12, "0")}`;
+  const finding: LedgerFinding = {
+    id,
+    fingerprint: id.repeat(2),
+    group: id,
+    reporters: ["functional"],
+    first_round: 1,
+    last_seen_round: round,
+    baseline_state: "new",
+    status: seed.status,
+    verification: { status: seed.verification, votes: [] },
+    severity: seed.severity,
+    severity_reported: seed.severity,
+    confidence: seed.confidence,
+    load_bearing: false,
+    needs_decision: seed.needsDecision,
+    advisory: seed.advisory,
+    fix_attempts: seed.fixAttempts,
+    repro_tests: seed.hasRepro ? [`${TEST_FILE}::repro ${id}`] : [],
+    regression_of: null,
+    resolution: null,
+    report: acFinding({
+      category: seed.category,
+      rule: seed.category === "standards-violation" ? "S-1" : "s#AC-1",
+      severity: seed.severity,
+      confidence: seed.confidence,
+      origin: seed.origin,
+      needs_decision: seed.needsDecision,
+      title: `finding ${String(index)}`,
+    }),
+    history: [],
+  };
+  return finding;
+}
+
+/**
+ * EN: A ledger of round `round` with any mix of findings (statuses, severities, verification, origin, decisions,
+ * EN: repro tests, oscillations); every role of the round is `ok`.
+ * RU: Журнал раунда `round` с любым набором замечаний (статусы, важность, проверка, происхождение, решения, repro-тесты,
+ * RU: осцилляции); каждая роль раунда `ok`.
+ */
+export function ledgerArbitrary(round: number): fc.Arbitrary<Ledger> {
+  return fc
+    .array(findingSeed, { maxLength: 6 })
+    .map((seeds) => seededLedger(round, seeds));
+}
+
+// EN: Default seed: an open, confirmed, introduced finding that is load-bearing (`ac-not-met`).
+// RU: Затравка по умолчанию: открытое подтвержденное внесенное замечание, несущее (`ac-not-met`).
+const DEFAULT_SEED: FindingSeed = {
+  category: "ac-not-met",
+  severity: "medium",
+  confidence: 0.9,
+  status: "OPEN",
+  verification: "confirmed",
+  origin: "introduced",
+  needsDecision: false,
+  advisory: false,
+  fixAttempts: 0,
+  hasRepro: false,
+  regression: false,
+};
+
+/**
+ * EN: A ledger of round `round` built from the given seeds (missing fields from `DEFAULT_SEED`); every role is `ok`.
+ * RU: Журнал раунда `round`, построенный из заданных затравок (недостающие поля из `DEFAULT_SEED`); каждая роль `ok`.
+ */
+export function seededLedger(
+  round: number,
+  seeds: readonly Partial<FindingSeed>[],
+): Ledger {
+  const full = seeds.map((seed) => ({ ...DEFAULT_SEED, ...seed }));
+  const findings = full.map((seed, index) =>
+    ledgerFinding(seed, index + 1, round),
+  );
+  const oscillation = findings
+    .filter((_, index) => full[index]?.regression === true)
+    .map((finding) => finding.id);
+  return {
+    schema: LEDGER_SCHEMA,
+    bolt: BOLT,
+    rounds: [
+      {
+        round,
+        roles: { security: "ok", functional: "ok", "edge-case": "ok" },
+        oscillation,
+      },
+    ],
+    findings,
+    suppressed: [],
+  } satisfies Ledger;
+}
+
+/**
+ * EN: The termination table of design 4.8 as it was before the single review round (rounds, extra rounds, progress,
+ * EN: fix attempts); the oracle of a legacy snapshot.
+ * RU: Таблица завершения из дизайна 4.8 в виде, существовавшем до единственного раунда проверки (раунды,
+ * RU: дополнительные раунды, прогресс, попытки исправления); эталон для снимка прежнего вида.
+ */
+export function legacyDecision(
+  ledger: Ledger,
+  state: LoopState,
+  conflicts: ConflictsFile,
+): DecisionResult {
+  const escalate = (reason: string): DecisionResult => ({
+    decision: "escalate",
+    reasons: [reason],
+    exitCode: 6,
+  });
+  const sets = workSets(
+    ledger,
+    (state.selected_for_fix ?? []).flatMap((item) => item.findings),
+  );
+  const entry = ledger.rounds.find((item) => item.round === state.round);
+  if (openConflicts(conflicts).length > 0) return escalate("conflict");
+  if (sets.needsDecision.length > 0) return escalate("decision-needed");
+  if (Object.values(entry?.roles ?? {}).includes("failed")) {
+    return escalate("verifier-failure");
+  }
+  if ((entry?.oscillation ?? []).length > 0) return escalate("oscillation");
+  const work = [...sets.loadBearing, ...sets.reproRequired];
+  if (work.length === 0) {
+    return { decision: "done", reasons: ["clean"], exitCode: 0 };
+  }
+  // EN: Read loosely: the legacy keys are not part of the loop of a new snapshot.
+  // RU: Чтение без строгих типов: прежних ключей нет в цикле нового снимка.
+  const legacyLoop = state.config.loop as unknown as {
+    max_rounds: number;
+    max_fix_attempts: number;
+  };
+  const extraUsed = Number(
+    (state as unknown as Loose)["extra_rounds_used"] ?? 0,
+  );
+  if (state.round >= legacyLoop.max_rounds + extraUsed) {
+    return escalate("budget");
+  }
+  const previous = state.round_stats.find(
+    (item) => item.round === state.round - 1,
+  );
+  if (
+    state.round >= 2 &&
+    previous !== undefined &&
+    work.length >= previous.load_bearing + previous.repro_required
+  ) {
+    return escalate("no-progress");
+  }
+  if (
+    work.some((finding) => finding.fix_attempts >= legacyLoop.max_fix_attempts)
+  ) {
+    return escalate("no-progress");
+  }
+  return {
+    decision: "fix",
+    reasons: [
+      ...(sets.loadBearing.length > 0 ? ["open-load-bearing"] : []),
+      ...(sets.reproRequired.length > 0 ? ["repro-required"] : []),
+    ],
+    exitCode: 3,
+  };
+}

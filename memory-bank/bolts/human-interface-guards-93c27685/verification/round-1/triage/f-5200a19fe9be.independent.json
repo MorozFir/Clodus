@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-5200a19fe9be",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:587-594",
+      "note": "ssh spec: one operand, remote: true"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1114-1116",
+      "note": "remote only drops the quote marks of the words; the words are not joined and re-parsed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1162-1166",
+      "note": "the host operand goes to commandString with command=false and names no tool"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1181-1182",
+      "note": "the first word after the host (`true`) is read as the program and launch returns; `;`, `aidlc-gate`, `abort` are never read"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1199-1210",
+      "note": "programAt on `true`: no blank, not a tool, no invocation pushed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1769-1774",
+      "note": "deny on a named line only when scan.hidden is set, which nothing sets on this path"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1805-1810",
+      "note": "the remaining worker check covers only eval and non-literal program words, so the line is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:738-773",
+      "note": "`\\;` and `';'` are appended to the word buffer, so they are plain words, not separators"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/launcher-and-decision-guard.md:22",
+      "note": "AC-1 requires the decision guard to deny aidlc-gate hidden behind ssh words"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the ssh launcher reads the words after the program word, which the remote shell receives joined with blanks and parses again. launch reads the host as an operand (bash-rules.ts:1162-1166), then reads only the next word as the program and returns (1181-1182), while the remote flag only deletes quote marks (1114-1116); the parser turns `';'` and `\\;` into plain words (shell.ts:738-773), so `ssh localhost true ';' aidlc-gate abort ...` yields no invocation, no hidden mark, and the eval/literal check at 1805-1810 passes it. The worker line is allowed although AC-1 names ssh words explicitly, so the defect is real at symbol launch; medium fits because it needs a reachable ssh host with non-interactive login."
+}

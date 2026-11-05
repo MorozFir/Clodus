@@ -246,18 +246,23 @@ aidlc-git commit --intent rag-indexing-87d7fac1 --bolt indexer-core-chunking-87d
 The paths of a bolt commit are the bolt directory `memory-bank/bolts/<bolt-id>`, the `owned_paths` of `bolt.md` and the unit
 directory; the stage `complete` also includes `requirements.md` of the intent. The checked-out branch must be the branch
 recorded in `git.branch` of the bolt. The message of the `complete` commit ends with the trailers `Bolt: <bolt-id>` and
-`Intent: <intent-id>`. The completion commit and the integration are run by `.specsmd/aidlc/scripts/bolt-complete.cjs`:
+`Intent: <intent-id>`. The completion commit is made by `.specsmd/aidlc/scripts/bolt-complete.cjs`, run by the worker of
+the bolt in its own worktree; the integration is a separate step of the coordinator (`aidlc-run finish`, see
+[Parallel bolt execution](../execution/guide.md), section 4.1):
 
 ```sh
 node .specsmd/aidlc/scripts/bolt-complete.cjs indexer-core-chunking-87d7fac1
 ```
 
-The script updates the statuses, runs `aidlc-git commit ... --stage complete` in the worktree of the bolt, then
-`aidlc-git integrate --bolt` in the topic worktree recorded in `git.topic_worktree`, and prints
-`aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A bolt without a `git:` block skips both calls. If a call
-fails, the statuses are already updated; run the printed retry commands instead of the script.
-The executable of both calls is `AIDLC_GIT_BIN` when set, otherwise `integrations/specsmd/bin/aidlc-git` of the root of the
-work tree in which the call runs, otherwise `aidlc-git` on `PATH`.
+The script updates the statuses and runs `aidlc-git commit ... --stage complete` in the worktree of the bolt; it prints
+`aidlc-git commit exit <n>` and exits `1` when the call failed. It does not integrate the bolt branch. A bolt without a
+`git:` block skips the call. If the call fails, the statuses are already updated; run the printed retry command instead
+of the script. The executable is `AIDLC_GIT_BIN` when set, otherwise `integrations/specsmd/bin/aidlc-git` of the root
+of the work tree in which the call runs, otherwise `aidlc-git` on `PATH`; an `AIDLC_GIT_BIN` that names a launcher
+`<root>/integrations/specsmd/bin/aidlc-git` runs the `dist/bin/aidlc-git.js` beside that launcher directly, because the
+launcher would select its dist from the git top level of the working directory (the bolt worktree). The coordinator
+never runs this script, a launcher or a dist file from a bolt worktree: `aidlc-run finish` requires the completion
+commit to exist on the bolt branch and runs `aidlc-git integrate --bolt` from the topic worktree with its own program.
 
 For the verified loop (`tdd-verified-construction-bolt`) see [Verified construction loop](../verification/loop.md). The gate
 notes of this intent are documented there and in [Verification configuration](../verification/configuration.md):

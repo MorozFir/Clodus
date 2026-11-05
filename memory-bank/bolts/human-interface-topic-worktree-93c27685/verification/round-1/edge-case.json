@@ -1,0 +1,97 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-topic-worktree-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "6093e2c7cc9002e40ea746f1917a3a3197ebd10e",
+  "reviewed_tree": "1b3032cd5728c77884c0ed2692b1a87d6ec7a39a",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+      "verdict": "reviewed",
+      "note": "Walked every path of resolveCoordinatorRoot: intent missing, worktreeKind other / bolt / unknown, trusted fail-closed, coordinatorRoot null, resolved equal to root, inside root, sibling sharing the prefix, outside root, root inside the topic worktree (returned unchanged, AC-2). isSameOrInside handles '', '..', '../x', a directory named '..foo' and absolute results correctly. Callers ask.ts:79, commands.ts:218 and commands.ts:300 propagate the AidlcError before any log access. The plan lists no story edge cases (vc-01-plan.md:22, 'Edge cases: none')."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+      "verdict": "reviewed",
+      "note": "Test-only file; call sites resolveCoordinatorRoot(worktree, INTENT) and resolveTrustedLevel(worktree, INTENT) match the declarations (worktrees.ts:87, trusted-root.ts:407). The symlink fixtures cover links from outside into the bolt worktree, not a link inside the bolt worktree that points out (see finding)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "symlink-escape",
+      "rule": null,
+      "title": "Topic worktree reached through a symlink inside the bolt worktree escapes the guard",
+      "claim": "The new guard compares only the real path of the trusted topic worktree with the bolt worktree, so a relative git.topic_worktree whose lexical path runs through a worker-writable symlink inside the bolt worktree that points outside resolves to an arbitrary directory and is returned as the coordinator root.",
+      "trigger": "requirements.md at base_commit names a relative git.topic_worktree (for example `link`, or `workspaces/Clodus/fix-gate-checkpoint-reject` as recorded for intent gate-checkpoint-reject-eaffd9bd); in the bolt worktree W the worker creates `W/link` as a symlink to a directory D outside W that is not a listed work tree of the topic branch (a sibling bolt worktree, a scratch directory). topicLevel (trusted-root.ts:340-341) stats and realpaths `resolve(W, 'link')` to D, finds no listed worktree for it and returns coordinatorRoot D from the branch-read branch (trusted-root.ts:388); resolveCoordinatorRoot computes relative(W, D) = '../..../D', isSameOrInside is false, and D is returned. Observed: D is the coordinator root. Expected: a coordinator-root AidlcError, because the path that named D was a tree the worker can write.",
+      "impact": "aidlc-run ask (session), inbox and answer run in the bolt worktree read and append the question log, and readNotifySettings reads the project file, in a directory chosen by the worker, which is what f-45c73cae0411 was meant to prevent; the coordinator does not see the question in its own log. Requires a relative (or W-traversing) git.topic_worktree at base_commit, which start.ts does not write (it records the absolute root) but which exists in this repository; it would be high if git.topic_worktree were relative by default.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/worktrees.ts",
+        "line_start": 121,
+        "line_end": 128,
+        "symbol": "resolveCoordinatorRoot",
+        "snippet": "if (isSameOrInside(resolved, canonical(root))) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+          "role": "source",
+          "note": "The trusted name is resolved against the bolt worktree and immediately realpath'ed, so the lexical location of the path (inside W) is lost before resolveCoordinatorRoot sees it."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+          "role": "source",
+          "note": "Branch-read branch returns coordinatorRoot: topicWorktree for any existing directory, without requiring it to be a listed work tree of the topic branch."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/worktrees.ts:121-128",
+          "role": "missing-guard",
+          "note": "Only the real path is compared. Smallest guard (in topicLevel, where the name is still known, before canonical): `const lexical = resolve(root, named); if (named !== null && isSameOrInside(lexical, await canonical(root))) { return failClosed(`git.topic_worktree ${named} of ${requirementsFile} at base_commit ${base} lies in the bolt worktree ${root}`); }` - or, inside owned_paths, require that a branch-read coordinator root is a listed work tree: `if (!(await listWorktrees(root)).some((e) => canonical(e.path) === resolved)) throw new AidlcError(\"coordinator-root\", ...)`."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/commands.ts:300-304",
+          "role": "sink",
+          "note": "answer reads notify settings and runs runAnswer in the returned root."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80",
+          "role": "sink",
+          "note": "askInSession appends the question to the log in the returned root."
+        },
+        {
+          "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/topic-worktree-not-bolt-worktree.md:17-18",
+          "role": "spec",
+          "note": "Story goal: a worker cannot reach a write or a tree it must not reach; AC-1 itself names only real paths equal to or inside the bolt worktree."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "predates_change",
+      "spec_ref": "topic-worktree-not-bolt-worktree#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects a relative topic worktree that leaves the bolt worktree through a symlink inside it\", async () => {\n  const paths = topicFixture({\n    topicWorktree: () => \"link\",\n    prepare: (p) => {\n      mkdirSync(join(p.outside, \"memory-bank\"), { recursive: true });\n      symlinkSync(p.outside, join(p.worktree, \"link\"));\n    },\n  });\n  const trusted = await trustedOf(paths.worktree);\n  expect(trusted.coordinatorRoot).toBe(paths.outside);\n  const outcome = await outcomeOf(paths.worktree);\n  expect(outcome).not.toHaveProperty(\"root\");\n  const error = \"error\" in outcome ? outcome.error : null;\n  expect(error).toBeInstanceOf(AidlcError);\n  expect(error instanceof AidlcError ? error.code : \"\").toBe(\"coordinator-root\");\n});"
+      },
+      "recommendation": "Fail closed when the trusted git.topic_worktree, resolved against the bolt worktree before following symlinks, lies in the bolt worktree, or accept a branch-read coordinator root only when it is a listed work tree of the repository; this needs a change outside owned_paths (trusted-root.ts) or an agreed extension of AC-1.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Security overlap of the symlink-escape finding: in the redirected root, commands.ts:221 and commands.ts:303 call readNotifySettings, which reads a `notify` block with a `command` field (notify.ts:83-95) from a worker-chosen project file. Does that command run in the session, making the escape a command-execution path?",
+      "why_unresolved": "Out of scope for the edge-case role (exploitable class); left for the security role and the human reviewer."
+    },
+    {
+      "question": "Can the bolt worktree and the trusted topic worktree differ only in letter case on a case-insensitive file system (macOS APFS default), so that relative() reports them as unrelated?",
+      "why_unresolved": "worktrees.ts canonical uses realpathSync (JavaScript implementation, does not normalise case) for root while trusted-root.ts canonical uses fs/promises realpath (native); run.root comes from repositoryRoot(context.cwd) (cli.ts:118-130), and whether context.cwd can carry a non-canonical case depends on how the CLI is launched. Using realpathSync.native would remove the question; the project runs on Linux here."
+    },
+    {
+      "question": "Should the branch-read branch of topicLevel (trusted-root.ts:366-389) accept an existing directory named by git.topic_worktree that is not a listed work tree on the topic branch, for example another bolt's worktree outside this bolt worktree?",
+      "why_unresolved": "Pre-existing behavior in trusted-root.ts, outside owned_paths and not changed by this bolt; AC-2 keeps results outside the bolt worktree unchanged, so the intended policy for other worker-writable trees is not stated."
+    }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-merge-request-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "3fcd746086ab91623961b50180079d2c11b1244c",
+  "reviewed_tree": "66c5be7cea835e4577e2647b5acdbabd48e6a4da",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "reviewed", "note": "composer, condensation steps, file write/read of files" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.test.ts", "verdict": "reviewed", "note": "oracles of AC-1..AC-3 checked" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "merge_request section loader" },
+    { "file": "integrations/specsmd/src/git/config/merge-request-limit.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/config/project-config.test.ts", "verdict": "reviewed", "note": "key list extended with merge_request; belongs to git-config-schema AC-5" },
+    { "file": "integrations/specsmd/src/schema/git-config.schema.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/topic-file.ts", "verdict": "reviewed", "note": "caller wiring of limits and files; no test observes it" },
+    { "file": "integrations/specsmd/src/git/commands/flow.ts", "verdict": "reviewed", "note": "caller wiring of limits and files; no test observes it" },
+    { "file": "memory-bank/git.yaml", "verdict": "reviewed", "note": "changed in base_commit..HEAD (commit 40b3733d) but not in base_commit..reviewed_tree; read at HEAD" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "merge-request-size-limit#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:223",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:226-243",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:123-140",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:150-189",
+        "integrations/specsmd/src/git/config/config.ts:122",
+        "integrations/specsmd/src/git/config/config.ts:402",
+        "integrations/specsmd/src/schema/git-config.schema.json:71-88",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:366",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:386",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:414",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:460",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:509",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:542",
+        "integrations/specsmd/src/git/config/merge-request-limit.test.ts:148",
+        "integrations/specsmd/src/git/config/merge-request-limit.test.ts:191-215",
+        "integrations/specsmd/src/git/config/merge-request-limit.test.ts:261-288",
+        "integrations/specsmd/src/git/config/merge-request-limit.test.ts:301"
+      ]
+    },
+    {
+      "ref": "merge-request-size-limit#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:241",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:267",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:333-342",
+        "integrations/specsmd/src/git/commands/topic-file.ts:190",
+        "integrations/specsmd/src/git/commands/flow.ts:232",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:681",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:737",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:773"
+      ]
+    },
+    {
+      "ref": "merge-request-size-limit#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:223",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:236",
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:245-247",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:575",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:593",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:609",
+        "integrations/specsmd/src/git/finish/pull-request-file.test.ts:629"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "merge-request-size-limit#AC-2",
+      "title": "No test observes that finish/prepare/release pass config limits and files to the file",
+      "claim": "The callers in topic-file.ts and flow.ts that apply config.merge_request and forward the full per-file list to writeMergeRequestFile are reached by existing command tests but no assertion observes either, so removing the limits object or the files spread would ship AC-2 (and the configurable limit of AC-1) broken with a green gate.",
+      "trigger": "Delete `...(files === undefined ? {} : { files }),` at topic-file.ts:190 (or the `limits:` object at topic-file.ts:178-181): every test of the bolt still passes, while `aidlc-git intent finish` on a branch whose body exceeds the limit writes merge-request.md without the frontmatter key files (or ignores a custom body_max_length from memory-bank/git.yaml).",
+      "impact": "The developer-facing behavior of the story (the merge request file produced by intent finish, pr prepare, release, hotfix) is covered only at the unit level of composeMergeRequest/writeMergeRequestFile; a regression in the wiring loses the full file list silently. The green report shows the changed caller lines covered (6/6 each) but the covering tests (finish.test.ts, pr.test.ts, publish.test.ts) never assert files or merge_request.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/topic-file.ts",
+        "line_start": 172,
+        "line_end": 191,
+        "symbol": "runTopicFile",
+        "snippet": "...(files === undefined ? {} : { files }),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/topic-file.ts:178-190", "role": "missing-guard", "note": "wiring of limits and files for finish/prepare" },
+        { "ref": "integrations/specsmd/src/git/commands/flow.ts:222-232", "role": "missing-guard", "note": "same wiring for release/hotfix" },
+        { "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-02-test-plan.md:21-24", "role": "test", "note": "test plan states there is no CLI test for intent finish" },
+        { "ref": "memory-bank/bolts/git-model-merge-request-93c27685/verification/gates/green-0-2.json:20-29", "role": "test", "note": "caller lines covered, but grep of finish.test.ts, pr.test.ts, publish.test.ts finds no assertion on files or merge_request" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "merge-request-size-limit#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('merge-request-size-limit#AC-2 intent finish writes the full list into merge-request.md when the body is condensed', async () => {\n  // topic repo with memory-bank/git.yaml: merge_request: { body_max_length: 600, module_files_threshold: 2 }\n  const env = makeFinishEnv({ gitYaml: 'merge_request:\\n  body_max_length: 600\\n  module_files_threshold: 2\\n' });\n  writeAndCommit(env.topicDir, Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`src/big/f${i}.ts`, 'x\\n'])));\n  await runCli(['intent', 'finish', '--intent', env.intent], env.topicDir);\n  const file = await readMergeRequestFile(join(env.topicDir, mergeRequestPath({ kind: 'topic', intent: env.intent })));\n  expect(file.body.length).toBeLessThanOrEqual(600);\n  expect(file.files).toEqual(expect.arrayContaining(Array.from({ length: 30 }, (_, i) => `A src/big/f${i}.ts`)));\n});"
+      },
+      "recommendation": "Add one command-level test (finish or pr prepare, and one for release or hotfix) with a small body_max_length in memory-bank/git.yaml that asserts the written file has a body within that limit and the frontmatter files list of every change.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "merge-request-size-limit#AC-1",
+      "title": "AC-1 reads as both condensations together; code applies them one after another",
+      "claim": "AC-1 can be read as (a) whenever the body is above the limit, large modules become counts AND foreign memory-bank files become one summary line, or (b) these are fallbacks applied only as far as needed; the code implements (b) per plan design item 3, so a body that fits after folding foreign memory-bank files keeps per-file lists of modules above the threshold.",
+      "trigger": "Limit = full body length - 1, changes: 30 files in src/big plus 3 files of a foreign bolt memory-bank/bolts/other-5e6f7a8b/: step [true, \"files\"] already fits, so src/big stays listed per file although it has more than module_files_threshold (20) files. Under reading (a) src/big would be the line `src/big: A 8, M 8, D 7, T 7`.",
+      "impact": "Only the shape of the condensed body differs; the limit is respected under both readings. A second reading also exists for 'counts per status and directory': the code emits one counts line per module (first two directory segments), not per directory inside a module. Raise to medium only if the bolt owner chooses reading (a).",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+        "line_start": 226,
+        "line_end": 244,
+        "symbol": "composeMergeRequest",
+        "snippet": "[true, \"files\"],"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/git-model/stories/merge-request-size-limit.md:22", "role": "spec", "note": "criterion text joins both condensations with 'and'" },
+        { "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:24-33", "role": "spec", "note": "design orders the steps 'until the body fits'" },
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:232-243", "role": "source", "note": "returns at the first step that fits" },
+        { "ref": "integrations/specsmd/src/git/messages/changes.ts:54-57", "role": "source", "note": "module = first two directory segments" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "merge-request-size-limit#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// reading (a)\nconst changes = [...series('src/big', 30), ...series('memory-bank/bolts/other-5e6f7a8b', 3)];\nconst r = compose(changes, { bodyMaxLength: fullBody(changes).length - 1, moduleFilesThreshold: 20 });\nexpect(changesSection(r.body).split('\\n')).toContain('src/big: A 8, M 8, D 7, T 7'); // fails today: src/big is listed per file"
+      },
+      "recommendation": "Bolt owner decides whether the stepwise order of the plan is the intended meaning of AC-1 (then tighten the criterion wording in the next inception) or both condensations must apply whenever the body is above the limit.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "misleading-refusal",
+      "rule": null,
+      "title": "Refusal claims the text without changes is too long when only the total line misses",
+      "claim": "The refusal is raised whenever the one-line total does not fit, which is a wider condition than plan design item 3.4 (fixed sections alone exceed the limit), and its message then states that the text without the change list is longer than the limit, which is false.",
+      "trigger": "Let B = length of the body with changes section 'None.'; set body_max_length to B + 10 with 60 modules of 4 files: the total line `240 files changed (A 60, M 60, D 60, T 60)` makes the body B + 37 > limit, so exit 3 says 'merge request text without the change list is longer than the limit' although the text without the change list (B) fits.",
+      "impact": "A developer with a tight limit or a long summary gets a refusal whose message points at the wrong cause; no oversized body is ever produced, so AC-3 holds. Narrow window (about 25-40 characters above B).",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+        "line_start": 245,
+        "line_end": 247,
+        "symbol": "composeMergeRequest",
+        "snippet": "throw new RefusalError("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:157-160", "role": "source", "note": "total mode text" },
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:245-247", "role": "sink", "note": "message wording" },
+        { "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:32-33", "role": "spec", "note": "refuse when summary, breaking and verification alone exceed the limit" },
+        { "ref": "integrations/specsmd/src/git/finish/pull-request-file.test.ts:653", "role": "test", "note": "property starts at B + 256, so the window is never generated" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "merge-request-size-limit#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const changes = Array.from({ length: 60 }, (_, i) => series(`lib/m${String(i).padStart(2, '0')}`, 4)).flat();\nconst limit = fullBody([]).length + 10;\nexpect(() => compose(changes, { bodyMaxLength: limit, moduleFilesThreshold: 20 })).not.toThrow(); // or: the message must not claim the text without the change list exceeds the limit"
+      },
+      "recommendation": "Either fall back to a shorter changes text that still fits when the fixed sections fit, or word the refusal by its real cause (the condensed changes section does not fit within the remaining characters).",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is memory-bank/git.yaml part of the reviewed tree? It is changed in base_commit..HEAD (commit 40b3733d) but absent from git diff base_commit..66c5be7c, while the locked test 'the project file sets both limits and the loader reads them' depends on it.",
+      "why_unresolved": "git cat-file on the reviewed tree id is outside the permission profile; the file was read at HEAD of the worktree."
+    },
+    {
+      "question": "Does a hotfix name ending in -<8 hex> (for example hotfix-cache-deadbeef) wrongly make bolts with that suffix 'own' in isOutsideScope (pull-request-file.ts:137-138)?",
+      "why_unresolved": "Boundary of scope parsing not named by any criterion; left to the edge-case role."
+    },
+    {
+      "question": "Do the bolt tests pass on the reviewed tree when run directly?",
+      "why_unresolved": "npx vitest is not on the read-only allowlist of this role; relied on green-0-2.json (ok: true, no failing tests)."
+    }
+  ]
+}

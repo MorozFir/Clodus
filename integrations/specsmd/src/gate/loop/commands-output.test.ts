@@ -58,7 +58,9 @@ describe("report", () => {
       bolt: BOLT,
       phase: "reporting",
       round: 1,
-      rounds: [{ round: 1, decision: "done", reasons: ["clean"] }],
+      // EN: A new bolt ends its single review round with reason single-round.
+      // RU: Новый болт завершает единственный раунд проверки с причиной single-round.
+      rounds: [{ round: 1, decision: "done", reasons: ["single-round"] }],
       lock: { epoch: 1 },
       findings: { total: 0 },
     });

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-b2cca47e5002",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:169-173",
+      "note": "labelEnd stops at the first of blank, tab, `;`, newline or `}`: for `:x}a;w /tmp/x` it returns index 2, right before `}`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:162-164",
+      "note": "the guard's own model states GNU sed ends a label at a blank or `;`, so sed reads the label `x}a` and then runs `w`; the claim that stopping earlier never hides a write is the defect"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:191-198",
+      "note": "the `}` at index 2 is skipped as a separator"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:230-235",
+      "note": "`a` (also `i`, `c`, `#`) at index 3 consumes the rest of the one-line script, so `;w /tmp/x` is never checked and line 274 returns null"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/worker-read-rule-bypasses.md:22",
+      "note": "AC-1 requires any script with a label or branch command followed by `;` and a writing or executing command to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on the guard ending a label at `}` while GNU sed, as the guard's own comment states, ends it only at a blank or `;`. Tracing sedScriptProblem on `:x}a;w /tmp/x`: labelEnd (lines 169-173) stops before `}`, line 195 skips it, and the `a` branch (lines 230-235) swallows `;w /tmp/x`, so line 274 returns null. Under the stated sed semantics the label `x}a` is followed by `;` and `w`, which is exactly the case AC-1 requires to be denied, and labelEnd is new in this bolt (absent at base_commit d2e6da9d)."
+}
