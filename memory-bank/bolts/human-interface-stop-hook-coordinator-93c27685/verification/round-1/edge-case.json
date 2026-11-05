@@ -1,0 +1,138 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-stop-hook-coordinator-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "4a462514e3b15ff47ec31448b3264e9d31ac9c6f",
+  "reviewed_tree": "5fa622158ff75a28610a48fbd94b0d933c194287",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/session.ts", "verdict": "reviewed", "note": "runsElsewhere and its call in mainStop traced with callees readGitBlock/parseGitBlock (git/state/git-state.ts), findWorktreeRoot (hook/worktree.ts), discoverActive (hook/active.ts), the writer of the worktree key (git/commands/start.ts startSession/startIsolated) and the caller hook-cli.ts. The story lists no edge cases (vc-01-plan.md:21 'Edge cases: none'); the fail-closed fallbacks (missing record, missing worktree key, unresolvable path -> block) follow the plan interpretation at vc-01-plan.md:23-27 and are not reported." },
+    { "file": "integrations/specsmd/src/hook/stop-hook-coordinator.test.ts", "verdict": "reviewed", "note": "Read for the fixture layout; test quality is the functional role's scope (see unknowns)." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/bolt.md", "verdict": "skipped", "note": "Bolt record, no executable code." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "Run log, no executable code." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/vc-01-plan.md", "verdict": "skipped", "note": "Plan, read as input." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/vc-02-test-plan.md", "verdict": "skipped", "note": "Test plan, no executable code." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/vc-03-implementation-notes.md", "verdict": "skipped", "note": "Notes, no executable code." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/verification/gates/green-0-1.json", "verdict": "skipped", "note": "Gate report, read as input." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "Gate report, no executable code." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/verification/state.json", "verdict": "skipped", "note": "Gate-managed state, no executable code." },
+    { "file": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "Gate-managed lock, no executable code." },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md", "verdict": "skipped", "note": "Construction log, no executable code." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "stop-hook-coordinator-session#AC-1",
+      "title": "Isolation compared with the cwd-derived root, so the real coordinator case still blocks",
+      "claim": "runsElsewhere compares the recorded worktree with the root derived from the hook input cwd, but an isolated bolt's active state.json and its git block exist only in the bolt worktree, so the only way a coordinator session discovers that bolt is with root equal to the bolt worktree, where recorded == root and the coordinator is still blocked.",
+      "trigger": "Coordinator session (CLAUDE_PROJECT_DIR = topic worktree /…/fix-parallelisation-followups, no AIDLC_ROLE) whose Stop hook cwd lies in the isolated bolt worktree /…/bolt-<id> (for example after it changed into the bolt worktree to run gate or status commands). findWorktreeRoot(cwd) returns the bolt worktree because the bound applies only when cwd lies inside CLAUDE_PROJECT_DIR (worktree.ts:73-80), discoverActive finds the bolt in implementing, readGitBlock returns worktree = bolt worktree (written by startIsolated, start.ts:705-711), realpath(recorded) === realpath(root), runsElsewhere returns false, and mainStop blocks with 'Bolt <id> is in phase implementing, which runs without a human' and writes stop-blocked into the worker's state. Expected: allow, no state mutated.",
+      "impact": "The coordinator keeps being told to run the gate commands of a worker phase and writes a stop-blocked history entry into a state file the worker owns (it also takes the worker's verification lock), which is exactly the behavior the story removes. In the layout written by aidlc-git (topic worktree has no active state for an isolated bolt: startIsolated writes bolt.md only into the bolt worktree, and integrate brings the state only when final), the new skip branch never fires outside the test fixture. Severity would drop to medium if the observed incident is shown to come from a topic worktree that does hold the active state.json and the recorded git block.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/session.ts",
+        "line_start": 100,
+        "line_end": 100,
+        "symbol": "mainStop",
+        "snippet": "(await runsElsewhere(view.paths.boltFile, root))"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/session.ts:90", "role": "source", "note": "root is derived from input.cwd, not from the session project directory." },
+        { "ref": "integrations/specsmd/src/hook/session.ts:67-69", "role": "sink", "note": "Equality of recorded worktree and cwd root is the only isolation signal." },
+        { "ref": "integrations/specsmd/src/hook/worktree.ts:73-95", "role": "source", "note": "Bound to CLAUDE_PROJECT_DIR only when cwd is inside it; a sibling bolt worktree becomes the root." },
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:705-715", "role": "source", "note": "startIsolated writes the git block (worktree = bolt worktree) into the bolt.md of the bolt worktree only." },
+        { "ref": "integrations/specsmd/src/hook/active.ts:81-99", "role": "source", "note": "discoverActive reads only <root>/memory-bank/bolts/*/verification/state.json." },
+        { "ref": "integrations/specsmd/src/hook/session.ts:90", "role": "missing-guard", "note": "Guard snippet: const projectDir = env.vars?.[\"CLAUDE_PROJECT_DIR\"]; const sessionRoot = (projectDir !== undefined && projectDir !== \"\" ? findWorktreeRoot(projectDir, projectDir) : null) ?? root; ... (await runsElsewhere(view.paths.boltFile, sessionRoot)). A worker runs with CLAUDE_PROJECT_DIR = its bolt worktree (AIDLC_ROLE=worker, run/launch.ts:59), so it still blocks; alternatively skip only for non-worker sessions (isWorker) whose project root differs from the recorded worktree." },
+        { "ref": "integrations/specsmd/src/hook/stop-hook-coordinator.test.ts:120-124", "role": "test", "note": "Fixture writes the isolated bolt's state.json and git block into the coordinator root, a layout aidlc-git does not produce." },
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/stop-hook-coordinator-session.md:22", "role": "spec", "note": "AC-1: main session in the topic worktree, isolated bolt in an automatic phase -> stop allowed, no state mutated." }
+      ],
+      "severity": "high",
+      "confidence": 0.72,
+      "origin": "introduced",
+      "spec_ref": "stop-hook-coordinator-session#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"allows the coordinator stop when its hook cwd is inside the isolated bolt worktree\", async () => {\n  // topic worktree of the coordinator; no state of the isolated bolt here\n  const topic = realpathSync(makeHookRepo({}));\n  vi.stubEnv(\"CLAUDE_PROJECT_DIR\", topic);\n  const wt = addBoltWorktree(topic, BOLT);\n  // layout written by `aidlc-git bolt start --isolated`: state and git block live in the bolt worktree\n  writeState(wt, { ...hookState({ phase: \"implementing\" }), bolt: BOLT });\n  writeRecord(wt, BOLT, boltRecord(BOLT, wt));\n  const before = stateText(wt, BOLT);\n  const env = { ...makeEnv(), vars: { CLAUDE_PROJECT_DIR: topic } };\n\n  const result = await mainStop(stopInput(wt), env);\n\n  expect(result).toEqual({ kind: \"allow\" });\n  expect(stateText(wt, BOLT)).toBe(before);\n});\n\n// counterpart: the worker of that bolt (CLAUDE_PROJECT_DIR = wt, AIDLC_ROLE=worker) still blocks once"
+      },
+      "recommendation": "Decide isolation against the session's own root (CLAUDE_PROJECT_DIR resolved to its worktree root, or the coordinator/worker markers) rather than the root derived from the hook cwd, and add a test whose fixture uses the layout aidlc-git writes (state and git block only in the bolt worktree).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Unreadable bolt.md is swallowed without a diagnostic",
+      "claim": "The catch around readGitBlock returns false for every error (YAML syntax error, EACCES, EISDIR, frontmatter parse error) without writing to env.stderr, so a broken record of an isolated bolt silently turns the skip off and the coordinator is blocked with no hint why isolation was not recognized; hidden error types: frontmatter parse errors, permission errors, I/O errors.",
+      "trigger": "An isolated bolt whose bolt.md frontmatter has a YAML error (for example a merge-conflict marker or an unterminated flow mapping, as in the test case 'a frontmatter that is not valid YAML') while it is in an automatic phase; mainStop blocks and nothing on stderr names the unreadable record.",
+      "impact": "The coordinator or human sees the old misleading block message and cannot tell that the bolt record is broken; the fallback itself (block) is intended by the plan, only the lost diagnostic is the defect. Raised to medium if broken records are common in worker runs.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/session.ts",
+        "line_start": 59,
+        "line_end": 63,
+        "symbol": "runsElsewhere",
+        "snippet": "worktree = (await readGitBlock(boltFile))?.[\"worktree\"];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/session.ts:61-62", "role": "sink", "note": "catch { return false; } discards the error." },
+        { "ref": "integrations/specsmd/src/hook/session.ts:113-116", "role": "rule", "note": "The same function reports the lock/state failure to env.stderr; the new path does not." },
+        { "ref": "memory-bank/standards/coding-standards.md:130", "role": "rule", "note": "'Handle-or-return: never both log and return the same error. Boundaries log.' The hook is the boundary." },
+        { "ref": "integrations/specsmd/src/hook/session.ts:61", "role": "missing-guard", "note": "Guard snippet: } catch (error) { if ((error as NodeJS.ErrnoException).code !== \"ENOENT\") { stderr(`aidlc-hook: bolt record ${boltFile} cannot be read (${error instanceof Error ? error.message : String(error)}); the bolt is treated as run by this session\\n`); } return false; } with stderr passed in from env." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports an unreadable bolt record on stderr\", async () => {\n  const root = makeCoordinator({ [BOLT]: { phase: \"implementing\" } });\n  writeRecord(root, BOLT, `---\\nid: [${BOLT}\\ngit: {\\n---\\n`);\n  const env = makeEnv();\n  await mainStop(stopInput(root), env);\n  expect(env.lines.join(\"\")).toContain(\"bolt record\");\n});"
+      },
+      "recommendation": "Keep the fail-closed fallback but write one stderr line for any error other than a missing file, so the reason the bolt was treated as a session bolt is visible.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": null,
+      "title": "Recorded absolute worktree of another existing checkout turns the block off",
+      "claim": "A session bolt's git block stores an absolute path (startSession writes worktree: root); when the same topic branch is later executed in a different checkout while the recorded directory still exists, realpath(recorded) differs from the session root and the session bolt is skipped, so its stop is no longer blocked.",
+      "trigger": "A sequential session bolt started in topic worktree A (bolt.md committed with worktree: A); the developer continues the bolt in a recreated or second worktree B of the same topic branch while A still exists on disk; mainStop in B skips the bolt.",
+      "impact": "The session in B can stop silently in an automatic phase (the AC-2 guard is lost for that bolt). Rare: needs a moved or duplicated checkout with the old directory left in place; when A no longer exists realpathSync throws and the bolt blocks as intended.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/session.ts",
+        "line_start": 68,
+        "line_end": 69,
+        "symbol": "runsElsewhere",
+        "snippet": "const recorded = realpathSync(resolve(sessionRoot, worktree));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/start.ts:661-668", "role": "source", "note": "Session bolt records worktree: root as an absolute path." },
+        { "ref": "integrations/specsmd/src/hook/session.ts:68-69", "role": "sink", "note": "Any existing directory other than the root counts as 'runs elsewhere'." },
+        { "ref": "integrations/specsmd/src/hook/session.ts:68", "role": "missing-guard", "note": "Guard snippet: also require that the recorded path is a registered worktree whose branch equals the recorded branch and differs from the session's branch (e.g. git.branch !== topic branch / starts with bolt/), so a session bolt (branch == topic) is never skipped." }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "stop-hook-coordinator-session#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"blocks a session bolt whose recorded worktree is another existing checkout of the topic branch\", async () => {\n  const root = makeCoordinator({ [BOLT]: { phase: \"verifying\", round: 1 } });\n  const old = realpathSync(makeTempDir(\"old-topic-\"));\n  writeRecord(root, BOLT, boltRecord(BOLT, old).replace(`branch: bolt/${BOLT}`, \"branch: fix/topic\"));\n  const result = await mainStop(stopInput(root), makeEnv());\n  expect(result.kind).toBe(\"block\");\n});"
+      },
+      "recommendation": "Base the isolation decision on a property that only an isolated bolt has (a bolt branch distinct from the topic branch, or the worker markers) in addition to the path comparison.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Through which root did the coordinator discover the worker's bolt in the observed incident (story Technical Notes)? Was the Stop hook cwd inside the bolt worktree, or did the topic worktree hold an active state.json and a git block for the isolated bolt?",
+      "why_unresolved": "The incident's hook input is not recorded; the topic worktree /home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups currently holds no active state and its bolt.md for this bolt has no git block, which supports the cwd path but does not prove it. The answer settles the severity of the unhandled-branch finding."
+    },
+    {
+      "question": "Do the tests of stop-hook-coordinator.test.ts exercise the production layout?",
+      "why_unresolved": "Test quality is the functional role's scope; noted because the fixture places the isolated bolt's state.json and git block in the coordinator root (stop-hook-coordinator.test.ts:104-124), which aidlc-git does not produce, so the passing AC-1 tests do not show the observed scenario is fixed."
+    }
+  ]
+}

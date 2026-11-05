@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-stop-hook-coordinator-93c27685",
+  "round": 1,
+  "finding": "f-00e50c4bdeaa",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:90-100",
+      "note": "root comes from findWorktreeRoot(input.cwd); discoverActive(root) and runsElsewhere(view.paths.boltFile, root) both use that cwd-derived root"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:67-69",
+      "note": "runsElsewhere is true only when the recorded worktree differs from the root; with root = bolt worktree it returns false and the stop is blocked"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/active.ts:86-102",
+      "note": "discoverActive reads only <root>/memory-bank/bolts/*/verification/state.json and skips a bolt without state file"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:705-715",
+      "note": "startIsolated writes the git block only into the bolt.md of record.worktree (the bolt worktree), not of the topic worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worktree.ts:73-91",
+      "note": "the bound applies only when cwd lies inside CLAUDE_PROJECT_DIR; a sibling bolt worktree resolves to itself as root"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-stop-hook-coordinator-93c27685/bolt.md:39-44",
+      "note": "real layout: the git block with worktree /home/morozfir/orca/workspaces/Clodus/bolt-... exists in the bolt worktree; git show 4a462514 (topic tip) of the same bolt.md has no git block, and git log shows state.json first committed on the bolt branch (cc495bfa); the topic worktree directory has no verification/ for this bolt"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/requirements.md:11",
+      "note": "topic worktree is /home/morozfir/orca/workspaces/Clodus/fix-parallelisation-followups, a sibling of the bolt worktree, so the bolt worktree is outside CLAUDE_PROJECT_DIR"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/stop-hook-coordinator.test.ts:120-124",
+      "note": "the fixture writes the isolated bolt state and git block into the coordinator root, a layout aidlc-git does not produce"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/stop-hook-coordinator-session.md:22",
+      "note": "AC-1 requires the coordinator stop to be allowed for an isolated bolt in an automatic phase"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on which tree holds the isolated bolt's state.json and git block when mainStop discovers it, since runsElsewhere compares the recorded worktree with the same cwd-derived root used for discovery. startIsolated writes the git block only into the bolt worktree, the topic tip and topic worktree of this very bolt have neither git block nor verification/state.json, and the sibling bolt worktree is outside CLAUDE_PROJECT_DIR, so the coordinator can only discover the bolt with root equal to the bolt worktree, where realpath(recorded) equals realpath(root) and the stop is still blocked. AC-1 is therefore not met for the real layout the story names; only the test fixture, which puts both files into the coordinator root, passes."
+}
