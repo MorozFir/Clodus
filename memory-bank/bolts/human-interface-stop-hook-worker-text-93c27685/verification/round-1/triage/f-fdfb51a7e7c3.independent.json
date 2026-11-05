@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-stop-hook-worker-text-93c27685",
+  "round": 1,
+  "finding": "f-fdfb51a7e7c3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/phases.ts:104-110",
+      "note": "In phase extending-tests the next command is `aidlc-gate lock --bolt <id>` when lock_pending is true, otherwise `aidlc-gate red --bolt <id> --findings`."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:334-339",
+      "note": "A passing red gate sets lock_pending: true, so extending-tests with a pending lock is a reachable state."
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:31",
+      "note": "The plan lists `lock` among the worker-run commands whose feedback stays unchanged (AC-2)."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:66-68",
+      "note": "enterPhase builds the state through hookState({ phase, round }) with no lock_pending override."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/state.ts:64",
+      "note": "createState defaults lock_pending to false, so every AC-2 sample has no pending lock."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:87-103",
+      "note": "commandOf only models the no-pending-lock commands; extending-tests always expects `aidlc-gate red ... --findings`."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:41-53",
+      "note": "The worker text is chosen by the regex COORDINATOR_GREEN on the next command; today it does not match `aidlc-gate lock`, but no test pins this."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any AC-2 test reaches stopReason for a worker in extending-tests with lock_pending set, where the next command is `aidlc-gate lock`. enterPhase builds states via hookState with no lock_pending override, createState defaults it to false, and commandOf only models `red --findings` for extending-tests, while a passing red gate does set lock_pending in that phase. The plan names `lock` as a worker-run command with unchanged feedback, so that clause of AC-2 is untested while its main behavior is observed by the property over the other commands, which fits the reported `low`."
+}

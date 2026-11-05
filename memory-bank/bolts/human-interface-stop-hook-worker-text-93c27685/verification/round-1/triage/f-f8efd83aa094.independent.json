@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-stop-hook-worker-text-93c27685",
+  "round": 1,
+  "finding": "f-f8efd83aa094",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "unreachable",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:110-117",
+      "note": "mainStop skips every bolt whose phase is not in AUTOMATIC_PHASES before stopReason is reached."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:124",
+      "note": "The only call of the module-private stopReason; it is inside the AUTOMATIC_PHASES guard."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/types.ts:85-91",
+      "note": "AUTOMATIC_PHASES is implementing, verifying, triaging, deciding, extending-tests; planning, locking and reporting are absent."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/phases.ts:86-116",
+      "note": "checkpoint commands come only from planning, locking and reporting; automatic phases return green, ingest, tally, decide, lock or red."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/stop-hook-worker-text.md:22",
+      "note": "AC-1 covers a worker that stops when the stop hook blocks, which happens only in an automatic phase."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim needs stopReason to receive a checkpoint next command for a worker, which can only happen when the phase is planning, locking or reporting. mainStop calls stopReason (session.ts:124) only after the AUTOMATIC_PHASES guard (session.ts:110-117), and AUTOMATIC_PHASES (types.ts:85-91) has none of those phases, so nextCommand (phases.ts:86-116) never hands a checkpoint command to stopReason. The finding itself states the trigger cannot be reached with the current phase list, and a later change to AUTOMATIC_PHASES is hypothetical; the dropped plan mapping is recorded as a deviation and is not required by the AC-1 text."
+}

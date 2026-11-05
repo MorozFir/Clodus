@@ -1,0 +1,416 @@
+{
+  "bolt": "human-interface-stop-hook-worker-text-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "92cad4b984b1c4f2057bc06d0a86c379b000915c54f2587161bbfee43b9afe6b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f045b8ab9b72",
+      "history": [
+        {
+          "at": "2026-11-05T17:45:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-05T17:46:45Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-92cad4b984b1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The diff introduces the boolean variable `worker` in mainStop and the boolean parameter `worker` of stopReason, while the naming standard requires boolean names with an `is`/`has`/`can` prefix.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`).",
+            "ref": "memory-bank/standards/coding-standards.md:64",
+            "role": "rule"
+          },
+          {
+            "note": "Parameter `worker: boolean` of stopReason.",
+            "ref": "integrations/specsmd/src/hook/session.ts:47",
+            "role": "source"
+          }
+        ],
+        "impact": "Readability only; no behavior impact. The name collides with the predicate it stores (`isWorker`), which is why the prefix was dropped.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/session.ts",
+          "line_end": 107,
+          "line_start": 107,
+          "snippet": "const worker = isWorker({ agentId: input.agentId, role: null }, env.vars);",
+          "symbol": "mainStop"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Name the flag with a boolean prefix, for example `isWorkerSession`, in both mainStop and stopReason.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#naming-conventions",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Boolean `worker` lacks the is/has/can prefix",
+        "trigger": "Reading session.ts:107 and session.ts:47: `const worker = isWorker(...)` and `function stopReason(state: LoopState, worker: boolean)`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "advisory, naming only",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "cb6eb5dc111e5b3496f2d50b53617187c0eb39bd9b9a9a3842bc94e042e721af",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "44a5b516aace",
+      "history": [
+        {
+          "at": "2026-11-05T17:45:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-05T17:46:45Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-cb6eb5dc111e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "plan-deviation",
+        "claim": "vc-01-plan.md fixes that the coordinator-command mapping covers `aidlc-gate checkpoint --name plan|tests|report` (CP-A/B/C ready) so that a later change of AUTOMATIC_PHASES does not bring the defect back, but COORDINATOR_GREEN matches only `aidlc-gate green`; the notes record this as a deliberate deviation.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Plan interpretation: the mapping covers checkpoint as well as green.",
+            "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:27-30",
+            "role": "spec"
+          },
+          {
+            "note": "Test plan reclassifies the checkpoint mapping as a design note, not part of the criteria.",
+            "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-02-test-plan.md:53-55",
+            "role": "spec"
+          },
+          {
+            "note": "Notes state the mapping was dropped after a changed-branch coverage failure.",
+            "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-03-implementation-notes.md:27-30",
+            "role": "spec"
+          },
+          {
+            "note": "No automatic phase yields a checkpoint command today.",
+            "ref": "integrations/specsmd/src/gate/loop/phases.ts:96-110",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "No reachable failure today: no automatic phase returns a checkpoint command (phases.ts:96-110). The guard the plan asked for against regression is absent; it would become an AC-1 failure only if AUTOMATIC_PHASES changes.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/session.ts",
+          "line_end": 41,
+          "line_start": 41,
+          "snippet": "const COORDINATOR_GREEN = /^aidlc-gate green(\\s|$)/;",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "The bolt owner accepts the deviation (and records the follow-up for a later AUTOMATIC_PHASES change) or asks for the checkpoint mapping with a unit test of stopReason that does not depend on mainStop reachability.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "stop-hook-worker-text#AC-1",
+        "severity": "info",
+        "spec_ref": "stop-hook-worker-text#AC-1",
+        "title": "Checkpoint mapping of the plan interpretation is not implemented",
+        "trigger": "A future change makes a phase whose nextCommand is `aidlc-gate checkpoint ...` automatic (for example locking without a pending lock, phases.ts:95); a worker stopping there gets `Continue with: aidlc-gate checkpoint ...`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "deliberate, the mapping is unreachable today",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f8efd83aa094902b91b080a64d6c007e6a2e9f1d10caf51c156ed5ddc997e755",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "38ed281932a9",
+      "history": [
+        {
+          "at": "2026-11-05T17:45:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-05T17:46:15Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-05T17:46:15Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-f8efd83aa094",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "stopReason recognises a coordinator-run next command only by the pattern `^aidlc-gate green`, so any other coordinator-only command nextCommand can return (`aidlc-gate checkpoint ... --approved-by <name>` in planning, locking and reporting) falls into the `Continue with:` branch for a worker.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard sketch: map coordinator-only commands explicitly, e.g. `const COORDINATOR_MESSAGES: readonly [RegExp, string][] = [[/^aidlc-gate green(\\s|$)/, 'run green'], [/^aidlc-gate checkpoint .*--name plan(\\s|$)/, 'CP-A ready'], [/^aidlc-gate checkpoint .*--name tests(\\s|$)/, 'CP-B ready'], [/^aidlc-gate checkpoint .*--name report(\\s|$)/, 'CP-C ready']];` and pick the message from the first match; or keep green only and add a unit test asserting nextCommand of every AUTOMATIC_PHASES member is not in HUMAN_ONLY_GATE_COMMANDS other than green.",
+            "ref": "integrations/specsmd/src/hook/session.ts:41",
+            "role": "missing-guard"
+          },
+          {
+            "note": "planning and locking return `aidlc-gate checkpoint ... --approved-by <name>`.",
+            "ref": "integrations/specsmd/src/gate/loop/phases.ts:86-95",
+            "role": "source"
+          },
+          {
+            "note": "reporting returns `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>`.",
+            "ref": "integrations/specsmd/src/gate/loop/phases.ts:113-116",
+            "role": "source"
+          },
+          {
+            "note": "`checkpoint` is a human-only gate command refused under the worker role.",
+            "ref": "integrations/specsmd/src/hook/types.ts:103-112",
+            "role": "rule"
+          },
+          {
+            "note": "Plan interpretation: the mapping covers checkpoint so that a later change of AUTOMATIC_PHASES does not bring the defect back; dropped as a documented deviation in vc-03-implementation-notes.md.",
+            "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:27-30",
+            "role": "spec"
+          }
+        ],
+        "impact": "Today none: no automatic phase has a checkpoint as next command. If the automatic phase list is widened, workers are again told to run a coordinator-only command, the exact defect this story fixes, and the AC-1 tests (implementing only) would not catch it. Raise to low/medium if a phase with a checkpoint next command becomes automatic.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/session.ts",
+          "line_end": 53,
+          "line_start": 49,
+          "snippet": "worker && COORDINATOR_GREEN.test(command)",
+          "symbol": "stopReason"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either restore the explicit checkpoint mapping of the plan, or pin the assumption that green is the only coordinator-run next command of an automatic phase with a test over AUTOMATIC_PHASES so that widening the list fails loudly.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "import { AUTOMATIC_PHASES, HUMAN_ONLY_GATE_COMMANDS } from './types.js';\nimport { nextCommand } from '../gate/loop/phases.js';\n// For any automatic phase, the next command is green (handled by the worker text) or not a human-only command.\nit('no automatic phase hands a worker a coordinator-only command other than green', () => {\n  for (const phase of AUTOMATIC_PHASES) {\n    for (const lock_pending of [false, true]) {\n      const cmd = nextCommand({ ...hookState({ phase, round: 1 }), lock_pending, checkpoints: {} } as LoopState) ?? '';\n      const sub = cmd.replace(/^aidlc-gate /, '').split(' ')[0];\n      expect(sub === 'green' || !HUMAN_ONLY_GATE_COMMANDS.some((c) => c.split(' ')[0] === sub)).toBe(true);\n    }\n  }\n});"
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "stop-hook-worker-text#AC-1",
+        "title": "Worker text covers only the green gate; checkpoint next commands fall through",
+        "trigger": "AUTOMATIC_PHASES (hook/types.ts:85-91) gains `reporting` or `locking`; a worker session (AIDLC_ROLE=worker) stops in reporting with no report checkpoint; nextCommand returns `aidlc-gate checkpoint --bolt <id> --name report --approved-by <name>` and the block reason says `Continue with: aidlc-gate checkpoint ...`, a command the gate refuses under the worker role (HUMAN_ONLY_GATE_COMMANDS lists `checkpoint`). Not reachable with the current AUTOMATIC_PHASES."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f8efd83aa094.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "fdfb51a7e7c3939d321da5caaf4e94e11debda6785ef47dedb896310958d64a6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0f8b0b2088ca",
+      "history": [
+        {
+          "at": "2026-11-05T17:45:14Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-05T17:46:15Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-05T17:46:45Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-fdfb51a7e7c3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The AC-2 tests build every state without a pending lock, so the extending-tests next command `aidlc-gate lock --bolt <id>` (a worker-run command per the plan) never reaches stopReason in a test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "extending-tests returns `aidlc-gate lock` when lock_pending is set.",
+            "ref": "integrations/specsmd/src/gate/loop/phases.ts:104-110",
+            "role": "source"
+          },
+          {
+            "note": "`lock` is listed among the worker-run commands whose feedback stays unchanged.",
+            "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:31",
+            "role": "spec"
+          },
+          {
+            "note": "enterPhase never sets lock_pending.",
+            "ref": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:66-68",
+            "role": "test"
+          }
+        ],
+        "impact": "An untested clause of AC-2; the main behavior of the criterion is observed by the property over the other phases. Raises to medium only if the matcher is later derived from a list that contains `lock`.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts",
+          "line_end": 101,
+          "line_start": 101,
+          "snippet": "return `aidlc-gate red ${bolt} --findings`;",
+          "symbol": "commandOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a case with lock_pending set for phase extending-tests to the AC-2 tests, asserting the exact original text for a worker.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('keeps the original text for a worker in extending-tests with a pending lock', async () => {\n  const root = realpathSync(makeHookRepo({ [BOLT]: { phase: 'extending-tests', round: 1, state: { lock_pending: true } } }));\n  vi.stubEnv('CLAUDE_PROJECT_DIR', root);\n  const result = await mainStop(input({ event: 'Stop', cwd: root }), { ...makeEnv(), vars: { AIDLC_ROLE: 'worker' } });\n  expect(reasonOf(result)).toBe(`Bolt ${BOLT} is in phase extending-tests (round 1), which runs without a human. Continue with: aidlc-gate lock --bolt ${BOLT}. To hand over to a human instead run: aidlc-gate escalate --bolt ${BOLT} --reason <text>.`);\n});"
+        },
+        "rule": "stop-hook-worker-text#AC-2",
+        "severity": "low",
+        "spec_ref": "stop-hook-worker-text#AC-2",
+        "title": "Worker text unchanged for `aidlc-gate lock` in extending-tests is untested",
+        "trigger": "State in phase extending-tests with lock_pending: true; a change that widens the coordinator matcher to `lock` (for example by reusing HUMAN_ONLY_GATE_COMMANDS, which lists `lock --upstream`) would replace the worker text and no test would fail."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "add the test for a worker in extending-tests with next command lock when the stop hook is next touched",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "low, edge case of the unchanged text",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fdfb51a7e7c3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

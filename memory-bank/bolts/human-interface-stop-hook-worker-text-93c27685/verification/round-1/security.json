@@ -1,0 +1,24 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-stop-hook-worker-text-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "b534bc9d4523fd5ef2d2a0edd170a64e0dcbb41c",
+  "reviewed_tree": "e4fb1f8a051a9a0b345551dc7960582dd4faa067",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/session.ts",
+      "verdict": "no-sink",
+      "note": "The change only selects the wording of the stop block reason (stopReason, lines 41-58) from a fixed string and the state-derived next command; the worker flag comes from isWorker over hook input agentId and the process environment AIDLC_ROLE (line 107), which the session model cannot set. No new input reaches a sink, no guard, allowlist, lock or state write is added or removed (mutateState/logEvent path unchanged), and enforcement of coordinator-only commands stays in the Bash PreToolUse worker rules, independent of this text. Interpolated state.bolt and nextCommand output predate the change."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion: tests); no instruction-like text addressed to reviewers found."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}
