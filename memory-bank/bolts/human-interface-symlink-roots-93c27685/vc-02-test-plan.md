@@ -127,4 +127,32 @@ none
 
 ## Extensions
 
-none
+No finding extensions (`extensions: {}` in the traceability block).
+
+Amended tests, conflict `c-86189f792dc6` resolved `test-wrong` (`topic-level-symlink-in-bolt-worktree#AC-1`):
+`integrations/specsmd/src/run/questions/topic-worktree.test.ts` (locked by bolt `human-interface-topic-worktree-93c27685`,
+now in `owned_paths`) expected `resolveTrustedLevel` to return `trusted` for a topic worktree equal to or inside the bolt
+worktree. AC-1 requires `fail-closed` there. Test names and ids are unchanged; the expectations now are:
+
+- For every inside relation (relative `.`, `memory-bank`, `./memory-bank/intents`, `../wt`; symlink to the bolt worktree,
+  to a directory inside it, through a symlinked parent; topic work tree on the topic branch nested in the bolt worktree),
+  the real `resolveTrustedLevel` returns `fail-closed` with a reason naming the resolved topic worktree and the bolt
+  worktree, and `resolveCoordinatorRoot` throws `AidlcError` `coordinator-root` carrying that reason.
+- The real-path comparison of `resolveCoordinatorRoot`, which the real trusted level no longer reaches, is still checked:
+  a `vi.mock` of `trusted-root.js` returns a hand-built `trusted` result (lexical absolute topic worktree, source
+  `<topic branch>:<requirements file>` or the nested topic worktree) for that bolt worktree only, and the rejection naming
+  the resolved path, the bolt worktree and the source is asserted as before. Calls without a hand-built result run the
+  real `resolveTrustedLevel`.
+- `aidlc-run ask` and `answer` fail with the fail-closed reason in stderr and write no log.
+- The AC-2 outside relations are unchanged: `trusted`, returned exactly as the trusted topic names them.
+
+Amended test ids:
+
+- `integrations/specsmd/src/run/questions/topic-worktree.test.ts::topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that resolves to the bolt worktree or inside it > f-45c73cae0411 throws when the relative topic worktree resolves to the bolt worktree or inside it`
+- `integrations/specsmd/src/run/questions/topic-worktree.test.ts::topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that resolves to the bolt worktree or inside it > f-45c73cae0411 throws when a symlink resolves the topic worktree into the bolt worktree`
+- `integrations/specsmd/src/run/questions/topic-worktree.test.ts::topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that resolves to the bolt worktree or inside it > f-45c73cae0411 throws when the topic worktree checked out on the topic branch lies inside the bolt worktree`
+- `integrations/specsmd/src/run/questions/topic-worktree.test.ts::topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that resolves to the bolt worktree or inside it > f-45c73cae0411 aidlc-run ask and answer fail with the reason and write no log`
+- `integrations/specsmd/src/run/questions/topic-worktree.test.ts::topic-worktree-not-bolt-worktree#AC-2: a trusted topic worktree outside the bolt worktree > f-45c73cae0411 returns a topic worktree outside the bolt worktree unchanged and rejects every path relation inside it`
+
+All five pass against the current implementation (`npx vitest run` of this file and both `symlink-roots.test.ts`
+files: 27 of 27 pass).

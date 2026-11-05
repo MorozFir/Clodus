@@ -21,6 +21,7 @@ owned_paths:
   - integrations/specsmd/src/gate/loop/context.test.ts
   - integrations/specsmd/src/gate/loop/symlink-roots.test.ts
   - integrations/specsmd/testdata/human-interface-symlink-roots-93c27685/**
+  - integrations/specsmd/src/run/questions/topic-worktree.test.ts
 requires_units: []
 blocks: true
 complexity:
