@@ -32,12 +32,12 @@ None
 
 ## Conflicts Raised
 
-None
+- `c-86189f792dc6` (test-wrong, resolved procedurally by the coordinator): the locked test file `integrations/specsmd/src/run/questions/topic-worktree.test.ts` of bolt `human-interface-topic-worktree-93c27685` expected `resolveTrustedLevel` to return `trusted` for a topic worktree inside the bolt worktree, which contradicts `topic-level-symlink-in-bolt-worktree#AC-1`. The file was added to `owned_paths` and its 5 tests were amended to the `fail-closed` contract (test names kept); lock epoch 2.
 
 ## Green Gate
 
-- Last green report: not yet produced. The green gate was not run in this phase, as the task instructed.
-- Attempts in this round: 1
+- Last green report: `verification/gates/green-0-2.json` (attempt 2 passed; attempt 1 failed on the 5 tests of `topic-worktree.test.ts` above).
+- Attempts in this round: 2
 
 Local runs with the plan's test command, per file:
 

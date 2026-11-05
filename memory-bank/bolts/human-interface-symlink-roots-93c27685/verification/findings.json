@@ -1,0 +1,199 @@
+{
+  "bolt": "human-interface-symlink-roots-93c27685",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "cde1f42b830604076b60b07321fda8ce60840468744b1154c9792fe9a14be57f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b21ccf43346a",
+      "history": [
+        {
+          "at": "2026-11-05T11:54:11Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-cde1f42b8306",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "lexical-path-escape",
+        "claim": "The new guard in topicLevel tests only the real path of git.topic_worktree against the bolt worktree, so a relative (or bolt-anchored) value whose lexical path lies inside the bolt worktree, where the worker can replace it with a symlink to any outside directory, is accepted and returned as coordinatorRoot.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "named is resolved against the bolt worktree root and followed through symlinks (stat, realpath); the lexical path is discarded.",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:354-358",
+            "role": "source"
+          },
+          {
+            "note": "Guard snippet: const lexical = resolve(root, named); const own = await canonical(root); if (isWithinPath(lexical, resolve(root)) || isWithinPath(topicWorktree, own)) { return failClosed(`git.topic_worktree ${JSON.stringify(named)} ... lies in the bolt worktree ${own} by path or by real path`); } -- every component below the bolt worktree is worker-writable, so a lexical path through it is untrusted whatever it resolves to.",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:364-365",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Fallback to the topic branch returns coordinatorRoot: topicWorktree, the worker-chosen real path.",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:412-417",
+            "role": "sink"
+          },
+          {
+            "note": "decisionLogRoot returns the candidate when it is outside the bolt worktree and holds the intent directory.",
+            "ref": "integrations/specsmd/src/gate/loop/context.ts:564-570",
+            "role": "sink"
+          },
+          {
+            "note": "Same real-path-only check; returns trusted.coordinatorRoot.",
+            "ref": "integrations/specsmd/src/run/questions/worktrees.ts:121-128",
+            "role": "sink"
+          },
+          {
+            "note": "Documented contract: 'A relative value is resolved against `root`', so relative git.topic_worktree is a supported input class.",
+            "ref": "integrations/specsmd/src/autonomy/level.ts:447",
+            "role": "spec"
+          },
+          {
+            "note": "A relative topic_worktree recorded in this repository.",
+            "ref": "memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11",
+            "role": "source"
+          }
+        ],
+        "impact": "The worker chooses the coordinator root: decisionLogRoot (context.ts:564-570) accepts it because any checkout of the repository holds memory-bank/intents/<intent>, so gate decision lines go to a tree the coordinator does not read (the decision is effectively unlogged); resolveCoordinatorRoot (run/questions/worktrees.ts:121-128) routes questions there; autonomy commands read the bolt budget state from it (commands.ts:472-474). Needs a relative or bolt-anchored git.topic_worktree; aidlc-git intent start writes the absolute root (git/commands/start.ts:268), which keeps it at medium. It would be high if relative values were written by tooling. The level itself still comes from the topic branch.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/trusted-root.ts",
+          "line_end": 370,
+          "line_start": 359,
+          "snippet": "if (isWithinPath(topicWorktree, own)) {",
+          "symbol": "topicLevel"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Treat git.topic_worktree as untrusted when its lexical path (resolve(root, named)) equals or lies below the bolt worktree, in addition to the real-path test, so neither the trusted level nor coordinatorRoot can be steered by a symlink the worker owns; resolveCoordinatorRoot and decisionLogRoot then inherit the refusal.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in integrations/specsmd/src/autonomy/symlink-roots.test.ts, reusing bench/recordTopicWorktree/makeDir/link/expectRefused\nit(\"resolveTrustedLevel fails closed when a relative git.topic_worktree is a symlink in the bolt worktree that points outside it\", async () => {\n  const b = await bench();\n  const decoy = join(b.links, \"decoy\");\n  makeDir(join(decoy, \"memory-bank\", \"intents\", INTENT));\n  makeDir(join(b.worktree, \"nested\"));\n  link(decoy, join(b.worktree, \"nested\", \"topic\"));\n  recordTopicWorktree(b, \"nested/topic\");\n\n  const result = await resolveTrustedLevel(b.worktree, INTENT);\n\n  // today: { status: \"trusted\", coordinatorRoot: <links>/decoy }\n  expect(result.status === \"trusted\" ? result.coordinatorRoot : null).not.toBe(realpathSync(decoy));\n  expectRefused(result, b.worktree);\n});"
+        },
+        "rule": "topic-level-symlink-in-bolt-worktree#AC-1",
+        "severity": "medium",
+        "spec_ref": "topic-level-symlink-in-bolt-worktree#AC-1",
+        "title": "Lexical git.topic_worktree inside the bolt worktree is trusted when its symlink points outside",
+        "trigger": "requirements.md at base_commit records a relative git.topic_worktree (the repository has one: memory-bank/intents/gate-checkpoint-reject-eaffd9bd/requirements.md:11 'workspaces/Clodus/fix-gate-checkpoint-reject'); resolve(root, named) puts it inside the bolt worktree; the worker runs 'mkdir -p workspaces/Clodus && ln -s /path/to/other-bolt-worktree workspaces/Clodus/fix-gate-checkpoint-reject' in its bolt worktree; isDirectory follows the link (true), canonical returns /path/to/other-bolt-worktree, isWithinPath(that, own) is false because relative() starts with '../', no worktree entry matches, the level is read from the topic branch and topicLevel returns trusted with coordinatorRoot = /path/to/other-bolt-worktree (trusted-root.ts:412-417)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f7922d5a3b3aff26aa3ae6dbf5e2fe71419f637e86aec91b88348952f9988809",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "170999ecb284",
+      "history": [
+        {
+          "at": "2026-11-05T11:54:11Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-f7922d5a3b3a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03-implementation-notes.md states 'Conflicts Raised: None' and lists only trusted-root.test.ts as a regression run, but the topicLevel change made the locked topic-worktree.test.ts fail, and that file was rewritten under conflict c-86189f792dc6 (resolved test-wrong against topic-level-symlink-in-bolt-worktree#AC-1); the Green Gate section also still says no green report exists.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "'## Conflicts Raised' followed by 'None'",
+            "ref": "memory-bank/bolts/human-interface-symlink-roots-93c27685/vc-03-implementation-notes.md:33-35",
+            "role": "spec"
+          },
+          {
+            "note": "green report 'not yet produced'; local regression runs list trusted-root.test.ts only",
+            "ref": "memory-bank/bolts/human-interface-symlink-roots-93c27685/vc-03-implementation-notes.md:39-46",
+            "role": "spec"
+          },
+          {
+            "note": "conflict c-86189f792dc6 on topic-level-symlink-in-bolt-worktree#AC-1, resolved test-wrong, files topic-worktree.test.ts",
+            "ref": "memory-bank/bolts/human-interface-symlink-roots-93c27685/verification/conflicts.json:4-24",
+            "role": "spec"
+          },
+          {
+            "note": "header added by the amendment, citing topic-level-symlink-in-bolt-worktree AC-1",
+            "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:10-16",
+            "role": "test"
+          }
+        ],
+        "impact": "No behavior impact. A human reviewer who relies on the notes does not learn that an earlier bolt's locked expectations for resolveTrustedLevel (trusted for an inside topic worktree) were changed by this bolt, nor that the observable result of resolveTrustedLevel for these inputs changed for other callers (decide-allowed in commands.ts:454, resolveCoordinatorRoot).",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+          "line_end": 52,
+          "line_start": 52,
+          "snippet": "const handBuilt = vi.hoisted(() => new Map<string, TrustedLevel>());",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the Conflicts Raised and Green Gate sections of the implementation notes so they name conflict c-86189f792dc6, the amended locked test file and the last green report.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "topic-level-symlink-in-bolt-worktree#AC-1",
+        "title": "Implementation notes say no conflict was raised; AC-1 broke a locked test",
+        "trigger": "Read vc-03-implementation-notes.md lines 33-46 next to verification/conflicts.json (conflict c-86189f792dc6, files: integrations/specsmd/src/run/questions/topic-worktree.test.ts) and the diff of topic-worktree.test.ts, which adds the hand-built resolveTrustedLevel mock and the arrangeRefused/expectRefusedCase assertions."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

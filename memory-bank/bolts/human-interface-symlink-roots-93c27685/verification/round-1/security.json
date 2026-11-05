@@ -1,0 +1,44 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-symlink-roots-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "8c8ad9ccc871d2b324b6a2d0a2bc7a92e21fcfb4",
+  "reviewed_tree": "ef6854aca691125c2c950f9d6ae042d1875f2e41",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/autonomy/trusted-root.ts",
+      "verdict": "no-sink",
+      "note": "No candidate issue. Sinks reached: resolveLevel(topicWorktree, intent) at line 379 and coordinatorRoot returned at line 384 and 416. The new guard at lines 359-370 compares the real path (canonical, line 357) of git.topic_worktree with the real path of the bolt worktree before listWorktrees and resolveLevel; the checked value is the value used, so no check/use gap. isWithinPath (lines 238-244) uses path.relative and rejects '..', '../x' and absolute results, so prefix siblings (wt vs wt-other) are outside and '..foo' children are inside. Relative named paths are normalized lexically by resolve() before both isDirectory and realpath, so there is no lexical/kernel differential. All callers (gate/loop/context.ts:621, autonomy/commands.ts:454, run/questions/worktrees.ts:103) now receive fail-closed for a topic worktree inside the bolt worktree; worktrees.ts keeps its own equivalent isSameOrInside check (guard parity holds)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/context.ts",
+      "verdict": "no-sink",
+      "note": "No candidate issue. Sink appendEvent(root, intent) at line 714 receives the root chosen by decisionLogRoot (lines 558-576); the equality check is replaced by isWithinPath on real paths of both the trusted root and the main work tree candidates, own = canonical(ctx.root). Both candidates are already real paths (trusted-root.ts:357, 215), so the returned root equals the checked root. A refused candidate falls through to the main work tree or the existing ConditionError (fail closed)."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/symlink-roots.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; excluded by the test/documentation exclusion of aidlc-security-checklist. No reviewer-directed instruction text found."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/symlink-roots.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; excluded by the test/documentation exclusion of aidlc-security-checklist. No reviewer-directed instruction text found."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; excluded by the test/documentation exclusion of aidlc-security-checklist. No reviewer-directed instruction text found."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "topicLevel takes base_commit from memory-bank/bolts/<bolt>/verification/state.json inside the bolt worktree (trusted-root.ts:291-295). If a worker can rewrite that file or create a commit of its own and point base_commit at it, it could choose git.topic_branch and git.topic_worktree itself (for example topic_branch = its own bolt/<id> branch) and so pick the autonomy level source. Is state.json write-protected for workers by the PreToolUse hook and the worker permission profile?",
+      "why_unresolved": "Pre-existing behavior not changed by this bolt (origin would be predates_change); the change does not make it more reachable. hook/session.ts:134 only tells the worker not to edit the directory; the enforcing deny rule in the worker permission profile was not traced in this review."
+    }
+  ]
+}
