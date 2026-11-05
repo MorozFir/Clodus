@@ -1,0 +1,153 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-symlink-roots-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "8c8ad9ccc871d2b324b6a2d0a2bc7a92e21fcfb4",
+  "reviewed_tree": "ef6854aca691125c2c950f9d6ae042d1875f2e41",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/autonomy/trusted-root.ts",
+      "verdict": "reviewed",
+      "note": "isWithinPath (238-244) and the containment check in topicLevel (359-370), plus callers resolveCoordinatorRoot, decide-allowed (commands.ts:454) and authorizeGateDecision"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/context.ts",
+      "verdict": "reviewed",
+      "note": "decisionLogRoot (558-576) and its caller authorizeGateDecision (616-640)"
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/symlink-roots.test.ts",
+      "verdict": "reviewed",
+      "note": "11 tests, ids match the traceability block; oracles assert status, reason and coordinatorRoot"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/symlink-roots.test.ts",
+      "verdict": "reviewed",
+      "note": "11 tests, ids match the traceability block; resolveTrustedLevel mocked, decisionLogRoot real"
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+      "verdict": "reviewed",
+      "note": "amended under conflict c-86189f792dc6 (test-wrong); assertions follow the new fail-closed behavior and the hand-built path keeps the real-path check of resolveCoordinatorRoot observed; no weakening found"
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "topic-level-symlink-in-bolt-worktree#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/autonomy/trusted-root.ts:359-370",
+        "integrations/specsmd/src/autonomy/trusted-root.ts:238-244",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:182-186",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:197-208",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:221-262",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:139-144",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:514-527"
+      ]
+    },
+    {
+      "ref": "topic-level-symlink-in-bolt-worktree#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/autonomy/trusted-root.ts:365",
+        "integrations/specsmd/src/autonomy/trusted-root.ts:372-385",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:266-284",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:306-327",
+        "integrations/specsmd/src/autonomy/symlink-roots.test.ts:329-369",
+        "integrations/specsmd/src/run/questions/topic-worktree.test.ts:633-663"
+      ]
+    },
+    {
+      "ref": "decision-log-root-inside-bolt-worktree#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/context.ts:563-575",
+        "integrations/specsmd/src/gate/loop/context.ts:567",
+        "integrations/specsmd/src/gate/loop/symlink-roots.test.ts:233-255",
+        "integrations/specsmd/src/gate/loop/symlink-roots.test.ts:190-217",
+        "integrations/specsmd/src/gate/loop/symlink-roots.test.ts:257-300"
+      ]
+    },
+    {
+      "ref": "decision-log-root-inside-bolt-worktree#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/context.ts:564-571",
+        "integrations/specsmd/src/gate/loop/symlink-roots.test.ts:304-314",
+        "integrations/specsmd/src/gate/loop/symlink-roots.test.ts:331-341",
+        "integrations/specsmd/src/gate/loop/symlink-roots.test.ts:343-396"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Implementation notes say no conflict was raised; AC-1 broke a locked test",
+      "claim": "vc-03-implementation-notes.md states 'Conflicts Raised: None' and lists only trusted-root.test.ts as a regression run, but the topicLevel change made the locked topic-worktree.test.ts fail, and that file was rewritten under conflict c-86189f792dc6 (resolved test-wrong against topic-level-symlink-in-bolt-worktree#AC-1); the Green Gate section also still says no green report exists.",
+      "trigger": "Read vc-03-implementation-notes.md lines 33-46 next to verification/conflicts.json (conflict c-86189f792dc6, files: integrations/specsmd/src/run/questions/topic-worktree.test.ts) and the diff of topic-worktree.test.ts, which adds the hand-built resolveTrustedLevel mock and the arrangeRefused/expectRefusedCase assertions.",
+      "impact": "No behavior impact. A human reviewer who relies on the notes does not learn that an earlier bolt's locked expectations for resolveTrustedLevel (trusted for an inside topic worktree) were changed by this bolt, nor that the observable result of resolveTrustedLevel for these inputs changed for other callers (decide-allowed in commands.ts:454, resolveCoordinatorRoot).",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/topic-worktree.test.ts",
+        "line_start": 52,
+        "line_end": 52,
+        "symbol": null,
+        "snippet": "const handBuilt = vi.hoisted(() => new Map<string, TrustedLevel>());"
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/bolts/human-interface-symlink-roots-93c27685/vc-03-implementation-notes.md:33-35",
+          "role": "spec",
+          "note": "'## Conflicts Raised' followed by 'None'"
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-symlink-roots-93c27685/vc-03-implementation-notes.md:39-46",
+          "role": "spec",
+          "note": "green report 'not yet produced'; local regression runs list trusted-root.test.ts only"
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-symlink-roots-93c27685/verification/conflicts.json:4-24",
+          "role": "spec",
+          "note": "conflict c-86189f792dc6 on topic-level-symlink-in-bolt-worktree#AC-1, resolved test-wrong, files topic-worktree.test.ts"
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/topic-worktree.test.ts:10-16",
+          "role": "test",
+          "note": "header added by the amendment, citing topic-level-symlink-in-bolt-worktree AC-1"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "topic-level-symlink-in-bolt-worktree#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Update the Conflicts Raised and Green Gate sections of the implementation notes so they name conflict c-86189f792dc6, the amended locked test file and the last green report.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the mapped tests pass when run locally against the reviewed tree?",
+      "why_unresolved": "The bolt permission profile denied npx vitest and npm test for this role. The verdicts rely on reading the code and tests plus verification/gates/green-0-2.json (test step exit 0, stability 3 runs over 22 tests, changed-line and changed-branch coverage 1.0) and red-0-2.json (22 assertion-class failures before the change)."
+    },
+    {
+      "question": "Edge-case auditor: is the lexical normalization of '..' before realpath in topicLevel (resolve(root, named) at trusted-root.ts:356-357) acceptable for a git.topic_worktree such as '<symlink-into-bolt-wt>/a/..'?",
+      "why_unresolved": "path.resolve collapses '<link>/a/..' to '<link>' lexically before canonical, so the directory checked and the directory used are the same and no bypass was found, but the kernel would resolve the same string differently; this boundary is outside the functional criteria."
+    },
+    {
+      "question": "Security role: can a worker influence which requirements.md is read by topicLevel through base_commit of verification/state.json in the bolt worktree?",
+      "why_unresolved": "Outside the functional scope; the AC-1 tests themselves set base_commit by rewriting state.json in the bolt worktree (autonomy/symlink-roots.test.ts:115-124)."
+    },
+    {
+      "question": "Should the containment rule live in one helper? resolveCoordinatorRoot uses its own isSameOrInside with a nearest-existing-parent canonical (run/questions/worktrees.ts:121-122, 144), while the new isWithinPath in trusted-root.ts uses canonical with a lexical fallback.",
+      "why_unresolved": "No criterion or quotable standard requires one helper; noted for the human reviewer because the two definitions can diverge for non-existent paths."
+    }
+  ]
+}

@@ -7,10 +7,20 @@
 // RU: реальным путям. Доверенное тематическое рабочее дерево (или относительный `git.topic_worktree`), разрешающееся
 // RU: туда, приводит к ошибке разрешения с причиной; доверенное тематическое рабочее дерево вне рабочего дерева болта
 // RU: возвращается без изменений.
+// EN: Story topic-level-symlink-in-bolt-worktree, criterion AC-1: `resolveTrustedLevel` itself refuses (`fail-closed`)
+// EN: such a topic worktree with a reason naming the topic worktree and the bolt worktree, so `resolveCoordinatorRoot`
+// EN: fails with that reason. Its own real-path comparison is still checked with a hand-built trusted result.
+// RU: История topic-level-symlink-in-bolt-worktree, критерий AC-1: сам `resolveTrustedLevel` отклоняет (`fail-closed`)
+// RU: такое тематическое рабочее дерево с причиной, называющей тематическое рабочее дерево и рабочее дерево болта, поэтому
+// RU: `resolveCoordinatorRoot` завершается ошибкой с этой причиной. Его собственное сравнение по реальным путям
+// RU: по-прежнему проверяется с вручную построенным доверенным результатом.
 import { existsSync, mkdirSync, realpathSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { resolveTrustedLevel } from "../../autonomy/trusted-root.js";
+import { join, resolve } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  resolveTrustedLevel,
+  type TrustedLevel,
+} from "../../autonomy/trusted-root.js";
 import { makeState } from "../../gate/loop/test-helpers.js";
 import { AidlcError } from "../../shared/errors.js";
 import {
@@ -34,6 +44,33 @@ import {
 } from "./test-helpers.js";
 import { resolveCoordinatorRoot } from "./worktrees.js";
 
+// EN: Hand-built trusted results by bolt worktree path. A path absent from the map gets the real `resolveTrustedLevel`,
+// EN: so every call runs the real implementation unless a test sets a result for its own bolt worktree.
+// RU: Вручную построенные доверенные результаты по пути рабочего дерева болта. Путь, которого нет в таблице, получает
+// RU: настоящий `resolveTrustedLevel`, поэтому каждый вызов идет в настоящую реализацию, если тест не задал результат для
+// RU: своего рабочего дерева болта.
+const handBuilt = vi.hoisted(() => new Map<string, TrustedLevel>());
+
+vi.mock("../../autonomy/trusted-root.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../autonomy/trusted-root.js")>();
+  return {
+    ...actual,
+    resolveTrustedLevel: (
+      root: string,
+      intent: string,
+    ): Promise<TrustedLevel> => {
+      const result = handBuilt.get(root);
+      return result === undefined
+        ? actual.resolveTrustedLevel(root, intent)
+        : Promise.resolve(result);
+    },
+  };
+});
+
+afterEach(() => {
+  handBuilt.clear();
+});
 afterEach(cleanupTempDirs);
 
 const REQUIREMENTS = `memory-bank/intents/${INTENT}/requirements.md`;
@@ -134,6 +171,26 @@ async function trustedOf(
   };
 }
 
+// EN: Reason of the `fail-closed` result of the real `resolveTrustedLevel` for the bolt worktree
+// EN: (topic-level-symlink-in-bolt-worktree#AC-1): the topic worktree resolves by real path to the bolt worktree or
+// EN: inside it, so the result is refused and the reason names the resolved topic worktree and the bolt worktree.
+// RU: Причина результата `fail-closed` настоящего `resolveTrustedLevel` для рабочего дерева болта
+// RU: (topic-level-symlink-in-bolt-worktree#AC-1): тематическое рабочее дерево по реальному пути совпадает с рабочим
+// RU: деревом болта или лежит внутри него, поэтому результат отклоняется, а причина называет разрешенное тематическое
+// RU: рабочее дерево и рабочее дерево болта.
+async function refusedOf(
+  name: string,
+  worktree: string,
+  resolved: string,
+): Promise<string> {
+  const result = await resolveTrustedLevel(worktree, INTENT);
+  expect(result, name).toMatchObject({ status: "fail-closed" });
+  const reason = result.status === "fail-closed" ? result.reason : "";
+  expect(reason, name).toContain(resolved);
+  expect(reason, name).toContain(worktree);
+  return reason;
+}
+
 // EN: Outcome of `resolveCoordinatorRoot`: the returned path or the thrown error.
 // RU: Исход `resolveCoordinatorRoot`: возвращенный путь или брошенная ошибка.
 async function outcomeOf(
@@ -144,6 +201,52 @@ async function outcomeOf(
   } catch (error) {
     return { error };
   }
+}
+
+// EN: Outcome of `resolveCoordinatorRoot` when `resolveTrustedLevel` returns a hand-built trusted result that names
+// EN: `topicWorktree` (absolute, lexical form kept) read from `source`; this reaches the real-path comparison of
+// EN: `resolveCoordinatorRoot`, which the real trusted level no longer reaches for a topic worktree inside the bolt
+// EN: worktree.
+// RU: Исход `resolveCoordinatorRoot`, когда `resolveTrustedLevel` возвращает вручную построенный доверенный результат,
+// RU: называющий `topicWorktree` (абсолютный, лексическая форма сохранена), прочитанный из `source`; так достигается
+// RU: сравнение по реальным путям в `resolveCoordinatorRoot`, до которого настоящий доверенный уровень для
+// RU: тематического рабочего дерева внутри рабочего дерева болта больше не доходит.
+async function handBuiltOutcomeOf(
+  worktree: string,
+  topicWorktree: string,
+  source: string,
+): Promise<{ root: string } | { error: unknown }> {
+  handBuilt.set(worktree, {
+    status: "trusted",
+    level: "supervised",
+    source,
+    coordinatorRoot: topicWorktree,
+  });
+  try {
+    return await outcomeOf(worktree);
+  } finally {
+    handBuilt.delete(worktree);
+  }
+}
+
+// EN: Asserts that `outcome` is the `coordinator-root` AidlcError carrying the fail-closed `reason` of the trusted
+// EN: level and naming the bolt worktree, and that no path was returned.
+// RU: Проверяет, что `outcome` - AidlcError `coordinator-root`, содержащая причину отказа `reason` доверенного уровня и
+// RU: называющая рабочее дерево болта, и что путь не возвращен.
+function expectFailedClosed(
+  name: string,
+  outcome: { root: string } | { error: unknown },
+  expected: { worktree: string; reason: string },
+): void {
+  expect(outcome, name).not.toHaveProperty("root");
+  const error = "error" in outcome ? outcome.error : null;
+  expect(error, name).toBeInstanceOf(AidlcError);
+  expect(error instanceof AidlcError ? error.code : "", name).toBe(
+    "coordinator-root",
+  );
+  const message = error instanceof Error ? error.message : "";
+  expect(message, name).toContain(expected.reason);
+  expect(message, name).toContain(expected.worktree);
 }
 
 // EN: Asserts that `outcome` is the `coordinator-root` AidlcError naming the resolved path, the bolt worktree and the
@@ -302,6 +405,67 @@ const OUTSIDE: readonly Relation[] = [
   },
 ];
 
+// EN: One relation inside the bolt worktree once arranged: the fail-closed reason of the real trusted level, and the
+// EN: absolute lexical topic worktree with its source for the hand-built trusted result.
+// RU: Одно отношение внутри рабочего дерева болта после подготовки: причина отказа настоящего доверенного уровня и
+// RU: абсолютное лексическое тематическое рабочее дерево с источником для вручную построенного доверенного результата.
+interface RefusedCase {
+  readonly name: string;
+  readonly paths: Paths;
+  readonly resolved: string;
+  readonly reason: string;
+  readonly lexical: string;
+  readonly source: string;
+}
+
+// EN: Builds the fixture of every relation inside the bolt worktree and checks that the real trusted level refuses it.
+// EN: The hand-built source is the topic worktree for a listed topic work tree, otherwise `<topic branch>:<file>`.
+// RU: Строит фикстуру каждого отношения внутри рабочего дерева болта и проверяет, что настоящий доверенный уровень его
+// RU: отклоняет. Источник для ручного результата - тематическое рабочее дерево для перечисленного тематического дерева,
+// RU: иначе `<тематическая ветка>:<файл>`.
+async function arrangeRefused(
+  relations: readonly Relation[],
+  sourceOf: (relation: Relation, paths: Paths) => string = (relation) =>
+    `${relation.options.topicBranch ?? "main"}:${REQUIREMENTS}`,
+): Promise<RefusedCase[]> {
+  const cases: RefusedCase[] = [];
+  for (const relation of relations) {
+    const paths = topicFixture(relation.options);
+    const resolved = relation.resolved(paths);
+    const reason = await refusedOf(relation.name, paths.worktree, resolved);
+    cases.push({
+      name: relation.name,
+      paths,
+      resolved,
+      reason,
+      lexical: resolve(paths.worktree, relation.options.topicWorktree(paths)),
+      source: sourceOf(relation, paths),
+    });
+  }
+  return cases;
+}
+
+// EN: Act and assert of one refused case: the real path fails with the trusted reason, and the hand-built trusted result
+// EN: naming the same topic worktree is rejected by the real-path comparison of `resolveCoordinatorRoot`.
+// RU: Действие и проверка одного отклоненного случая: настоящий путь завершается ошибкой с причиной доверенного уровня,
+// RU: а вручную построенный доверенный результат с тем же тематическим рабочим деревом отклоняется сравнением по
+// RU: реальным путям в `resolveCoordinatorRoot`.
+async function expectRefusedCase(item: RefusedCase): Promise<void> {
+  expectFailedClosed(item.name, await outcomeOf(item.paths.worktree), {
+    worktree: item.paths.worktree,
+    reason: item.reason,
+  });
+  expectRejected(
+    `${item.name} (hand-built trusted result)`,
+    await handBuiltOutcomeOf(item.paths.worktree, item.lexical, item.source),
+    {
+      resolved: item.resolved,
+      worktree: item.paths.worktree,
+      source: item.source,
+    },
+  );
+}
+
 // EN: Builds the fixture of every relation and checks that the trusted topic names the expected path.
 // RU: Строит фикстуру каждого отношения и проверяет, что доверенная тема называет ожидаемый путь.
 async function arrange(relations: readonly Relation[]): Promise<
@@ -334,95 +498,71 @@ describe("topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that r
     // EN: worktree because no listed topic worktree has that path.
     // RU: Подготовка: по одному рабочему дереву болта на относительный `git.topic_worktree`; каждая доверенная тема
     // RU: называет путь в рабочем дереве болта, потому что ни одно перечисленное тематическое дерево не имеет этого пути.
-    const cases = await arrange(RELATIVE_INSIDE);
+    // EN: The real trusted level refuses each of them (topic-level-symlink-in-bolt-worktree#AC-1).
+    // RU: Настоящий доверенный уровень отклоняет каждый из них (topic-level-symlink-in-bolt-worktree#AC-1).
+    const cases = await arrangeRefused(RELATIVE_INSIDE);
 
-    // EN: Act.
-    // RU: Действие.
-    const outcomes = await Promise.all(
-      cases.map(async (item) => ({
-        ...item,
-        outcome: await outcomeOf(item.paths.worktree),
-      })),
-    );
-
-    // EN: Assert: no path is returned; the error names the resolved path, the bolt worktree and the trusted source.
-    // RU: Проверка: путь не возвращается; ошибка называет разрешенный путь, рабочее дерево болта и доверенный источник.
-    for (const { name, paths, resolved, source, outcome } of outcomes) {
-      expectRejected(name, outcome, {
-        resolved,
-        worktree: paths.worktree,
-        source,
-      });
-    }
+    // EN: Act and assert: no path is returned; the real path fails with the trusted reason naming the resolved path and
+    // EN: the bolt worktree, and a hand-built trusted result naming the same path is rejected with the resolved path,
+    // EN: the bolt worktree and the trusted source.
+    // RU: Действие и проверка: путь не возвращается; настоящий путь завершается ошибкой с причиной доверенного уровня,
+    // RU: называющей разрешенный путь и рабочее дерево болта, а вручную построенный доверенный результат с тем же путем
+    // RU: отклоняется с разрешенным путем, рабочим деревом болта и доверенным источником.
+    await Promise.all(cases.map(expectRefusedCase));
   });
 
   it("f-45c73cae0411 throws when a symlink resolves the topic worktree into the bolt worktree", async () => {
     // EN: Arrange: absolute `git.topic_worktree` paths outside the bolt worktree by name whose real path lies in it.
     // RU: Подготовка: абсолютные пути `git.topic_worktree` вне рабочего дерева болта по имени, чей реальный путь лежит в
     // RU: нем.
-    const cases = await arrange(SYMLINK_INSIDE);
+    // EN: The real trusted level refuses each of them (topic-level-symlink-in-bolt-worktree#AC-1).
+    // RU: Настоящий доверенный уровень отклоняет каждый из них (topic-level-symlink-in-bolt-worktree#AC-1).
+    const cases = await arrangeRefused(SYMLINK_INSIDE);
 
-    // EN: Act.
-    // RU: Действие.
-    const outcomes = await Promise.all(
-      cases.map(async (item) => ({
-        ...item,
-        outcome: await outcomeOf(item.paths.worktree),
-      })),
-    );
-
-    // EN: Assert: the comparison uses real paths, so each one is rejected with the reason.
-    // RU: Проверка: сравнение идет по реальным путям, поэтому каждый путь отклоняется с причиной.
-    for (const { name, paths, resolved, source, outcome } of outcomes) {
-      expectRejected(name, outcome, {
-        resolved,
-        worktree: paths.worktree,
-        source,
-      });
-    }
+    // EN: Act and assert: the comparisons use real paths, so each one is rejected with the reason, on the real path and
+    // EN: with a hand-built trusted result naming the symlinked path.
+    // RU: Действие и проверка: сравнения идут по реальным путям, поэтому каждый путь отклоняется с причиной - и на
+    // RU: настоящем пути, и с вручную построенным доверенным результатом, называющим путь через ссылку.
+    await Promise.all(cases.map(expectRefusedCase));
   });
 
   it("f-45c73cae0411 throws when the topic worktree checked out on the topic branch lies inside the bolt worktree", async () => {
-    // EN: Arrange: the topic branch is checked out in a linked work tree created inside the bolt worktree, so the trusted
-    // EN: topic is read from that listed topic worktree.
-    // RU: Подготовка: тематическая ветка выгружена в связанное рабочее дерево, созданное внутри рабочего дерева болта,
-    // RU: поэтому доверенная тема читается из этого перечисленного тематического дерева.
-    const [item] = await arrange([
-      {
-        name: "a topic work tree nested in the bolt worktree",
-        options: {
-          topicBranch: FEATURE_TOPIC,
-          topicWorktree: (paths) => join(paths.worktree, "topic-wt"),
-          prepare: (paths) => {
-            gitSync(
-              paths.topic,
-              "worktree",
-              "add",
-              "-q",
-              join(paths.worktree, "topic-wt"),
-              FEATURE_TOPIC,
-            );
+    // EN: Arrange: the topic branch is checked out in a linked work tree created inside the bolt worktree; the real
+    // EN: trusted level refuses it before the work tree list is read, and the hand-built trusted result reads the topic
+    // EN: from that listed topic worktree.
+    // RU: Подготовка: тематическая ветка выгружена в связанное рабочее дерево, созданное внутри рабочего дерева болта;
+    // RU: настоящий доверенный уровень отклоняет его до чтения списка рабочих деревьев, а вручную построенный доверенный
+    // RU: результат читает тему из этого перечисленного тематического дерева.
+    const [item] = await arrangeRefused(
+      [
+        {
+          name: "a topic work tree nested in the bolt worktree",
+          options: {
+            topicBranch: FEATURE_TOPIC,
+            topicWorktree: (paths) => join(paths.worktree, "topic-wt"),
+            prepare: (paths) => {
+              gitSync(
+                paths.topic,
+                "worktree",
+                "add",
+                "-q",
+                join(paths.worktree, "topic-wt"),
+                FEATURE_TOPIC,
+              );
+            },
           },
+          resolved: (paths) => join(paths.worktree, "topic-wt"),
         },
-        resolved: (paths) => join(paths.worktree, "topic-wt"),
-      },
-    ]);
+      ],
+      (relation, paths) => relation.resolved(paths),
+    );
     if (item === undefined) {
       throw new Error("the nested topic work tree fixture was not built");
     }
-    expect(item.source).toBe(item.resolved);
 
-    // EN: Act.
-    // RU: Действие.
-    const outcome = await outcomeOf(item.paths.worktree);
-
-    // EN: Assert.
-    // RU: Проверка.
-    expectRejected(item.name, outcome, {
-      resolved: item.resolved,
-      worktree: item.paths.worktree,
-      source: item.source,
-    });
+    // EN: Act and assert.
+    // RU: Действие и проверка.
+    await expectRefusedCase(item);
   });
 
   it("f-45c73cae0411 aidlc-run ask and answer fail with the reason and write no log", async () => {
@@ -430,7 +570,7 @@ describe("topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that r
     // EN: question in its own log copy.
     // RU: Подготовка: рабочие деревья болта с `git.topic_worktree` `.` или `memory-bank`; в копии журнала того, на
     // RU: который отвечают, есть ожидающий вопрос.
-    const [askedSelf, askedInside, answered] = await arrange([
+    const [askedSelf, askedInside, answered] = await arrangeRefused([
       RELATIVE_INSIDE[0] as Relation,
       RELATIVE_INSIDE[1] as Relation,
       RELATIVE_INSIDE[0] as Relation,
@@ -464,18 +604,18 @@ describe("topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that r
       HUMAN,
     ]);
 
-    // EN: Assert: each command fails with an error naming the resolved path, the bolt worktree and the trusted source;
-    // EN: no log is created in the bolt worktree, inside it, or in the topic repository, and the answered log is
-    // EN: unchanged.
-    // RU: Проверка: каждая команда завершается ошибкой, называющей разрешенный путь, рабочее дерево болта и доверенный
-    // RU: источник; журнал не создается ни в рабочем дереве болта, ни внутри него, ни в тематическом репозитории, а
-    // RU: журнал, на вопрос которого отвечают, не меняется.
-    for (const { name, paths, resolved, source, result } of asks) {
+    // EN: Assert: each command fails with an error carrying the fail-closed reason of the trusted level, which names the
+    // EN: resolved path and the bolt worktree; no log is created in the bolt worktree, inside it, or in the topic
+    // EN: repository, and the answered log is unchanged.
+    // RU: Проверка: каждая команда завершается ошибкой с причиной отказа доверенного уровня, называющей разрешенный путь
+    // RU: и рабочее дерево болта; журнал не создается ни в рабочем дереве болта, ни внутри него, ни в тематическом
+    // RU: репозитории, а журнал, на вопрос которого отвечают, не меняется.
+    for (const { name, paths, resolved, reason, result } of asks) {
       expect(result.exitCode, `${name}: ${result.stdout}`).not.toBe(0);
       expect(result.stderr, name).toMatch(/^error: /m);
       expect(result.stderr, name).toContain(resolved);
       expect(result.stderr, name).toContain(paths.worktree);
-      expect(result.stderr, name).toContain(source);
+      expect(result.stderr, name).toContain(reason);
       expect(existsSync(eventsFile(paths.worktree)), name).toBe(false);
       expect(existsSync(eventsFile(resolved)), name).toBe(false);
       expect(existsSync(eventsFile(paths.topic)), name).toBe(false);
@@ -483,7 +623,7 @@ describe("topic-worktree-not-bolt-worktree#AC-1: a trusted topic worktree that r
     expect(answer.exitCode, answer.stdout).not.toBe(0);
     expect(answer.stderr).toMatch(/^error: /m);
     expect(answer.stderr).toContain(answered.paths.worktree);
-    expect(answer.stderr).toContain(answered.source);
+    expect(answer.stderr).toContain(answered.reason);
     expect(rawLog(answered.paths.worktree)).toBe(before);
     expect(existsSync(eventsFile(answered.paths.topic))).toBe(false);
   });
@@ -497,7 +637,7 @@ describe("topic-worktree-not-bolt-worktree#AC-2: a trusted topic worktree outsid
     // RU: болта; внешние отношения включают соседей, чей путь начинается с пути рабочего дерева болта, внутренние
     // RU: составляют им пару.
     const outside = await arrange(OUTSIDE);
-    const inside = await arrange([
+    const inside = await arrangeRefused([
       RELATIVE_INSIDE[0] as Relation,
       RELATIVE_INSIDE[3] as Relation,
       SYMLINK_INSIDE[0] as Relation,
@@ -511,25 +651,15 @@ describe("topic-worktree-not-bolt-worktree#AC-2: a trusted topic worktree outsid
         outcome: await outcomeOf(item.paths.worktree),
       })),
     );
-    const rejected = await Promise.all(
-      inside.map(async (item) => ({
-        ...item,
-        outcome: await outcomeOf(item.paths.worktree),
-      })),
-    );
 
-    // EN: Assert: an outside topic worktree is returned exactly as the trusted topic names it; an inside one throws.
+    // EN: Assert: an outside topic worktree is returned exactly as the trusted topic names it; an inside one throws,
+    // EN: on the real path with the fail-closed reason and with a hand-built trusted result naming it.
     // RU: Проверка: внешнее тематическое рабочее дерево возвращается ровно так, как его называет доверенная тема;
-    // RU: внутреннее приводит к ошибке.
+    // RU: внутреннее приводит к ошибке - на настоящем пути с причиной отказа и с вручную построенным доверенным
+    // RU: результатом, называющим его.
     for (const { name, resolved, outcome } of returned) {
       expect(outcome, name).toEqual({ root: resolved });
     }
-    for (const { name, paths, resolved, source, outcome } of rejected) {
-      expectRejected(name, outcome, {
-        resolved,
-        worktree: paths.worktree,
-        source,
-      });
-    }
+    await Promise.all(inside.map(expectRefusedCase));
   });
 });

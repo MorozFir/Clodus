@@ -35,6 +35,7 @@ import {
 } from "../../autonomy/rules.js";
 import {
   canonical,
+  isWithinPath,
   mainWorktree,
   resolveTrustedLevel,
   worktreeKind,
@@ -547,11 +548,12 @@ async function boltIntent(ctx: GateContext): Promise<string | null> {
 
 /**
  * EN: Event log root of a decision taken in a bolt worktree: the trusted topic worktree, else the main work tree of the
- * EN: repository; never the bolt worktree itself. Without such a root holding the intent the decision is refused
- * EN: (exit 3), so no decision goes unlogged.
+ * EN: repository; never a root whose real path equals the bolt worktree or lies inside it. Without such a root holding
+ * EN: the intent the decision is refused (exit 3), so no decision goes unlogged.
  * RU: Корень журнала событий для решения в рабочем дереве болта: доверенное тематическое рабочее дерево, иначе главное
- * RU: рабочее дерево репозитория; никогда само рабочее дерево болта. Без такого корня с намерением решение отклоняется
- * RU: (код 3), поэтому ни одно решение не остается без записи.
+ * RU: рабочее дерево репозитория; никогда не корень, реальный путь которого совпадает с рабочим деревом болта или лежит
+ * RU: внутри него. Без такого корня с намерением решение отклоняется (код 3), поэтому ни одно решение не остается без
+ * RU: записи.
  */
 async function decisionLogRoot(
   ctx: GateContext,
@@ -562,7 +564,7 @@ async function decisionLogRoot(
   for (const candidate of [trusted, await mainWorktree(ctx.root)]) {
     if (
       candidate !== null &&
-      (await canonical(candidate)) !== own &&
+      !isWithinPath(await canonical(candidate), own) &&
       (await intentExists(candidate, intent))
     ) {
       return candidate;
