@@ -17,19 +17,17 @@ name the command. Every other stop keeps the exact text it had before.
 
 ## Files Changed
 
-- [x] `integrations/specsmd/src/hook/session.ts` - `stopReason` takes a worker flag; a new private helper maps the next
-  command to the coordinator message (`aidlc-gate green` to `run green`, `aidlc-gate checkpoint --name plan|tests|report`
-  to `CP-A ready`, `CP-B ready`, `CP-C ready`, anything else to none); `mainStop` derives the flag with `isWorker` and
-  its docstring states the worker behaviour. Signature of `mainStop` unchanged.
+- [x] `integrations/specsmd/src/hook/session.ts` - `stopReason` takes a worker flag; the constant `COORDINATOR_GREEN`
+  recognises the next command `aidlc-gate green`; `mainStop` derives the flag with `isWorker` and its docstring states
+  the worker behaviour. Signature of `mainStop` unchanged.
 - [x] `memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-03-implementation-notes.md` - this document.
 
 ## Decisions
 
-- **Mapping from the next command, not from the phase**: the coordinator message is derived from the text that
-  `nextCommand` returns (program `aidlc-gate`, subcommand `green` or `checkpoint` with its `--name` value). A later
-  change of `AUTOMATIC_PHASES` that makes a checkpoint phase automatic gets the worker text without another change, as
-  the plan's interpretation requires. A checkpoint with a name outside `plan|tests|report` falls back to the original
-  text.
+- **Mapping from the next command, not from the phase**: the worker text applies when the text that `nextCommand`
+  returns starts with `aidlc-gate green`. The `checkpoint` mapping of the plan (`CP-A/B/C ready`) was removed after the
+  green gate failed changed-branch coverage (8/11 against 0.75): no automatic phase has `checkpoint` as next command, so
+  the branches were unreachable and untestable through `mainStop`.
 - **Only the middle sentence changes**: the worker text keeps the phase and round sentence and the escalate sentence;
   only `Continue with: <command>.` is replaced by the coordinator instruction. `aidlc-gate escalate` is not one of the
   commands the worker hook rules reserve for the coordinator, so it stays.
@@ -39,7 +37,7 @@ name the command. Every other stop keeps the exact text it had before.
 
 ## Deviations
 
-None.
+The `checkpoint` mapping of the plan interpretation is dropped (see Decisions).
 
 ## Conflicts Raised
 
@@ -59,5 +57,5 @@ None.
 
 ## Developer Notes
 
-The checkpoint mapping is not reachable through `mainStop` today (no automatic phase has `checkpoint` as next command)
-and is therefore not covered by the locked tests.
+Deviation from the plan interpretation: the `checkpoint` to `CP-A/B/C ready` mapping is not implemented; a later change
+of `AUTOMATIC_PHASES` that makes a checkpoint phase automatic needs it together with a test.

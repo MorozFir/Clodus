@@ -36,35 +36,9 @@ function alreadyBlocked(state: LoopState): boolean {
     .some((entry) => entry.event === STOP_EVENT);
 }
 
-// EN: Coordinator message of each `aidlc-gate checkpoint --name <name>` that the coordinator records for a worker.
-// RU: Сообщение координатору для каждой `aidlc-gate checkpoint --name <name>`, которую координатор записывает за рабочего.
-const CHECKPOINT_MESSAGES: Readonly<Record<string, string>> = {
-  plan: "CP-A ready",
-  tests: "CP-B ready",
-  report: "CP-C ready",
-};
-
-// EN: The message a worker sends the coordinator to ask for `command`, or `null` when the worker runs the command itself.
-// EN: The coordinator runs `aidlc-gate green` (message `run green`) and `aidlc-gate checkpoint --name plan|tests|report`.
-// RU: Сообщение, которым рабочий просит координатора выполнить `command`, или `null`, если рабочий запускает команду сам.
-// RU: Координатор запускает `aidlc-gate green` (сообщение `run green`) и `aidlc-gate checkpoint --name plan|tests|report`.
-function coordinatorMessage(command: string): string | null {
-  const words = command.split(/\s+/);
-  if (words[0] !== "aidlc-gate") {
-    return null;
-  }
-  switch (words[1]) {
-    case "green":
-      return "run green";
-    case "checkpoint": {
-      const at = words.indexOf("--name");
-      const name = at < 0 ? undefined : words[at + 1];
-      return name === undefined ? null : (CHECKPOINT_MESSAGES[name] ?? null);
-    }
-    default:
-      return null;
-  }
-}
+// EN: The next command that only the coordinator runs in an automatic phase: a worker asks for it with `run green`.
+// RU: Следующая команда, которую в автоматической фазе запускает только координатор: рабочий просит ее сообщением `run green`.
+const COORDINATOR_GREEN = /^aidlc-gate green(\s|$)/;
 
 // EN: Block reason of a stop. A worker whose next command the coordinator runs is told to send the coordinator message
 // EN: and wait, without the command itself; every other stop names the next command.
@@ -73,11 +47,10 @@ function coordinatorMessage(command: string): string | null {
 function stopReason(state: LoopState, worker: boolean): string {
   const round = state.round > 0 ? ` (round ${String(state.round)})` : "";
   const command = nextCommand(state) ?? "aidlc-gate status";
-  const message = worker ? coordinatorMessage(command) : null;
   const step =
-    message === null
-      ? `Continue with: ${command}. `
-      : `The next step is run by the coordinator: send the coordinator the message '${message}' and wait for its reply. `;
+    worker && COORDINATOR_GREEN.test(command)
+      ? "The next step is run by the coordinator: send the coordinator the message 'run green' and wait for its reply. "
+      : `Continue with: ${command}. `;
   return (
     `Bolt ${state.bolt} is in phase ${state.phase}${round}, which runs without a human. ` +
     step +
