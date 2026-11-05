@@ -3,13 +3,13 @@ id: human-interface-symlink-roots-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - topic-level-symlink-in-bolt-worktree
   - decision-log-root-inside-bolt-worktree
 created: 2026-11-05T12:00:00.000Z
 started: 2026-11-05T12:10:00.000Z
-current_stage: plan
+current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts: []
@@ -47,6 +47,7 @@ git:
   branch: bolt/human-interface-symlink-roots-93c27685
   worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-symlink-roots-93c27685
   base_commit: 8c8ad9ccc871d2b324b6a2d0a2bc7a92e21fcfb4
+completed: "2026-11-05T11:56:26Z"
 ---
 
 # Bolt: human-interface-symlink-roots-93c27685
