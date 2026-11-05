@@ -36,11 +36,51 @@ function alreadyBlocked(state: LoopState): boolean {
     .some((entry) => entry.event === STOP_EVENT);
 }
 
-function stopReason(state: LoopState): string {
+// EN: Coordinator message of each `aidlc-gate checkpoint --name <name>` that the coordinator records for a worker.
+// RU: Сообщение координатору для каждой `aidlc-gate checkpoint --name <name>`, которую координатор записывает за рабочего.
+const CHECKPOINT_MESSAGES: Readonly<Record<string, string>> = {
+  plan: "CP-A ready",
+  tests: "CP-B ready",
+  report: "CP-C ready",
+};
+
+// EN: The message a worker sends the coordinator to ask for `command`, or `null` when the worker runs the command itself.
+// EN: The coordinator runs `aidlc-gate green` (message `run green`) and `aidlc-gate checkpoint --name plan|tests|report`.
+// RU: Сообщение, которым рабочий просит координатора выполнить `command`, или `null`, если рабочий запускает команду сам.
+// RU: Координатор запускает `aidlc-gate green` (сообщение `run green`) и `aidlc-gate checkpoint --name plan|tests|report`.
+function coordinatorMessage(command: string): string | null {
+  const words = command.split(/\s+/);
+  if (words[0] !== "aidlc-gate") {
+    return null;
+  }
+  switch (words[1]) {
+    case "green":
+      return "run green";
+    case "checkpoint": {
+      const at = words.indexOf("--name");
+      const name = at < 0 ? undefined : words[at + 1];
+      return name === undefined ? null : (CHECKPOINT_MESSAGES[name] ?? null);
+    }
+    default:
+      return null;
+  }
+}
+
+// EN: Block reason of a stop. A worker whose next command the coordinator runs is told to send the coordinator message
+// EN: and wait, without the command itself; every other stop names the next command.
+// RU: Причина блокировки остановки. Рабочему, следующую команду которого запускает координатор, предлагается отправить
+// RU: координатору сообщение и ждать, без самой команды; любая другая остановка называет следующую команду.
+function stopReason(state: LoopState, worker: boolean): string {
   const round = state.round > 0 ? ` (round ${String(state.round)})` : "";
+  const command = nextCommand(state) ?? "aidlc-gate status";
+  const message = worker ? coordinatorMessage(command) : null;
+  const step =
+    message === null
+      ? `Continue with: ${command}. `
+      : `The next step is run by the coordinator: send the coordinator the message '${message}' and wait for its reply. `;
   return (
     `Bolt ${state.bolt} is in phase ${state.phase}${round}, which runs without a human. ` +
-    `Continue with: ${nextCommand(state) ?? "aidlc-gate status"}. ` +
+    step +
     `To hand over to a human instead run: aidlc-gate escalate --bolt ${state.bolt} --reason <text>.`
   );
 }
@@ -75,10 +115,10 @@ async function runsElsewhere(
 /**
  * EN: Blocks the stop of the main session once per phase entry while an active bolt that the session executes is in an
  * EN: automatic phase. A bolt run in its own bolt worktree (`runsElsewhere`) is skipped without reading its lock or
- * EN: writing its state.
+ * EN: writing its state. A worker session (`isWorker`) is not told to run a command the coordinator runs.
  * RU: Блокирует остановку основной сессии один раз на вход в фазу, пока активный болт, выполняемый сессией, находится в
  * RU: автоматической фазе. Болт, выполняемый в собственном рабочем дереве болта (`runsElsewhere`), пропускается без
- * RU: взятия его блокировки и записи его состояния.
+ * RU: взятия его блокировки и записи его состояния. Сессии рабочего (`isWorker`) не предлагается команда координатора.
  */
 export async function mainStop(
   input: HookInput,
@@ -91,6 +131,7 @@ export async function mainStop(
   if (root === null) {
     return ALLOW_STOP;
   }
+  const worker = isWorker({ agentId: input.agentId, role: null }, env.vars);
   for (const view of discoverActive(root, env.stderr)) {
     const state = view.state;
     if (
@@ -107,7 +148,7 @@ export async function mainStop(
         if (fresh.phase !== state.phase || alreadyBlocked(fresh)) {
           return null;
         }
-        reason = stopReason(fresh);
+        reason = stopReason(fresh, worker);
         return logEvent(fresh, now, STOP_EVENT, `phase ${fresh.phase}`);
       });
     } catch (error) {
