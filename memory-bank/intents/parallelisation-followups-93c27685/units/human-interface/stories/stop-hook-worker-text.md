@@ -2,11 +2,11 @@
 id: stop-hook-worker-text
 unit: human-interface
 intent: parallelisation-followups-93c27685
-status: planned
+status: complete
 priority: must
 created: 2026-11-05T15:00:00.000Z
 assigned_bolt: human-interface-stop-hook-worker-text-93c27685
-implemented: false
+implemented: true
 ---
 
 # Story: stop-hook-worker-text

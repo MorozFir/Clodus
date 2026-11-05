@@ -3,12 +3,12 @@ id: human-interface-stop-hook-worker-text-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 started: 2026-11-05T15:40:00.000Z
 stories:
   - stop-hook-worker-text
 created: 2026-11-05T15:00:00.000Z
-current_stage: plan
+current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts: []
@@ -42,6 +42,7 @@ git:
   branch: bolt/human-interface-stop-hook-worker-text-93c27685
   worktree: /home/morozfir/orca/workspaces/Clodus/bolt-human-interface-stop-hook-worker-text-93c27685
   base_commit: b534bc9d4523fd5ef2d2a0edd170a64e0dcbb41c
+completed: "2026-11-05T17:47:05Z"
 ---
 
 # Bolt: human-interface-stop-hook-worker-text-93c27685
