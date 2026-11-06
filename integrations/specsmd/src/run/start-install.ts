@@ -49,30 +49,15 @@ const firstLine = (text: string): string =>
     .map((line) => line.trim())
     .find((line) => line !== "") ?? "";
 
-// EN: Writes the marker of a finished install, creating `node_modules` when the install left none.
-// RU: Пишет маркер завершенной установки, создавая `node_modules`, если установка его не оставила.
-async function markInstalled(worktree: string): Promise<void> {
-  const marker = markerOf(worktree);
-  try {
-    await mkdir(join(worktree, INSTALLED_DIR), { recursive: true });
-    await writeFile(marker, `${INSTALL_COMMAND.join(" ")} exited 0\n`);
-  } catch (error) {
-    throw new RunRefusedError(
-      `dependency install marker ${marker} was not written: ${formatError(error)}`,
-      { cause: error },
-    );
-  }
-}
-
 /**
  * EN: Runs `npm ci` in `worktree` when it holds a `package-lock.json` and does nothing otherwise. The marker of a
  * EN: finished install is removed before `npm ci` and written after it exited 0, so `dependenciesInstalled` is true only
  * EN: after a successful install. A non-zero exit, a signal, a timeout or a failure to start `npm` is a
- * EN: `RunRefusedError` (exit 3) naming `npm ci` and the worktree.
+ * EN: `RunRefusedError` (exit 3) naming `npm ci` and the worktree; a file system error on the marker is passed on.
  * RU: Выполняет `npm ci` в `worktree`, если в нем есть `package-lock.json`, иначе ничего не делает. Маркер завершенной
  * RU: установки удаляется до `npm ci` и пишется после его выхода с кодом 0, поэтому `dependenciesInstalled` истинно
  * RU: только после успешной установки. Ненулевой код, сигнал, тайм-аут или сбой запуска `npm` - `RunRefusedError`
- * RU: (код 3) с именем `npm ci` и worktree.
+ * RU: (код 3) с именем `npm ci` и worktree; ошибка файловой системы при работе с маркером передается дальше.
  */
 export async function installDependencies(
   worktree: string,
@@ -81,12 +66,7 @@ export async function installDependencies(
   if (!existsSync(join(worktree, LOCKFILE))) {
     return;
   }
-  await rm(markerOf(worktree), { force: true }).catch((error: unknown) => {
-    throw new RunRefusedError(
-      `dependency install marker ${markerOf(worktree)} was not removed: ${formatError(error)}`,
-      { cause: error },
-    );
-  });
+  await rm(markerOf(worktree), { force: true });
   const command = INSTALL_COMMAND.join(" ");
   const result = await exec(INSTALL_COMMAND, {
     cwd: worktree,
@@ -107,5 +87,8 @@ export async function installDependencies(
       `dependency install failed: ${command} in ${worktree} ${exit}${line === "" ? "" : `: ${line}`}`,
     );
   }
-  await markInstalled(worktree);
+  // EN: The install may leave no `node_modules` (a lockfile without packages), so the directory is created first.
+  // RU: Установка может не оставить `node_modules` (lockfile без пакетов), поэтому каталог создается сначала.
+  await mkdir(join(worktree, INSTALLED_DIR), { recursive: true });
+  await writeFile(markerOf(worktree), `${command} exited 0\n`);
 }

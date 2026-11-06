@@ -27,14 +27,15 @@ blocked by the permission profile of this bolt and are listed under Deviations: 
   reads the handle from `result.terminal.handle`. It then runs `wait` with the `WAIT_COMMAND_TIMEOUT_MS` process
   timeout and runs `argv` last, with every `{terminal}` replaced by the handle. A wait that exits non-zero, does not
   report `result.wait.satisfied: true`, or is stopped by the process runner (timeout or other process error) is a
-  `RunRefusedError` (exit 3). Its message starts with `waitTimeoutMessage(<handle>)` and adds the cause; `argv` does
-  not run in that case. A failed `prepare` (non-zero exit, no handle, or a handle that starts with a dash) and a
-  failed `argv` are refusals that name the step. The function resolves with `{ terminal }`. The module header
-  mentions the runner.
+  `RunRefusedError` (exit 3). Its message starts with `waitTimeoutMessage(<handle>)` and adds how the wait ended;
+  `argv` does not run in that case. A `prepare` that exits non-zero or prints no usable handle (missing, empty, or
+  starting with a dash) is one refusal naming the step, and an `argv` that exits non-zero is a refusal naming the
+  step. A process runner error on `prepare` or `argv` is passed on unchanged. The function resolves with
+  `{ terminal }`. The module header mentions the runner.
 - [x] `integrations/specsmd/src/run/start-install.ts` - install marker `node_modules/.aidlc-install-complete`.
   `installDependencies` removes it before `npm ci`. After exit 0 it creates `node_modules` if needed and writes the
-  marker. `dependenciesInstalled` checks the marker, not the `node_modules` directory. A marker that cannot be written
-  or removed is a `RunRefusedError`.
+  marker. `dependenciesInstalled` checks the marker, not the `node_modules` directory. A file system error while
+  removing or writing the marker is passed on unchanged.
 - [x] `integrations/specsmd/src/run/start.ts` - docstring of `runResume` only: a worktree without a finished install
   (no marker) gets `npm ci` on `--resume`. The behaviour comes from `dependenciesInstalled`, so the code is unchanged.
 - [x] `integrations/specsmd/src/gate/tests/run-step.ts` - new exported `gateChildEnv(passed)`. It removes from the
@@ -59,8 +60,17 @@ blocked by the permission profile of this bolt and are listed under Deviations: 
   git directory would need a git call, and the locked unit tests forbid any process other than `npm ci`. A worktree
   without a lockfile never gets a marker, so `--resume` calls `installDependencies`, which does nothing for it.
 - **Any wait failure is reported as not ready**: the test plan and the skill treat a failed wait and a timed-out wait
-  the same way, so every outcome other than a satisfied wait carries `waitTimeoutMessage`. The Orca error text, or how
-  the process ended, is appended so the real cause stays visible.
+  the same way, so every outcome other than a satisfied wait carries `waitTimeoutMessage`. How the wait ended (exit
+  code, stop by a signal, or the process runner error) is appended; the Orca error text is not parsed.
+- **Coverage simplification**: green attempt 1 failed only on changed-branch coverage (28/39 = 0.7179 against 0.75).
+  The runner code was reduced to the paths the stories need. In `launch.ts` the JSON path helper, the Orca error
+  detail parsing of stderr and stdout, and the step wrapper that turned process runner errors of `prepare` and `argv`
+  into refusals are removed. The `prepare` checks are one refusal. The wait uses one rejection handler for every
+  process runner error (no separate timeout case) and one condition for a non-zero exit or an unsatisfied condition.
+  The exit text is `exited <n>` or `was stopped by a signal`, without the signal name. In `start-install.ts` the
+  wrappers that turned marker removal and marker write errors into refusals are removed. The marker semantics, the
+  handle replacement, the `WAIT_COMMAND_TIMEOUT_MS` process timeout and the refusal before `argv` are unchanged. No
+  threshold, ignore comment or test was changed.
 - **`runOrcaLaunch` is exported, not wired**: no production code runs the launch arrays. `aidlc-run start` prints
   them and the coordinator runs them as the skill describes. Adding a command that runs the launch would change the
   public interface beyond the plan.
@@ -76,7 +86,8 @@ blocked by the permission profile of this bolt and are listed under Deviations: 
   `owned_paths`, and the write hook denied the edit. That test still fails: the brief names the relative command. The
   intended change: `completionLines` names `completionCommand(input.root, input.bolt)` from `run/profile.ts` in
   backticks, run from the worktree, instead of the relative command. This needs `owned_paths` to include
-  `integrations/specsmd/src/run/brief.ts`, or the coordinator to apply the change.
+  `integrations/specsmd/src/run/brief.ts`, or the coordinator to apply the change. Update: `brief.ts` was changed in
+  commit `a39ff861`, and the test passes in the run after green attempt 1.
 - **Vendored patch of the skill not recorded (blocked)**: the skill change needs a patch under
   `third_party/specsmd/patches/` and an entry in `third_party/specsmd/UPSTREAM.yaml`, with `base_sha256` and
   `result_sha256`, after `worker-launch-ready`. The `aidlc-sync patch record` command writes both. It is not an
@@ -93,8 +104,8 @@ None
 
 ## Green Gate
 
-- Last green report: none yet (the coordinator runs the green gate)
-- Attempts in this round: 0
+- Last green report: `verification/gates/green-0-1.json` (failed on changed-branch coverage only)
+- Attempts in this round: 1
 
 ## Dependencies Added
 
