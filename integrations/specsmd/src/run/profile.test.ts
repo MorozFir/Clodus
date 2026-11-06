@@ -278,9 +278,17 @@ interface Rules {
   readonly deny: readonly string[];
 }
 
+// EN: Rules of a direct profile and the coordinator root it was built for.
+// RU: Правила прямого профиля и корень координатора, для которого он построен.
+interface DirectRules extends Rules {
+  readonly root: string;
+}
+
 // EN: Rules of a profile of `DIRECT_BOLT` built in an empty root, with the given Orca program names.
 // RU: Правила профиля `DIRECT_BOLT`, построенного в пустом корне, с заданными именами программы Orca.
-async function directRules(orcaBinaries?: readonly string[]): Promise<Rules> {
+async function directRules(
+  orcaBinaries?: readonly string[],
+): Promise<DirectRules> {
   const root = makeTempDir("aidlc-profile-");
   const profile = await buildPermissionProfile({
     root,
@@ -292,8 +300,13 @@ async function directRules(orcaBinaries?: readonly string[]): Promise<Rules> {
     ownedPaths: ["src/**"],
     ...(orcaBinaries === undefined ? {} : { orcaBinaries }),
   });
-  return profile.permissions;
+  return { ...profile.permissions, root };
 }
+
+// EN: The completion command of the brief: `node` with the absolute completion script of the coordinator root.
+// RU: Команда завершения из задания: `node` с абсолютным скриптом завершения корня координатора.
+const completeCommand = (root: string, bolt: string): string =>
+  `node ${root}/${COMPLETE_SCRIPT} ${bolt}`;
 
 // EN: Some allow rule matches the command.
 // RU: Какое-либо правило allow совпадает с командой.
@@ -469,13 +482,15 @@ describe("worker profile: plain commands of the bolt type", () => {
 
     // EN: Act and assert: the command of the brief runs; other scripts, inline code and other bolts do not.
     // RU: Действие и проверка: команда задания выполняется; другие скрипты, встроенный код и другие болты - нет.
-    expect(permitted(rules, `node ${COMPLETE_SCRIPT} ${DIRECT_BOLT}`)).toBe(
+    expect(permitted(rules, completeCommand(rules.root, DIRECT_BOLT))).toBe(
       true,
     );
     for (const command of [
       "node",
       `node ${COMPLETE_SCRIPT}`,
-      `node ${COMPLETE_SCRIPT} other-unit-runner-1a2b3c4d`,
+      `node ${COMPLETE_SCRIPT} ${DIRECT_BOLT}`,
+      `node ${rules.root}/${COMPLETE_SCRIPT}`,
+      completeCommand(rules.root, "other-unit-runner-1a2b3c4d"),
       "node -e 'process.exit(0)'",
       "node --eval 1",
       "node -p 1",
@@ -491,7 +506,7 @@ describe("worker profile: plain commands of the bolt type", () => {
     // EN: Arrange.
     // RU: Подготовка.
     const rules = await directRules();
-    const allowed = `node ${COMPLETE_SCRIPT} ${DIRECT_BOLT}`;
+    const allowed = completeCommand(rules.root, DIRECT_BOLT);
     const otherScript = fc
       .tuple(
         fc.array(fc.stringMatching(/^[a-z0-9._-]{1,8}$/), { maxLength: 3 }),
@@ -504,7 +519,7 @@ describe("worker profile: plain commands of the bolt type", () => {
     const otherBolt = fc
       .stringMatching(/^[a-z][a-z0-9]{0,6}(?:-[a-z0-9]{1,6}){1,3}$/)
       .filter((bolt) => bolt !== DIRECT_BOLT)
-      .map((bolt) => `node ${COMPLETE_SCRIPT} ${bolt}`);
+      .map((bolt) => completeCommand(rules.root, bolt));
     const command = fc
       .oneof(otherScript, otherBolt)
       .filter((text) => text !== allowed && !text.startsWith(`${allowed} `));
@@ -536,11 +551,14 @@ describe("worker profile: plain commands of the bolt type", () => {
       "date -u",
       "echo done",
       "which node",
-      `node ${COMPLETE_SCRIPT} ${B.long}`,
+      completeCommand(fixture.root, B.long),
     ]) {
       expect(permitted(profile, command), command).toBe(true);
     }
-    expect(allowedBy(profile, `node ${COMPLETE_SCRIPT} ${B.short}`)).toBe(
+    expect(allowedBy(profile, completeCommand(fixture.root, B.short))).toBe(
+      false,
+    );
+    expect(allowedBy(profile, `node ${COMPLETE_SCRIPT} ${B.long}`)).toBe(
       false,
     );
   });

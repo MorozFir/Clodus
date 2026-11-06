@@ -20,6 +20,46 @@ afterEach(cleanupTempDirs);
 
 const NAMES = ["aidlc-sync", "aidlc-gate", "aidlc-hook"] as const;
 
+// EN: Every launcher of the package.
+// RU: Все запускающие скрипты пакета.
+const ALL_LAUNCHERS = [
+  "aidlc-gate",
+  "aidlc-git",
+  "aidlc-hook",
+  "aidlc-metrics",
+  "aidlc-models",
+  "aidlc-run",
+  "aidlc-sync",
+] as const;
+
+// EN: Mode check of a launcher file: some executable bit is set. The group and other write bits depend on the umask
+// EN: of the checkout (`0o755` under `umask 022`, `0o775` under `umask 002`) and are not checked.
+// RU: Проверка режима файла запускающего скрипта: установлен какой-либо бит исполнения. Биты записи группы и прочих
+// RU: зависят от umask при checkout (`0o755` при `umask 022`, `0o775` при `umask 002`) и не проверяются.
+const hasExecutableBit = (file: string): boolean =>
+  (statSync(file).mode & 0o111) !== 0;
+
+// EN: Runs `act` with the process umask set to `mask` and restores the previous umask.
+// RU: Выполняет `act` с umask процесса, равным `mask`, и восстанавливает прежний umask.
+function withUmask<T>(mask: number, act: () => T): T {
+  const previous = process.umask(mask);
+  try {
+    return act();
+  } finally {
+    process.umask(previous);
+  }
+}
+
+// EN: Copy of a launcher written as a checkout writes it: the requested mode masked by the process umask.
+// RU: Копия запускающего скрипта, записанная так, как ее пишет checkout: запрошенный режим с маской umask процесса.
+function checkoutCopy(dir: string, name: string, mode: number): string {
+  const target = join(dir, name);
+  writeFileSync(target, readFileSync(join(PACKAGE_ROOT, "bin", name)), {
+    mode,
+  });
+  return target;
+}
+
 // EN: Creates a repository that contains copies of the launchers and, optionally, stub dist files.
 // RU: Создает репозиторий с копиями launcher-скриптов и, при необходимости, заглушками dist.
 function makeProject(options: { dist?: boolean } = {}): string {
@@ -91,8 +131,62 @@ const BASH_INPUT = JSON.stringify({
 describe("launcher files", () => {
   it.each(NAMES)("%s is an executable POSIX sh script", (name) => {
     const file = join(PACKAGE_ROOT, "bin", name);
-    expect(statSync(file).mode & 0o111).not.toBe(0);
+    expect(hasExecutableBit(file)).toBe(true);
     expect(readFileSync(file, "utf8").startsWith("#!/bin/sh\n")).toBe(true);
+  });
+});
+
+describe("launcher mode check", () => {
+  it("launcher-tests-umask#AC-1 launcher is executable under umask 002", () => {
+    // EN: Arrange: copies of every launcher checked out executable under `umask 002`.
+    // RU: Подготовка: копии всех запускающих скриптов, извлеченные исполняемыми при `umask 002`.
+    const dir = makeTempDir("aidlc-umask-");
+    const copies = withUmask(0o002, () =>
+      ALL_LAUNCHERS.map((name) => checkoutCopy(dir, name, 0o777)),
+    );
+
+    for (const file of copies) {
+      // EN: Act: the mode check and a run of the copy outside any repository.
+      // RU: Действие: проверка режима и запуск копии вне репозитория.
+      const run = spawnSync(file, ["--help"], { cwd: dir, encoding: "utf8" });
+
+      // EN: Assert: the umask left group write on, the check accepts the file and the system runs it.
+      // RU: Проверка: umask оставил запись группы, проверка принимает файл, и система его запускает.
+      expect(statSync(file).mode & 0o777, file).toBe(0o775);
+      expect(hasExecutableBit(file), file).toBe(true);
+      expect(run.error, file).toBeUndefined();
+      expect(run.status, file).not.toBeNull();
+    }
+    for (const name of ALL_LAUNCHERS) {
+      expect(hasExecutableBit(join(PACKAGE_ROOT, "bin", name)), name).toBe(true);
+    }
+  });
+
+  it("launcher-tests-umask#AC-2 launcher without the executable bit fails the check", () => {
+    // EN: Arrange: copies without any executable bit, under the default and the group-writable umask.
+    // RU: Подготовка: копии без битов исполнения при обычном umask и umask с записью группы.
+    const dir = makeTempDir("aidlc-umask-");
+    const plain = withUmask(0o022, () =>
+      checkoutCopy(dir, "aidlc-gate", 0o644),
+    );
+    const shared = withUmask(0o002, () =>
+      checkoutCopy(dir, "aidlc-sync", 0o664),
+    );
+
+    for (const file of [plain, shared]) {
+      // EN: Act.
+      // RU: Действие.
+      const run = spawnSync(file, ["--help"], { cwd: dir, encoding: "utf8" });
+
+      // EN: Assert: the check refuses the file, as the system refuses to run it.
+      // RU: Проверка: проверка отклоняет файл так же, как система отказывается его запускать.
+      expect(hasExecutableBit(file), file).toBe(false);
+      expect((run.error as NodeJS.ErrnoException | undefined)?.code, file).toBe(
+        "EACCES",
+      );
+    }
+    expect(statSync(plain).mode & 0o777).toBe(0o644);
+    expect(statSync(shared).mode & 0o777).toBe(0o664);
   });
 });
 
@@ -311,7 +405,7 @@ describe("aidlc-metrics launcher", () => {
     const file = join(PACKAGE_ROOT, "bin", "aidlc-metrics");
     const script = readFileSync(file, "utf8");
 
-    expect(statSync(file).mode & 0o777).toBe(0o755);
+    expect(hasExecutableBit(file)).toBe(true);
     expect(script.startsWith("#!/bin/sh\n")).toBe(true);
     expect(script).toContain('NAME="aidlc-metrics"');
     expect(script).toContain('run "npm ci" at the repository root');
