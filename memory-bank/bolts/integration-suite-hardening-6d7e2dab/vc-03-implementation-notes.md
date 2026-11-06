@@ -20,14 +20,15 @@ files. `aidlc-gate fix-pass` accepts any confirmed load-bearing high or critical
 - [x] `integrations/specsmd/src/git/commands/integrate.ts` - the suite step of a merge carries its commands, read from
   the topic commit before the merge (new helper `mergeSuite`, called before `git merge` on the plain path and before
   `git commit` on `--continue`); `suiteOnMerge` no longer reads `environment.config.suite`; an error thrown by
-  `suiteOnMerge` goes through the new `rollbackSuiteError`, which calls the existing `rollback`, keeps the bolt
-  worktree and branch, and throws an error naming the original error and the rollback result (a refusal stays a
-  refusal; another error keeps its exit code; a rollback that did not restore the pre-merge commit is exit 1); the
-  text of the kept branch and worktree moved into the shared helper `keptText`; header and function comments updated.
+  `suiteOnMerge` goes through `rollbackSuiteError`; it and `rollbackFailedSuite` share the new helper `revertMerge`,
+  which calls the existing `rollback`, keeps the bolt worktree and branch and names the rollback result (a rollback
+  that did not restore the pre-merge commit is exit 1); the error thrown after a restored rollback names the original
+  error and keeps its exit code; the text of the kept branch and worktree is in the helper `keptText`; header and
+  function comments updated.
 - [x] `integrations/specsmd/src/git/suite/topic-suite.ts` (new) - `suiteCommandsAt`: lists `memory-bank/git.yaml` in a
-  commit with `git ls-tree`, reads the blob with `git cat-file`, parses the YAML and validates it with the existing
-  `validateGitConfig`, returning `suite.commands`; a commit without the file gives the default commands; a path that is
-  not a regular file, an unreadable object, invalid YAML or an invalid configuration is a `GitConfigError` (exit 7).
+  commit with `git ls-tree`, writes the blob read with `git cat-file` to a private temporary directory and loads it with
+  the existing `loadGitConfig`, returning `suite.commands`; a commit without the file gives the default commands; invalid
+  YAML or an invalid configuration is a `GitConfigError` (exit 7); the temporary directory is always removed.
 - [x] `integrations/specsmd/src/git/commands/finish.ts` - `suiteGate`, when no passing result exists for the tip,
   reads `statusEntries` of the topic worktree; any staged, modified or untracked file other than the MR/PR file of the
   intent gives exit 3 with the file names quoted through `oneLine`, before any suite command runs and before any
@@ -41,9 +42,9 @@ files. `aidlc-gate fix-pass` accepts any confirmed load-bearing high or critical
 ## Decisions
 
 - **Loader placed in `git/suite/topic-suite.ts`**: the task allowed a loader in `git/config/config.ts`, but that file is
-  outside the owned paths of the bolt and the write was denied. The new module reuses the exported
-  `validateGitConfig` and `DEFAULT_GIT_CONFIG`, so validation is the same as `loadGitConfig` (except the git
-  branch-name check of `target_branch` and `remote`, which does not concern the suite).
+  outside the owned paths of the bolt and the write was denied. The new module materializes the
+  blob of the commit in a temporary directory and calls `loadGitConfig`, so parsing and validation are those of every
+  command and no config parsing is duplicated.
 - **Commands resolved before the merge or commit**: the pre-merge configuration is read before `git merge` (plain
   path) and before `git commit` (`--continue`), so an invalid topic configuration stops the command with nothing
   merged or committed.

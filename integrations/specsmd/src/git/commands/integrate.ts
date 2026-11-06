@@ -108,19 +108,13 @@ interface MergeSuite extends SuiteStep {
 // RU: Шаг набора проверок для слияния поверх `preMerge`: команды берутся из `memory-bank/git.yaml` коммита topic
 // RU: `preMerge`, но никогда не из слитого дерева, проиндексированного разрешения или рабочего дерева, где запущена команда.
 async function mergeSuite(
-  environment: StartEnvironment,
   topic: ResolvedTopic,
   preMerge: string,
   step: SuiteStep,
 ): Promise<MergeSuite> {
   return {
     ...step,
-    commands: await suiteCommandsAt(
-      defaultGitRun,
-      topic.worktree,
-      preMerge,
-      environment.root,
-    ),
+    commands: await suiteCommandsAt(defaultGitRun, topic.worktree, preMerge),
   };
 }
 
@@ -513,12 +507,32 @@ async function suiteOnMerge(
   });
 }
 
-// EN: A failed suite: the topic branch returns to the pre-merge commit through `rollback`, the bolt worktree and branch
-// EN: stay, and the outcome is a refusal (exit 3) that names the failed command. A rollback that did not restore the
-// EN: pre-merge commit is an error (exit 1) that says where the merge is.
-// RU: Неудачный набор: ветка topic возвращается к коммиту до слияния через `rollback`, worktree и ветка болта остаются,
-// RU: а результат - отказ (код 3) с названием упавшей команды. Откат, не восстановивший коммит до слияния, - ошибка
-// RU: (код 1), сообщающая, где находится слияние.
+// EN: Returns the topic branch to the pre-merge commit through `rollback` and gives the text that names `heading`, the
+// EN: rollback and the bolt branch and worktree that stay. A rollback that did not restore the pre-merge commit is an
+// EN: error (exit 1) that says where the merge is.
+// RU: Возвращает ветку topic к коммиту до слияния через `rollback` и дает текст с `heading`, результатом отката и
+// RU: сохраняемыми веткой и worktree болта. Откат, не восстановивший коммит до слияния, - ошибка (код 1), сообщающая,
+// RU: где находится слияние.
+async function revertMerge(
+  work: ResolvedWork,
+  topic: ResolvedTopic,
+  preMerge: string,
+  mergeCommit: string,
+  heading: string,
+  cause?: unknown,
+): Promise<string> {
+  const reverted = await rollback(defaultGitRun, topic, preMerge, mergeCommit);
+  const text = `${heading}\n${reverted.text}; ${keptText(work)}`;
+  if (!reverted.restored) {
+    throw new AidlcError("integrate-suite-rollback", text, { cause });
+  }
+  return text;
+}
+
+// EN: A failed suite: the topic branch returns to the pre-merge commit, the bolt worktree and branch stay, and the
+// EN: outcome is a refusal (exit 3) that names the failed command.
+// RU: Неудачный набор: ветка topic возвращается к коммиту до слияния, worktree и ветка болта остаются, а результат -
+// RU: отказ (код 3) с названием упавшей команды.
 async function rollbackFailedSuite(
   environment: StartEnvironment,
   common: Common,
@@ -527,16 +541,13 @@ async function rollbackFailedSuite(
   preMerge: string,
   suite: SuiteOutcome,
 ): Promise<CommandOutcome> {
-  const reverted = await rollback(
-    defaultGitRun,
+  const text = await revertMerge(
+    work,
     topic,
     preMerge,
     suite.result.commit,
+    suiteFailureText(suite),
   );
-  const text = `${suiteFailureText(suite)}\n${reverted.text}; ${keptText(work)}`;
-  if (!reverted.restored) {
-    throw new AidlcError("integrate-suite-rollback", text);
-  }
   environment.logger.error(text);
   return {
     exitCode: GIT_EXIT.REFUSED,
@@ -554,15 +565,11 @@ async function rollbackFailedSuite(
 }
 
 // EN: An error thrown by the suite step after the merge is handled like a failed suite: the topic branch returns to the
-// EN: pre-merge commit through `rollback` and the bolt worktree and branch stay, so a rerun merges again and runs the
-// EN: suite before the removal. Returns the error to throw, naming the error and the rollback: a refusal stays a
-// EN: refusal (exit 3) and another error keeps its exit code once the pre-merge commit is restored; a rollback that did
-// EN: not restore it is an error (exit 1) that says where the merge is.
+// EN: pre-merge commit and the bolt worktree and branch stay, so a rerun merges again and runs the suite before the
+// EN: removal. Returns the error to throw, which names the error and keeps its exit code.
 // RU: Ошибка, выброшенная шагом набора после слияния, обрабатывается как неудачный набор: ветка topic возвращается к
-// RU: коммиту до слияния через `rollback`, worktree и ветка болта остаются, поэтому повторный запуск снова сливает и
-// RU: выполняет набор до удаления. Возвращает ошибку для выброса с текстом ошибки и отката: отказ остается отказом
-// RU: (код 3), другая ошибка сохраняет свой код после восстановления коммита до слияния; откат, не восстановивший его, -
-// RU: ошибка (код 1), сообщающая, где находится слияние.
+// RU: коммиту до слияния, worktree и ветка болта остаются, поэтому повторный запуск снова сливает и выполняет набор до
+// RU: удаления. Возвращает ошибку для выброса с текстом ошибки и ее кодом завершения.
 async function rollbackSuiteError(
   work: ResolvedWork,
   topic: ResolvedTopic,
@@ -570,17 +577,18 @@ async function rollbackSuiteError(
   mergeCommit: string,
   error: unknown,
 ): Promise<Error> {
-  const reverted = await rollback(defaultGitRun, topic, preMerge, mergeCommit);
-  const text = `suite step on ${mergeCommit} raised an error: ${formatError(error)}\n${reverted.text}; ${keptText(work)}`;
-  if (!reverted.restored) {
-    return new AidlcError("integrate-suite-rollback", text, { cause: error });
-  }
-  return error instanceof RefusalError
-    ? new RefusalError(text, { cause: error })
-    : new AidlcError("integrate-suite-error", text, {
-        cause: error,
-        exitCode: exitCodeOf(error),
-      });
+  const text = await revertMerge(
+    work,
+    topic,
+    preMerge,
+    mergeCommit,
+    `suite step on ${mergeCommit} raised an error: ${formatError(error)}`,
+    error,
+  );
+  return new AidlcError("integrate-suite-error", text, {
+    cause: error,
+    exitCode: exitCodeOf(error),
+  });
 }
 
 // EN: Every commit of `MERGE_HEAD` of the work tree, one per merged head; empty when no merge is in progress.
@@ -693,7 +701,7 @@ async function continueMerge(
     environment.config,
   );
   const preMerge = await headOf(run, cwd);
-  const suite = await mergeSuite(environment, topic, preMerge, step);
+  const suite = await mergeSuite(topic, preMerge, step);
   const committed = await withPrivateFiles(
     { "message.txt": message },
     (paths) =>
@@ -906,7 +914,7 @@ async function integrate(
     );
   }
   const preMerge = await headOf(run, topic.worktree);
-  const suite = await mergeSuite(environment, topic, preMerge, step);
+  const suite = await mergeSuite(topic, preMerge, step);
   const merge = await mergeBranch(run, topic, work.branch, message);
   if (merge.kind === "conflict") {
     const text = conflictText(

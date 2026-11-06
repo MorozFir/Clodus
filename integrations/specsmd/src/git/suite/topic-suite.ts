@@ -2,12 +2,10 @@
 // EN: from a work tree, so that a merge or a staged resolution cannot change the commands that check it.
 // RU: Команды набора проверок, заданные `memory-bank/git.yaml` коммита, читаются из базы объектов, а не из рабочего
 // RU: дерева, поэтому слияние или проиндексированное разрешение конфликта не может изменить проверяющие его команды.
-import { parse as parseYaml } from "yaml";
-import {
-  DEFAULT_GIT_CONFIG,
-  GitConfigError,
-  validateGitConfig,
-} from "../config/config.js";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadGitConfig } from "../config/config.js";
 import { gitText } from "../worktree/git-run.js";
 import type { GitRun } from "../worktree/types.js";
 import type { SuiteCommand } from "./suite.js";
@@ -16,60 +14,41 @@ import type { SuiteCommand } from "./suite.js";
 // RU: Путь файла конфигурации относительно репозитория, как его называет git в дереве.
 const CONFIG_PATH = "memory-bank/git.yaml";
 
-// EN: Modes of a regular file in a git tree (plain and executable).
-// RU: Режимы обычного файла в дереве git (обычный и исполняемый).
-const FILE_MODES: readonly string[] = ["100644", "100755"];
-
 /**
- * EN: The suite commands of `memory-bank/git.yaml` in `commit`, validated like `loadGitConfig` validates the file for
- * EN: the repository `root`; a commit without the file gives the default commands. `cwd` is a work tree of the
- * EN: repository. A path that is not a regular file, an unreadable object, invalid YAML or an invalid configuration
- * EN: throw `GitConfigError` (exit 7); a commit that git cannot list is a refusal (exit 3).
- * RU: Команды набора из `memory-bank/git.yaml` в `commit`, проверенные так же, как `loadGitConfig` проверяет файл для
- * RU: репозитория `root`; коммит без файла дает команды по умолчанию. `cwd` - рабочее дерево репозитория. Путь, не
- * RU: являющийся обычным файлом, нечитаемый объект, неверный YAML или неверная конфигурация выбрасывают
- * RU: `GitConfigError` (код 7); коммит, который git не может перечислить, - отказ (код 3).
+ * EN: The suite commands of `memory-bank/git.yaml` in `commit`. The blob is written to a private temporary directory and
+ * EN: loaded by `loadGitConfig`, so the validation is the one of every command; a commit without the file gives the
+ * EN: default commands. `cwd` is a work tree of the repository. An invalid file throws `GitConfigError` (exit 7); a
+ * EN: commit that git cannot list or read is a refusal (exit 3).
+ * RU: Команды набора из `memory-bank/git.yaml` в `commit`. Блоб записывается в приватный временный каталог и
+ * RU: загружается `loadGitConfig`, поэтому проверка та же, что у любой команды; коммит без файла дает команды по
+ * RU: умолчанию. `cwd` - рабочее дерево репозитория. Неверный файл выбрасывает `GitConfigError` (код 7); коммит,
+ * RU: который git не может перечислить или прочитать, - отказ (код 3).
  */
 export async function suiteCommandsAt(
   run: GitRun,
   cwd: string,
   commit: string,
-  root: string,
 ): Promise<readonly SuiteCommand[]> {
-  const source = `${commit}:${CONFIG_PATH}`;
   const listed = await gitText(
     run,
     cwd,
-    ["ls-tree", "-z", "--full-tree", commit, "--", CONFIG_PATH],
+    ["ls-tree", "--name-only", "--full-tree", commit, "--", CONFIG_PATH],
     `list ${CONFIG_PATH} of ${commit}`,
   );
-  const entry = listed.split("\0").find((item) => item !== "");
-  if (entry === undefined) {
-    return DEFAULT_GIT_CONFIG.suite.commands.map((command) => [...command]);
-  }
-  // EN: An entry is `<mode> <type> <object>\t<path>`.
-  // RU: Запись имеет вид `<mode> <type> <object>\t<path>`.
-  const meta = entry.split("\t")[0] ?? "";
-  const [mode = "", type = "", object = ""] = meta.split(" ");
-  if (type !== "blob" || !FILE_MODES.includes(mode) || object === "") {
-    throw new GitConfigError([
-      `${source}: must be a regular file (git mode ${mode}, type ${type})`,
-    ]);
-  }
-  const read = await run(["cat-file", "blob", object], { cwd });
-  if (read.status !== 0) {
-    throw new GitConfigError([
-      `${source}: cannot be read: git cat-file exited with ${String(read.status)}: ${read.stderr.trim()}`,
-    ]);
-  }
-  let document: unknown;
+  const directory = await mkdtemp(join(tmpdir(), "aidlc-suite-config-"));
   try {
-    document = parseYaml(read.stdout);
-  } catch (error) {
-    throw new GitConfigError(
-      [`${source}: invalid YAML: ${(error as Error).message}`],
-      { cause: error },
-    );
+    if (listed.trim() !== "") {
+      const text = await gitText(
+        run,
+        cwd,
+        ["cat-file", "blob", `${commit}:${CONFIG_PATH}`],
+        `read ${CONFIG_PATH} of ${commit}`,
+      );
+      await mkdir(join(directory, "memory-bank"));
+      await writeFile(join(directory, CONFIG_PATH), text, { mode: 0o600 });
+    }
+    return (await loadGitConfig(directory)).suite.commands;
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
-  return validateGitConfig(document ?? {}, root).suite.commands;
 }
