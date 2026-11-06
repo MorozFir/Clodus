@@ -3,7 +3,7 @@ intent: harness-guards-6d7e2dab
 phase: inception
 status: inception-complete
 created: 2026-11-06T15:24:57Z
-updated: 2026-11-06T18:57:22Z
+updated: 2026-11-06T20:18:18Z
 git:
   schema: aidlc-git-state/v2
   topic_branch: feature/ecc-adoption
@@ -195,6 +195,14 @@ Scope is the first intent of the adoption program recorded in `inception-log.md`
   - `integrate --continue` takes the suite commands from the topic branch before the merge, not from the merged bolt (f-a786e539796b).
   - `aidlc-gate fix-pass` accepts a confirmed high or critical finding of any category. Today it refused a confirmed high `partial-failure` finding.
   - `model-runs.jsonl` no longer conflicts when `aidlc-run finish` integrates a bolt.
+- **Priority**: Must
+
+### FR-20: Stable model discovery property test
+- **Description**: `discover.test.ts` failed at random in a green gate and passed alone. The suite of FR-4 now rolls a merge back on any failure, so a random failure can reject an unrelated bolt. The test or the code must become deterministic (developer decision). Recorded earlier as a candidate id `__proto__` accepted on `dev`; the cause is confirmed in this bolt.
+- **Acceptance Criteria**:
+  - The failing input is identified and recorded in the bolt.
+  - Candidate ids `__proto__`, `constructor` and `prototype` have one defined outcome, proved by example tests that do not depend on a random seed.
+  - The property test passes 20 consecutive full runs of its file.
 - **Priority**: Must
 
 ---

@@ -13,6 +13,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - integration-suite-discover-stability-6d7e2dab
   - integration-suite-hardening-6d7e2dab
   - worker-launch-hardening-6d7e2dab
   - worker-launch-fixes-6d7e2dab

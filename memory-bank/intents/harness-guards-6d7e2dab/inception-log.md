@@ -85,3 +85,5 @@ Integrate `integration-suite-run-6d7e2dab` first in wave 1: the suite applies to
 2026-11-06T18:39:51Z: developer decided at CP-C of `worker-launch-fixes-6d7e2dab` to fix the four deferred mediums before any later bolt; bolt `worker-launch-hardening-6d7e2dab` added (FR-18, 5 stories) and required by every later bolt.
 
 2026-11-06T18:57:22Z: at CP-C of `integration-suite-run-6d7e2dab` the fix pass refused a confirmed high finding by category. Developer approved a blocking follow-up: bolt `integration-suite-hardening-6d7e2dab` (FR-19, 5 stories).
+
+2026-11-06T20:18:18Z: developer decided: no abort of `worker-launch-hardening-6d7e2dab` (it continues without new stub files), and the random failure of `discover.test.ts` must be fixed. Bolt `integration-suite-discover-stability-6d7e2dab` added (FR-20), required by every later bolt.
