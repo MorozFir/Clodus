@@ -3,15 +3,15 @@ id: worker-launch-fixes-6d7e2dab
 unit: worker-launch
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - worker-launch-waits-ready
   - worker-reads-orca-messages
   - worker-worktree-dependencies
   - worker-profile-basics
-created: 2026-11-06T17:06:29Z
-started: null
-completed: null
+created: 2026-11-06T17:06:29.000Z
+started: 2026-11-06T17:01:00.000Z
+completed: "2026-11-06T18:38:07Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
