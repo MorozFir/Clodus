@@ -479,6 +479,17 @@ patches:
       .specsmd/aidlc/agents/construction-agent.md: d4518bfb147431f591a2e421187513a90ff889d7bf8de44c27591d0153cc4583
       .specsmd/aidlc/agents/inception-agent.md: d9b40087708542a4153957c2a658a18714ce60843bb777b4ef46c5c9d26f0e87
     upstreamable: false
+  - id: worker-launch-ready
+    file: third_party/specsmd/patches/worker-launch-ready.patch
+    summary: bolt-start skill runs the launch.wait step between launch.prepare and launch.argv of an Orca worker
+    rationale: A task typed into a starting agent was lost; the worker sat idle while the dispatch stayed unobserved
+    targets:
+      - .specsmd/aidlc/skills/construction/bolt-start.md
+    base_sha256:
+      .specsmd/aidlc/skills/construction/bolt-start.md: bce9436f7b27582f1fcaf972333b3b07a64c27fe75a3f2e0b8ae3fd5f765c4d6
+    result_sha256:
+      .specsmd/aidlc/skills/construction/bolt-start.md: ea84c8085cc71db36a62a9ba5555babc21ae9eddf9c73155af266cfe35994764
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"
