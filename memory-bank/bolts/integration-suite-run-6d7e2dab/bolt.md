@@ -25,6 +25,7 @@ owned_paths:
   - integrations/specsmd/src/git/commands/finish*.ts
   - integrations/specsmd/src/git/suite/**
   - integrations/specsmd/src/git/config/**
+  - integrations/specsmd/src/git/test-helpers.ts
   - memory-bank/git.yaml
   - Makefile
 requires_units: []
