@@ -35,7 +35,9 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/git/suite/suite.ts
+    - integrations/specsmd/src/git/suite/results.ts
 models:
   complexity:
     level: high
