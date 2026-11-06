@@ -35,9 +35,10 @@ import {
 import { fixPassesUsed, moveTo } from "./state.js";
 import type { FixSelection, LoopState } from "./types.js";
 
-// EN: Confidence a security finding needs to be fixed in the fix pass, as in the load-bearing rule of the ledger.
-// RU: Уверенность, нужная замечанию безопасности для исправления в проходе, как в правиле несущих замечаний журнала.
-const SECURITY_MIN_CONFIDENCE = 0.7;
+// EN: Confidence a high or critical finding needs to be fixed in the fix pass, as in the load-bearing rule of the ledger.
+// RU: Уверенность, нужная замечанию важности high или critical для исправления в проходе, как в правиле несущих
+// RU: замечаний журнала.
+const HIGH_MIN_CONFIDENCE = 0.7;
 
 /**
  * EN: True while a bolt of the single review round runs its fix pass: rule version 2 and the review round is done.
@@ -60,9 +61,9 @@ export function fixPassSelection(state: LoopState): string[] {
 
 /**
  * EN: Why a finding cannot be selected for the fix pass, or `null` when it can: it must be OPEN and load-bearing, and
- * EN: either `ac-not-met` or a security finding of severity `high`/`critical` with confidence >= 0.7.
+ * EN: either `ac-not-met` or of severity `high`/`critical` with confidence >= 0.7, whatever its category and reporters.
  * RU: Почему замечание нельзя выбрать для прохода исправлений, либо `null`, если можно: оно должно быть OPEN и несущим,
- * RU: и либо `ac-not-met`, либо замечанием безопасности важности `high`/`critical` с уверенностью >= 0.7.
+ * RU: и либо `ac-not-met`, либо важности `high`/`critical` с уверенностью >= 0.7, независимо от категории и источников.
  */
 export function fixPassRefusal(ledger: Ledger, id: string): string | null {
   const finding = ledger.findings.find((item) => item.id === id);
@@ -75,9 +76,13 @@ export function fixPassRefusal(ledger: Ledger, id: string): string | null {
   if (isFixable(finding)) {
     return null;
   }
-  return `finding ${id} cannot be fixed in the fix pass: it is not a confirmed load-bearing ac-not-met finding or a confirmed high/critical security finding (category ${finding.report.category}, severity ${finding.severity}, confidence ${String(finding.confidence)}, verification ${finding.verification.status}); settle it at CP-C with aidlc-gate finding accept`;
+  return `finding ${id} cannot be fixed in the fix pass: it is neither a confirmed load-bearing ac-not-met finding nor a confirmed load-bearing finding of severity high or critical with confidence >= ${String(HIGH_MIN_CONFIDENCE)} (category ${finding.report.category}, severity ${finding.severity}, confidence ${String(finding.confidence)}, verification ${finding.verification.status}); settle it at CP-C with aidlc-gate finding accept`;
 }
 
+// EN: The eligibility rule of the fix pass: a confirmed load-bearing finding that is `ac-not-met`, or of severity
+// EN: `high`/`critical` with confidence >= 0.7 whatever its category and reporters.
+// RU: Правило допуска к проходу исправлений: подтвержденное несущее замечание `ac-not-met` либо важности
+// RU: `high`/`critical` с уверенностью >= 0.7 независимо от категории и источников.
 function isFixable(finding: LedgerFinding): boolean {
   if (!evaluateLoadBearing(finding)) {
     return false;
@@ -86,9 +91,8 @@ function isFixable(finding: LedgerFinding): boolean {
     return true;
   }
   return (
-    finding.reporters.includes("security") &&
     isAtLeast(finding.severity, "high") &&
-    finding.confidence >= SECURITY_MIN_CONFIDENCE
+    finding.confidence >= HIGH_MIN_CONFIDENCE
   );
 }
 

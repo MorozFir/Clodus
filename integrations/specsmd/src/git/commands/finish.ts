@@ -7,7 +7,9 @@ import type {
 import { GIT_EXIT } from "../../shared/exit-codes.js";
 import { commitCoordinatorEvents } from "../../run/questions/commit-events.js";
 import { RefusalError } from "../errors.js";
+import { mergeRequestPath } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
+import { oneLine } from "../messages/changes.js";
 import {
   passingSuiteResult,
   runAndRecordSuite,
@@ -15,6 +17,7 @@ import {
   suiteSummary,
 } from "../suite/gate.js";
 import { defaultGitRun, gitText } from "../worktree/git-run.js";
+import { statusEntries } from "./commit-files.js";
 import {
   openEnvironment,
   readIntentGit,
@@ -94,12 +97,17 @@ async function topicTree(
 
 // EN: The suite gate of `intent finish`: a `passed` result recorded for the exact tip of the topic branch is reused;
 // EN: otherwise (no result, a `failed` or `skipped` result, or a result of an older commit) the suite runs on the tip
-// EN: and its result is recorded. A failure refuses the finish (exit 3) before the MR/PR file is written and names the
-// EN: failed command; `undefined` lets the finish continue.
+// EN: and its result is recorded. A run is refused (exit 3) while the topic worktree has staged, modified or untracked
+// EN: files other than the MR/PR file of the intent, naming them, so that a recorded result proves the tip commit: no
+// EN: command runs and no result is recorded. A failure refuses the finish (exit 3) before the MR/PR file is written
+// EN: and names the failed command; `undefined` lets the finish continue.
 // RU: Проверка набора для `intent finish`: результат `passed`, записанный ровно для вершины ветки topic, используется
 // RU: повторно; иначе (нет результата, результат `failed` или `skipped`, либо результат более старого коммита) набор
-// RU: выполняется на вершине, а его результат записывается. Ошибка отклоняет завершение (код 3) до записи файла MR/PR и
-// RU: называет упавшую команду; `undefined` позволяет завершению продолжиться.
+// RU: выполняется на вершине, а его результат записывается. Запуск отклоняется (код 3), пока в worktree topic есть
+// RU: проиндексированные, измененные или неотслеживаемые файлы, кроме файла MR/PR интента, с их перечислением, чтобы
+// RU: записанный результат подтверждал коммит вершины: ни одна команда не выполняется и результат не записывается.
+// RU: Ошибка отклоняет завершение (код 3) до записи файла MR/PR и называет упавшую команду; `undefined` позволяет
+// RU: завершению продолжиться.
 async function suiteGate(
   context: CommandContext,
   tree: TopicTree,
@@ -113,6 +121,27 @@ async function suiteGate(
   );
   if ((await passingSuiteResult(root, tip)) !== undefined) {
     return undefined;
+  }
+  // EN: The MR/PR file of the intent is the output of this command and is rewritten by it, so it does not count.
+  // RU: Файл MR/PR интента - результат этой команды, она его перезаписывает, поэтому он не учитывается.
+  const output = mergeRequestPath({ kind: "topic", intent: tree.intent });
+  const dirty = (await statusEntries(defaultGitRun, root)).filter(
+    (entry) => entry.path !== output,
+  );
+  if (dirty.length > 0) {
+    const text = `the topic worktree ${root} has uncommitted changes: ${dirty.map((entry) => oneLine(entry.path)).join(", ")}; intent ${tree.intent} is not finished: the suite runs only on a clean worktree, so that its result proves the tip ${tip} of ${tree.topic}; commit or remove the changes and run the command again; no suite command ran and no result was recorded`;
+    context.logger.error(text);
+    return {
+      exitCode: GIT_EXIT.REFUSED,
+      result: {
+        problems: [text],
+        result: {
+          intent: tree.intent,
+          topic: tree.topic,
+          files: dirty.map((entry) => entry.path),
+        },
+      },
+    };
   }
   const outcome = await runAndRecordSuite({
     cwd: root,
