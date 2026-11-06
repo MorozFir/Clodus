@@ -36,7 +36,9 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/run/launch-wait.ts
+    - integrations/specsmd/src/run/start-install.ts
 models:
   complexity:
     level: high
@@ -48,6 +50,12 @@ models:
     rationale: score 7 (2+1+2+2), risk public-interface, security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/worker-launch-fixes-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-worker-launch-fixes-6d7e2dab
+  base_commit: b47fa22679ebd13a21dcce408e7b261977ab5485
 ---
 
 # Bolt: worker-launch-fixes-6d7e2dab
