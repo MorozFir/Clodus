@@ -3,7 +3,7 @@ id: integration-suite-hardening-6d7e2dab
 unit: integration-suite
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - suite-error-rolls-back
   - finish-refuses-dirty-pass
@@ -11,7 +11,7 @@ stories:
   - fix-pass-accepts-high
   - model-runs-merge-without-conflict
 created: 2026-11-06T18:57:22Z
-started: null
+started: 2026-11-06T19:05:00Z
 completed: null
 current_stage: null
 stages_completed: []
@@ -39,6 +39,9 @@ complexity:
   testing_scope: 2
 verification:
   stub_files: []
+  production_globs:
+    - "integrations/specsmd/src/**/*.ts"
+    - ".gitattributes"
 models:
   complexity:
     level: high
@@ -49,6 +52,12 @@ models:
     rationale: score 7 (2+1+2+2), risk security -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/integration-suite-hardening-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-integration-suite-hardening-6d7e2dab
+  base_commit: fb66d35d88e31a6950ff8eed3d61c00561c80e78
 ---
 
 # Bolt: integration-suite-hardening-6d7e2dab
