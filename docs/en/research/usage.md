@@ -40,7 +40,7 @@ section 4 of `memory-bank/intents/researcher-agent/research/e2e/scenario.md`.
 |----------|------|-------|
 | Facts from articles and web pages | `research_web_search` | SearXNG; open the page before citing |
 | How a library works | `research_docs_search` with `library` (and `version`) | Name a repository as `owner/repo` for DeepWiki |
-| Where something is defined in a repository | `research_code_search` | DeepWiki needs a repository in the query context; GitHub search is the fallback |
+| Where something is defined in a repository | `research_code_search` with `library` | Name the repository as `owner/repo` for DeepWiki; GitHub search is the fallback |
 | A scientific paper | `research_paper_search` | Query by title or identifier (arXiv id, DOI) |
 
 ## 4. Direct CLI use

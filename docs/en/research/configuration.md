@@ -37,7 +37,7 @@ research:
 |-----|------|---------|---------|
 | `providers` | list of ids | empty | Enabled providers: `arxiv`, `deepwiki`, `context7`, `github-search`, `searxng`. A provider outside the list is disabled as `not-selected`; a provider with a required key and no key is disabled as `no-credential` |
 | `order.<class>` | list of ids | order of `providers` | Provider order for the class; the classes are `web`, `docs`, `code`, `paper` (another class name is an error). Ids that are disabled or do not serve the class are skipped |
-| `timeout_seconds` | integer | 20 | Timeout of one provider attempt |
+| `timeout_seconds` | integer | 20 | Timeout of one provider attempt; DeepWiki attempts last at least 45 seconds because its answers are generated |
 | `fetch.max_bytes` | integer | 2097152 | Size limit of a fetched page body; a longer body is truncated and `truncated` is set |
 | `fetch.timeout_seconds` | integer | 15 | Timeout of one fetch |
 | `fetch.max_redirects` | integer | 5 | Redirect limit of one fetch |

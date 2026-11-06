@@ -40,7 +40,7 @@ codex exec "Use the clodus researcher: In which file of the golang/go repository
 |--------|------------|------------|
 | Факты из статей и веб-страниц | `research_web_search` | SearXNG; откройте страницу перед цитированием |
 | Как работает библиотека | `research_docs_search` с `library` (и `version`) | Для DeepWiki укажите репозиторий как `owner/repo` |
-| Где что-то определено в репозитории | `research_code_search` | DeepWiki требует репозиторий в контексте запроса; запасной вариант — поиск GitHub |
+| Где что-то определено в репозитории | `research_code_search` с `library` | Для DeepWiki укажите репозиторий как `owner/repo`; запасной вариант — поиск GitHub |
 | Научная статья | `research_paper_search` | Ищите по названию или идентификатору (идентификатор arXiv, DOI) |
 
 ## 4. Прямое использование CLI

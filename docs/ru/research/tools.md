@@ -13,7 +13,7 @@
 ## 2. Инструменты поиска
 
 `research_web_search`, `research_docs_search`, `research_code_search`, `research_paper_search`. У всех четырех одинаковый
-выход; у инструмента docs два дополнительных аргумента.
+выход; у инструмента docs два дополнительных аргумента, у инструмента code есть `library`.
 
 Вход:
 
@@ -21,7 +21,7 @@
 |----------|-----|------------|----------|
 | `query` | строка, длина не менее 1 | да | Текст поискового запроса |
 | `limit` | целое от 1 до 50 | нет | Максимальное число результатов |
-| `library` | строка | только docs | Библиотека или продукт, чья документация ищется. Для DeepWiki — репозиторий в виде `owner/repo` |
+| `library` | строка | только docs и code | Docs: библиотека или продукт, чья документация ищется. Code: репозиторий. DeepWiki отвечает только для формы `owner/repo`, иначе пропускается с примечанием |
 | `version` | строка | только docs | Версия библиотеки; провайдер без поддержки версий игнорирует ее, и примечание `version-ignored:<provider>` сообщает об этом |
 
 Выход:
@@ -131,7 +131,7 @@
 |---------|------------------------|-------|
 | `research web-search <query>` | `research_web_search` | `--limit N`, `--json` |
 | `research docs-search <query>` | `research_docs_search` | `--limit N`, `--library NAME`, `--version V`, `--json` |
-| `research code-search <query>` | `research_code_search` | `--limit N`, `--json` |
+| `research code-search <query>` | `research_code_search` | `--limit N`, `--library OWNER/REPO`, `--json` |
 | `research paper-search <query>` | `research_paper_search` | `--limit N`, `--json` |
 | `research fetch <url>` | `research_fetch` | `--session S`, `--json` |
 | `research validate <file\|->` | `research_validate_report` | `--verify`, `--fix`, `--session S`, `--json`; завершается с кодом 1, если отчет недопустим |

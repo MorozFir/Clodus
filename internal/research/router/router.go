@@ -343,7 +343,7 @@ func (r *Router) attempt(ctx context.Context, p provider.Provider, desc provider
 			return provider.Response{}, Outcome{Reason: rejectionReason(derr)}, 0, nil
 		}
 	}
-	attemptCtx, cancel := context.WithTimeout(ctx, r.timeout)
+	attemptCtx, cancel := context.WithTimeout(ctx, max(r.timeout, desc.MinAttemptTimeout))
 	defer cancel()
 	resp, serr := p.Search(attemptCtx, q)
 	if cerr := ctx.Err(); cerr != nil {

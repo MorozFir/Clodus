@@ -215,7 +215,7 @@ func runFailure(t testing.TB, c adapterCase, kind, text, lib string) (*captureSt
 	var base string
 	if kind == failToolError {
 		echo := toolReply{text: "tool failure for " + text + " " + lib, isError: true}
-		fake := newMCPFake(t, map[string]toolReply{"ask_question": echo, "resolve-library-id": echo, "query-docs": echo})
+		fake := newMCPFake(t, map[string]toolReply{"ask_wiki_question": echo, "resolve-library-id": echo, "query-docs": echo})
 		base = fake.srv.URL
 	} else {
 		base = newFailingServer(t, kind).URL

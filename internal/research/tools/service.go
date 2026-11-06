@@ -38,8 +38,8 @@ const (
 // RU: ErrNotReady сообщает о вызове исследований до построения сервиса.
 var ErrNotReady = errors.New("research service is not ready")
 
-// EN: SearchInput is the input of the search tools; Library and Version are used by the docs tool only.
-// RU: SearchInput - вход инструментов поиска; Library и Version используются только инструментом docs.
+// EN: SearchInput is the input of the search tools; Library is used by the docs and code tools, Version by the docs tool only.
+// RU: SearchInput - вход инструментов поиска; Library используется инструментами docs и code, Version только инструментом docs.
 type SearchInput struct {
 	Query   string `json:"query"`
 	Limit   int    `json:"limit,omitempty"`

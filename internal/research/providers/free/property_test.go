@@ -37,6 +37,11 @@ func TestProperty_NoQueryContentInLogsOrErrors(t *testing.T) {
 				ltok := fmt.Sprintf("pl%08x", r.Uint32())
 				text := tok + randomSuffix(r)
 				lib := "own" + fmt.Sprint(i) + "/" + ltok + randomSuffix(r)
+				// EN: DeepWiki skips any other form before the call, so only a repository reaches the failure.
+				// RU: DeepWiki пропускает любую другую форму до вызова, поэтому до сбоя доходит только репозиторий.
+				if c.id == "deepwiki" {
+					lib = "own" + fmt.Sprint(i) + "/" + ltok
+				}
 				t.Run(fmt.Sprintf("%s/%s/%d", c.name, kind, i), func(t *testing.T) {
 					store, err := runFailure(t, c, kind, text, lib)
 

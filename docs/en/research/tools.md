@@ -12,7 +12,7 @@ Tool results are structured JSON that conforms to the output schema; the CLI pri
 ## 2. Search tools
 
 `research_web_search`, `research_docs_search`, `research_code_search`, `research_paper_search`. All four have the same
-output; the docs tool has two more arguments.
+output; the docs tool has two more arguments, the code tool has `library`.
 
 Input:
 
@@ -20,7 +20,7 @@ Input:
 |----------|------|----------|---------|
 | `query` | string, min length 1 | yes | Search query text |
 | `limit` | integer 1 to 50 | no | Maximum number of results |
-| `library` | string | docs only | Library or product whose documentation is searched. For DeepWiki the repository as `owner/repo` |
+| `library` | string | docs and code only | Docs: library or product whose documentation is searched. Code: the repository. DeepWiki answers only for the `owner/repo` form and is skipped with a note otherwise |
 | `version` | string | docs only | Library version; a provider without version support ignores it and a note `version-ignored:<provider>` says so |
 
 Output:
@@ -130,7 +130,7 @@ text are replaced with U+FFFD in readable output.
 |---------|------------------|-------|
 | `research web-search <query>` | `research_web_search` | `--limit N`, `--json` |
 | `research docs-search <query>` | `research_docs_search` | `--limit N`, `--library NAME`, `--version V`, `--json` |
-| `research code-search <query>` | `research_code_search` | `--limit N`, `--json` |
+| `research code-search <query>` | `research_code_search` | `--limit N`, `--library OWNER/REPO`, `--json` |
 | `research paper-search <query>` | `research_paper_search` | `--limit N`, `--json` |
 | `research fetch <url>` | `research_fetch` | `--session S`, `--json` |
 | `research validate <file\|->` | `research_validate_report` | `--verify`, `--fix`, `--session S`, `--json`; exits with code 1 when the report is invalid |

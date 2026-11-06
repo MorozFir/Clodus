@@ -19,8 +19,9 @@ import (
 const (
 	fetchToolName = "research_fetch"
 
-	docsProperties = `,"library":{"type":"string","description":"Library or product whose documentation is searched."},` +
+	docsProperties = `,"library":{"type":"string","description":"Library or product whose documentation is searched; a repository as owner/repo is also answered by DeepWiki."},` +
 		`"version":{"type":"string","description":"Library version; providers without version support ignore it and a note says so."}`
+	codeProperties = `,"library":{"type":"string","description":"Repository as owner/repo; DeepWiki answers only with it."}`
 
 	searchOutputSchema = `{"type":"object","additionalProperties":false,` +
 		`"required":["items","served_by","failures","estimated_cost"],"properties":{` +
@@ -90,8 +91,11 @@ func NewTools(svc *Service) []mcp.Tool {
 func searchTool(get serviceGetter, i int) mcp.Tool {
 	class, description := searchClasses[i].class, searchClasses[i].description
 	properties := searchProperties
-	if class == provider.ClassDocs {
+	switch class {
+	case provider.ClassDocs:
 		properties += docsProperties
+	case provider.ClassCode:
+		properties += codeProperties
 	}
 	return mcp.Tool{
 		Name:        "research_" + string(class) + "_search",

@@ -173,9 +173,9 @@ func newMCPFake(t testing.TB, replies map[string]toolReply) *mcpFake {
 	t.Helper()
 	m := &mcpFake{}
 	server := mcp.NewServer(&mcp.Implementation{Name: "fake", Version: "0.0.1"}, nil)
-	if r, ok := replies["ask_question"]; ok {
-		mcp.AddTool(server, &mcp.Tool{Name: "ask_question", Description: "ask"}, func(_ context.Context, _ *mcp.CallToolRequest, in askIn) (*mcp.CallToolResult, any, error) {
-			m.record("ask_question", map[string]string{"repoName": in.RepoName, "question": in.Question})
+	if r, ok := replies["ask_wiki_question"]; ok {
+		mcp.AddTool(server, &mcp.Tool{Name: "ask_wiki_question", Description: "ask"}, func(_ context.Context, _ *mcp.CallToolRequest, in askIn) (*mcp.CallToolResult, any, error) {
+			m.record("ask_wiki_question", map[string]string{"repoName": in.RepoName, "question": in.Question})
 			return result(r), nil, nil
 		})
 	}
@@ -459,7 +459,7 @@ func newRecorded(t testing.TB) []recordedCase {
 		w.Header().Set("Content-Type", "application/atom+xml")
 		_, _ = w.Write(feed)
 	}))
-	dw := newMCPFake(t, map[string]toolReply{"ask_question": {text: fixtureText(t, "deepwiki-answer.json")}})
+	dw := newMCPFake(t, map[string]toolReply{"ask_wiki_question": {text: fixtureText(t, "deepwiki-answer.json")}})
 	c7 := newMCPFake(t, map[string]toolReply{
 		"resolve-library-id": {text: fixtureText(t, "context7-resolve.json")},
 		"query-docs":         {text: fixtureText(t, "context7-docs.json")},

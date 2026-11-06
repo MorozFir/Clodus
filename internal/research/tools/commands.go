@@ -65,8 +65,10 @@ func newCommand(get serviceGetter) cli.Command {
 	return cli.Command{Group: groupTitle, Cmd: group}
 }
 
-// EN: searchCommand builds `<class>-search <query>`; --library and --version exist on docs-search only.
-// RU: searchCommand строит `<class>-search <query>`; --library и --version есть только у docs-search.
+// EN: searchCommand builds `<class>-search <query>`; --library exists on docs-search and code-search, --version on
+// EN: docs-search only.
+// RU: searchCommand строит `<class>-search <query>`; --library есть у docs-search и code-search, --version только у
+// RU: docs-search.
 func searchCommand(get serviceGetter, i int) *cobra.Command {
 	class := searchClasses[i].class
 	cmd := &cobra.Command{
@@ -79,8 +81,10 @@ func searchCommand(get serviceGetter, i int) *cobra.Command {
 			if cmd.Flags().Changed("limit") && (in.Limit < minLimit || in.Limit > maxLimit) {
 				return &cli.UsageError{Msg: fmt.Sprintf("invalid argument %d for --limit: must be between %d and %d", in.Limit, minLimit, maxLimit)}
 			}
-			if class == provider.ClassDocs {
+			if class == provider.ClassDocs || class == provider.ClassCode {
 				in.Library, _ = cmd.Flags().GetString("library")
+			}
+			if class == provider.ClassDocs {
 				in.Version, _ = cmd.Flags().GetString("version")
 			}
 			if err := validateSearchInput(in); err != nil {
@@ -103,8 +107,11 @@ func searchCommand(get serviceGetter, i int) *cobra.Command {
 	cmd.Flags().Int("limit", 0, "maximum number of results (1-50)")
 	cmd.Flags().Bool("json", false, "print the tool result as one JSON line")
 	if class == provider.ClassDocs {
-		cmd.Flags().String("library", "", "library whose documentation is searched")
+		cmd.Flags().String("library", "", "library whose documentation is searched, or a repository as owner/repo")
 		cmd.Flags().String("version", "", "library version")
+	}
+	if class == provider.ClassCode {
+		cmd.Flags().String("library", "", "repository as owner/repo")
 	}
 	return cmd
 }

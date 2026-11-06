@@ -245,6 +245,27 @@ func TestRoute_TimeoutComesFromSettings(t *testing.T) {
 	assert.Less(t, elapsed, 4*time.Second)
 }
 
+// EN: A provider with a longer minimum attempt timeout finishes after the configured timeout has passed.
+// RU: Провайдер с большим минимальным таймаутом попытки завершается после истечения настроенного таймаута.
+func TestRoute_MinAttemptTimeoutExtendsAttempt(t *testing.T) {
+	slow := testutil.NewFake("a", provider.ClassDocs).
+		Describe(func(d *provider.Descriptor) { d.MinAttemptTimeout = 5 * time.Second }).
+		Do(func(ctx context.Context, _ provider.Query) (provider.Response, error) {
+			select {
+			case <-time.After(60 * time.Millisecond):
+				return provider.Response{Items: []provider.Item{{URL: "https://example.test/a", Title: "a"}}}, nil
+			case <-ctx.Done():
+				return provider.Response{}, ctx.Err()
+			}
+		})
+	r, _ := newRouter(t, asProviders(slow), router.WithTimeout(10*time.Millisecond))
+
+	res, err := r.Route(context.Background(), provider.Query{Class: provider.ClassDocs, Text: "q"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "a", res.ServedBy)
+}
+
 func TestRoute_ProviderContextCancelledOnTimeout(t *testing.T) {
 	var deadlineSet, doneFired atomic.Bool
 	var secondErr atomic.Value

@@ -76,7 +76,11 @@ func TestTools_ListedWithStrictSchemas(t *testing.T) {
 				assert.Equal(t, "string", schemaOf(t, props["library"])["type"])
 				assert.Equal(t, "string", schemaOf(t, props["version"])["type"])
 			} else {
-				assert.NotContains(t, props, "library")
+				if class == provider.ClassCode {
+					assert.Equal(t, "string", schemaOf(t, props["library"])["type"])
+				} else {
+					assert.NotContains(t, props, "library")
+				}
 				assert.NotContains(t, props, "version")
 			}
 

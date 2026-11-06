@@ -145,6 +145,19 @@ func TestCLI_ErrorGoesToStderrWithExitCode1(t *testing.T) {
 	}
 }
 
+// EN: code-search passes the repository of --library to the providers.
+// RU: code-search передает провайдерам репозиторий из --library.
+func TestCLI_CodeSearchPassesLibrary(t *testing.T) {
+	aware := fakeFor("a")
+	h := newHarness(t, harnessOptions{providers: asProviders(aware)})
+
+	_, _, err := runCLI(t, h, "code-search", "--json", "--library", "golang/go", "routing")
+
+	require.NoError(t, err)
+	require.Len(t, aware.Queries(), 1)
+	assert.Equal(t, "golang/go", aware.Queries()[0].Library)
+}
+
 func TestCLI_UsageErrorsExitWithCode2(t *testing.T) {
 	tests := [][]string{
 		{"web-search"},

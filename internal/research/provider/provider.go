@@ -54,6 +54,9 @@ type Descriptor struct {
 	Credential         string
 	Cost               CostModel
 	SupportsVersions   bool
+	// EN: MinAttemptTimeout raises the attempt timeout of a provider that answers slower than the configured one allows.
+	// RU: MinAttemptTimeout поднимает таймаут попытки провайдера, который отвечает дольше, чем позволяет настроенный.
+	MinAttemptTimeout time.Duration
 }
 
 // EN: Query is one search request.

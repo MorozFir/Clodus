@@ -72,8 +72,8 @@ accuracy in percentage points over answered queries). Only free candidates were 
 - Page text is extracted locally in the process. Crawl4AI and Firecrawl did not reach the 10 pp advantage required by the
   decision rule and are not part of the release. OpenAlex and Crossref scored below SearXNG for papers and are not part
   of the default order. Semantic Scholar was excluded by the developer. Paid services were not called.
-- DeepWiki answers only for a named repository (`owner/repo` in the `library` argument); without it the provider is
-  skipped with a note. Context7 needs a library name and a free key.
+- DeepWiki answers only for a named repository (`owner/repo` in the `library` argument of the docs and code tools);
+  without it, or with another form, the provider is skipped with a note. Context7 needs a library name and a free key.
 - Web has no second independent free search provider: if SearXNG is down, the web search fails.
 
 ### Papers gap
