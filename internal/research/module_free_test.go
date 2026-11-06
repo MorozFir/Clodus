@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/zalando/go-keyring"
 	"go.uber.org/fx"
 
 	"github.com/MorozFir/clodus/internal/research/provider"
@@ -13,6 +14,10 @@ import (
 // EN: finding f-afef7866bb2b - research.Module registers the four free adapters; Context7 is disabled without a key.
 // RU: finding f-afef7866bb2b - research.Module регистрирует четыре бесплатных адаптера; Context7 отключен без ключа (причина зависит от хранилища секретов хоста).
 func TestModule_RegistersFreeProviders(t *testing.T) {
+	// EN: The key of the developer in the host keychain or environment must not enable Context7 here.
+	// RU: Ключ разработчика в хранилище хоста или окружении не должен включать здесь Context7.
+	keyring.MockInit()
+	t.Setenv("CLODUS_CONTEXT7_API_KEY", "")
 	inTempDir(t, "research:\n  providers: [arxiv, deepwiki, context7, github-search]\n")
 	var registry *provider.Registry
 

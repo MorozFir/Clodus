@@ -73,8 +73,10 @@ func TestComposeDefinesSearXNGUnderOwnProfile(t *testing.T) {
 	assert.NotEmpty(t, hc["test"], "the healthcheck has a test command")
 }
 
-// EN: Every published port is bound to 127.0.0.1 and the settings file is mounted read-only.
-// RU: Каждый публикуемый порт привязан к 127.0.0.1, а файл настроек смонтирован только для чтения.
+// EN: Every published port is bound to 127.0.0.1, searxng listens on the loopback interface of the host network, and the
+// EN: settings file is mounted read-only.
+// RU: Каждый публикуемый порт привязан к 127.0.0.1, searxng слушает интерфейс loopback сети хоста, а файл настроек смонтирован
+// RU: только для чтения.
 func TestComposePublishesOnLoopbackAndMountsSettingsReadOnly(t *testing.T) {
 	compose := bLoadYAML(t, "deploy/compose.yaml")
 	services := bMap(t, compose, "services")
@@ -85,7 +87,11 @@ func TestComposePublishesOnLoopbackAndMountsSettingsReadOnly(t *testing.T) {
 		require.True(t, ok, "service %s is not a mapping", name)
 		ports, _ := svc["ports"].([]any)
 		if name == "searxng" {
-			require.NotEmpty(t, ports, "searxng publishes its port")
+			assert.Equal(t, "host", svc["network_mode"], "searxng uses the host network")
+			assert.Empty(t, ports, "the host network publishes no ports")
+			env := bStrings(t, svc["environment"])
+			assert.Contains(t, env, "GRANIAN_HOST=127.0.0.1", "searxng listens on the loopback interface only")
+			assert.Contains(t, env, "GRANIAN_PORT=18080", "searxng listens on the default base_url port")
 		}
 		for _, p := range ports {
 			switch v := p.(type) {

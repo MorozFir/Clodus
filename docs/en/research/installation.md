@@ -142,7 +142,9 @@ docker compose -f deploy/compose.yaml --profile searxng up -d --wait searxng
 `clodus setup --searxng managed` runs this command (time limit 3 minutes) and then probes the instance.
 
 - Image `searxng/searxng:2026.10.15-b00212a83`, pinned to a version tag.
-- The port is published on `127.0.0.1:18080` only; the default `research.searxng.base_url` is
+- The container uses the host network (`network_mode: host`), so its outbound traffic follows the host routes and
+  firewall, including a VPN. Docker Desktop needs host networking enabled.
+- The server listens on `127.0.0.1:18080` only; the default `research.searxng.base_url` is
   `http://127.0.0.1:18080`. The instance is local-only by default.
 - `deploy/searxng/settings.yml` is mounted read-only: JSON output enabled, limiter and image proxy off, Bing and Yahoo
   enabled, engines that refuse unattended queries disabled.
