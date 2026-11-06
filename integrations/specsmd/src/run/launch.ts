@@ -1,6 +1,9 @@
-// EN: The only Orca launch builder: the two-step launch `terminal create` + `orchestration worker-start --terminal`.
-// RU: Единственный построитель запуска Orca: двухшаговый запуск `terminal create` + `orchestration worker-start --terminal`.
+// EN: The only Orca launch builder: the two-step launch `terminal create` + `orchestration worker-start --terminal`,
+// EN: with the readiness wait `terminal wait --for tui-idle` between the two steps.
+// RU: Единственный построитель запуска Orca: двухшаговый запуск `terminal create` + `orchestration worker-start --terminal`
+// RU: с ожиданием готовности `terminal wait --for tui-idle` между двумя шагами.
 import { MODEL_ID_PATTERN } from "../models/config/check.js";
+import { WAIT_TIMEOUT_MS } from "./launch-wait.js";
 import { RunConfigError } from "./types.js";
 
 // EN: Placeholder of the terminal handle printed by `prepare`.
@@ -20,6 +23,9 @@ export interface OrcaLaunchInput {
 
 export interface OrcaLaunch {
   readonly prepare: string[];
+  // EN: Readiness wait run after `prepare` and before `argv`: returns once the agent of the terminal is idle.
+  // RU: Ожидание готовности после `prepare` и до `argv`: завершается, когда агент терминала простаивает.
+  readonly wait: string[];
   readonly argv: string[];
 }
 
@@ -64,16 +70,20 @@ export function workerEnvironment(
 }
 
 /**
- * EN: The two launch arrays of an Orca bolt worker. `prepare` creates the worker terminal in the bolt worktree with
- * EN: the worker command `env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model>
- * EN: [--effort <effort>] --permission-mode dontAsk --settings <profile>` (paths single-quoted); `argv` hands the
- * EN: terminal printed by `prepare` (placeholder `{terminal}`) the brief with `orchestration worker-start`. Every value
- * EN: is one array element; the worktree is always `path:<absolute path>`.
- * RU: Два массива запуска рабочего болта Orca. `prepare` создает терминал рабочего в worktree болта с командой рабочего
- * RU: `env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model> [--effort <effort>]
- * RU: --permission-mode dontAsk --settings <profile>` (пути в одинарных кавычках); `argv` передает терминалу,
- * RU: напечатанному `prepare` (заполнитель `{terminal}`), задание через `orchestration worker-start`. Каждое значение -
- * RU: один элемент массива; worktree всегда `path:<абсолютный путь>`.
+ * EN: The launch arrays of an Orca bolt worker, run in the order `prepare`, `wait`, `argv`. `prepare` creates the
+ * EN: worker terminal in the bolt worktree with the worker command `env AIDLC_ROLE=worker AIDLC_BACKEND=orca
+ * EN: AIDLC_BOLT=<bolt> AIDLC_COORDINATOR_ROOT=<root> claude --model <model> [--effort <effort>] --permission-mode
+ * EN: dontAsk --settings <profile>` (paths single-quoted); `wait` (`terminal wait --terminal {terminal} --for tui-idle
+ * EN: --timeout-ms <n>`) returns once the agent of the terminal printed by `prepare` is idle; `argv` hands that terminal
+ * EN: (placeholder `{terminal}`) the brief with `orchestration worker-start`. Every value is one array element; the
+ * EN: worktree is always `path:<absolute path>`.
+ * RU: Массивы запуска рабочего болта Orca, выполняемые в порядке `prepare`, `wait`, `argv`. `prepare` создает терминал
+ * RU: рабочего в worktree болта с командой рабочего `env AIDLC_ROLE=worker AIDLC_BACKEND=orca AIDLC_BOLT=<bolt>
+ * RU: AIDLC_COORDINATOR_ROOT=<root> claude --model <model> [--effort <effort>] --permission-mode dontAsk --settings
+ * RU: <profile>` (пути в одинарных кавычках); `wait` (`terminal wait --terminal {terminal} --for tui-idle --timeout-ms
+ * RU: <n>`) завершается, когда агент терминала, напечатанного `prepare`, простаивает; `argv` передает этому терминалу
+ * RU: (заполнитель `{terminal}`) задание через `orchestration worker-start`. Каждое значение - один элемент массива;
+ * RU: worktree всегда `path:<абсолютный путь>`.
  */
 export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
   checkLaunchValue("bolt", input.bolt);
@@ -106,6 +116,17 @@ export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
       "--command",
       command,
       "--json",
+    ],
+    wait: [
+      input.binary,
+      "terminal",
+      "wait",
+      "--terminal",
+      TERMINAL_PLACEHOLDER,
+      "--for",
+      "tui-idle",
+      "--timeout-ms",
+      String(WAIT_TIMEOUT_MS),
     ],
     argv: [
       input.binary,

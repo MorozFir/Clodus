@@ -210,9 +210,14 @@ For the current stage, follow the bolt type definition:
      type (test author, implementer, verifiers, refuters) at the stage boundaries, in the bolt worktree, and passes
      the outputs on. A bolt that needs the full worker profile (roles spawned by the worker itself, a visible
      terminal, surviving a coordinator restart) runs on `orca`.
-   - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal, put
-     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that argv as given; note the
-     dispatch id and wait for the worker's completion message (`worker_done`) through Orca orchestration.
+   - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal and
+     note the terminal handle it prints. Put that handle in place of `{terminal}` in `launch.wait` and run it as
+     given: it returns once the agent of the terminal is idle (`terminal wait --for tui-idle`), so the task is never
+     sent to an agent that is still starting or updating. When the wait fails or times out, stop: do not run
+     `launch.argv`, report that the agent of terminal `<handle>` did not become ready within the timeout of
+     `launch.wait`, and wait for the human. After a successful wait put the same handle in place of `{terminal}` in
+     `launch.argv` and run that argv as given; note the dispatch id and wait for the worker's completion message
+     (`worker_done`) through Orca orchestration.
 
    The backend and the rule that selected it are read from the output of `aidlc-run start` and are never chosen by
    hand. The decision table is in `docs/en/execution/guide.md`.

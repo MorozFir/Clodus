@@ -27,6 +27,7 @@ owned_paths:
   - integrations/specsmd/src/run/launch*.ts
   - integrations/specsmd/src/run/start*.ts
   - third_party/specsmd/patches/**
+  - third_party/specsmd/UPSTREAM.yaml
   - .specsmd/aidlc/skills/construction/bolt-start.md
 requires_units: []
 blocks: false
