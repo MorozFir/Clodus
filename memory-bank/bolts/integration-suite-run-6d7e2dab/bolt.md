@@ -3,15 +3,15 @@ id: integration-suite-run-6d7e2dab
 unit: integration-suite
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - suite-configuration
   - suite-after-integrate
   - suite-before-finish
   - suite-skip-human-only
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-06T16:45:00.000Z
+completed: "2026-11-06T18:56:19Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
