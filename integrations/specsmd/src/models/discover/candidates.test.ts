@@ -302,3 +302,42 @@ describe("candidate sources", () => {
     expect(listed.notes).toEqual(["untiered: model-a", "untiered: model-b"]);
   });
 });
+
+// EN: Reserved ids (AC-2 of discover-reserved-ids): one defined outcome, a rejected candidate with the path of its id.
+// RU: Зарезервированные идентификаторы (AC-2 discover-reserved-ids): один определенный исход, кандидат отклоняется с путем его идентификатора.
+describe("reserved candidate ids", () => {
+  const RESERVED = ["__proto__", "constructor", "prototype"] as const;
+
+  it.each(RESERVED)("a candidate file rejects the id %s", (id) => {
+    const file = candidateFile(
+      JSON.stringify({
+        schema: CANDIDATES_SCHEMA,
+        models: [{ id, tier: "fast" }],
+      }),
+      "c.json",
+    );
+    expect(() => parseCandidateFile(file, "client-a")).toThrow(
+      /models\[0\]\.id/,
+    );
+    expect(() => parseCandidateFile(file, "client-a")).toThrow(id);
+  });
+
+  it.each(RESERVED)("a plain list line rejects the id %s", (id) => {
+    expect(() => parseListOutput(`model-a\n${id}`)).toThrow(id);
+  });
+
+  it.each(RESERVED)("a JSON list rejects the id %s as a string", (id) => {
+    expect(() => parseListOutput(JSON.stringify(["model-a", id]))).toThrow(id);
+  });
+
+  it.each(RESERVED)("a JSON list rejects the id %s in an object", (id) => {
+    expect(() =>
+      parseListOutput(JSON.stringify([{ id, tier: "fast" }])),
+    ).toThrow(id);
+  });
+
+  it("ids that only contain a reserved word stay valid", () => {
+    const set = parseListOutput("constructor-1\nmy-prototype\n__proto__x");
+    expect(ids(set)).toEqual(["constructor-1", "my-prototype", "__proto__x"]);
+  });
+});

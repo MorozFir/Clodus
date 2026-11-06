@@ -24,6 +24,10 @@ const WITH_FAILING = join(CANDIDATE_DIR, "with-failing.yaml");
 const TIERED_FOR_LIST = join(CANDIDATE_DIR, "tiered-for-list.yaml");
 const NOW = "2026-10-14T12:00:00Z";
 
+// EN: Ids that are never model ids and must never reach an object key; discovery rejects them like other invalid ids.
+// RU: Идентификаторы, которые не бывают идентификаторами моделей и не должны становиться ключами объектов; обнаружение отклоняет их как прочие неверные идентификаторы.
+const RESERVED_IDS = ["__proto__", "constructor", "prototype"] as const;
+
 let clientLog = "";
 let listLog = "";
 
@@ -685,6 +689,57 @@ describe("discover command", () => {
     expect(doctor.code).not.toBe(5);
   });
 
+  it.each(RESERVED_IDS)(
+    "reserved candidate id %s from a candidate file is rejected with exit 5 and no file is written",
+    async (id) => {
+      const root = makeRoot();
+      const before = snapshot(root);
+      const run = await discover(root, [
+        "--client",
+        "client-a",
+        "--candidates",
+        candidateFile(
+          JSON.stringify({
+            schema: "aidlc-models-candidates/v1",
+            models: [{ id, tier: "fast" }],
+          }),
+          "c.json",
+        ),
+      ]);
+      expect(run.code).toBe(5);
+      // EN: The message names the id, as for other invalid ids.
+      // RU: Сообщение называет идентификатор, как у прочих неверных идентификаторов.
+      expect(run.stderr).toContain(id);
+      expect(snapshot(root)).toEqual(before);
+    },
+  );
+
+  it.each(RESERVED_IDS)(
+    "reserved candidate id %s next to a valid id rejects the whole run",
+    async (id) => {
+      const root = makeRoot();
+      const before = snapshot(root);
+      const run = await discover(root, [
+        "--client",
+        "client-a",
+        "--candidates",
+        candidateFile(
+          JSON.stringify({
+            schema: "aidlc-models-candidates/v1",
+            models: [
+              { id: "model-a", tier: "fast" },
+              { id, tier: "standard" },
+            ],
+          }),
+          "c.json",
+        ),
+      ]);
+      expect(run.code).toBe(5);
+      expect(run.stderr).toContain(id);
+      expect(snapshot(root)).toEqual(before);
+    },
+  );
+
   it("any candidate id is rejected exactly when it fails the id pattern (property)", async () => {
     const root = makeRoot();
     const before = snapshot(root);
@@ -722,7 +777,13 @@ describe("discover command", () => {
         ]);
         // EN: Ids starting with a dash are rejected as option-like (finding f-8e6efecf638c), so they take the exit-5 branch.
         // RU: Идентификаторы, начинающиеся с дефиса, отклоняются как похожие на опции (finding f-8e6efecf638c), поэтому идут по ветке кода 5.
-        if (/^[A-Za-z0-9._:/@-]+$/.test(id) && !id.startsWith("-")) {
+        // EN: Reserved ids are rejected too; example tests with fixed inputs cover them, not the seed.
+        // RU: Зарезервированные идентификаторы тоже отклоняются; их покрывают примеры с фиксированными входами, а не зерно.
+        if (
+          /^[A-Za-z0-9._:/@-]+$/.test(id) &&
+          !id.startsWith("-") &&
+          !(RESERVED_IDS as readonly string[]).includes(id)
+        ) {
           expect(run.code).toBe(0);
           const tiers = clientOf(iterationRoot, "client-a")["tiers"] as Record<
             string,
