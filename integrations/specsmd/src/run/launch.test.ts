@@ -2,6 +2,8 @@
 // EN: AC-3; worker-permission-profile AC-3, Orca half). The shell string of `--command` is split by `sh`.
 // RU: Тесты построителя запуска Orca (runner-plan PC-10; bolt-runner-contract EC-2, EC-3; stage-delegation-reconcile
 // RU: AC-3; worker-permission-profile AC-3, половина Orca). Строку оболочки `--command` разбирает `sh`.
+// EN: Readiness wait of the launch (story worker-launch-waits-ready AC-1, AC-2).
+// RU: Ожидание готовности запуска (история worker-launch-waits-ready AC-1, AC-2).
 import { spawnSync } from "node:child_process";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -9,8 +11,10 @@ import {
   TERMINAL_PLACEHOLDER,
   buildOrcaLaunch,
   checkLaunchValue,
+  type OrcaLaunch,
   type OrcaLaunchInput,
 } from "./launch.js";
+import { waitTimeoutMessage } from "./launch-wait.js";
 
 const INPUT: OrcaLaunchInput = {
   binary: "orca-ide",
@@ -218,5 +222,71 @@ describe("buildOrcaLaunch", () => {
       }),
       { includeErrorInReport: true },
     );
+  });
+});
+
+// EN: The readiness wait of a launch, `undefined` when the launch has none.
+// RU: Ожидание готовности запуска, `undefined`, если его нет.
+const waitOf = (launch: OrcaLaunch): readonly string[] | undefined =>
+  (launch as OrcaLaunch & { readonly wait?: readonly string[] }).wait;
+
+// EN: Readiness wait between `prepare` and `argv` (story worker-launch-waits-ready AC-1, AC-2).
+// RU: Ожидание готовности между `prepare` и `argv` (история worker-launch-waits-ready AC-1, AC-2).
+describe("buildOrcaLaunch readiness wait", () => {
+  it("worker-launch-waits-ready#AC-1 wait is terminal wait --terminal {terminal} --for tui-idle of the same binary", () => {
+    // EN: Arrange: launches of several resolved binaries.
+    // RU: Подготовка: запуски для нескольких разрешенных программ.
+    for (const binary of ["orca-ide", "orca", "orca-dev", "/opt/orca/bin/orca"]) {
+      // EN: Act.
+      // RU: Действие.
+      const launch = buildOrcaLaunch({ ...INPUT, binary });
+      const wait = waitOf(launch);
+
+      // EN: Assert: the wait names the terminal printed by `prepare` and the idle state of the agent.
+      // RU: Проверка: ожидание называет терминал, напечатанный `prepare`, и состояние простоя агента.
+      expect(Array.isArray(wait), binary).toBe(true);
+      expect(wait?.slice(0, 7), binary).toEqual([
+        binary,
+        "terminal",
+        "wait",
+        "--terminal",
+        TERMINAL_PLACEHOLDER,
+        "--for",
+        "tui-idle",
+      ]);
+      expect(launch.prepare[0], binary).toBe(binary);
+      expect(launch.argv[0], binary).toBe(binary);
+    }
+  });
+
+  it("worker-launch-waits-ready#AC-2 the wait argv carries a positive --timeout-ms so a wait cannot hang", () => {
+    // EN: Arrange and act.
+    // RU: Подготовка и действие.
+    const wait = waitOf(buildOrcaLaunch(INPUT)) ?? [];
+
+    // EN: Assert: one `--timeout-ms` with a positive integer number of milliseconds.
+    // RU: Проверка: один `--timeout-ms` с положительным целым числом миллисекунд.
+    expect(wait.filter((word) => word === "--timeout-ms")).toHaveLength(1);
+    const value = wait[wait.indexOf("--timeout-ms") + 1] ?? "";
+    expect(value).toMatch(/^[1-9]\d*$/);
+  });
+
+  it("worker-launch-waits-ready#AC-2 the timeout message names the terminal", () => {
+    // EN: Arrange: terminal handles of different shapes.
+    // RU: Подготовка: дескрипторы терминалов разной формы.
+    for (const terminal of [
+      "term_0123456789ab",
+      "pty-42",
+      "a1b2c3d4-e5f6-7a8b-9c0d-e1f2a3b4c5d6",
+    ]) {
+      // EN: Act.
+      // RU: Действие.
+      const message = waitTimeoutMessage(terminal);
+
+      // EN: Assert: the message names the terminal and the timeout.
+      // RU: Проверка: сообщение называет терминал и тайм-аут.
+      expect(message, terminal).toContain(terminal);
+      expect(message, terminal).toMatch(/time[sd]? ?out/i);
+    }
   });
 });
