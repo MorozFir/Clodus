@@ -752,14 +752,15 @@ async function registeredWorktrees(
  * EN: `aidlc-run start <bolt> --resume`: continues the latest run of the bolt in its recorded worktree and branch with
  * EN: `resumeRun` (the previous open run is closed as failed). Refuses (exit 3) a bolt without a run, an integrated
  * EN: bolt and a recorded worktree that is not registered in `git worktree list`. No admission, no new worktree and no
- * EN: `aidlc-git bolt start`; an isolated worktree without `node_modules` gets `npm ci` (a worktree with installed
- * EN: dependencies gets no new install) and the brief and the profile are rewritten for the recorded worktree.
+ * EN: `aidlc-git bolt start`; an isolated worktree without a finished install (no install marker, also when an
+ * EN: interrupted `npm ci` left part of `node_modules`) gets `npm ci` (a worktree whose install finished gets no new
+ * EN: install) and the brief and the profile are rewritten for the recorded worktree.
  * RU: `aidlc-run start <bolt> --resume`: продолжает последний запуск болта в записанных worktree и ветке через
  * RU: `resumeRun` (предыдущий открытый запуск закрывается как failed). Отказ (код 3) для болта без запуска,
  * RU: интегрированного болта и записанного worktree, не зарегистрированного в `git worktree list`. Без допуска, нового
- * RU: worktree и `aidlc-git bolt start`; изолированный worktree без `node_modules` получает `npm ci` (worktree с
- * RU: установленными зависимостями новой установки не получает), а задание и профиль переписываются для записанного
- * RU: worktree.
+ * RU: worktree и `aidlc-git bolt start`; изолированный worktree без завершенной установки (нет маркера установки, в том
+ * RU: числе когда прерванный `npm ci` оставил часть `node_modules`) получает `npm ci` (worktree с завершенной установкой
+ * RU: новой установки не получает), а задание и профиль переписываются для записанного worktree.
  */
 async function runResume(
   options: StartOptions,

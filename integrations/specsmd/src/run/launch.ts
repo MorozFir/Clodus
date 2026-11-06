@@ -1,10 +1,16 @@
 // EN: The only Orca launch builder: the two-step launch `terminal create` + `orchestration worker-start --terminal`,
-// EN: with the readiness wait `terminal wait --for tui-idle` between the two steps.
+// EN: with the readiness wait `terminal wait --for tui-idle` between the two steps, and the runner of these steps.
 // RU: Единственный построитель запуска Orca: двухшаговый запуск `terminal create` + `orchestration worker-start --terminal`
-// RU: с ожиданием готовности `terminal wait --for tui-idle` между двумя шагами.
+// RU: с ожиданием готовности `terminal wait --for tui-idle` между двумя шагами, и исполнитель этих шагов.
 import { MODEL_ID_PATTERN } from "../models/config/check.js";
-import { WAIT_TIMEOUT_MS } from "./launch-wait.js";
-import { RunConfigError } from "./types.js";
+import { ExecTimeoutError, formatError } from "../shared/errors.js";
+import type { ExecOptions, ExecResult } from "../shared/exec.js";
+import {
+  WAIT_COMMAND_TIMEOUT_MS,
+  WAIT_TIMEOUT_MS,
+  waitTimeoutMessage,
+} from "./launch-wait.js";
+import { RunConfigError, RunRefusedError, type RunExec } from "./types.js";
 
 // EN: Placeholder of the terminal handle printed by `prepare`.
 // RU: Заполнитель дескриптора терминала, который печатает `prepare`.
@@ -140,6 +146,188 @@ export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
       input.brief,
     ],
   };
+}
+
+// EN: Value at `path` inside parsed JSON, `undefined` when a step of the path is missing or not an object.
+// RU: Значение по пути `path` внутри разобранного JSON, `undefined`, если шаг пути отсутствует или не объект.
+function jsonField(value: unknown, path: readonly string[]): unknown {
+  let current = value;
+  for (const key of path) {
+    if (typeof current !== "object" || current === null) {
+      return undefined;
+    }
+    current = (current as Record<string, unknown>)[key];
+  }
+  return current;
+}
+
+// EN: Parsed JSON of a process output, `undefined` when the output is not JSON.
+// RU: Разобранный JSON вывода процесса, `undefined`, если вывод не JSON.
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    // EN: Not a JSON document. RU: Не документ JSON.
+    return undefined;
+  }
+}
+
+// EN: What Orca said about a failed step: the `error.message` of its JSON (stderr, then stdout), else the first
+// EN: non-empty line of stderr; empty when there is nothing.
+// RU: Что Orca сообщил о сбойном шаге: `error.message` его JSON (stderr, затем stdout), иначе первая непустая строка
+// RU: stderr; пусто, если сообщить нечего.
+function orcaDetail(result: ExecResult): string {
+  for (const text of [result.stderr, result.stdout]) {
+    const message = jsonField(parseJson(text), ["error", "message"]);
+    if (typeof message === "string" && message !== "") {
+      return message;
+    }
+  }
+  return (
+    result.stderr
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line !== "") ?? ""
+  );
+}
+
+// EN: How a step ended for a message: `exited <n>` or `was stopped by <signal>`, with what Orca said.
+// RU: Как завершился шаг, для сообщения: `exited <n>` или `was stopped by <signal>`, со словами Orca.
+function exitText(result: ExecResult): string {
+  const exit =
+    result.status === null
+      ? `was stopped by ${result.signal ?? "a signal"}`
+      : `exited ${String(result.status)}`;
+  const detail = orcaDetail(result);
+  return detail === "" ? exit : `${exit}: ${detail}`;
+}
+
+// EN: Runs one launch step; a process that cannot run is a `RunRefusedError` naming the step.
+// RU: Выполняет один шаг запуска; процесс, который не удалось выполнить, - `RunRefusedError` с именем шага.
+async function runLaunchStep(
+  exec: RunExec,
+  step: string,
+  argv: readonly string[],
+  options?: ExecOptions,
+): Promise<ExecResult> {
+  try {
+    return await exec(argv, options);
+  } catch (error) {
+    throw new RunRefusedError(
+      `Orca launch step ${step} did not complete: ${formatError(error)}`,
+      { cause: error },
+    );
+  }
+}
+
+// EN: The launch array with every `{terminal}` replaced by the handle.
+// RU: Массив запуска, в котором каждый `{terminal}` заменен дескриптором.
+const withTerminal = (argv: readonly string[], handle: string): string[] =>
+  argv.map((word) => word.replaceAll(TERMINAL_PLACEHOLDER, handle));
+
+// EN: Runs `prepare` and returns the terminal handle it printed (`result.terminal.handle` of `terminal create --json`).
+// RU: Выполняет `prepare` и возвращает напечатанный им дескриптор терминала (`result.terminal.handle` из
+// RU: `terminal create --json`).
+async function createTerminal(
+  launch: OrcaLaunch,
+  exec: RunExec,
+): Promise<string> {
+  const created = await runLaunchStep(exec, "prepare", launch.prepare);
+  if (created.status !== 0) {
+    throw new RunRefusedError(
+      `Orca launch step prepare (terminal create) ${exitText(created)}; no worker terminal was created`,
+    );
+  }
+  const handle = jsonField(parseJson(created.stdout), [
+    "result",
+    "terminal",
+    "handle",
+  ]);
+  if (
+    typeof handle !== "string" ||
+    handle === "" ||
+    handle.startsWith("-")
+  ) {
+    throw new RunRefusedError(
+      "Orca launch step prepare (terminal create) printed no terminal handle at result.terminal.handle; the task was not sent",
+    );
+  }
+  return handle;
+}
+
+// EN: Runs the readiness wait for `handle`; any outcome other than a satisfied wait is a refusal with the timeout message
+// EN: of the terminal.
+// RU: Выполняет ожидание готовности для `handle`; любой исход, кроме выполненного ожидания, - отказ с сообщением о
+// RU: тайм-ауте терминала.
+async function waitReady(
+  launch: OrcaLaunch,
+  exec: RunExec,
+  handle: string,
+): Promise<void> {
+  let waited: ExecResult;
+  try {
+    waited = await exec(withTerminal(launch.wait, handle), {
+      timeoutMs: WAIT_COMMAND_TIMEOUT_MS,
+    });
+  } catch (error) {
+    const how =
+      error instanceof ExecTimeoutError
+        ? `the wait process was stopped after ${String(error.timeoutMs)} ms`
+        : `the wait process did not complete: ${formatError(error)}`;
+    throw new RunRefusedError(`${waitTimeoutMessage(handle)} (${how})`, {
+      cause: error,
+    });
+  }
+  if (waited.status !== 0) {
+    throw new RunRefusedError(
+      `${waitTimeoutMessage(handle)} (terminal wait ${exitText(waited)})`,
+    );
+  }
+  const satisfied = jsonField(parseJson(waited.stdout), [
+    "result",
+    "wait",
+    "satisfied",
+  ]);
+  if (satisfied !== true) {
+    throw new RunRefusedError(
+      `${waitTimeoutMessage(handle)} (terminal wait reported the condition as not satisfied)`,
+    );
+  }
+}
+
+/**
+ * EN: Runs an Orca launch through `exec` in the order `prepare`, `wait`, `argv`. The handle `prepare` prints
+ * EN: (`result.terminal.handle` of `terminal create --json`) replaces `{terminal}` in `wait` and `argv`. The wait runs
+ * EN: with a process timeout of `WAIT_COMMAND_TIMEOUT_MS`, above the `WAIT_TIMEOUT_MS` Orca waits, so the process is
+ * EN: never killed before Orca answers. A wait that exits non-zero, reports `result.wait.satisfied` other than `true`,
+ * EN: or is stopped by the process runner is a `RunRefusedError` (exit 3) whose message contains
+ * EN: `waitTimeoutMessage(<handle>)`; `argv` is not run then. A failed `prepare` or `argv` step is a `RunRefusedError`
+ * EN: naming the step. Resolves with the handle after `argv` exited 0.
+ * RU: Выполняет запуск Orca через `exec` в порядке `prepare`, `wait`, `argv`. Дескриптор, напечатанный `prepare`
+ * RU: (`result.terminal.handle` из `terminal create --json`), заменяет `{terminal}` в `wait` и `argv`. Ожидание
+ * RU: выполняется с тайм-аутом процесса `WAIT_COMMAND_TIMEOUT_MS`, большим `WAIT_TIMEOUT_MS`, который ждет Orca,
+ * RU: поэтому процесс никогда не прерывается раньше ответа Orca. Ожидание, завершившееся ненулевым кодом, сообщившее
+ * RU: `result.wait.satisfied`, отличное от `true`, или остановленное запуском процессов, - `RunRefusedError` (код 3),
+ * RU: сообщение которого содержит `waitTimeoutMessage(<handle>)`; `argv` тогда не выполняется. Сбойный шаг `prepare`
+ * RU: или `argv` - `RunRefusedError` с именем шага. Разрешается дескриптором после того, как `argv` завершился с кодом 0.
+ */
+export async function runOrcaLaunch(
+  launch: OrcaLaunch,
+  exec: RunExec,
+): Promise<{ readonly terminal: string }> {
+  const handle = await createTerminal(launch, exec);
+  await waitReady(launch, exec, handle);
+  const started = await runLaunchStep(
+    exec,
+    "argv",
+    withTerminal(launch.argv, handle),
+  );
+  if (started.status !== 0) {
+    throw new RunRefusedError(
+      `Orca launch step argv (orchestration worker-start) for terminal ${handle} ${exitText(started)}`,
+    );
+  }
+  return { terminal: handle };
 }
 
 export interface AgentLaunchInput {

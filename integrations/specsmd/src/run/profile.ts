@@ -3,7 +3,7 @@
 // RU: Профиль разрешений рабочего болта: `memory-bank/bolts/<bolt-id>/run/permissions.json` в форме файла настроек
 // RU: клиента (правила разрешений `allow`, `deny` и режим `dontAsk`).
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { stagePaths, toPathspec } from "../git/commands/commit-paths.js";
 import { loadEffectiveConfig } from "../gate/tests/config.js";
 import { HUMAN_ONLY_GATE_COMMANDS } from "../hook/types.js";
@@ -116,9 +116,23 @@ const PLAIN_COMMANDS = ["date", "echo", "which"] as const;
 // RU: именами программы.
 const ORCA_PRINTED_BINARY = "orca";
 
-// EN: Repository-relative completion script of a bolt; the worker runs it with `node` and the bolt id only.
-// RU: Скрипт завершения болта относительно корня репозитория; рабочий запускает его через `node` только с id болта.
+// EN: Repository-relative completion script of a bolt.
+// RU: Скрипт завершения болта относительно корня репозитория.
 const COMPLETE_SCRIPT = ".specsmd/aidlc/scripts/bolt-complete.cjs";
+
+/**
+ * EN: The completion command of a bolt worker: `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`. The script
+ * EN: is named by its absolute path in the coordinator root, so a file the worker writes at the relative path or in its
+ * EN: worktree is never the one that runs; node resolves the modules of the script (`fs-extra`, `js-yaml`) from the
+ * EN: directory of the script, that is from the root. The profile allows this command and the brief names it.
+ * RU: Команда завершения рабочего болта: `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`. Скрипт назван
+ * RU: абсолютным путем в корне координатора, поэтому файл, записанный рабочим по относительному пути или в своем
+ * RU: worktree, никогда не запускается; node находит модули скрипта (`fs-extra`, `js-yaml`) от каталога скрипта, то
+ * RU: есть в корне. Профиль разрешает эту команду, задание называет ее.
+ */
+export function completionCommand(root: string, bolt: string): string {
+  return `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`;
+}
 
 // EN: Tools without a path argument a worker uses.
 // RU: Инструменты без аргумента пути, которые использует рабочий.
@@ -269,7 +283,7 @@ function allowRules(
     ...GIT_COMMANDS.map(bashRule),
     ...READ_COMMANDS.map(bashRule),
     ...PLAIN_COMMANDS.map(bashRule),
-    bashRule(`node ${COMPLETE_SCRIPT} ${input.bolt}`),
+    bashRule(completionCommand(input.root, input.bolt)),
     ...orcaPrograms(input).map((binary) => bashRule(`${binary} orchestration`)),
     `Bash(${(subagentCommandPrefix(input.worktree).split(";")[0] ?? "").trim()})`,
     `Bash(cd ${input.worktree})`,
@@ -308,14 +322,16 @@ function denyRules(input: ProfileInput): string[] {
 /**
  * EN: Profile of a bolt: writes inside the worktree for the stage paths of the bolt (bolt directory, `owned_paths`, unit
  * EN: directory), the commands of the verification profile, the toolkit launchers, `aidlc-run ask`, local git, `date`,
- * EN: `echo`, `which`, `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` and, for an Orca launch, `orchestration`
+ * EN: `echo`, `which`, `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` (absolute path in the coordinator
+ * EN: root, no relative or worktree form) and, for an Orca launch, `orchestration`
  * EN: of `orca` and of the resolved binaries; `git push`, `gh`, the human-only gate commands (bare and launcher forms)
  * EN: and writes of gate-owned files, `.claude/**` and `run-state.json` are denied. Any other call, `aidlc-run finish`,
  * EN: any other `orca` or `node` command included, is denied without a prompt by `defaultMode: dontAsk`. An
  * EN: `owned_paths` entry with `..` or an absolute path is a `RunRefusedError`.
  * RU: Профиль болта: запись внутри worktree для путей стадии болта (каталог болта, `owned_paths`, каталог модуля),
  * RU: команды профиля проверки, запускающие скрипты инструментария, `aidlc-run ask`, локальный git, `date`, `echo`,
- * RU: `which`, `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` и для запуска Orca `orchestration` для `orca` и
+ * RU: `which`, `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` (абсолютный путь в корне координатора, без
+ * RU: относительной формы и формы worktree) и для запуска Orca `orchestration` для `orca` и
  * RU: разрешенных имен программы; `git push`, `gh`, команды ворот только для человека (голые и через путь скрипта) и
  * RU: запись файлов ворот, `.claude/**` и `run-state.json` запрещены. Любой другой вызов, включая `aidlc-run finish` и
  * RU: любую другую команду `orca` или `node`, запрещается без запроса через `defaultMode: dontAsk`. Запись

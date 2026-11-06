@@ -30,6 +30,7 @@ enables_bolts:
 owned_paths:
   - integrations/specsmd/src/run/profile*.ts
   - integrations/specsmd/src/run/launch*.ts
+  - integrations/specsmd/src/run/brief*.ts
   - integrations/specsmd/src/run/start*.ts
   - integrations/specsmd/src/gate/tests/**
   - integrations/specsmd/src/models/cli/launcher.test.ts

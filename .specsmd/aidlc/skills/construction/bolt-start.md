@@ -212,12 +212,13 @@ For the current stage, follow the bolt type definition:
      terminal, surviving a coordinator restart) runs on `orca`.
    - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal and
      note the terminal handle it prints. Put that handle in place of `{terminal}` in `launch.wait` and run it as
-     given: it returns once the agent of the terminal is idle (`terminal wait --for tui-idle`), so the task is never
-     sent to an agent that is still starting or updating. When the wait fails or times out, stop: do not run
-     `launch.argv`, report that the agent of terminal `<handle>` did not become ready within the timeout of
-     `launch.wait`, and wait for the human. After a successful wait put the same handle in place of `{terminal}` in
-     `launch.argv` and run that argv as given; note the dispatch id and wait for the worker's completion message
-     (`worker_done`) through Orca orchestration.
+     given with a command timeout of 600000 ms, above the `--timeout-ms` of `launch.wait`, so the shell never stops
+     the wait before Orca answers: it returns once the agent of the terminal is idle
+     (`terminal wait --for tui-idle`), so the task is never sent to an agent that is still starting or updating.
+     When the wait fails or times out, stop: do not run `launch.argv`, report that the agent of terminal `<handle>`
+     did not become ready within the timeout of `launch.wait`, and wait for the human. After a successful wait put
+     the same handle in place of `{terminal}` in `launch.argv` and run that argv as given; note the dispatch id and
+     wait for the worker's completion message (`worker_done`) through Orca orchestration.
 
    The backend and the rule that selected it are read from the output of `aidlc-run start` and are never chosen by
    hand. The decision table is in `docs/en/execution/guide.md`.

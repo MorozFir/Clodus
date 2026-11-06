@@ -490,6 +490,17 @@ patches:
     result_sha256:
       .specsmd/aidlc/skills/construction/bolt-start.md: ea84c8085cc71db36a62a9ba5555babc21ae9eddf9c73155af266cfe35994764
     upstreamable: false
+  - id: worker-launch-wait-timeout
+    file: third_party/specsmd/patches/worker-launch-wait-timeout.patch
+    summary: bolt-start skill runs launch.wait with a command timeout above the Orca wait timeout
+    rationale: A shell command timeout below the Orca wait timeout would kill the wait and hide the readiness timeout
+    targets:
+      - .specsmd/aidlc/skills/construction/bolt-start.md
+    base_sha256:
+      .specsmd/aidlc/skills/construction/bolt-start.md: ea84c8085cc71db36a62a9ba5555babc21ae9eddf9c73155af266cfe35994764
+    result_sha256:
+      .specsmd/aidlc/skills/construction/bolt-start.md: 43d52493d4fc03f83cc0865ae83e972a7e9f1cfd30b6bac03088665969758f4f
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"
