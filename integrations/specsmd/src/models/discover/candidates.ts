@@ -9,6 +9,7 @@ import {
   atIndex,
   checkModelId,
   checkTier,
+  FORBIDDEN_KEYS,
   isRecord,
   readYaml,
   rejectUnknown,
@@ -129,14 +130,20 @@ function readEffortMap(value: unknown, issues: Issues): EffortMap | undefined {
   return map;
 }
 
-// EN: Checks a model id and rejects ids starting with `-`, which a client would read as a command option.
-// RU: Проверяет идентификатор модели и отклоняет идентификаторы, начинающиеся с `-`, которые клиент прочел бы как опцию команды.
+// EN: Checks a model id and rejects ids starting with `-`, which a client would read as a command option,
+// EN: and the reserved keys `__proto__`, `constructor` and `prototype`, which must never become object keys.
+// RU: Проверяет идентификатор модели и отклоняет идентификаторы, начинающиеся с `-`, которые клиент прочел бы как опцию команды,
+// RU: и зарезервированные ключи `__proto__`, `constructor` и `prototype`, которые не должны становиться ключами объектов.
 function checkCandidateId(id: unknown, path: string, issues: Issues): boolean {
   if (!checkModelId(id, path, issues)) {
     return false;
   }
   if (typeof id === "string" && id.startsWith("-")) {
     issues.push({ path, message: `model id "${id}" must not start with "-"` });
+    return false;
+  }
+  if (typeof id === "string" && FORBIDDEN_KEYS.has(id)) {
+    issues.push({ path, message: `model id "${id}" is a reserved key` });
     return false;
   }
   return true;
