@@ -81,3 +81,5 @@ Integrate `integration-suite-run-6d7e2dab` first in wave 1: the suite applies to
 ## Replan
 
 2026-11-06T17:06:29Z: developer accepted bolt `worker-launch-fixes-6d7e2dab` (FR-17, unit `worker-launch`, 4 stories) after the first worker failed to start. The unstarted bolts of wave 1 now require it.
+
+2026-11-06T18:39:51Z: developer decided at CP-C of `worker-launch-fixes-6d7e2dab` to fix the four deferred mediums before any later bolt; bolt `worker-launch-hardening-6d7e2dab` added (FR-18, 5 stories) and required by every later bolt.

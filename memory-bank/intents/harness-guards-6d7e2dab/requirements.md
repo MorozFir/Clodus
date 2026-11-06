@@ -3,7 +3,7 @@ intent: harness-guards-6d7e2dab
 phase: inception
 status: inception-complete
 created: 2026-11-06T15:24:57Z
-updated: 2026-11-06T17:06:29Z
+updated: 2026-11-06T18:39:51Z
 git:
   schema: aidlc-git-state/v2
   topic_branch: feature/ecc-adoption
@@ -175,6 +175,16 @@ Scope is the first intent of the adoption program recorded in `inception-log.md`
   - The permission profile allows `orca orchestration` in the bare form that Orca prints to a worker, next to the resolved binary.
   - `aidlc-run start` installs the dependencies of an isolated bolt worktree with `npm ci`; a failure refuses the start and names the command.
   - The profile allows `date`, `echo`, `which` and the completion script of the bolt, which the bolt type requires.
+- **Priority**: Must
+
+### FR-18: Hardening of the worker launch
+- **Description**: Closes the four medium findings deferred at CP-C of `worker-launch-fixes-6d7e2dab` and two environment defects found while running it. Every later bolt of the intent waits for it (developer decision).
+- **Acceptance Criteria**:
+  - The profile allows the completion script only through an absolute path that a worker cannot replace (f-81713ada19c7).
+  - A readiness timeout reaches the coordinator through a production code path, and a test proves that path (f-dba1dd449184); the wait fits the command timeout that the skill names (f-fd42c4e2ecd4).
+  - `--resume` detects an interrupted install (f-716c2df254ad).
+  - The green gate gives the same result inside a worker terminal and in the coordinator: test processes do not inherit `AIDLC_ROLE` and the worker settings.
+  - The launcher tests pass under `umask 002`.
 - **Priority**: Must
 
 ---

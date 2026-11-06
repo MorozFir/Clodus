@@ -13,6 +13,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - worker-launch-hardening-6d7e2dab
   - worker-launch-fixes-6d7e2dab
 enables_bolts:
   - guards-docs-sync-6d7e2dab

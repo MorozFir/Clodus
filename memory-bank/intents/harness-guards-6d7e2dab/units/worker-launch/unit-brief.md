@@ -31,6 +31,7 @@ updated: 2026-11-06T17:06:29.000Z
 | FR | Requirement | Priority |
 |----|-------------|----------|
 | FR-17 | Reliable start of an Orca worker | Must |
+| FR-18 | Hardening of the worker launch | Must |
 
 ## Enforcement
 
@@ -40,9 +41,9 @@ The profile stays deny by default: only the named commands are added.
 
 | Metric | Count |
 |--------|-------|
-| Total Stories | 4 |
-| Must Have | 3 |
-| Should Have | 1 |
+| Total Stories | 9 |
+| Must Have | 7 |
+| Should Have | 2 |
 | Could Have | 0 |
 
 ### Stories
@@ -50,3 +51,8 @@ The profile stays deny by default: only the named commands are added.
 - [ ] **worker-reads-orca-messages**: `orca orchestration` allowed in the form Orca prints - Must - Planned
 - [ ] **worker-worktree-dependencies**: dependencies installed in my worktree - Must - Planned
 - [ ] **worker-profile-basics**: the plain commands the bolt type needs - Should - Planned
+- [ ] **completion-rule-absolute-path**: the completion script allowed only by an absolute path - Must - Planned
+- [ ] **readiness-timeout-reported**: a readiness timeout reported by real code - Must - Planned
+- [ ] **resume-detects-partial-install**: an interrupted install detected on resume - Must - Planned
+- [ ] **green-gate-clean-environment**: the green gate unaffected by my environment - Must - Planned
+- [ ] **launcher-tests-umask**: launcher tests independent of the umask - Should - Planned

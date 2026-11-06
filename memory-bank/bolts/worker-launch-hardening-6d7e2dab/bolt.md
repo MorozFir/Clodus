@@ -1,0 +1,82 @@
+---
+id: worker-launch-hardening-6d7e2dab
+unit: worker-launch
+intent: harness-guards-6d7e2dab
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - completion-rule-absolute-path
+  - readiness-timeout-reported
+  - resume-detects-partial-install
+  - green-gate-clean-environment
+  - launcher-tests-umask
+created: 2026-11-06T18:39:51Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - worker-launch-fixes-6d7e2dab
+enables_bolts:
+  - approval-binding-digest-6d7e2dab
+  - commit-scans-secrets-6d7e2dab
+  - cost-visibility-reporting-6d7e2dab
+  - supply-chain-notices-6d7e2dab
+  - tool-guards-mcp-policy-6d7e2dab
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - integrations/specsmd/src/run/profile*.ts
+  - integrations/specsmd/src/run/launch*.ts
+  - integrations/specsmd/src/run/start*.ts
+  - integrations/specsmd/src/gate/tests/**
+  - integrations/specsmd/src/models/cli/launcher.test.ts
+  - integrations/specsmd/src/shared/launchers.test.ts
+  - third_party/specsmd/patches/**
+  - third_party/specsmd/UPSTREAM.yaml
+  - .specsmd/aidlc/skills/construction/bolt-start.md
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 7
+    risk:
+      - security
+    rationale: score 7 (2+1+2+2), risk security -> medium+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: worker-launch-hardening-6d7e2dab
+
+## Overview
+
+Close the deferred findings of `worker-launch-fixes-6d7e2dab` and the environment defects of the worker flow.
+
+## Objective
+
+Requirement FR-18 in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`. Every later bolt of the intent waits for this bolt.
+
+## Stories Included
+
+- **completion-rule-absolute-path**: the completion script allowed only by an absolute path (Must)
+- **readiness-timeout-reported**: a readiness timeout reported by real code (Must)
+- **resume-detects-partial-install**: an interrupted install detected on resume (Must)
+- **green-gate-clean-environment**: the green gate unaffected by my environment (Must)
+- **launcher-tests-umask**: launcher tests independent of the umask (Should)
+
+## Expected Outputs
+
+- Code, tests and the skill patch under `owned_paths`.
+
+## Dependencies
+
+- worker-launch-fixes-6d7e2dab

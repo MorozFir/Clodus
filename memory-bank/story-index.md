@@ -454,3 +454,8 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [ ] **worker-reads-orca-messages.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): `orca orchestration` allowed in the form Orca prints
 - [ ] **worker-worktree-dependencies.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): dependencies installed in my worktree
 - [ ] **worker-profile-basics.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): the plain commands the bolt type needs
+- [ ] **completion-rule-absolute-path.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): the completion script allowed only by an absolute path
+- [ ] **readiness-timeout-reported.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): a readiness timeout reported by real code
+- [ ] **resume-detects-partial-install.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): an interrupted install detected on resume
+- [ ] **green-gate-clean-environment.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): the green gate unaffected by my environment
+- [ ] **launcher-tests-umask.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): launcher tests independent of the umask
