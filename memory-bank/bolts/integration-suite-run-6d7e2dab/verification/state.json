@@ -1,0 +1,162 @@
+{
+  "abort": null,
+  "attempts": {},
+  "base_commit": "b94b689d66ec307c06a1f431d8048563ae47682f",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "checkpoints": {},
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_fix_attempts": 2,
+      "max_fix_passes": 1,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      },
+      "rule_version": 2
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/specsmd/src/git/suite/suite.ts",
+      "integrations/specsmd/src/git/suite/results.ts"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-11-06T16:48:45Z",
+  "escalation": null,
+  "fix_passes_used": 0,
+  "history": [
+    {
+      "at": "2026-11-06T16:48:45Z",
+      "event": "init",
+      "to": "planning"
+    }
+  ],
+  "last_green": null,
+  "last_red": null,
+  "last_red_pass": null,
+  "lock_epoch": 0,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "planning",
+  "round": 0,
+  "round_stats": [],
+  "schema": "aidlc-loop-state/v1",
+  "updated": "2026-11-06T16:48:45Z"
+}
