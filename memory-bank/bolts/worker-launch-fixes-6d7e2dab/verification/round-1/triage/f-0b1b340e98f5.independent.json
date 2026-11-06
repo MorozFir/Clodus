@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-fixes-6d7e2dab",
+  "round": 1,
+  "finding": "f-0b1b340e98f5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start-install.ts:32-36",
+      "note": "firstLine splits stderr on newlines, trims, and returns the first non-empty line with no preference for error lines over warning lines."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start-install.ts:61-69",
+      "note": "On a non-zero exit the refusal message is built as '<command> in <worktree> exited N: <firstLine(stderr)>', so a leading 'npm warn ...' line is shown in the place of the cause."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/worker-worktree-dependencies.md:23",
+      "note": "AC-2 requires the refusal to name the command, which the message still does; the defect is limited to the quoted cause line."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the refusal message quotes a warning line instead of the error when npm ci writes warnings to stderr before its error lines. start-install.ts:32-36 returns the first non-empty stderr line with no filtering by level, and lines 66-68 append it after the exit status as the apparent cause, so stderr of the form 'npm warn ...' followed by 'npm error ...' yields a message that quotes the warning. The command and worktree are still named, so AC-2 is met and the issue stays a low-severity misleading error message as reported."
+}

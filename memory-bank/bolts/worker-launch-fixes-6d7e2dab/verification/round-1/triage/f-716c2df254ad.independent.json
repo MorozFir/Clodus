@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-fixes-6d7e2dab",
+  "round": 1,
+  "finding": "f-716c2df254ad",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start-install.ts:26-28",
+      "note": "dependenciesInstalled is only existsSync(join(worktree, \"node_modules\")); a partly written tree counts the same as a finished install"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start-install.ts:52-70",
+      "note": "on an exec rejection or a non-zero exit, installDependencies throws RunRefusedError and does not remove node_modules or record that the install did not finish"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:798-807",
+      "note": "resume skips installDependencies whenever dependenciesInstalled is true; the comment names a start that stopped before the install as a case to repair, but a stop during npm ci is not detected"
+    },
+    {
+      "ref": "package.json:11",
+      "note": "the root prepare script builds dist, so npm ci can fail after node_modules has been written"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-gate:14-19",
+      "note": "when dist is missing, the launcher exits 5 with the npm ci hint, so the worker cannot run gates"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/worker-worktree-dependencies.md:16-24",
+      "note": "AC-3 skips the install only for installed dependencies, and the story goal is that tests run without a human"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether the resume check can tell a completed npm ci from a node_modules directory left by a failed or interrupted one. start-install.ts:26-28 checks only that the directory exists, start-install.ts:61-70 leaves the tree as it is on failure, and start.ts:802-807 then skips the install, so a resume after a prepare-script failure or a killed npm ci starts the worker without dist (aidlc-gate exit 5). AC-3 allows skipping the install only when dependencies are installed, which a partial tree is not, and medium fits because the trigger needs a failed or interrupted install first."
+}

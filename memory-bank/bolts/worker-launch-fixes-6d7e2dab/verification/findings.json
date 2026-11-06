@@ -1,0 +1,1153 @@
+{
+  "bolt": "worker-launch-fixes-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "0b1b340e98f539feb99da4b1c75a7bc6583f7dd209bf92f059f8efa51964cb18",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "30a9f4d35f48",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:17:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:33Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-0b1b340e98f5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-error-message",
+        "claim": "The refusal message appends the first non-empty stderr line, which for npm is typically an `npm warn` line printed before the actual `npm error` lines, so the message names the wrong cause.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: prefer the first line matching /^npm (error|ERR!)/ and fall back to firstLine: `const line = firstMatching(result.stderr, /^npm (?:error|ERR!)/) ?? firstLine(result.stderr);`",
+            "ref": "integrations/specsmd/src/run/start-install.ts:66",
+            "role": "missing-guard"
+          },
+          {
+            "note": "firstLine returns the first non-empty line regardless of level",
+            "ref": "integrations/specsmd/src/run/start-install.ts:32-36",
+            "role": "source"
+          },
+          {
+            "note": "Wrap with context",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          }
+        ],
+        "impact": "The human sees a deprecation warning as the cause of a refused start and has to rerun npm ci by hand to find the error. Stays low: the command and worktree are named.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start-install.ts",
+          "line_end": 69,
+          "line_start": 66,
+          "snippet": "const line = firstLine(result.stderr);",
+          "symbol": "installDependencies"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Quote the npm error line in the refusal so the message carries the cause.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"names the npm error line, not a warning\", async () => {\n  const worktree = makeTempDir(\"aidlc-install-\");\n  writeFileSync(join(worktree, \"package-lock.json\"), LOCKFILE);\n  const exec: RunExec = (argv) => Promise.resolve({ argv, status: 1, signal: null, stdout: \"\", stderr: \"npm warn deprecated inflight@1.0.6: not supported\\nnpm error code ECONNRESET\\n\", stdoutBytes: Buffer.from(\"\"), durationMs: 1 });\n  const error = await installDependencies(worktree, exec).catch((e: unknown) => e);\n  expect((error as Error).message).toContain(\"ECONNRESET\");\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "worker-worktree-dependencies#AC-2",
+        "title": "Install refusal quotes the first stderr line, usually an npm warning",
+        "trigger": "npm ci prints `npm warn deprecated inflight@1.0.6: ...` and then `npm error code ECONNRESET`; the refusal reads 'dependency install failed: npm ci in <wt> exited 1: npm warn deprecated inflight@1.0.6: ...'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Low: wording of a refusal message; the refusal itself works",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0b1b340e98f5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "1bc525510d934d99d26a629a8c226dde925cfa2c98eda925850acfe6d8f37ebe",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cff95a349e4c",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:34Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-1bc525510d93",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model acting as a bolt worker that can edit package.json or package-lock.json",
+          "gain": "execution of install scripts in the coordinator process on the next start or resume"
+        },
+        "category": "supply-chain",
+        "claim": "installDependencies runs `npm ci` without `--ignore-scripts` in the bolt worktree from the coordinator process, so install scripts of the worktree's package.json and of its locked dependencies execute with coordinator privileges and outside the worker permission profile.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Resume installs into the recorded worktree that the previous worker could write.",
+            "ref": "integrations/specsmd/src/run/start.ts:804-806",
+            "role": "source"
+          },
+          {
+            "note": "INSTALL_COMMAND is `npm ci` without `--ignore-scripts`.",
+            "ref": "integrations/specsmd/src/run/start-install.ts:20",
+            "role": "missing-guard"
+          },
+          {
+            "note": "npm ci executed in the worktree by the coordinator.",
+            "ref": "integrations/specsmd/src/run/start-install.ts:52",
+            "role": "sink"
+          }
+        ],
+        "impact": "Code from the worktree runs in the coordinator's context without the hook profile. Graded info: the same repository code is already executed by the verification commands (vitest, npm run build/lint/typecheck) during the bolt, and a worker already reaches code execution through them, so no new trust boundary is crossed today; it would rise to medium if worker code execution through the verification commands were contained.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start-install.ts",
+          "line_end": 52,
+          "line_start": 52,
+          "snippet": "const result = await exec(INSTALL_COMMAND, {",
+          "symbol": "installDependencies"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Run the install with `--ignore-scripts` unless the project needs install scripts, or document that `aidlc-run start` executes the worktree's install scripts with coordinator privileges.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-829",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "npm ci in the bolt worktree runs lifecycle scripts outside any profile",
+        "trigger": "On `aidlc-run start <bolt> --resume` for an isolated run whose worktree has no node_modules, start.ts:804-806 runs npm ci in the recorded worktree; if a worker of that bolt changed package.json or package-lock.json (owned_paths covering them) to add a `preinstall` script or a dependency with an install script, that script runs during the coordinator's start command. On a fresh start (start.ts:678) the same happens for scripts present at the tip of the topic branch."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Info only",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "2db3fe33555a70dd528321c2ad14370fdb70a1ea8bf6e96c19957963a616dad5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "281a296a16aa",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:34Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-2db3fe33555a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "On a failed or timed-out wait the skill stops after `prepare` but names no cleanup, so the run entry stays `starting`, the brief and profile stay written and the created terminal keeps an agent running in dontAsk mode.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: name the recovery in the failure branch, e.g. 'close terminal <handle> and run `aidlc-run start <bolt-id> --resume` once the agent is ready, or end the run with `aidlc-run finish <bolt-id> --outcome failed`'.",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:216-218",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the run is recorded starting before the launch steps are printed",
+            "ref": "integrations/specsmd/src/run/start.ts:641-663",
+            "role": "source"
+          },
+          {
+            "note": "a later start is refused while the run is active",
+            "ref": "integrations/specsmd/src/run/start.ts:207-210",
+            "role": "sink"
+          }
+        ],
+        "impact": "A human has to find and close the terminal and choose between resume and a manual state fix; a stray agent with the worker profile stays open. Raise if the agent of t-1 later accepts input from another source.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/construction/bolt-start.md",
+          "line_end": 218,
+          "line_start": 216,
+          "snippet": "`launch.wait`, and wait for the human. After a successful wait put the same handle in place of `{terminal}` in",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give the timeout branch of the skill a defined end state for the terminal and the run entry.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "worker-launch-waits-ready#AC-2",
+        "severity": "low",
+        "spec_ref": "worker-launch-waits-ready#AC-2",
+        "title": "Failed wait leaves a starting run and a live worker terminal",
+        "trigger": "launch.wait times out for terminal t-1; the coordinator stops as instructed; later `aidlc-run start <bolt>` is refused with 'bolt <bolt> is already running', and `--resume` creates a second terminal while t-1 stays open."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Low: a failed wait is reported and the run can be retried by hand",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "6e99449f5c563c4ca7d226733e4570e2c5995d9063de5f8824954f24a4f77053",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0afb07c21dd3",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:17:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:33Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-6e99449f5c56",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The ordering assertion uses item.indexOf(\"launch.wait\") < item.lastIndexOf(\"launch.argv\"), so a skill text that runs launch.argv before launch.wait still passes as long as launch.argv is mentioned again later (for example in the 'do not run `launch.argv`' timeout clause).",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "first wait vs last argv",
+            "ref": "integrations/specsmd/src/run/start.test.ts:1553-1555",
+            "role": "test"
+          },
+          {
+            "note": "launch.argv appears in the timeout clause and in the success clause",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:216-219",
+            "role": "spec"
+          }
+        ],
+        "impact": "Task-before-ready ordering in the skill, the only place that sequences execution, can regress unnoticed; low because the regression needs a later mention of launch.argv, which the current timeout clause already provides.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start.test.ts",
+          "line_end": 1555,
+          "line_start": 1553,
+          "snippet": "expect(item.indexOf(\"launch.wait\")).toBeLessThan(",
+          "symbol": "aidlc-run start readiness wait of the Orca launch > worker-launch-waits-ready#AC-1 the bolt-start skill runs the wait between prepare and argv and stops on its timeout"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Compare the first instruction that runs launch.argv with the instruction that runs launch.wait (first occurrence of each), not first-vs-last occurrence.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const runWait = item.search(/`launch\\.wait` and run it/);\nexpect(runWait).toBeGreaterThanOrEqual(0);\nexpect(item.indexOf(\"launch.argv\")).toBeGreaterThan(item.indexOf(\"launch.wait\"));"
+        },
+        "rule": "worker-launch-waits-ready#AC-1",
+        "severity": "low",
+        "spec_ref": "worker-launch-waits-ready#AC-1",
+        "title": "Skill order check compares first launch.wait with last launch.argv",
+        "trigger": "Rewrite the orca item as 'run launch.prepare, put the handle in launch.argv and run it, then run launch.wait; when the wait times out, stop: do not run launch.argv' and the test at start.test.ts:1520 stays green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Low: precision of a test on skill text; the order is correct",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-6e99449f5c56.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "716c2df254ad106f8a98e464744eb7425d9e22eb6c8362bb8069b50cfac47dfa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "458b321210ca",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:17:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-716c2df254ad",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "dependenciesInstalled returns true for any existing node_modules directory, so after a failed or interrupted npm ci the next --resume skips the install and launches the worker on an incomplete dependency tree.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard: treat the tree as installed only after a successful installDependencies, e.g. a stamp written at the end of installDependencies (`writeFileSync(join(worktree, INSTALLED_DIR, \".aidlc-installed\"), sha256(lockfile))` and `return existsSync(stamp) && readFileSync(stamp, \"utf8\") === sha256(lockfile)`); at minimum require `node_modules/.package-lock.json`, which npm writes only at the end of a completed reify.",
+            "ref": "integrations/specsmd/src/run/start-install.ts:27",
+            "role": "missing-guard"
+          },
+          {
+            "note": "resume skips installDependencies whenever dependenciesInstalled is true",
+            "ref": "integrations/specsmd/src/run/start.ts:802-807",
+            "role": "sink"
+          },
+          {
+            "note": "a failed npm ci throws without removing what it already wrote into node_modules",
+            "ref": "integrations/specsmd/src/run/start-install.ts:61-70",
+            "role": "source"
+          },
+          {
+            "note": "the root `prepare` script builds dist after node_modules is populated, so a build failure leaves node_modules in place",
+            "ref": "package.json:11",
+            "role": "source"
+          },
+          {
+            "note": "launcher exits 5 when dist is missing",
+            "ref": "integrations/specsmd/bin/aidlc-gate:14-19",
+            "role": "sink"
+          },
+          {
+            "note": "the AC-3 fixture models an installed tree with node_modules/.package-lock.json, but the code checks only the directory",
+            "ref": "integrations/specsmd/src/run/start-install.test.ts:291-292",
+            "role": "test"
+          }
+        ],
+        "impact": "The worker starts in a worktree without integrations/specsmd/dist or with missing packages; every launcher call fails with `aidlc-gate: run \"npm ci\" at the repository root` (exit 5) and the bolt stalls until a human deletes node_modules. Raise to high if interrupted installs turn out to be common (see the timeout finding); lower to low if npm is shown to remove node_modules on every failure.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start-install.ts",
+          "line_end": 28,
+          "line_start": 26,
+          "snippet": "return existsSync(join(worktree, INSTALLED_DIR));",
+          "symbol": "dependenciesInstalled"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide 'installed' from evidence of a completed installDependencies run (a stamp tied to the lockfile, or at least npm's hidden lockfile), so a partial tree is reinstalled on resume while the AC-3 case still skips the install.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a resume reinstalls when node_modules exists without a completed install\", async () => {\n  const fixture = fixtureWithLockfile();\n  const recording = recordingExec(makeFakeExec(fixture).exec, \"ok\");\n  const first = await startRun(fixture, recording, [\"--backend\", \"subagent\", \"--handle\", \"agent-1\"]);\n  expect(first.code, first.stderr).toBe(0);\n  const worktree = worktreeOf(fixture, B.short);\n  // a failed or interrupted npm ci leaves node_modules without the completion marker\n  mkdirSync(join(worktree, \"node_modules\", \"left-pad\"), { recursive: true });\n\n  const run = await startRun(fixture, recording, [\"--backend\", \"subagent\", \"--resume\"]);\n\n  expect(run.code, run.stderr).toBe(0);\n  expect(recording.npm.filter((call) => isNpmCi(call.argv))).toHaveLength(2);\n});"
+        },
+        "rule": "worker-worktree-dependencies#AC-3",
+        "severity": "medium",
+        "spec_ref": "worker-worktree-dependencies#AC-3",
+        "title": "Resume treats any node_modules directory as a completed install",
+        "trigger": "aidlc-run start <bolt> --resume on an isolated worktree without node_modules: npm ci creates node_modules, then fails (network error during reify, or the root `prepare` script `npm run build -w integrations/specsmd` fails) and the resume is refused with exit 3; the human repeats `aidlc-run start <bolt> --resume`, dependenciesInstalled(worktree) is now true and no install runs. The same happens when the coordinator process is killed while npm ci of a start runs: the run stays `starting` and the partial node_modules makes the later --resume skip the install."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt worker-launch-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: fix before any later bolt; the fix pass does not accept a medium finding",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-716c2df254ad.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "79adf17d15a8d6d714fdf6386bffc373f0c58ccdd50b9b31d26a41b11adb03b5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3105ea32338f",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:34Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-79adf17d15a8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The criterion says any generated profile allows `orca orchestration` and the resolved binary, while the code adds the rules only when the launch names Orca binaries (backend orca); readings: (a) every profile aidlc-run start writes, subagent and session included; (b) only the profile of an Orca worker; the code implements (b).",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "orcaBinaries passed only for backend orca",
+            "ref": "integrations/specsmd/src/run/start.ts:877-889",
+            "role": "source"
+          },
+          {
+            "note": "criterion text",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/worker-reads-orca-messages.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "decision for reading (b)",
+            "ref": "memory-bank/bolts/worker-launch-fixes-6d7e2dab/vc-03-implementation-notes.md:51-53",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under reading (a) subagent and session profiles miss the rule; under reading (b) the code is correct. The notes record (b) as a deliberate decision; the wording should be tightened.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 241,
+          "line_start": 236,
+          "snippet": "return binaries.length === 0",
+          "symbol": "orcaPrograms"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner confirms reading (b) and the criterion is reworded to 'the profile of an Orca worker' in the next inception.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "worker-reads-orca-messages#AC-1",
+        "severity": "info",
+        "spec_ref": "worker-reads-orca-messages#AC-1",
+        "title": "'A generated profile' allows orca orchestration only for Orca launches",
+        "trigger": "aidlc-run start <bolt> --backend subagent writes run/permissions.json with no `orca orchestration:*` rule; a subagent worker calling `orca orchestration check --json` is denied."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Info only, reading (b) of the worker accepted",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "81713ada19c793a9cac4311cc8f504f30ec05cddc00fdd81ba1833f9b2be6011",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f3ecf482bccb",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:17:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:32Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-81713ada19c7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model acting as a bolt worker (or content that steers its session)",
+          "gain": "execution of worker-written JavaScript outside the permission profile, including writes to .claude/**, gate-owned files and run-state.json and the denied git push and human-only gate commands"
+        },
+        "category": "capability-escalation",
+        "claim": "The new allow rule `Bash(node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>:*)` names the script by a path relative to the shell working directory, while the hook does not restrict `cd` targets and the worker may write anywhere under its bolt directory, so a worker can run its own JavaScript under the name of the completion script.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Write and Edit allow rules for every stage path, as `<worktree>/<entry>` and `<worktree>/<entry>/**`.",
+            "ref": "integrations/specsmd/src/run/profile.ts:258",
+            "role": "source"
+          },
+          {
+            "note": "The bolt directory `memory-bank/bolts/<bolt>` is a stage path, so any file below it, including `.specsmd/aidlc/scripts/bolt-complete.cjs`, is writable by the worker; denyRules (profile.ts:279-306) covers only verification gate files, .claude/** and run-state.json.",
+            "ref": "integrations/specsmd/src/git/commands/commit-paths.ts:42",
+            "role": "source"
+          },
+          {
+            "note": "COMPLETE_SCRIPT is repository-relative, so `node` resolves it against the shell cwd, not against the worktree root.",
+            "ref": "integrations/specsmd/src/run/profile.ts:121",
+            "role": "sink"
+          },
+          {
+            "note": "New prefix allow rule for `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`.",
+            "ref": "integrations/specsmd/src/run/profile.ts:272",
+            "role": "sink"
+          },
+          {
+            "note": "`cd`/`pushd` words are skipped (`continue`) without checking the target against the worktree root, so the relative script path can be re-rooted into a worker-writable directory.",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:818-820",
+            "role": "missing-guard"
+          },
+          {
+            "note": "checkCompletion identifies the script by basename (completionTarget, bash-rules.ts:79-101) and returns ALLOW when the bolt has no gate state view; it never checks which file the path resolves to.",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:107-110",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The model acting as a bolt worker escapes the permission profile: the planted script can write `.claude/**`, gate-owned files, run-state.json, run `git push` or the human-only gate commands, all of which the profile denies. Graded medium because in a project with `memory-bank/verification.yaml` the profile already lets a worker run code it wrote through the verification commands (for example `npx vitest run --config <file>` or `npm run build --prefix <dir>` match the `:*` prefixes of verificationCommands), so this rule adds a second channel rather than the first one; it is high for a project without verification.yaml, where verificationCommands returns no rules (profile.ts:208-210) and this rule becomes the only way for a worker to execute its own code.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 272,
+          "line_start": 272,
+          "snippet": "bashRule(`node ${COMPLETE_SCRIPT} ${input.bolt}`),",
+          "symbol": "allowRules"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the rule resolve to exactly one file: allow the completion script only by its absolute path under the worktree (and the coordinator root), or deny the relative form whenever the effective directory of the command is not the worktree root; keep the bolt-id restriction.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// Profile for bolt B with worktree W (no gate state for B), hook input from an Orca worker of B:\n// Write W/memory-bank/bolts/B/.specsmd/aidlc/scripts/bolt-complete.cjs -> allowed by checkWorkerProfile\n// Bash `cd W/memory-bank/bolts/B && node .specsmd/aidlc/scripts/bolt-complete.cjs B`\nconst decision = await checkWorkerProfile({ toolName: 'Bash', cwd: W, toolInput: { command: `cd ${W}/memory-bank/bolts/B && node .specsmd/aidlc/scripts/bolt-complete.cjs B` } }, worker, env);\nexpect(decision).not.toBeNull(); // currently null: the call is inside the profile"
+        },
+        "rule": "CWE-269",
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Completion-script allow rule uses a cwd-relative path a worker can plant",
+        "trigger": "Worker of bolt B writes `memory-bank/bolts/B/.specsmd/aidlc/scripts/bolt-complete.cjs` with arbitrary code (allowed by the stage-path write rule for `memory-bank/bolts/B/**`), then runs `cd memory-bank/bolts/B && node .specsmd/aidlc/scripts/bolt-complete.cjs B`. In bashProblem the `cd` is only tracked, not matched (worker-profile.ts:818-820), and `node .specsmd/aidlc/scripts/bolt-complete.cjs B` matches the new prefix rule. The completion guard (bash-rules.ts:107-110) matches by basename only and returns ALLOW when the bolt has no gate state (simple-construction-bolt) and also allows once complete-check passes for a verified bolt. Observed: the planted file runs as node with the worker's user privileges; expected: only the repository completion script at the worktree root runs."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt worker-launch-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: fix before any later bolt; the fix pass does not accept a medium finding",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-81713ada19c7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "dba1dd449184b43e1b554c310644864f5cd0ac1364a435b54230a23ec3090f4f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8a6fdc1b907e",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:17:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-dba1dd449184",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The only assertion that the timeout failure names the terminal targets waitTimeoutMessage, which no production code calls; the failure the coordinator actually reports comes from the bolt-start skill text, and the skill test checks only for 'timeout' and 'stop', so removing the terminal from the real failure report leaves every mapped test green.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "waitTimeoutMessage is exported but only imported by launch.test.ts",
+            "ref": "integrations/specsmd/src/run/launch-wait.ts:16-18",
+            "role": "missing-guard"
+          },
+          {
+            "note": "launch.ts imports only WAIT_TIMEOUT_MS from launch-wait.ts",
+            "ref": "integrations/specsmd/src/run/launch.ts:6",
+            "role": "source"
+          },
+          {
+            "note": "start.ts imports nothing from launch-wait.ts",
+            "ref": "integrations/specsmd/src/run/start.ts:33-38",
+            "role": "source"
+          },
+          {
+            "note": "the actual failure report: 'report that the agent of terminal `<handle>` did not become ready'",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:216-217",
+            "role": "sink"
+          },
+          {
+            "note": "skill test matches timeout and stop only; no assertion on the terminal",
+            "ref": "integrations/specsmd/src/run/start.test.ts:1556-1557",
+            "role": "test"
+          },
+          {
+            "note": "notes confirm waitTimeoutMessage has no caller in code",
+            "ref": "memory-bank/bolts/worker-launch-fixes-6d7e2dab/vc-03-implementation-notes.md:61-63",
+            "role": "spec"
+          },
+          {
+            "note": "criterion text",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/worker-launch-waits-ready.md:23",
+            "role": "spec"
+          }
+        ],
+        "impact": "The main behavior of AC-2 (the failure names the terminal) can regress unnoticed in the only place that produces it; the human then gets a timeout report without the terminal handle. Would rise if aidlc-run itself ran the wait.",
+        "location": {
+          "file": "integrations/specsmd/src/run/launch.test.ts",
+          "line_end": 288,
+          "line_start": 288,
+          "snippet": "expect(message, terminal).toContain(terminal);",
+          "symbol": "buildOrcaLaunch readiness wait > worker-launch-waits-ready#AC-2 the timeout message names the terminal"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Observe the terminal naming where the failure is produced: assert on the timeout sentence of the skill item (or have the skill quote waitTimeoutMessage's text and test that link), so a skill edit that drops the handle fails a test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"worker-launch-waits-ready#AC-2 the bolt-start skill names the terminal in the timeout report\", () => {\n  const item = orcaItemOf(readFileSync(join(REPOSITORY_ROOT, \".specsmd\", \"aidlc\", \"skills\", \"construction\", \"bolt-start.md\"), \"utf8\"));\n  const from = item.search(/times? out/i);\n  const to = item.indexOf(\"After a successful wait\", from);\n  const failure = item.slice(from, to);\n  expect(failure).toMatch(/do not run\\s+`launch\\.argv`/);\n  expect(failure).toMatch(/terminal `<handle>`/);\n});"
+        },
+        "rule": "worker-launch-waits-ready#AC-2",
+        "severity": "medium",
+        "spec_ref": "worker-launch-waits-ready#AC-2",
+        "title": "AC-2 test checks a timeout message that no production path emits",
+        "trigger": "Change bolt-start.md:217 to 'report that the readiness wait timed out' (dropping terminal `<handle>`): launch.test.ts:274-291 and start.test.ts:1520-1565 still pass, because the first tests an uncalled helper and the second matches only /time[sd]? ?out/i and /\\bstop/i."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt worker-launch-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: fix before any later bolt; the fix pass does not accept a medium finding",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-dba1dd449184.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "dcc2ff88725c92214292df8a5907d54679aeffe373e29d75e48602a058f5066b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6a29f014dc90",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:34Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-dcc2ff88725c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-timeout",
+        "claim": "INSTALL_TIMEOUT_MS (900 s) exceeds the coordinator's command timeout (default 120 s, at most 600 s), so a slow install is killed from outside instead of failing through the refusal and rollback path, and the detached npm process keeps running.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "Guard: keep the install timeout below the coordinator's command limit (with gitStart's 600 s in the same command) or tell the coordinator in bolt-start to run `aidlc-run start` with a sufficient command timeout.",
+            "ref": "integrations/specsmd/src/run/start-install.ts:18",
+            "role": "missing-guard"
+          },
+          {
+            "note": "spawn with detached: true; only the exec timer kills the group",
+            "ref": "integrations/specsmd/src/shared/exec.ts:68-74",
+            "role": "source"
+          },
+          {
+            "note": "rollback only runs when the process survives to the catch",
+            "ref": "integrations/specsmd/src/run/start.ts:692-708",
+            "role": "sink"
+          }
+        ],
+        "impact": "Leaves a `starting` run, a worktree and an orphan installer; a retry with --resume then meets a partial node_modules (see the partial-failure finding). Raise to medium if installs regularly exceed the default command timeout.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start-install.ts",
+          "line_end": 18,
+          "line_start": 18,
+          "snippet": "const INSTALL_TIMEOUT_MS = 900_000;",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Align the install timeout with the limit of the process that runs aidlc-run start, so an overlong install ends in the refusal and rollback the code already has.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "worker-worktree-dependencies#AC-2",
+        "title": "npm ci timeout of 900 s cannot fire inside a coordinator command",
+        "trigger": "A cold npm cache makes `npm ci` plus the `prepare` build take more than 120 s; the coordinator's shell tool kills `aidlc-run start` before installDependencies returns: no RunRefusedError, no rollBack, the run entry stays `starting`, and npm ci, spawned with `detached: true` in its own process group, keeps writing node_modules."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Low, unverified, no effect on the normal start",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "dd3c2b93170610809bef73cc5e97f7cb1d878ac587eedf8faeb244a48ada1dca",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cff95a349e4c",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:35Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-dd3c2b931706",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "installDependencies calls exec without `env`, so npm ci runs with process.env instead of the Env snapshot the runner is given, unlike gitStart, which passes options.env.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: take `env: Env` as a parameter and pass `{ cwd: worktree, env, timeoutMs: INSTALL_TIMEOUT_MS }`.",
+            "ref": "integrations/specsmd/src/run/start-install.ts:52-55",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the runner never reads process.env itself",
+            "ref": "integrations/specsmd/src/run/types.ts:39-41",
+            "role": "rule"
+          },
+          {
+            "note": "gitStart passes env: options.env",
+            "ref": "integrations/specsmd/src/run/start.ts:504-507",
+            "role": "source"
+          }
+        ],
+        "impact": "No failure in the current CLI, where options.env is process.env (cli.ts:324); a caller that relies on the snapshot cannot control the install, e.g. NODE_ENV=production in the coordinator makes npm ci omit devDependencies. Raise if a non-CLI caller is added.",
+        "location": {
+          "file": "integrations/specsmd/src/run/start-install.ts",
+          "line_end": 55,
+          "line_start": 52,
+          "snippet": "const result = await exec(INSTALL_COMMAND, {",
+          "symbol": "installDependencies"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pass the runner's environment to the install like the other process calls of start.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "npm ci ignores the runner's environment snapshot",
+        "trigger": "runStart is called with an injected env (tests, or a future caller that strips variables such as NODE_ENV=production); npm ci still sees the full process environment."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Info only",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "fd42c4e2ecd4df1590c1c6e8b98a6cee33a6e679ee641a3e6d71a6f299177cb0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5c9935a92fcb",
+      "history": [
+        {
+          "at": "2026-11-06T18:14:15Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:17:12Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:37:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-fd42c4e2ecd4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-timeout",
+        "claim": "The skill tells the coordinator to run launch.wait (`--timeout-ms 300000`) without a command timeout, so a coordinator whose shell tool stops a command after its default 120 s ends the wait early and, per the skill, stops the launch while the agent is still updating.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "Guard: add to the step 'run it with a command timeout longer than the `--timeout-ms` value of `launch.wait` (for example 330000 ms)', or print the needed tool timeout in the result (e.g. `launch.wait_timeout_ms`) and tell the coordinator to use it.",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:214-218",
+            "role": "missing-guard"
+          },
+          {
+            "note": "WAIT_TIMEOUT_MS = 300_000",
+            "ref": "integrations/specsmd/src/run/launch-wait.ts:8",
+            "role": "source"
+          },
+          {
+            "note": "an agent that starts or updates takes up to a few minutes",
+            "ref": "integrations/specsmd/src/run/launch-wait.ts:4-5",
+            "role": "spec"
+          },
+          {
+            "note": "the wait argv carries the 300000 ms timeout, which only Orca enforces",
+            "ref": "integrations/specsmd/src/run/launch.ts:128-129",
+            "role": "sink"
+          }
+        ],
+        "impact": "The exact case the story targets (an agent that starts or updates, which launch-wait.ts:4-5 says takes up to a few minutes) ends in a stopped bolt and a human round-trip instead of a delivered task. Lower to low if the coordinator's tool timeout is configured above 300 s for every session; raise if the default cannot be changed per call.",
+        "location": {
+          "file": ".specsmd/aidlc/skills/construction/bolt-start.md",
+          "line_end": 218,
+          "line_start": 214,
+          "snippet": "note the terminal handle it prints. Put that handle in place of `{terminal}` in `launch.wait` and run it as",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the executor of the wait step outlive the Orca wait: state the required command timeout in the skill (or in the start result), so a timeout seen by the coordinator is Orca's timeout and not its own tool limit.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"bolt-start runs launch.wait with a command timeout longer than WAIT_TIMEOUT_MS\", async () => {\n  const text = await readFile(join(REPO_ROOT, \".specsmd/aidlc/skills/construction/bolt-start.md\"), \"utf8\");\n  const step = text.slice(text.indexOf(\"`launch.wait`\"), text.indexOf(\"After a successful wait\"));\n  const match = /command timeout[^\\d]*(\\d+) ?ms/.exec(step);\n  expect(match, \"the wait step names the command timeout of the coordinator\").not.toBeNull();\n  expect(Number(match?.[1])).toBeGreaterThan(WAIT_TIMEOUT_MS);\n});"
+        },
+        "rule": "worker-launch-waits-ready#AC-1",
+        "severity": "medium",
+        "spec_ref": "worker-launch-waits-ready#AC-1",
+        "title": "Wait timeout of 300 s exceeds the coordinator's default command timeout",
+        "trigger": "The worker agent updates itself on first start and needs 3 minutes to reach tui-idle; the coordinator runs `orca terminal wait --terminal <h> --for tui-idle --timeout-ms 300000` as a shell tool call with the default timeout of 120000 ms; the call is killed at 120 s, the coordinator sees a timed-out command and follows 'When the wait fails or times out, stop: do not run launch.argv'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt worker-launch-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: fix before any later bolt; the fix pass does not accept a medium finding",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fd42c4e2ecd4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
