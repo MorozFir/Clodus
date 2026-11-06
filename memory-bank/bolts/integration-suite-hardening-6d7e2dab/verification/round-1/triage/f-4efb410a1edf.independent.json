@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-4efb410a1edf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts:61-79",
+      "note": "The fixture commits the run record file with BASE into the merge base (line 64) and both branches then modify it, so only a modify/modify merge is exercised."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:325-330",
+      "note": "Before integrate, the coordinator commits memory-bank/bolts/<bolt>/model-runs.jsonl on the topic worktree, while the bolt branch commits its own copy of the same path."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:209-215",
+      "note": "finish appends the run record to the bolt's model-runs.jsonl in the root (topic) checkout, creating it there when absent."
+    },
+    {
+      "ref": ".gitattributes:4",
+      "note": "merge=union is the mechanism under test; whether it applies to an add/add merge is not observed by any test."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/model-runs-merge-without-conflict.md:22-26",
+      "note": "AC-1 covers records appended on the topic and on the bolt branch; the technical note says both bolts of this intent stopped with exit 6 on this file."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the real flow merges the run record file as add/add while the only test merges it as modify/modify. The test puts the file in the merge base at line 64, and in the repository the file is created on both sides: git log --diff-filter=A shows 2c9839da (bolt branch) and d01cefbb (topic, written by integration.ts:325-330) each adding memory-bank/bolts/worker-launch-fixes-6d7e2dab/model-runs.jsonl, and this bolt adds its own at f357a8a4. No other test in the bolt diff exercises the add/add shape, so the gap is real; low fits because the union merge itself is observed by an assertion and only this shape of the criterion is untested."
+}

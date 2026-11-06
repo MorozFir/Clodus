@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-f16c2ae61f49",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:38-50", "note": "The committed git.yaml blob is written under mkdtemp(join(tmpdir(), \"aidlc-suite-config-\")) and validated by loadGitConfig(directory), so root is the temporary directory." },
+    { "ref": "integrations/specsmd/src/git/config/config.ts:657-672", "note": "An absolute worktree_root is checked with isInside(canonicalPath(dirname(root)), ...); with root in tmpdir the parent is tmpdir, so an absolute path outside it adds a worktree_root issue." },
+    { "ref": "integrations/specsmd/src/git/config/config.ts:673-675", "note": "Any issue throws GitConfigError (exit 7)." },
+    { "ref": "integrations/specsmd/src/git/commands/start-context.ts:60", "note": "openEnvironment validates the same file with the real repository root, where the absolute worktree_root is accepted." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:110-118", "note": "mergeSuite calls suiteCommandsAt unconditionally, independent of --skip-suite." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:916-918", "note": "Plain integrate calls mergeSuite before mergeBranch, so the throw happens with nothing merged." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:703-705", "note": "The --continue path calls mergeSuite before committing the resolved merge." },
+    { "ref": "docs/en/git/configuration.md:37", "note": "worktree_root is documented as a string that must stay inside the parent directory of the repository, so an absolute path there is a valid configuration." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether suiteCommandsAt checks the worktree_root confinement against the parent of the real repository or against the parent of its temporary directory. topic-suite.ts:38-50 passes the mkdtemp directory as root to loadGitConfig, and config.ts:657-675 then compares an absolute worktree_root with dirname(tmpdir path) and throws GitConfigError, although start-context.ts:60 accepts the same file against the real repository root. mergeSuite runs this check unconditionally before the merge on both the plain and the --continue path (integrate.ts:110-118, 703-705, 916-918), so a project whose documented absolute worktree_root lies outside tmpdir cannot integrate any bolt, and --skip-suite does not avoid the failure."
+}

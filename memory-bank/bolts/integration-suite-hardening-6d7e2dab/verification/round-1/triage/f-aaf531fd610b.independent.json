@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-aaf531fd610b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:38-53", "note": "mkdtemp, mkdir, writeFile and rm are awaited with no catch or wrapping; rm in the finally block throws on EBUSY/EPERM (force only ignores missing paths) and replaces a pending return or a GitConfigError from loadGitConfig at line 50." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:110-118", "note": "mergeSuite calls suiteCommandsAt during integrate with no surrounding handler that adds the commit or step." },
+    { "ref": "integrations/specsmd/src/git/commands/common.ts:38-48", "note": "refusing maps only RefusalError; a raw Node fs error is rethrown unchanged to the generic CLI error path." },
+    { "ref": "memory-bank/standards/coding-standards.md:123-126", "note": "Standard requires typed errors with cause and wrapping with context." },
+    { "ref": "integrations/specsmd/src/git/suite/suite.ts:94-103", "note": "Sibling code wraps fs errors as SuiteConfigError with the path and cause, showing the expected pattern." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether file-system failures in suiteCommandsAt reach the caller with context and whether cleanup can replace the primary outcome. Lines 38-53 await mkdtemp, mkdir, writeFile and rm without any wrapping, and a throw from rm in the finally block supersedes the result or a GitConfigError by JavaScript finally semantics, while refusing in common.ts rethrows such non-refusal errors unchanged. This is a real deviation from the wrap-with-context standard that sibling code in suite.ts follows, with diagnostic-only impact, so low severity fits."
+}

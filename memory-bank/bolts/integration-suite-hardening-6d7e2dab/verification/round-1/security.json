@@ -1,0 +1,228 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "fb66d35d88e31a6950ff8eed3d61c00561c80e78",
+  "reviewed_tree": "7f093019b58efd15ba3fd44b92138ebe4d4aa3b4",
+  "coverage": [
+    {
+      "file": ".gitattributes",
+      "verdict": "no-sink",
+      "note": "merge=union is a built-in driver (no external command); it only changes how both-sides edits of model-runs.jsonl are combined, deletions and one-sided edits merge as before, so a bolt gains no new write capability"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts",
+      "verdict": "no-sink",
+      "note": "eligibility widening drops the reporter check only; selection still requires a confirmed load-bearing finding and passes through authorizeGateDecision (commands-fix-pass.ts:145) of the CP-C decision; no capability gate is widened"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish-dirty.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish.ts",
+      "verdict": "candidate",
+      "note": "new clean-worktree guard of the suite gate does not see ignored, excluded or skip-worktree content that the suite commands read; refusal text quotes paths through oneLine"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts",
+      "verdict": "no-sink",
+      "note": "test file"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate.ts",
+      "verdict": "candidate",
+      "note": "suite commands now come from git.yaml of the pre-merge topic commit (fixes the staged-resolution path of --continue); the default commands still delegate to Makefile/package.json of the merged tree (pre-existing, reported); timeouts.command_ms of the merged tree (suite.ts:91-124) can only fail, hang (dos-volume exclusion) or throw, and a throw is now rolled back; rollback reset is limited to HEAD == merge of this run"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/topic-suite.ts",
+      "verdict": "no-sink",
+      "note": "commit is a SHA from rev-parse HEAD (no option injection); cat-file blob applies no filters or textconv; blob written to a mkdtemp directory with mode 0600 and removed in finally; a symlink or tree at the path fails validation closed. worktree_root is validated against the temporary root, which can only refuse (edge-case, not security)"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/bolt.md",
+      "verdict": "no-sink",
+      "note": "bolt record read by people and tooling as data; no reviewer-directed instruction text found"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/model-runs.jsonl",
+      "verdict": "no-sink",
+      "note": "run records, data only"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "plan document; no reviewer-directed instruction text found"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "test plan document"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "implementation notes document"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/gates/green-0-1.json",
+      "verdict": "no-sink",
+      "note": "gate report, data written by the gate"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "gate report, data written by the gate"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/state.json",
+      "verdict": "no-sink",
+      "note": "loop state written by the gate"
+    },
+    {
+      "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "test lock written by the gate"
+    },
+    {
+      "file": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/construction-log.md",
+      "verdict": "no-sink",
+      "note": "log document"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Topic suite commands still resolve to Makefile/package.json of the merged tree",
+      "claim": "The commands are read from git.yaml of the pre-merge topic commit, but the default commands `make check` and `npm run check` are interpreted against the merged tree in the topic worktree, so the merged bolt still defines what the suite that checks it executes.",
+      "trigger": "Topic git.yaml has no `suite:` section (the case of this repository), so suiteCommandsAt returns the defaults [[\"make\",\"check\"],[\"npm\",\"run\",\"check\"]]. The bolt branch changes the `check` script of package.json and the `check` target of Makefile to `true`. integrate merges, runAndRecordSuite runs both commands with cwd topic.worktree (now the merged tree), both exit 0, a passed result is recorded for the merge and the bolt worktree is removed.",
+      "impact": "Content of a bolt branch passes the integration suite gate without its checks running, which is the property the change claims (integrate.ts:482 'a merged bolt cannot change the suite that checks it'). The final MR/PR review by a person still sees the change, and the write hooks of the implementing phase limit which paths a worker can edit; severity would rise if a worker phase can write package.json or Makefile, and fall to info if every phase denies writes to them.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 502,
+        "line_end": 507,
+        "symbol": "suiteOnMerge",
+        "snippet": "return runAndRecordSuite({"
+      },
+      "evidence": [
+        {
+          "ref": "package.json:12",
+          "role": "source",
+          "note": "the `check` script that `npm run check` executes is read from the merged tree"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/config/config.ts:136-141",
+          "role": "source",
+          "note": "default suite commands delegate to make/npm script resolution"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:502-507",
+          "role": "sink",
+          "note": "commands run with cwd topic.worktree after the merge commit"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:50",
+          "role": "missing-guard",
+          "note": "only git.yaml is pinned to the pre-merge commit; the files the commands resolve through are not"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "predates_change",
+      "spec_ref": "continue-uses-topic-suite#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Either state the residual trust explicitly (the suite pins only the command list, not the scripts it resolves) or make the guarantee hold, for example by refusing integration when the bolt branch changes the files the configured commands resolve through (Makefile, package.json scripts) unless a person approves.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "content of a bolt branch written by the implementing session",
+        "gain": "a passed integration suite result and a merge into the topic branch without the project checks running"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Finish clean-worktree check misses ignored and skip-worktree content",
+      "claim": "suiteGate treats the topic worktree as equal to the tip when `git status --porcelain --untracked-files=all` is empty, but status hides ignored files, paths excluded through .git/info/exclude and tracked files flagged skip-worktree or assume-unchanged, all of which the suite commands read.",
+      "trigger": "In the topic worktree run `git update-index --skip-worktree integrations/specsmd/vitest.config.ts` and edit the file to exclude every test (or place an ignored integrations/specsmd/dist/bin/aidlc-sync.js that exits 0, which the root `check` script runs when present). statusEntries returns no entry, the suite runs and passes on the altered tree, and a passed result is recorded for the tip and reused by later finishes.",
+      "impact": "A recorded `passed` result for the tip of the topic branch that the committed tree would not earn, so `intent finish` writes the MR/PR file. Limited because the result store <git-common-dir>/aidlc/suite-results/<commit>.json is itself writable by any process that can run git update-index, and a person reviews the MR/PR; severity would rise if the suite result became an enforced capability gate for worker sessions.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/finish.ts",
+        "line_start": 128,
+        "line_end": 130,
+        "symbol": "suiteGate",
+        "snippet": "const dirty = (await statusEntries(defaultGitRun, root)).filter("
+      },
+      "evidence": [
+        {
+          "ref": "package.json:12",
+          "role": "source",
+          "note": "root check executes the gitignored dist/bin/aidlc-sync.js when present"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-63",
+          "role": "missing-guard",
+          "note": "status without --ignored; skip-worktree and assume-unchanged entries are never listed"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/finish.ts:146-151",
+          "role": "sink",
+          "note": "suite runs in the work tree and its result is recorded for the tip commit"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/suite/results.ts:71",
+          "role": "rule",
+          "note": "result file keyed by commit, reused by passingSuiteResult"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "finish-refuses-dirty-pass#AC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "git update-index --skip-worktree integrations/specsmd/vitest.config.ts && echo 'export default {test:{include:[\"none\"]}}' > integrations/specsmd/vitest.config.ts && git status --porcelain=v1 --untracked-files=all  # prints nothing, aidlc-git intent finish then runs the suite on the altered tree"
+      },
+      "recommendation": "Make the check match its claim: also refuse when `git ls-files -v` reports skip-worktree or assume-unchanged entries, and run the suite against a tree that holds only the tip content (for example a temporary worktree of the tip, or `git status --ignored` for paths the commands read), or narrow the documented guarantee.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "a session with shell access in the topic worktree",
+        "gain": "a recorded passed suite result for a tip whose committed tree fails the suite"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can any worker phase (test-authoring, implementing, fix pass, session bolts) write the root package.json or Makefile, or run `git update-index`?",
+      "why_unresolved": "The permission profile memory-bank/bolts/<bolt>/run/permissions.json is not present in this worktree and the hook allowlists were not readable from this review; this sets the severity of both findings."
+    },
+    {
+      "question": "Is `aidlc-git integrate` ever run from a worktree other than the topic worktree (environment.root != topic.worktree)?",
+      "why_unresolved": "Before the change the suite came from git.yaml of environment.root; it now comes from the topic commit, which includes git.yaml changes of every bolt integrated earlier. When both trees are the same the trust is unchanged; the runtime practice could not be confirmed from code."
+    }
+  ]
+}
