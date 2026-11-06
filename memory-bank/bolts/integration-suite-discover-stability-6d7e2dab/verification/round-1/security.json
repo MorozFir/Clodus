@@ -1,0 +1,39 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-discover-stability-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "7d6c3b8a82c8a63e52dfd568fba0a5cc513fdad9",
+  "reviewed_tree": "a9cb3ec5b85d793d83bb148195eb8d1c2caca896",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/models/discover/candidates.ts",
+      "verdict": "no-sink",
+      "note": "The change only adds a rejection to checkCandidateId; no reachable unguarded sink. All three parser paths (candidate file, plain list, JSON list) pass through it, and the exact-match Set check has no differential with the key consumers. Ids become keys only through Map, Object.fromEntries (own data property) and yaml toJS (defineProperty for keys already in the map, node_modules/yaml/dist/nodes/addPairToJSMap.js:26-27). Stored keys are rejected by scanForbiddenKeys in project, personal and catalogue loaders. Reserved ids stored as tier list values stay values; the read at discover.ts:115 has no hasOwn check but only reads and the id is then rejected by checkCandidateIds, so no prototype changes (precedent G6: no gadget). The plan's reader hardening was not implemented, which is a conformance question for the functional role, not a security defect."
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/discover.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file read in full; not imported by production code (exclusion test-only-files). No instruction-like text."
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/candidates.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file read in full; not imported by production code (exclusion test-only-files). No instruction-like text."
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/reserved-ids.test.ts",
+      "verdict": "no-sink",
+      "note": "New test file read in full; not imported by production code (exclusion test-only-files). No instruction-like text."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can an option-shaped id from the stored project file change the behavior of a real client during a personal probe? profileCandidates (integrations/specsmd/src/models/discover/discover.ts:107-128) reads ids from memory-bank/model-selection.yaml, whose validator checkModelList accepts a leading dash (integrations/specsmd/src/models/config/check.ts:10, :100-125). checkCandidateIds (discover.ts:95-103) checks only FORBIDDEN_KEYS, so `discover --personal --probe` without a candidate file passes such an id to probeArgv (integrations/specsmd/src/models/discover/probe.ts:18-20) without the dash check of checkCandidateId (candidates.ts:141-144).",
+      "why_unresolved": "Not reported as a finding: this code is unchanged by the bolt, the change does not make it reachable or worse, and it is the remainder of finding f-8e6efecf638c (ACCEPTED, low, deferred to the model selection runtime unit). The effect depends on how the client binaries parse the value after --model and -m (.specsmd/aidlc/model-catalog.yaml:23, :28); those binaries are outside the repository and were not run. The human reviewer can decide whether the deferred follow-up should cover this path."
+    }
+  ]
+}
