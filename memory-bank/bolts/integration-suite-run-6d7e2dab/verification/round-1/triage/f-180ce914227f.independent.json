@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-180ce914227f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/suite/gate.ts:52-56", "note": "runAndRecordSuite is the only place the commands reach runSuite, which holds the lock and applies the timeout." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate-suite.test.ts:109-114", "note": "Integrate test checks label, cwd and head of each probe call but never lockHeld; no timeout case exists in the file." },
+    { "ref": "integrations/specsmd/src/git/commands/finish-suite.test.ts:123-128", "note": "Finish test checks label, cwd and head but never lockHeld; no timeout case." },
+    { "ref": "integrations/specsmd/src/git/suite/test-helpers.ts:54-58", "note": "The probe records lockHeld for every call, so the assertion is available to the command tests." },
+    { "ref": "integrations/specsmd/src/git/suite/suite.test.ts:140-152", "note": "The only lockHeld assertions in the source tree call runSuite directly and would still pass if runAndRecordSuite bypassed it." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-after-integrate.md:23-24", "note": "AC-3 and AC-4 require the lock wait and timeout for the suite run by integrate." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test would notice integrate or finish running the suite without runSuite and therefore without the test-run lock and the verification.yaml timeout. A grep shows lockHeld is asserted only in suite.test.ts:140 and :152, which call runSuite directly, while the integrate and finish tests check only label, cwd and head of the probe calls and set no timeout. The lock and timeout behavior of AC-3 and AC-4 is observed at the runner level, so only the wiring through runAndRecordSuite is untested, which matches the reported low severity."
+}

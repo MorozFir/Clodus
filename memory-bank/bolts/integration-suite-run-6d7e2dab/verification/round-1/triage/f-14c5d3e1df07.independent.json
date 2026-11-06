@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-14c5d3e1df07",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/suite/results.ts:49", "note": "COMMIT_ID is /^[0-9a-f]{40}$/ only; a 64-hex SHA-256 object id does not match." },
+    { "ref": "integrations/specsmd/src/git/suite/results.ts:65-72", "note": "suiteResultPath throws SuiteResultError for any id that fails isCommitId; writeSuiteResult calls it at line 82." },
+    { "ref": "integrations/specsmd/src/git/suite/results.ts:144-146", "note": "readSuiteResult returns undefined for a 64-hex id, so finish never reuses a result and always reruns the suite." },
+    { "ref": "integrations/specsmd/src/git/suite/gate.ts:52-67", "note": "runAndRecordSuite runs the suite first and only then calls writeSuiteResult, which throws." },
+    { "ref": "integrations/specsmd/src/git/commands/finish.ts:108-122", "note": "The tip comes from git rev-parse HEAD^{commit}, which is a 64-hex id in a sha256 repository, and is passed to runAndRecordSuite." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:439-461", "note": "integrate records the suite result for mergeCommit after the merge, through recordSkippedSuite or runAndRecordSuite; both call writeSuiteResult." },
+    { "ref": "integrations/specsmd/src/git/state/integration.ts:51", "note": "Elsewhere the tool accepts 64-hex object ids (also hook/git-hook.ts:45), so SHA-256 repositories are supported in other parts of the tool." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a 64-hex SHA-256 commit id is rejected after the suite has already run. results.ts:49 accepts 40 hex characters only, suiteResultPath throws at lines 66-69, and gate.ts:52-67 runs the suite before that write, using the rev-parse tip from finish.ts:108-122 or the merge commit from integrate.ts:439-461. So finish fails on every run and integrate throws after the merge in a sha256 repository, while integration.ts:51 shows other parts of the tool accept 64-hex ids; results.ts is new in this bolt, and low severity fits a rare repository format."
+}

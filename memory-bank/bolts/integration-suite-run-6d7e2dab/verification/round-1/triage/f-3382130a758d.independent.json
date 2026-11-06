@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-3382130a758d",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-skip-human-only.md:24",
+      "note": "AC-3, the cited spec_ref, asks only that --skip-suite under a worker marker refuses by itself."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/unit-brief.md:46",
+      "note": "Enforcement of the unit: aidlc-git runs the suite and refuses; --skip-suite refuses under a worker marker. No hook rule is assigned."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:63",
+      "note": "Where a hook denial from an agent is required (FR-3 grant), the requirements say so explicitly; FR-4 at line 77 does not."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:872-876",
+      "note": "parseSkipSuite refuses --skip-suite with RefusalError when isWorkerRole(context.env), before the reason check and any merge."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:37-42",
+      "note": "Worker marker predicate: AIDLC_ROLE set, non-empty and not coordinator."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3081-3108",
+      "note": "The hook human-only rule covers only push, gh pr create and publish --confirm; the factual part of the claim is accurate but the hook is outside the bolt's owned_paths and the story."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether suite-skip-human-only#AC-3 requires a PreToolUse hook denial of --skip-suite for every model caller, beyond the worker-marker refusal. AC-3 and the unit brief Enforcement section require only that the command refuses by itself under a worker marker, which parseSkipSuite does at integrate.ts:872-876, while FR-3 shows the requirements name a hook denial explicitly when they want one and FR-4 does not. The missing hook entry is accurate as an observation but is not required by the cited criterion, so the finding does not show a criterion of this bolt unmet."
+}

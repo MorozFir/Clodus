@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-a53a0d015e49",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/suite/suite.ts:80-87", "note": "positiveInteger accepts any safe integer above 0 with no upper bound, so 3000000000 passes." },
+    { "ref": "integrations/specsmd/src/git/suite/suite.ts:140-149", "note": "Both the AIDLC_GATE_COMMAND_TIMEOUT_MS value and timeouts.command_ms (via projectTimeout, line 121-123) go through positiveInteger only." },
+    { "ref": "integrations/specsmd/src/git/suite/suite.ts:189-196", "note": "The value is passed as timeoutMs to exec; an ExecTimeoutError becomes the failure 'exceeded the command timeout of ... ms'." },
+    { "ref": "integrations/specsmd/src/shared/exec.ts:88-98", "note": "timeoutMs is handed to setTimeout unchanged; the callback kills the process group and rejects with ExecTimeoutError." },
+    { "ref": "node_modules/@types/node/timers.d.ts:215-216", "note": "A setTimeout delay larger than 2147483647 is set to 1 ms." },
+    { "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:36-40", "note": "The repository already bounds another timeout by the 2147483647 ms timer range, so the limit is known; suite.ts does not apply it." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a configured command timeout above 2147483647 ms reaches setTimeout unbounded. suite.ts:80-87 accepts any positive safe integer from either source, suite.ts:189 passes it to exec, and exec.ts:88-98 hands it to setTimeout, which the in-repo Node typings (timers.d.ts:215-216) document as clamped to 1 ms. Every suite command is therefore killed after about 1 ms and reported as exceeding a 3000000000 ms timeout, which breaks AC-4 for that configuration; this is new bolt code and low severity fits the misconfiguration trigger."
+}
