@@ -46,6 +46,12 @@ models:
     rationale: score 8 (2+2+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/integration-suite-run-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-integration-suite-run-6d7e2dab
+  base_commit: b94b689d66ec307c06a1f431d8048563ae47682f
 ---
 
 # Bolt: integration-suite-run-6d7e2dab
