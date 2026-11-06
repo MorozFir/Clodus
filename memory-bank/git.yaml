@@ -72,3 +72,20 @@ commit:
 merge_request:
   body_max_length: 65536
   module_files_threshold: 20
+
+# EN: Project suite: argument arrays (program and arguments, no shell line) run in order in the topic worktree after
+# EN: each `aidlc-git integrate` merge (a failure returns the topic branch to the pre-merge commit) and before
+# EN: `aidlc-git intent finish` when the tip has no passing result. Each command runs under the shared test-run lock with
+# EN: `timeouts.command_ms` of `verification.yaml`. Results are kept per commit in
+# EN: `<git-common-dir>/aidlc/suite-results/<commit>.json`. This project uses the default of the absent key, shown
+# EN: below; `make check` also tests the separate module `bench/search`.
+# RU: Набор проверок проекта: массивы аргументов (программа и аргументы, не строка shell), выполняемые по порядку в
+# RU: worktree topic после каждого слияния `aidlc-git integrate` (ошибка возвращает ветку topic к коммиту до слияния) и
+# RU: перед `aidlc-git intent finish`, если у вершины нет успешного результата. Каждая команда выполняется под общей
+# RU: блокировкой тестовых запусков с `timeouts.command_ms` из `verification.yaml`. Результаты хранятся по коммитам в
+# RU: `<git-common-dir>/aidlc/suite-results/<commit>.json`. Проект использует значение по умолчанию для отсутствующего
+# RU: ключа, показанное ниже; `make check` также тестирует отдельный модуль `bench/search`.
+# suite:
+#   commands:
+#     - [make, check]
+#     - [npm, run, check]

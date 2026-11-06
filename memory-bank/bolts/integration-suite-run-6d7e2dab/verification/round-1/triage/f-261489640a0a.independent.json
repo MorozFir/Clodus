@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-261489640a0a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:829-853",
+      "note": "The merge commit is made by mergeBranch before finishIntegration runs the suite step."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:392-402",
+      "note": "suiteOnMerge is awaited with no try/catch; only a returned status failed reaches rollbackFailedSuite, so a thrown error leaves the merge on the topic branch."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/suite/suite.ts:136-150",
+      "note": "suiteCommandTimeout throws SuiteConfigError for an invalid AIDLC_GATE_COMMAND_TIMEOUT_MS or timeouts.command_ms; it is called at suite.ts:210, after the merge."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/suite/suite.ts:209-235",
+      "note": "runSuite resolves the timeout and takes the test-run lock (withGateTestRun) after the merge; their errors are thrown, not turned into a failed result."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/suite/gate.ts:52-67",
+      "note": "runSuite and writeSuiteResult errors propagate out of runAndRecordSuite."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/common.ts:34-49",
+      "note": "refusing only maps RefusalError; SuiteConfigError (an AidlcError) is rethrown with no rollback."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:780-797",
+      "note": "On a rerun the branch is contained and the trailer merge is found, so removeIntegrated runs and the command returns success without running or checking any suite result."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-after-integrate.md:18-23",
+      "note": "Story goal: a bad combination never stays on the topic branch; AC-2 requires the topic to return to the pre-merge commit when the suite does not pass."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether an error thrown in the suite step after the merge commit is rolled back, and on whether a rerun of integrate checks for a suite result. In integrate.ts:392-402 suiteOnMerge has no catch, runSuite throws SuiteConfigError or a lock error at suite.ts:210-211 after the merge, and refusing at common.ts:41-48 rethrows non-refusal errors, so the merge stays; the rerun branch at integrate.ts:780-797 then removes the bolt worktree and branch with success and runs no suite. Base commit b94b689d has no suite step in integrate.ts, so the bolt introduced this, and an untested merge can stay on the topic branch, which goes against the story goal and AC-2 under realistic conditions such as a lock timeout while bolts run in parallel."
+}

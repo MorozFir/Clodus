@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-a786e539796b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:654", "note": "openEnvironment loads the configuration once at command start, on --continue while the hand-resolved merge is already in progress" },
+    { "ref": "integrations/specsmd/src/git/commands/start-context.ts:59-60", "note": "config = loadGitConfig(root), root is git rev-parse --show-toplevel of the cwd" },
+    { "ref": "integrations/specsmd/src/git/config/config.ts:725-729", "note": "reads memory-bank/git.yaml from the work tree of root, i.e. the merged file when root is the topic worktree with the merge in progress" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:723-729", "note": "--continue branch passes that environment to continueMerge" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:637-645", "note": "continueMerge commits and calls finishIntegration with the same environment" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:392", "note": "finishIntegration runs suiteOnMerge" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:433-445", "note": "comment states commands come from the pre-merge configuration; line 445 takes environment.config.suite.commands" },
+    { "ref": "integrations/specsmd/src/git/commands/finish.ts:114-116", "note": "finish reuses any recorded passed result for the tip without comparing its commands with the configured ones" },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-after-integrate.md:18", "note": "story goal: a bad combination of bolts never stays on the topic branch" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on when integrate --continue reads memory-bank/git.yaml relative to the in-progress merge. integrate.ts:654 loads the configuration via loadGitConfig(root) from the work tree before continueMerge, and when run from the topic worktree (where the conflicts are resolved) that work tree already holds the bolt's git.yaml changes, which suiteOnMerge (integrate.ts:445) then uses, contradicting the invariant at integrate.ts:433-435; finish.ts:114 reuses the recorded pass without comparing commands. The defect is real on the --continue path from the topic worktree and lets a merged bolt choose its own suite, against the story goal, and the reported low severity fits."
+}

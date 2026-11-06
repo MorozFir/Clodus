@@ -1,0 +1,216 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "b94b689d66ec307c06a1f431d8048563ae47682f",
+  "reviewed_tree": "02753599b71832e7f5bca7841120341ae9711e4e",
+  "coverage": [
+    {
+      "file": "Makefile",
+      "verdict": "no-sink",
+      "note": "new check line runs go test in the fixed directory bench/search; no input reaches the recipe"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish-suite.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files); no reviewer-directed text found"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish.ts",
+      "verdict": "candidate",
+      "note": "suite gate reuses any passed result of the tip without comparing its commands with the configured suite (evidence of the git.yaml finding); topicTree falls back to runTopicFile, which repeats the branch check, so no fail-open path"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-suite.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate.ts",
+      "verdict": "candidate",
+      "note": "--skip-suite human-only guard checks only AIDLC_ROLE and has no hook rule; --continue path loads suite.commands from the merged work tree"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "candidate",
+      "note": "suite.commands validated as argument arrays (no shell); value comes from memory-bank/git.yaml of the work tree, source of the --continue finding"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/check-target.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/gate.ts",
+      "verdict": "no-sink",
+      "note": "result path built only from a commit id validated in results.ts; reason serialized with JSON.stringify; commonGitDir uses --path-format=absolute"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/results.ts",
+      "verdict": "no-sink",
+      "note": "commit id checked against ^[0-9a-f]{40}$ before join in suiteResultPath and readSuiteResult; no traversal; content parsed with JSON.parse into a fresh object (no merge)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/suite.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/suite.ts",
+      "verdict": "no-sink",
+      "note": "commands run through shared exec with shell: false as argument arrays; timeout from env is trusted (precedent G3); timeout from verification.yaml only bounds duration (exclusion resource-exhaustion)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper imported only by test files (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper imported only by test files (exclusion test-only-files)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Human-only --skip-suite is enforced only by AIDLC_ROLE, not by the hook",
+      "claim": "The refusal of `aidlc-git integrate --skip-suite` checks only `AIDLC_ROLE` of the process environment, and the PreToolUse git rules that deny the other human-only aidlc-git operation (`publish --confirm`) to every model caller have no entry for it, so the coordinator session model and role runs without `AIDLC_ROLE=worker` can skip the suite.",
+      "trigger": "In the coordinator session (AIDLC_ROLE unset or `coordinator`) the model, after a failing suite rolled back an integration, runs `aidlc-git integrate --intent <intent> --bolt <bolt> --skip-suite --reason \"unrelated failure\"`. `parseSkipSuite` reaches integrate.ts:872, `isWorkerRole(context.env)` is false, the non-blank reason passes, and `suiteOnMerge` records a skipped result and keeps the merge. The hook does not deny the Bash call: `checkHumanOnly` (git-rules.ts:3094) only matches push, `gh pr create` and `publish --confirm` (git-rules.ts:3081-3091). The same holds for a subagent role run (hook caller with agentId, which `isWorker` in bash-rules.ts:922-927 treats as a worker) whose command environment carries no AIDLC_ROLE=worker. Expected: the skip is refused for every model caller, as `publish --confirm` is, so that only the developer at the terminal (`! aidlc-git integrate ... --skip-suite`) can skip.",
+      "impact": "The model bypasses a gate the story and the refusal text reserve for 'only a developer at the terminal': a merge that would fail the suite stays on the topic branch, and later merges fail on it. Limited because the skip is recorded with its reason and `intent finish` reruns the suite on the tip (a skipped result never counts as passing); it would be high if a skipped merge could reach the MR/PR without a later suite run.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 872,
+        "line_end": 876,
+        "symbol": "parseSkipSuite",
+        "snippet": "  if (isWorkerRole(context.env)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:864",
+          "role": "source",
+          "note": "the --skip-suite flag given by whoever runs the command, including a model session"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:446",
+          "role": "sink",
+          "note": "a skip reason replaces the suite run with recordSkippedSuite and the merge is kept"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:872",
+          "role": "missing-guard",
+          "note": "only guard: env-based worker role; AIDLC_ROLE unset or `coordinator` passes"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:3081-3108",
+          "role": "missing-guard",
+          "note": "human-only registry of aidlc-git in the hook covers `publish --confirm` for every model caller but not `integrate --skip-suite`"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/bash-rules.ts:922-927",
+          "role": "rule",
+          "note": "the hook defines a worker as agentId set OR worker AIDLC_ROLE; the CLI check covers only the second half"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:37-42",
+          "role": "rule",
+          "note": "isWorkerRole returns false for unset, empty and `coordinator`"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "suite-skip-human-only#AC-3",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "# hook side: a Bash call of a model caller is allowed\nprintf '%s' '{\"tool_name\":\"Bash\",\"cwd\":\"<topic worktree>\",\"agent_id\":\"a1\",\"tool_input\":{\"command\":\"aidlc-git integrate --intent <intent> --bolt <bolt> --skip-suite --reason x\"}}' | AIDLC_ROLE=coordinator aidlc-hook pre-tool-use   # expected deny (as for aidlc-git publish --confirm), observed allow\n# CLI side: AIDLC_ROLE=coordinator aidlc-git integrate --intent <intent> --bolt <bolt> --skip-suite --reason x  -> merges and records status skipped"
+      },
+      "recommendation": "Treat `aidlc-git integrate --skip-suite` as a human-only command in the PreToolUse git rules for every model caller (like `publish --confirm`), so the skip is reachable only from a command the developer types; keep the CLI refusal for worker-marked processes.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model of the coordinator session or of a role run without AIDLC_ROLE=worker in its command environment",
+        "gain": "merge into the topic branch without the project suite, a decision reserved for the developer"
+      }
+    },
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-15",
+      "title": "integrate --continue checks a merge with suite commands taken from the merged bolt",
+      "claim": "On the `--continue` path the configuration is loaded from the work tree of the topic worktree while the merge is in progress, so `suite.commands` of the bolt's `memory-bank/git.yaml` decide the suite that checks that bolt's merge, contrary to the invariant stated at integrate.ts:433-435, and `intent finish` later reuses the recorded passed result without comparing commands.",
+      "trigger": "A bolt branch changes `memory-bank/git.yaml` to `suite: {commands: [[\"true\"]]}` and also touches a file that conflicts with the topic branch. `aidlc-git integrate` stops with a conflict; the conflict is resolved by hand in the topic worktree and `aidlc-git integrate --continue` is run there. `openEnvironment` (integrate.ts:654) calls `loadGitConfig`, which reads `memory-bank/git.yaml` from the work tree (config.ts:729), now holding the bolt's non-conflicting change; `suiteOnMerge` runs `[[\"true\"]]` (integrate.ts:445) and records `passed` for the merge commit. `intent finish` on that tip finds the passed result (finish.ts:114) and starts no suite run. Expected: the suite of the pre-merge topic configuration checks the merge, as on the plain merge path.",
+      "impact": "A bolt can certify its own merge and, if nothing is committed on top, the finish gate of the intent. Low because the gain over the default suite is narrow: `make check` and `npm run check` already run the merged Makefile and package.json, so a bolt allowed to edit those controls its suite on every path; the differential matters for a bolt whose owned paths include memory-bank/git.yaml but not the Makefile or package.json.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 445,
+        "line_end": 445,
+        "symbol": "suiteOnMerge",
+        "snippet": "  const commands = environment.config.suite.commands;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/config/config.ts:729",
+          "role": "source",
+          "note": "git.yaml is read from the work tree, which holds the merged bolt version during a conflicted merge"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:654",
+          "role": "source",
+          "note": "the environment, and its config, is opened before continueMerge on the --continue path (integrate.ts:729)"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:445",
+          "role": "sink",
+          "note": "commands of that config are executed against the merge and their result is recorded"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/integrate.ts:433-435",
+          "role": "missing-guard",
+          "note": "stated invariant 'a merged bolt cannot change the suite that checks it' holds only when the config is read before the merge touches the work tree"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/finish.ts:114",
+          "role": "missing-guard",
+          "note": "a passed result is reused by commit only; its recorded commands are not compared with config.suite.commands"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "suite-after-integrate#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Resolve the suite commands of a merge from the pre-merge commit of the topic branch (for example `git show <preMerge>:memory-bank/git.yaml`) on both the merge and the --continue path, and let `intent finish` reuse a passed result only when its recorded commands equal the configured ones.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of the bolt branch (worker model) that edits memory-bank/git.yaml",
+        "gain": "choose the commands that certify its own merge and the finish gate of the intent"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is it intended that the suite executes bolt-authored code (Makefile, npm scripts, tests) in the topic worktree with the coordinator environment (AIDLC_ROLE=coordinator), outside the worker permission profile?",
+      "why_unresolved": "Not reported as a finding because the green gate already runs bolt-authored tests as unsandboxed child processes; whether the gate runs them under the worker or coordinator environment for Orca and subagent workers was not traced."
+    },
+    {
+      "question": "Can code of a parallel bolt write `<git-common-dir>/aidlc/suite-results/<topic tip>.json` with status passed, so that `intent finish` skips the suite?",
+      "why_unresolved": "The store has no provenance; any process with write access to the common git directory can forge a result. The worker write profile does not allow it, but test code run by the gate can; this is the same pre-existing escape as above."
+    },
+    {
+      "question": "Should `aidlc-git pr prepare`, which writes the same MR/PR file through runTopicFile, also require a passing suite on the tip?",
+      "why_unresolved": "The story suite-before-finish names only `intent finish`; whether `pr prepare` is meant to stay ungated is a functional decision."
+    },
+    {
+      "question": "Do subagent role runs of a session bolt (test author, implementer spawned by the coordinator session) carry AIDLC_ROLE=worker in their Bash environment, and does their permission profile allow aidlc-git?",
+      "why_unresolved": "Only aidlc-bolt-worker documents the `export AIDLC_ROLE=worker` prefix; the run profile of this bolt was not readable from the worktree."
+    }
+  ]
+}

@@ -32,6 +32,21 @@ import { createGateCli } from "../gate/loop/gate-cli.js";
 import { createGitCli, type GitCliDeps } from "./cli.js";
 import { FakeOrca, type FakeOrcaOptions } from "./worktree/test-helpers.js";
 
+// EN: Lines of `memory-bank/git.yaml` that replace the project suite with a no-op, so that a fixture repository without
+// EN: `make check` and `npm run check` can integrate and finish; a fixture that sets its own `suite:` keeps it.
+// RU: Строки `memory-bank/git.yaml`, заменяющие набор проверок проекта пустой командой, чтобы репозиторий фикстуры без
+// RU: `make check` и `npm run check` мог выполнять integrate и finish; фикстура с собственным `suite:` сохраняет его.
+function fixtureSuite(configExtra: readonly string[] = []): readonly string[] {
+  if (configExtra.some((line) => line.startsWith("suite:"))) {
+    return [];
+  }
+  return [
+    "suite:",
+    "  commands:",
+    `    - ${JSON.stringify([process.execPath, "-e", "0"])}`,
+  ];
+}
+
 export const INTENT_ID = "alpha-1a2b3c4d";
 
 // EN: Words of the default forbidden commit patterns, built from parts so that no test file holds them as a literal
@@ -491,6 +506,7 @@ export function makeWorkEnv(options: WorkEnvOptions = {}): WorkEnv {
       `worktree_provider: ${options.configProvider ?? provider}`,
       `worktree_root: ${JSON.stringify(root)}`,
       ...(options.configExtra ?? []),
+      ...fixtureSuite(options.configExtra),
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: requirementsMd({
@@ -660,6 +676,7 @@ export function makeDeliveryEnv(options: DeliveryOptions = {}): DeliveryEnv {
         ? []
         : [`pr_tool: ${JSON.stringify(options.prTool)}`]),
       ...(options.configExtra ?? []),
+      ...fixtureSuite(options.configExtra),
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: requirementsMd({
@@ -1113,6 +1130,7 @@ export function makeTopicEnv(options: TopicEnvOptions = {}): TopicEnv {
       `worktree_provider: ${options.provider ?? "git"}`,
       `worktree_root: ${JSON.stringify(root)}`,
       ...(options.configExtra ?? []),
+      ...fixtureSuite(options.configExtra),
       "",
     ].join("\n"),
     [REQUIREMENTS_PATH]: intentRequirementsMd(
@@ -1574,6 +1592,7 @@ export function makeHistoryRepo(
       "worktree_provider: git",
       `worktree_root: ${JSON.stringify(root)}`,
       `target_branch: ${options.target ?? "main"}`,
+      ...fixtureSuite(),
       "",
     ].join("\n"),
   });

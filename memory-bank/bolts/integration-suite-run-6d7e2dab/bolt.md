@@ -3,15 +3,15 @@ id: integration-suite-run-6d7e2dab
 unit: integration-suite
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - suite-configuration
   - suite-after-integrate
   - suite-before-finish
   - suite-skip-human-only
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-06T16:45:00.000Z
+completed: "2026-11-06T18:56:19Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -25,6 +25,7 @@ owned_paths:
   - integrations/specsmd/src/git/commands/finish*.ts
   - integrations/specsmd/src/git/suite/**
   - integrations/specsmd/src/git/config/**
+  - integrations/specsmd/src/git/test-helpers.ts
   - memory-bank/git.yaml
   - Makefile
 requires_units: []
@@ -35,7 +36,9 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/git/suite/suite.ts
+    - integrations/specsmd/src/git/suite/results.ts
 models:
   complexity:
     level: high
@@ -46,6 +49,12 @@ models:
     rationale: score 8 (2+2+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/integration-suite-run-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-integration-suite-run-6d7e2dab
+  base_commit: b94b689d66ec307c06a1f431d8048563ae47682f
 ---
 
 # Bolt: integration-suite-run-6d7e2dab

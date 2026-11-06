@@ -1,0 +1,1101 @@
+{
+  "bolt": "integration-suite-run-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "03d69129728382409d50a00f0478c5707fb372215fd852db6ea07daea056cfaa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2d48aea577e6",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:38Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-03d691297283",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "dirty-worktree",
+        "claim": "suiteGate runs the suite on the working tree of the topic worktree, including uncommitted and untracked changes, and records the outcome as the result of the committed tip, which later finish runs reuse as a passed result.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the recorded commit is HEAD, while the commands run on the working tree of root",
+            "ref": "integrations/specsmd/src/git/commands/finish.ts:108-113",
+            "role": "source"
+          },
+          {
+            "note": "runTopicFile and runFinishChecks have no clean-worktree check (no status call in git/finish/checks.ts)",
+            "ref": "integrations/specsmd/src/git/commands/topic-file.ts:127-170",
+            "role": "source"
+          },
+          {
+            "note": "a later finish reuses the passed result for the same commit",
+            "ref": "integrations/specsmd/src/git/suite/gate.ts:106-107",
+            "role": "sink"
+          },
+          {
+            "note": "before running: `if ((await statusEntries(defaultGitRun, root)).length > 0) return refusal(\"the topic worktree has uncommitted changes; the suite result would not belong to ${tip}\")` (or run without recording)",
+            "ref": "integrations/specsmd/src/git/commands/finish.ts:114",
+            "role": "missing-guard"
+          },
+          {
+            "note": "integrate guards the same case with assertClean before the merge; finish has no equivalent",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:804",
+            "role": "rule"
+          }
+        ],
+        "impact": "The developer preparing the MR gets a green gate for code that was never tested as committed, defeating 'an MR is never prepared from an untested branch'. Needs a dirty topic worktree, which is common during finishing; would be high if finish were run unattended by automation on shared worktrees.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/finish.ts",
+          "line_end": 122,
+          "line_start": 108,
+          "snippet": "const outcome = await runAndRecordSuite({",
+          "symbol": "suiteGate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Only record a suite result for the tip when the worktree matches the tip (refuse or run without recording on a dirty tree), so a reused pass always describes the committed code.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"finish does not record a pass for the tip from a dirty worktree\", async () => {\n  const check = [\"node\", \"-e\", \"process.exit(require('node:fs').existsSync('local-fix.txt') ? 0 : 1)\"];\n  const env = completeSuiteEnv([check]);\n  const tip = headOf(env.topicDir);\n  writeFileSync(join(env.topicDir, \"local-fix.txt\"), \"uncommitted\\n\");\n  await runFinish(env);\n  const recorded = await readSuiteResult(commonDirOf(env.topicDir), tip);\n  expect(recorded?.status).not.toBe(\"passed\");\n  rmSync(join(env.topicDir, \"local-fix.txt\"));\n  rmSync(mergeRequestFile(env), { force: true });\n  const clean = await runFinish(env);\n  expect(clean.code).toBe(3);\n  expect(existsSync(mergeRequestFile(env))).toBe(false);\n});"
+        },
+        "rule": "suite-before-finish#AC-2",
+        "severity": "medium",
+        "spec_ref": "suite-before-finish#AC-2",
+        "title": "finish records a pass for the tip commit from a dirty worktree",
+        "trigger": "On the topic branch at tip T the developer has an uncommitted local fix (or an untracked generated file) that makes `npm run check` pass; `aidlc-git intent finish I` runs the suite, it passes, and `<git-common-dir>/aidlc/suite-results/T.json` gets status passed. The developer discards the change (`git checkout .`) and runs `aidlc-git intent finish I` again: passingSuiteResult(T) returns the pass, no suite runs, and the MR/PR file is written for a commit whose suite fails."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt integration-suite-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: the fix pass refuses this category, so it is fixed in a blocking follow-up bolt",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-03d691297283.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "14c5d3e1df079416085a685658530a1eea85b94a2d900990f9ecf23f119f5c42",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "455049ce9a71",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-14c5d3e1df07",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Commit ids are accepted only as 40 hex characters, so in a repository with `extensions.objectFormat=sha256` (64-hex ids) writeSuiteResult throws SuiteResultError after the suite ran.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "throws for any id that is not 40 hex",
+            "ref": "integrations/specsmd/src/git/suite/results.ts:65-71",
+            "role": "sink"
+          },
+          {
+            "note": "tip comes from rev-parse, whose length follows the object format",
+            "ref": "integrations/specsmd/src/git/commands/finish.ts:108-113",
+            "role": "source"
+          },
+          {
+            "note": "`const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;`",
+            "ref": "integrations/specsmd/src/git/suite/results.ts:49",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Projects on SHA-256 object format cannot finish an intent and lose rollback on integrate; rare today, would rise if the project adopts SHA-256.",
+        "location": {
+          "file": "integrations/specsmd/src/git/suite/results.ts",
+          "line_end": 49,
+          "line_start": 49,
+          "snippet": "const COMMIT_ID = /^[0-9a-f]{40}$/;",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept both full SHA-1 and SHA-256 commit ids as result keys.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"records a result for a 64-hex commit id\", async () => {\n  const dir = makeRealTempDir();\n  const commit = \"a\".repeat(64);\n  await writeSuiteResult(dir, { commit, commands: [[\"make\", \"check\"]], status: \"passed\", finished_at: \"2026-11-06T12:00:00.000Z\", duration_ms: 1 });\n  expect((await readSuiteResult(dir, commit))?.status).toBe(\"passed\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "SHA-256 repositories cannot record suite results",
+        "trigger": "`git init --object-format=sha256`; `aidlc-git intent finish I`: readSuiteResult returns undefined for the 64-hex tip, the suite runs, then suiteResultPath throws, so finish fails on every run; in integrate the throw happens after the merge commit and feeds the partial-failure path above."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Documented as a known limit in bolt guards-docs-sync-6d7e2dab",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Low: SHA-256 repositories are not in use",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-14c5d3e1df07.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "180ce914227f96208ff189942da2fb0452f3dbe2a617951e934cf0ca64f06413",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ccabd0e17681",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-180ce914227f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The probe records lockHeld for every call, but the integrate and finish tests never assert it, and no command-level test sets a timeout, so a regression where integrate or finish runs the commands without runSuite (no lock, no verification.yaml timeout) passes every mapped test.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "checks label, cwd and head of each call, not lockHeld",
+            "ref": "integrations/specsmd/src/git/commands/integrate-suite.test.ts:109-114",
+            "role": "test"
+          },
+          {
+            "note": "same for finish",
+            "ref": "integrations/specsmd/src/git/commands/finish-suite.test.ts:123-128",
+            "role": "test"
+          },
+          {
+            "note": "the probe already records lockHeld",
+            "ref": "integrations/specsmd/src/git/suite/test-helpers.ts:53-58",
+            "role": "test"
+          },
+          {
+            "note": "single point that ties the commands to runSuite",
+            "ref": "integrations/specsmd/src/git/suite/gate.ts:52-56",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The main behavior of AC-3 and AC-4 is observed at the runner level, so the gap only covers the wiring of the commands to the runner; it would become medium if the command paths stopped sharing gate.ts.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-suite.test.ts",
+          "line_end": 114,
+          "line_start": 111,
+          "snippet": "expect(call.head).toBe(merge);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert lockHeld on the probe calls of the integrate and finish tests so the wiring to the locked runner is observed at the command level.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in integrate-suite.test.ts AC-1 and finish-suite.test.ts AC-2 (passing run)\nfor (const call of probe.calls()) {\n  expect(call.lockHeld).toBe(true);\n}"
+        },
+        "rule": "suite-after-integrate#AC-3",
+        "severity": "low",
+        "spec_ref": "suite-after-integrate#AC-3",
+        "title": "Lock and timeout are asserted only on runSuite, not on integrate or finish",
+        "trigger": "Replace the runSuite call in runAndRecordSuite (gate.ts:52) with a plain loop over exec without withGateTestRun; suite.test.ts still passes because it calls runSuite directly, and integrate-suite.test.ts / finish-suite.test.ts do not look at lockHeld."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Documented as a known limit in bolt guards-docs-sync-6d7e2dab",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Low: lock and timeout are covered on runSuite",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-180ce914227f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "261489640a0aa3ee18541420b8d316b441eb8e6901d8363a15be11477263354c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "53f31fcf7656",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:38Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-261489640a0a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "Any error thrown between the merge commit and a recorded suite result (invalid timeout, lock timeout, unreadable execution.yaml, result write failure, SIGINT) escapes finishIntegration without rollback, and a rerun of integrate takes the already-merged branch at integrate.ts:782 and removes the bolt worktree and branch with exit 0 without ever running the suite.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the timeout is resolved inside runSuite, after the merge, and throws SuiteConfigError on an invalid env value or verification.yaml of the merged tree",
+            "ref": "integrations/specsmd/src/git/suite/suite.ts:209-210",
+            "role": "source"
+          },
+          {
+            "note": "loadRunLimits reads execution.yaml of the merged topic worktree and throws RunConfigError; lines 246-252 turn a lock timeout (default 1 h) into ConfigError",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:205",
+            "role": "source"
+          },
+          {
+            "note": "commonGitDir/writeSuiteResult run after the suite; a write failure throws even for a failed run, so a failing merge is not rolled back either",
+            "ref": "integrations/specsmd/src/git/suite/gate.ts:67",
+            "role": "source"
+          },
+          {
+            "note": "refusing() only maps RefusalError; every other error propagates with the merge in place",
+            "ref": "integrations/specsmd/src/git/commands/common.ts:38-48",
+            "role": "source"
+          },
+          {
+            "note": "rerun path: merged !== null && contained -> removeIntegrated, success without suite and without checking a recorded result for the merge",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:782-797",
+            "role": "sink"
+          },
+          {
+            "note": "resolve the timeout and run limits before the merge, and roll back on any throw: `let suite; try { suite = await suiteOnMerge(environment, topic, mergeCommit, step); } catch (error) { const reverted = await rollback(run, topic, preMerge, mergeCommit); throw new AidlcError(\"integrate-suite-error\", `suite on ${mergeCommit} did not complete: ${formatError(error)}; ${reverted.text}`, { cause: error }); }`; in the rerun branch at line 782 require a recorded passed or skipped result for `merged` (readSuiteResult) and otherwise run the suite before removal",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:392",
+            "role": "missing-guard"
+          },
+          {
+            "note": "failing suite: topic branch returns to the pre-merge commit, worktree and branch stay",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-after-integrate.md:23",
+            "role": "spec"
+          }
+        ],
+        "impact": "The topic branch keeps a merge whose suite never ran and the bolt worktree and branch are deleted, which is exactly the state AC-2 and the story ('a bad combination of bolts never stays on the topic branch') exclude; only the later `intent finish` gate still catches it. Ctrl-C during a long suite is an ordinary interactive event, so the condition is realistic; it would be critical if finish also accepted the merge, it is lower if the developer notices the exit 7/1 message and resets by hand.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 402,
+          "line_start": 392,
+          "snippet": "const suite = await suiteOnMerge(environment, topic, mergeCommit, step);",
+          "symbol": "finishIntegration"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make every outcome of the suite step other than a recorded pass or skip end with the topic branch on the pre-merge commit (validate timeout and run limits before merging, roll back on any thrown error), and do not let the rerun-after-removal path delete the bolt branch for a merge that has no passed or skipped result.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"suite step that throws returns the topic to the pre-merge commit and a rerun still runs the suite\", async () => {\n  const probe = makeSuiteProbe();\n  const env = suiteEnv([probe.command(\"first\")]);\n  const bad = await runIntegrate(env, [\"--json\"], { ...TERMINAL_ENV, AIDLC_GATE_COMMAND_TIMEOUT_MS: \"10s\" });\n  expect(bad.code).not.toBe(0);\n  expect(headOf(env.topicDir)).toBe(env.preMerge);\n  expect(isIntact(env)).toBe(true);\n  const again = await runIntegrate(env, [\"--json\"]);\n  expect(again.code, again.err).toBe(0);\n  expect(probe.calls().map((call) => call.label)).toEqual([\"first\"]);\n  expect(resultOf(again)[\"suite\"]).toMatchObject({ status: \"passed\" });\n});"
+        },
+        "rule": "suite-after-integrate#AC-2",
+        "severity": "high",
+        "spec_ref": "suite-after-integrate#AC-2",
+        "title": "Error thrown in the suite step leaves an untested merge; rerun skips the suite",
+        "trigger": "Developer runs `AIDLC_GATE_COMMAND_TIMEOUT_MS=10s aidlc-git integrate --intent I --bolt B` (or presses Ctrl-C during a 10-minute `make check`, or the merged tree carries `timeouts: {command_ms: 0}` in memory-bank/verification.yaml). The merge commit M is made at integrate.ts:830, then suiteOnMerge -> runSuite -> suiteCommandTimeout throws SuiteConfigError (exit 7); refusing() rethrows non-refusal errors, so M stays on the topic branch. The next plain `aidlc-git integrate --intent I --bolt B` finds containedInTopic true and integrationMerge = M, runs removeIntegrated and reports success with no `suite` field."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt integration-suite-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: the fix pass refuses this category, so it is fixed in a blocking follow-up bolt",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-261489640a0a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "3382130a758de927e5ee3b9af4c94d59604fb4d1de488a6f0a76cdc0e7cc48f5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "741b0c3d7f5d",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-3382130a758d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of the coordinator session or of a role run without AIDLC_ROLE=worker in its command environment",
+          "gain": "merge into the topic branch without the project suite, a decision reserved for the developer"
+        },
+        "category": "capability-escalation",
+        "claim": "The refusal of `aidlc-git integrate --skip-suite` checks only `AIDLC_ROLE` of the process environment, and the PreToolUse git rules that deny the other human-only aidlc-git operation (`publish --confirm`) to every model caller have no entry for it, so the coordinator session model and role runs without `AIDLC_ROLE=worker` can skip the suite.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "the --skip-suite flag given by whoever runs the command, including a model session",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:864",
+            "role": "source"
+          },
+          {
+            "note": "a skip reason replaces the suite run with recordSkippedSuite and the merge is kept",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:446",
+            "role": "sink"
+          },
+          {
+            "note": "only guard: env-based worker role; AIDLC_ROLE unset or `coordinator` passes",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:872",
+            "role": "missing-guard"
+          },
+          {
+            "note": "human-only registry of aidlc-git in the hook covers `publish --confirm` for every model caller but not `integrate --skip-suite`",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3081-3108",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the hook defines a worker as agentId set OR worker AIDLC_ROLE; the CLI check covers only the second half",
+            "ref": "integrations/specsmd/src/hook/bash-rules.ts:922-927",
+            "role": "rule"
+          },
+          {
+            "note": "isWorkerRole returns false for unset, empty and `coordinator`",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:37-42",
+            "role": "rule"
+          }
+        ],
+        "impact": "The model bypasses a gate the story and the refusal text reserve for 'only a developer at the terminal': a merge that would fail the suite stays on the topic branch, and later merges fail on it. Limited because the skip is recorded with its reason and `intent finish` reruns the suite on the tip (a skipped result never counts as passing); it would be high if a skipped merge could reach the MR/PR without a later suite run.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 876,
+          "line_start": 872,
+          "snippet": "if (isWorkerRole(context.env)) {",
+          "symbol": "parseSkipSuite"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat `aidlc-git integrate --skip-suite` as a human-only command in the PreToolUse git rules for every model caller (like `publish --confirm`), so the skip is reachable only from a command the developer types; keep the CLI refusal for worker-marked processes.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "# hook side: a Bash call of a model caller is allowed\nprintf '%s' '{\"tool_name\":\"Bash\",\"cwd\":\"<topic worktree>\",\"agent_id\":\"a1\",\"tool_input\":{\"command\":\"aidlc-git integrate --intent <intent> --bolt <bolt> --skip-suite --reason x\"}}' | AIDLC_ROLE=coordinator aidlc-hook pre-tool-use   # expected deny (as for aidlc-git publish --confirm), observed allow\n# CLI side: AIDLC_ROLE=coordinator aidlc-git integrate --intent <intent> --bolt <bolt> --skip-suite --reason x  -> merges and records status skipped"
+        },
+        "rule": "CWE-269",
+        "severity": "medium",
+        "spec_ref": "suite-skip-human-only#AC-3",
+        "title": "Human-only --skip-suite is enforced only by AIDLC_ROLE, not by the hook",
+        "trigger": "In the coordinator session (AIDLC_ROLE unset or `coordinator`) the model, after a failing suite rolled back an integration, runs `aidlc-git integrate --intent <intent> --bolt <bolt> --skip-suite --reason \"unrelated failure\"`. `parseSkipSuite` reaches integrate.ts:872, `isWorkerRole(context.env)` is false, the non-blank reason passes, and `suiteOnMerge` records a skipped result and keeps the merge. The hook does not deny the Bash call: `checkHumanOnly` (git-rules.ts:3094) only matches push, `gh pr create` and `publish --confirm` (git-rules.ts:3081-3091). The same holds for a subagent role run (hook caller with agentId, which `isWorker` in bash-rules.ts:922-927 treats as a worker) whose command environment carries no AIDLC_ROLE=worker. Expected: the skip is refused for every model caller, as `publish --confirm` is, so that only the developer at the terminal (`! aidlc-git integrate ... --skip-suite`) can skip."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3382130a758d.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "3a155ad01f506b0937b4b2d2a77e649283da2258757813505ff10a0b495010db",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "116cc84bc566",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-3a155ad01f50",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "stale-result",
+        "claim": "passingSuiteResult accepts any passed result of the tip without comparing result.commands with config.suite.commands, so a pass recorded by integrate with the pre-merge command list satisfies finish even when the tip configures more or other commands.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "integrate records the commands of the configuration loaded before the merge",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:445",
+            "role": "source"
+          },
+          {
+            "note": "reuse decided before config.suite.commands (line 120) is looked at",
+            "ref": "integrations/specsmd/src/git/commands/finish.ts:114",
+            "role": "sink"
+          },
+          {
+            "note": "`return result?.status === \"passed\" && sameCommands(result.commands, commands) ? result : undefined;` with commands passed in by the caller",
+            "ref": "integrations/specsmd/src/git/suite/gate.ts:107",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A check the topic branch itself configures is never run before the MR; the developer sees a green finish. Needs a bolt that changes suite.commands and is the last integrated one, so the trigger is specific but plausible; lower if the project treats the pre-merge list as authoritative for finish too.",
+        "location": {
+          "file": "integrations/specsmd/src/git/suite/gate.ts",
+          "line_end": 108,
+          "line_start": 102,
+          "snippet": "return result?.status === \"passed\" ? result : undefined;",
+          "symbol": "passingSuiteResult"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a recorded pass as reusable only when it was produced by the command list the tip configures; otherwise run the suite again.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a pass recorded with other commands does not satisfy finish\", async () => {\n  const probe = makeSuiteProbe();\n  const env = completeSuiteEnv([probe.command(\"new-check\", 1)]);\n  const tip = headOf(env.topicDir);\n  recordResult(env, tip, [[\"make\", \"check\"]], \"passed\");\n  const run = await runFinish(env);\n  expect(probe.calls().map((call) => call.label)).toEqual([\"new-check\"]);\n  expect(run.code).toBe(3);\n  expect(existsSync(mergeRequestFile(env))).toBe(false);\n});"
+        },
+        "rule": "suite-before-finish#AC-1",
+        "severity": "medium",
+        "spec_ref": "suite-before-finish#AC-1",
+        "title": "finish reuses a pass recorded with a different command list",
+        "trigger": "Bolt B adds `[go, test, -race, ./bench/...]` to `suite.commands` in memory-bank/git.yaml. `aidlc-git integrate` deliberately runs the pre-merge commands (integrate.ts:445) on merge M and records passed. With M as the tip, `aidlc-git intent finish I` loads the new config but passingSuiteResult(M) returns the old pass, so the new command never runs before the MR/PR file is written."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3a155ad01f50.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "86f6d08f8456a5facb5db41d11bb13b9e2718bf479eaefc828a3b0ed833e9837",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "741b0c3d7f5d",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-86f6d08f8456",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The criteria say the skip is accepted 'from the terminal' and refused 'under a worker marker', and the code reads this as AIDLC_ROLE non-empty and not 'coordinator' only, while the project documents four worker markers (AIDLC_ROLE, AIDLC_BACKEND, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT) and the requirement calls the skip human-only; reading (a) implemented: refuse only when isWorkerRole(AIDLC_ROLE) is true, so the coordinator agent session (AIDLC_ROLE=coordinator) and a process that carries AIDLC_BOLT/AIDLC_COORDINATOR_ROOT/AIDLC_BACKEND without AIDLC_ROLE may skip; reading (b): refuse when any documented worker marker is present (and possibly for the coordinator agent, since 'human-only' excludes agents).",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "'from the terminal' and 'under a worker marker'",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-skip-human-only.md:22-24",
+            "role": "spec"
+          },
+          {
+            "note": "--skip-suite --reason <text> is human-only and recorded",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:77",
+            "role": "spec"
+          },
+          {
+            "note": "Worker markers: AIDLC_ROLE, AIDLC_BACKEND, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT",
+            "ref": "docs/en/execution/human-interface.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "isWorkerRole looks only at AIDLC_ROLE and treats 'coordinator' as non-worker",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:37-42",
+            "role": "missing-guard"
+          },
+          {
+            "note": "TERMINAL_ENV clears all four variables as 'variables that mark a worker process'",
+            "ref": "integrations/specsmd/src/git/suite/test-helpers.ts:149-158",
+            "role": "test"
+          },
+          {
+            "note": "only AIDLC_ROLE=worker is exercised",
+            "ref": "integrations/specsmd/src/git/commands/integrate-suite.test.ts:210-221",
+            "role": "test"
+          }
+        ],
+        "impact": "Under reading (a) the merge is kept with a skipped suite (recorded) in both cases; under reading (b) both calls are refused with exit 3. The tests fix only AIDLC_ROLE=worker, while the test helper TERMINAL_ENV clears all four markers, so the test author assumed reading (b) for the 'terminal' side. Low because the hook guards worker marker removal and a skip is always recorded and never counts as green at finish; raise to medium if the bolt owner decides the coordinator agent must not skip on its own.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 876,
+          "line_start": 872,
+          "snippet": "if (isWorkerRole(context.env)) {",
+          "symbol": "parseSkipSuite"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides which markers (and whether the coordinator session) make --skip-suite a worker call; the tests then encode that set explicitly.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('skip with AIDLC_BOLT set but AIDLC_ROLE empty', async () => {\n  const probe = makeSuiteProbe();\n  const env = suiteEnv([probe.command('first')]);\n  const run = await runIntegrate(env, ['--skip-suite', '--reason', REASON], { ...TERMINAL_ENV, AIDLC_BOLT: BOLT_ID, AIDLC_COORDINATOR_ROOT: env.repo });\n  // reading (b): expect(run.code).toBe(3); reading (a, implemented): run.code is 0 and the merge stays\n  expect(run.code).toBe(3);\n});"
+        },
+        "rule": "suite-skip-human-only#AC-3",
+        "severity": "low",
+        "spec_ref": "suite-skip-human-only#AC-3",
+        "title": "Who counts as a worker for --skip-suite is open to two readings",
+        "trigger": "aidlc-git integrate --intent I --bolt B --skip-suite --reason x with AIDLC_ROLE unset and AIDLC_BOLT=B, AIDLC_COORDINATOR_ROOT=/repo set; or with AIDLC_ROLE=coordinator from the coordinator agent session"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Documented as a known limit in bolt guards-docs-sync-6d7e2dab",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Low: a worker is identified by AIDLC_ROLE, kept as implemented",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-86f6d08f8456.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "a53a0d015e49055d1575629cab1bd77e0ef873ed4ef5370b7f99e0900fa756c9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "69544163ab8e",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a53a0d015e49",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "integer-overflow",
+        "claim": "positiveInteger accepts any safe integer, but exec passes the value to setTimeout, which Node clamps to 1 ms for delays above 2147483647, so every command is killed immediately and reported as 'exceeded the command timeout of <n> ms'.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "setTimeout(..., timeoutMs) with the unclamped value",
+            "ref": "integrations/specsmd/src/shared/exec.ts:88-98",
+            "role": "sink"
+          },
+          {
+            "note": "`if (typeof value === \"number\" && Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647)`",
+            "ref": "integrations/specsmd/src/git/suite/suite.ts:81",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Integration and finish are blocked with a message that names a timeout that never elapsed; needs an unusually large configured value, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/git/suite/suite.ts",
+          "line_end": 87,
+          "line_start": 80,
+          "snippet": "if (typeof value === \"number\" && Number.isSafeInteger(value) && value > 0) {",
+          "symbol": "positiveInteger"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the accepted timeout to the timer limit (or refuse larger values with the key name) so a configured value is never silently turned into 1 ms.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a timeout above the timer limit is refused or honoured\", async () => {\n  const repo = makeWorkTree();\n  const probe = makeSuiteProbe();\n  const env = { ...TERMINAL_ENV, AIDLC_GATE_COMMAND_TIMEOUT_MS: \"3000000000\" };\n  await expect(runSuite({ cwd: repo, commands: [probe.command(\"first\")], env })).rejects.toThrow(/command_ms|TIMEOUT_MS/);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "suite-after-integrate#AC-4",
+        "title": "Command timeout above 2^31-1 ms kills every suite command at once",
+        "trigger": "`timeouts.command_ms: 3000000000` in memory-bank/verification.yaml (or `AIDLC_GATE_COMMAND_TIMEOUT_MS=3000000000`) to mean 'effectively no timeout'; `aidlc-git integrate` then fails every suite run and rolls back every merge with a misleading timeout message."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Documented as a known limit in bolt guards-docs-sync-6d7e2dab",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Low: a timeout that large is not a realistic value",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a53a0d015e49.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "a55e2bce6746526e76655f3588e8530a294cc072b3e5d049a86e4d8bef4936e2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "dc615173c678",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:38:16Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-a55e2bce6746",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "lost-diagnostic",
+        "claim": "outputTail shows only stderr when it is non-empty, so for `make check` (go test reports failures on stdout, make writes only 'make: *** [Makefile:64: check] Error 1' to stderr) the failure text omits the failing test.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "check target chains go vet, golangci-lint and go test, whose reports go to stdout",
+            "ref": "Makefile:60-64",
+            "role": "source"
+          },
+          {
+            "note": "keep the tail of both streams, for example `[stdout, stderr].map((s) => s.trimEnd()).filter((s) => s !== \"\").join(\"\\n\")` before slicing",
+            "ref": "integrations/specsmd/src/git/suite/suite.ts:155",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The developer must rerun the whole suite to see why the merge was rolled back; no wrong outcome, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/git/suite/suite.ts",
+          "line_end": 158,
+          "line_start": 154,
+          "snippet": "const text = stderr.trim() !== \"\" ? stderr : stdout;",
+          "symbol": "outputTail"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Include the tail of standard output in the failure text even when standard error is not empty.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"failure text keeps stdout when stderr also has text\", async () => {\n  const repo = makeWorkTree();\n  const cmd = [\"node\", \"-e\", \"console.log('FAIL TestX'); console.error('make: *** Error 1'); process.exit(2)\"];\n  const run = await runSuite({ cwd: repo, commands: [cmd], env: NO_TIMEOUT_ENV });\n  expect(run.failure).toContain(\"FAIL TestX\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "suite-after-integrate#AC-2",
+        "title": "Failure text drops stdout whenever stderr has any text",
+        "trigger": "A Go test fails inside `make check` during `aidlc-git integrate`; the refusal reads 'command make check exited with status 2; last output: make: *** [Makefile:64: check] Error 1' and the go test output is lost."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a55e2bce6746.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "a786e539796b0a50e10eecd532c1fb57d1848821de499b4a6242199b894f6517",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "165379c402b1",
+      "history": [
+        {
+          "at": "2026-11-06T18:34:46Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T18:55:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a786e539796b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of the bolt branch (worker model) that edits memory-bank/git.yaml",
+          "gain": "choose the commands that certify its own merge and the finish gate of the intent"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "On the `--continue` path the configuration is loaded from the work tree of the topic worktree while the merge is in progress, so `suite.commands` of the bolt's `memory-bank/git.yaml` decide the suite that checks that bolt's merge, contrary to the invariant stated at integrate.ts:433-435, and `intent finish` later reuses the recorded passed result without comparing commands.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "git.yaml is read from the work tree, which holds the merged bolt version during a conflicted merge",
+            "ref": "integrations/specsmd/src/git/config/config.ts:729",
+            "role": "source"
+          },
+          {
+            "note": "the environment, and its config, is opened before continueMerge on the --continue path (integrate.ts:729)",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:654",
+            "role": "source"
+          },
+          {
+            "note": "commands of that config are executed against the merge and their result is recorded",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:445",
+            "role": "sink"
+          },
+          {
+            "note": "stated invariant 'a merged bolt cannot change the suite that checks it' holds only when the config is read before the merge touches the work tree",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:433-435",
+            "role": "missing-guard"
+          },
+          {
+            "note": "a passed result is reused by commit only; its recorded commands are not compared with config.suite.commands",
+            "ref": "integrations/specsmd/src/git/commands/finish.ts:114",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A bolt can certify its own merge and, if nothing is committed on top, the finish gate of the intent. Low because the gain over the default suite is narrow: `make check` and `npm run check` already run the merged Makefile and package.json, so a bolt allowed to edit those controls its suite on every path; the differential matters for a bolt whose owned paths include memory-bank/git.yaml but not the Makefile or package.json.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 445,
+          "line_start": 445,
+          "snippet": "const commands = environment.config.suite.commands;",
+          "symbol": "suiteOnMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Resolve the suite commands of a merge from the pre-merge commit of the topic branch (for example `git show <preMerge>:memory-bank/git.yaml`) on both the merge and the --continue path, and let `intent finish` reuse a passed result only when its recorded commands equal the configured ones.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-15",
+        "severity": "low",
+        "spec_ref": "suite-after-integrate#AC-1",
+        "title": "integrate --continue checks a merge with suite commands taken from the merged bolt",
+        "trigger": "A bolt branch changes `memory-bank/git.yaml` to `suite: {commands: [[\"true\"]]}` and also touches a file that conflicts with the topic branch. `aidlc-git integrate` stops with a conflict; the conflict is resolved by hand in the topic worktree and `aidlc-git integrate --continue` is run there. `openEnvironment` (integrate.ts:654) calls `loadGitConfig`, which reads `memory-bank/git.yaml` from the work tree (config.ts:729), now holding the bolt's non-conflicting change; `suiteOnMerge` runs `[[\"true\"]]` (integrate.ts:445) and records `passed` for the merge commit. `intent finish` on that tip finds the passed result (finish.ts:114) and starts no suite run. Expected: the suite of the pre-merge topic configuration checks the merge, as on the plain merge path."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "Fixed in bolt integration-suite-hardening-6d7e2dab, which blocks every later bolt of the intent",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer decision at CP-C: the fix pass refuses this category, so it is fixed in a blocking follow-up bolt",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

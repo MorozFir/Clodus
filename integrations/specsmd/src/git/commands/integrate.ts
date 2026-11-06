@@ -8,6 +8,7 @@ import type {
 } from "../../shared/cli.js";
 import { AidlcError, UsageError, formatError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
+import { isWorkerRole, workerRoleText } from "../../gate/loop/worker-role.js";
 import { RefusalError } from "../errors.js";
 import { assertGeneratedMergeRequest } from "../finish/pull-request-file.js";
 import { assertIdentifier } from "../ids/ids.js";
@@ -19,6 +20,14 @@ import {
   type IntegrationTarget,
 } from "../messages/templates.js";
 import { activeVerifyLoops, describeLoops } from "../state/verify-loop.js";
+import {
+  recordSkippedSuite,
+  runAndRecordSuite,
+  suiteFailureText,
+  suiteLine,
+  suiteSummary,
+  type SuiteOutcome,
+} from "../suite/gate.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { providerFor } from "../worktree/select.js";
 import type { GitRun } from "../worktree/types.js";
@@ -45,11 +54,15 @@ import {
 } from "./start-context.js";
 
 // EN: Command `integrate`: merges the branch of a complete bolt into the topic branch with one `--no-ff` merge commit
-// EN: that carries the trailers `Bolt:`/`Intent:`, then removes the bolt worktree and branch. No record commit is
-// EN: written: the integration is the merge itself. `--continue` commits a merge resolved by hand on the topic branch.
+// EN: that carries the trailers `Bolt:`/`Intent:`, runs the project suite on the merge (a failure returns the topic
+// EN: branch to the pre-merge commit), then removes the bolt worktree and branch. No record commit is written: the
+// EN: integration is the merge itself. `--continue` commits a merge resolved by hand on the topic branch.
+// EN: `--skip-suite --reason <text>` merges without the suite and records the reason; it is refused under the worker role.
 // RU: Команда `integrate`: сливает ветку завершенного болта в ветку topic одним merge-коммитом `--no-ff` с трейлерами
-// RU: `Bolt:`/`Intent:`, затем удаляет worktree и ветку болта. Коммит записи не создается: интеграция - это само
-// RU: слияние. `--continue` коммитит слияние, разрешенное вручную в ветке topic.
+// RU: `Bolt:`/`Intent:`, выполняет набор проверок проекта на слиянии (ошибка возвращает ветку topic к коммиту до
+// RU: слияния), затем удаляет worktree и ветку болта. Коммит записи не создается: интеграция - это само слияние.
+// RU: `--continue` коммитит слияние, разрешенное вручную в ветке topic. `--skip-suite --reason <text>` сливает без
+// RU: набора и записывает причину; под ролью рабочего отклоняется.
 
 interface Options {
   readonly intent: string;
@@ -58,6 +71,17 @@ interface Options {
   readonly breaking: string[];
   readonly verification: string[];
   readonly resume: boolean;
+  /** EN: Reason of `--skip-suite`; `undefined` runs the suite. RU: Причина `--skip-suite`; `undefined` запускает набор. */
+  readonly skipSuite: string | undefined;
+}
+
+/**
+ * EN: The suite step of a merge: the environment of the suite commands and the reason of a skip.
+ * RU: Шаг набора проверок для слияния: окружение команд набора и причина пропуска.
+ */
+interface SuiteStep {
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly skipReason: string | undefined;
 }
 
 function samePath(left: string, right: string): boolean {
@@ -161,6 +185,12 @@ async function mergeBranch(
   );
 }
 
+interface Rollback {
+  /** EN: The topic worktree is back on the pre-merge commit. RU: worktree topic вернулось к коммиту до слияния. */
+  readonly restored: boolean;
+  readonly text: string;
+}
+
 // EN: Returns the topic worktree to the pre-merge commit, but only while `HEAD` is the merge made by this run.
 // RU: Возвращает worktree topic к коммиту до слияния, но только пока `HEAD` - слияние этого запуска.
 async function rollback(
@@ -168,17 +198,23 @@ async function rollback(
   topic: ResolvedTopic,
   preMerge: string,
   merge: string,
-): Promise<string> {
+): Promise<Rollback> {
   const head = await run(["rev-parse", "HEAD"], { cwd: topic.worktree });
   if (head.stdout.trim() !== merge) {
-    return `HEAD of ${topic.worktree} is not the merge of this run; it was left as it is`;
+    return {
+      restored: false,
+      text: `HEAD of ${topic.worktree} is not the merge of this run; it was left as it is`,
+    };
   }
   const reset = await run(["reset", "--hard", preMerge], {
     cwd: topic.worktree,
   });
   return reset.status === 0
-    ? `${topic.worktree} was reset to ${preMerge}`
-    : `git reset --hard ${preMerge} failed in ${topic.worktree}: ${gitOutput(reset)}`;
+    ? { restored: true, text: `${topic.worktree} was reset to ${preMerge}` }
+    : {
+        restored: false,
+        text: `git reset --hard ${preMerge} failed in ${topic.worktree}: ${gitOutput(reset)}`,
+      };
 }
 
 async function removeWork(
@@ -329,10 +365,12 @@ async function removeIntegrated(
   }
 }
 
-// EN: After the merge commit: checks that the topic contains the bolt branch and removes the bolt worktree and branch.
-// EN: A merge that does not contain the branch is rolled back; a failed removal keeps the merge and says so.
-// RU: После merge-коммита: проверяет, что topic содержит ветку болта, и удаляет worktree и ветку болта. Слияние, не
-// RU: содержащее ветку, откатывается; неудачное удаление сохраняет слияние и сообщает об этом.
+// EN: After the merge commit: checks that the topic contains the bolt branch, runs the suite on the merge (or records
+// EN: its skip) and removes the bolt worktree and branch. A merge that does not contain the branch or fails the suite is
+// EN: rolled back; a failed removal keeps the merge and says so.
+// RU: После merge-коммита: проверяет, что topic содержит ветку болта, выполняет набор проверок на слиянии (или
+// RU: записывает его пропуск) и удаляет worktree и ветку болта. Слияние, не содержащее ветку или не прошедшее набор,
+// RU: откатывается; неудачное удаление сохраняет слияние и сообщает об этом.
 async function finishIntegration(
   environment: StartEnvironment,
   common: Common,
@@ -340,6 +378,7 @@ async function finishIntegration(
   topic: ResolvedTopic,
   preMerge: string,
   changes: readonly Change[],
+  step: SuiteStep,
 ): Promise<CommandOutcome> {
   const run = defaultGitRun;
   const mergeCommit = await headOf(run, topic.worktree);
@@ -347,7 +386,18 @@ async function finishIntegration(
     const outcome = await rollback(run, topic, preMerge, mergeCommit);
     throw new AidlcError(
       "integrate-not-contained",
-      `branch ${work.branch} is not an ancestor of ${topic.topic} after the merge ${mergeCommit}; ${outcome}; branch ${work.branch} is kept`,
+      `branch ${work.branch} is not an ancestor of ${topic.topic} after the merge ${mergeCommit}; ${outcome.text}; branch ${work.branch} is kept`,
+    );
+  }
+  const suite = await suiteOnMerge(environment, topic, mergeCommit, step);
+  if (suite.result.status === "failed") {
+    return rollbackFailedSuite(
+      environment,
+      common,
+      work,
+      topic,
+      preMerge,
+      suite,
     );
   }
   try {
@@ -369,12 +419,89 @@ async function finishIntegration(
           kind: change.kind,
           path: change.path,
         })),
+        suite: suiteSummary(suite.result),
       },
     },
     text: [
       `merge ${mergeCommit} of ${work.branch} into ${topic.topic}`,
+      suiteLine(suite.result),
       `removed ${work.branch}${work.worktree === undefined ? "" : ` and ${work.worktree}`}`,
     ].join("\n"),
+  };
+}
+
+// EN: The suite on the merge commit in the topic worktree: the configured commands run and their result is recorded,
+// EN: or a skip given with `--skip-suite` is recorded with its reason. The commands come from the configuration loaded
+// EN: before the merge, so a merged bolt cannot change the suite that checks it.
+// RU: Набор проверок на merge-коммите в worktree topic: настроенные команды выполняются и их результат записывается,
+// RU: либо пропуск, заданный `--skip-suite`, записывается с причиной. Команды берутся из конфигурации, загруженной до
+// RU: слияния, поэтому сливаемый болт не может изменить набор, который его проверяет.
+async function suiteOnMerge(
+  environment: StartEnvironment,
+  topic: ResolvedTopic,
+  mergeCommit: string,
+  step: SuiteStep,
+): Promise<SuiteOutcome> {
+  const commands = environment.config.suite.commands;
+  if (step.skipReason !== undefined) {
+    return {
+      result: await recordSkippedSuite({
+        cwd: topic.worktree,
+        commit: mergeCommit,
+        commands,
+        reason: step.skipReason,
+      }),
+    };
+  }
+  return runAndRecordSuite({
+    cwd: topic.worktree,
+    commit: mergeCommit,
+    commands,
+    env: step.env,
+  });
+}
+
+// EN: A failed suite: the topic branch returns to the pre-merge commit through `rollback`, the bolt worktree and branch
+// EN: stay, and the outcome is a refusal (exit 3) that names the failed command. A rollback that did not restore the
+// EN: pre-merge commit is an error (exit 1) that says where the merge is.
+// RU: Неудачный набор: ветка topic возвращается к коммиту до слияния через `rollback`, worktree и ветка болта остаются,
+// RU: а результат - отказ (код 3) с названием упавшей команды. Откат, не восстановивший коммит до слияния, - ошибка
+// RU: (код 1), сообщающая, где находится слияние.
+async function rollbackFailedSuite(
+  environment: StartEnvironment,
+  common: Common,
+  work: ResolvedWork,
+  topic: ResolvedTopic,
+  preMerge: string,
+  suite: SuiteOutcome,
+): Promise<CommandOutcome> {
+  const reverted = await rollback(
+    defaultGitRun,
+    topic,
+    preMerge,
+    suite.result.commit,
+  );
+  const kept =
+    work.worktree === undefined
+      ? `branch ${work.branch} is kept`
+      : `branch ${work.branch} and worktree ${work.worktree} are kept`;
+  const text = `${suiteFailureText(suite)}\n${reverted.text}; ${kept}`;
+  if (!reverted.restored) {
+    throw new AidlcError("integrate-suite-rollback", text);
+  }
+  environment.logger.error(text);
+  return {
+    exitCode: GIT_EXIT.REFUSED,
+    result: {
+      problems: [text],
+      result: {
+        ...common,
+        mode: "local-merge",
+        merge_commit: null,
+        removed: false,
+        suite: suiteSummary(suite.result),
+      },
+    },
   };
 }
 
@@ -425,6 +552,7 @@ async function continueMerge(
   topic: ResolvedTopic,
   work: ResolvedWork,
   common: Common,
+  step: SuiteStep,
 ): Promise<CommandOutcome> {
   const run = defaultGitRun;
   const cwd = topic.worktree;
@@ -506,7 +634,15 @@ async function continueMerge(
       `git commit of the resolved merge refused in ${cwd}: ${gitOutput(committed)}; the merge is still in progress`,
     );
   }
-  return finishIntegration(environment, common, work, topic, preMerge, changes);
+  return finishIntegration(
+    environment,
+    common,
+    work,
+    topic,
+    preMerge,
+    changes,
+    step,
+  );
 }
 
 async function integrate(
@@ -517,6 +653,7 @@ async function integrate(
   const run = defaultGitRun;
   const environment = await openEnvironment(context, deps);
   const { config } = environment;
+  const step: SuiteStep = { env: context.env, skipReason: options.skipSuite };
   // EN: With `bolt_integration: pr` the bolt is integrated through the MR/PR, so no merge is committed locally.
   // RU: При `bolt_integration: pr` болт интегрируется через MR/PR, поэтому локально слияние не коммитится.
   if (options.resume && config.bolt_integration === "pr") {
@@ -589,7 +726,7 @@ async function integrate(
       options,
       `the merge in progress in ${topic.worktree}, if any, is left untouched`,
     );
-    return continueMerge(environment, options, topic, work, common);
+    return continueMerge(environment, options, topic, work, common, step);
   }
   await assertNoActiveLoop(topic, options, "nothing merged");
   if (work.worktree !== undefined) {
@@ -705,7 +842,45 @@ async function integrate(
       result: { problems: [text], result: { conflicts: merge.files } },
     };
   }
-  return finishIntegration(environment, common, work, topic, preMerge, changes);
+  return finishIntegration(
+    environment,
+    common,
+    work,
+    topic,
+    preMerge,
+    changes,
+    step,
+  );
+}
+
+// EN: `--skip-suite` and `--reason`: a skip is refused (exit 3) under the worker role before anything else, so only a
+// EN: developer at the terminal can skip; a skip without a non-blank reason and a reason without a skip are usage
+// EN: errors (exit 2). Returns the trimmed reason of a skip, `undefined` when the suite runs.
+// RU: `--skip-suite` и `--reason`: пропуск отклоняется (код 3) под ролью рабочего раньше всего прочего, поэтому
+// RU: пропустить набор может только разработчик в терминале; пропуск без непустой причины и причина без пропуска -
+// RU: ошибки использования (код 2). Возвращает причину пропуска без краевых пробелов, `undefined`, если набор
+// RU: выполняется.
+function parseSkipSuite(context: CommandContext): string | undefined {
+  const skip = context.getFlag("skip-suite");
+  const reason = context.getString("reason");
+  if (!skip) {
+    if (reason !== undefined) {
+      throw new UsageError("--reason is accepted only with --skip-suite");
+    }
+    return undefined;
+  }
+  if (isWorkerRole(context.env)) {
+    throw new RefusalError(
+      `--skip-suite is refused under the worker role (${workerRoleText(context.env)}): only a developer at the terminal may skip the suite; nothing merged`,
+    );
+  }
+  const text = reason?.trim() ?? "";
+  if (text === "") {
+    throw new UsageError(
+      "--skip-suite requires --reason <text> with a non-blank reason; nothing merged",
+    );
+  }
+  return text;
 }
 
 function parseOptions(context: CommandContext): Options {
@@ -731,6 +906,7 @@ function parseOptions(context: CommandContext): Options {
     breaking: context.getStrings("breaking"),
     verification: context.getStrings("verification"),
     resume: context.getFlag("continue"),
+    skipSuite: parseSkipSuite(context),
   };
 }
 
@@ -776,6 +952,16 @@ export function createIntegrateCommand(deps: GitCliDeps): CommandSpec {
         type: "string",
         multiple: true,
         description: "Verification step for the MR/PR (bolt_integration: pr)",
+        valueName: "text",
+      },
+      "skip-suite": {
+        type: "boolean",
+        description:
+          "Merge without running the suite; requires --reason, refused under the worker role",
+      },
+      reason: {
+        type: "string",
+        description: "Reason of --skip-suite, recorded with the suite result",
         valueName: "text",
       },
     },
