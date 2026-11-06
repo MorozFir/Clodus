@@ -15,6 +15,7 @@ updated: 2026-11-06T15:43:38Z
 - **FR-10** Protection of linter and type-check configuration -> `tool-guards`
 - **FR-4** Suite after each integration -> `integration-suite`
 - **FR-5** Suite before the MR -> `integration-suite`
+- **FR-19** Hardening of the integration suite -> `integration-suite`
 - **FR-6** Secret scan of commits -> `commit-scans`
 - **FR-11** Invisible Unicode scan -> `commit-scans`
 - **FR-12** Personal path scan -> `commit-scans`
@@ -45,11 +46,11 @@ updated: 2026-11-06T15:43:38Z
 
 **Description**: Run the project suite on the topic branch after each integration and before the MR.
 
-**Assigned Requirements**: FR-4, FR-5
+**Assigned Requirements**: FR-4, FR-5, FR-19
 
 **Dependencies**: none
 
-**Bolts**: integration-suite-run-6d7e2dab
+**Bolts**: integration-suite-run-6d7e2dab, integration-suite-hardening-6d7e2dab
 
 ### Unit 3: commit-scans
 

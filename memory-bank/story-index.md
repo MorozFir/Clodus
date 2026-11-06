@@ -459,3 +459,8 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [ ] **resume-detects-partial-install.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): an interrupted install detected on resume
 - [ ] **green-gate-clean-environment.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): the green gate unaffected by my environment
 - [ ] **launcher-tests-umask.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): launcher tests independent of the umask
+- [ ] **suite-error-rolls-back.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): an error in the suite step handled like a failed suite
+- [ ] **finish-refuses-dirty-pass.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): no pass recorded from a dirty worktree
+- [ ] **continue-uses-topic-suite.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): `--continue` using the suite of the topic branch
+- [ ] **fix-pass-accepts-high.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): any confirmed high or critical finding eligible for the fix pass
+- [ ] **model-runs-merge-without-conflict.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): run records merged without a conflict

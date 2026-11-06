@@ -3,7 +3,7 @@ intent: harness-guards-6d7e2dab
 phase: inception
 status: inception-complete
 created: 2026-11-06T15:24:57Z
-updated: 2026-11-06T18:39:51Z
+updated: 2026-11-06T18:57:22Z
 git:
   schema: aidlc-git-state/v2
   topic_branch: feature/ecc-adoption
@@ -185,6 +185,16 @@ Scope is the first intent of the adoption program recorded in `inception-log.md`
   - `--resume` detects an interrupted install (f-716c2df254ad).
   - The green gate gives the same result inside a worker terminal and in the coordinator: test processes do not inherit `AIDLC_ROLE` and the worker settings.
   - The launcher tests pass under `umask 002`.
+- **Priority**: Must
+
+### FR-19: Hardening of the integration suite
+- **Description**: Closes the findings deferred at CP-C of `integration-suite-run-6d7e2dab` and two defects of the flow found while running it. Every later bolt of the intent waits for it (developer decision).
+- **Acceptance Criteria**:
+  - An error in the suite step rolls the merge back like a failed suite, and a rerun of `aidlc-git integrate` runs the suite before it removes the bolt branch (f-261489640a0a).
+  - `aidlc-git intent finish` records no pass from a worktree with uncommitted changes (f-03d691297283).
+  - `integrate --continue` takes the suite commands from the topic branch before the merge, not from the merged bolt (f-a786e539796b).
+  - `aidlc-gate fix-pass` accepts a confirmed high or critical finding of any category. Today it refused a confirmed high `partial-failure` finding.
+  - `model-runs.jsonl` no longer conflicts when `aidlc-run finish` integrates a bolt.
 - **Priority**: Must
 
 ---

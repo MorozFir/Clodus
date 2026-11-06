@@ -1,0 +1,78 @@
+---
+id: integration-suite-hardening-6d7e2dab
+unit: integration-suite
+intent: harness-guards-6d7e2dab
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - suite-error-rolls-back
+  - finish-refuses-dirty-pass
+  - continue-uses-topic-suite
+  - fix-pass-accepts-high
+  - model-runs-merge-without-conflict
+created: 2026-11-06T18:57:22Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - integration-suite-run-6d7e2dab
+enables_bolts:
+  - approval-binding-digest-6d7e2dab
+  - commit-scans-secrets-6d7e2dab
+  - cost-visibility-reporting-6d7e2dab
+  - supply-chain-notices-6d7e2dab
+  - tool-guards-mcp-policy-6d7e2dab
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - integrations/specsmd/src/git/commands/integrate*.ts
+  - integrations/specsmd/src/git/commands/finish*.ts
+  - integrations/specsmd/src/git/suite/**
+  - integrations/specsmd/src/gate/loop/commands-fix-pass*.ts
+  - .gitattributes
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 7
+    risk:
+      - security
+    rationale: score 7 (2+1+2+2), risk security -> medium+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: integration-suite-hardening-6d7e2dab
+
+## Overview
+
+Close the deferred findings of `integration-suite-run-6d7e2dab` and two defects of the flow.
+
+## Objective
+
+Requirement FR-19 in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`. Every later bolt of the intent waits for this bolt.
+
+## Stories Included
+
+- **suite-error-rolls-back**: an error in the suite step handled like a failed suite (Must)
+- **finish-refuses-dirty-pass**: no pass recorded from a dirty worktree (Must)
+- **continue-uses-topic-suite**: `--continue` using the suite of the topic branch (Must)
+- **fix-pass-accepts-high**: any confirmed high or critical finding eligible for the fix pass (Must)
+- **model-runs-merge-without-conflict**: run records merged without a conflict (Should)
+
+## Expected Outputs
+
+- Code and tests under `owned_paths`.
+
+## Dependencies
+
+- integration-suite-run-6d7e2dab
