@@ -13,7 +13,8 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: []
+requires_bolts:
+  - worker-launch-fixes-6d7e2dab
 enables_bolts:
   - commit-scans-content-6d7e2dab
   - guards-docs-sync-6d7e2dab
@@ -24,7 +25,7 @@ owned_paths:
   - internal/research/guard/**
   - memory-bank/secret-scan-allow.yaml
 requires_units: []
-blocks: false
+blocks: true
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2

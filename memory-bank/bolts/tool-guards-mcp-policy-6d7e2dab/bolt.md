@@ -13,7 +13,8 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: []
+requires_bolts:
+  - worker-launch-fixes-6d7e2dab
 enables_bolts:
   - tool-guards-mcp-grant-6d7e2dab
   - tool-guards-config-protection-6d7e2dab
@@ -26,7 +27,7 @@ owned_paths:
   - memory-bank/mcp-policy.yaml
   - .claude/settings.json
 requires_units: []
-blocks: false
+blocks: true
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2

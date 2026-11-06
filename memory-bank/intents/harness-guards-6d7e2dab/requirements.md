@@ -3,7 +3,7 @@ intent: harness-guards-6d7e2dab
 phase: inception
 status: inception-complete
 created: 2026-11-06T15:24:57Z
-updated: 2026-11-06T16:31:22Z
+updated: 2026-11-06T17:06:29Z
 git:
   schema: aidlc-git-state/v2
   topic_branch: feature/ecc-adoption
@@ -167,6 +167,15 @@ Scope is the first intent of the adoption program recorded in `inception-log.md`
   - `docs/en/verification/configuration.md`, its `docs/ru` mirror and the comment in `memory-bank/verification.yaml` no longer say that `go.mod` is missing.
   - `memory-bank/standards/` no longer cites CI and mockery as existing, or states them as planned.
 - **Priority**: Should
+
+### FR-17: Reliable start of an Orca worker
+- **Description**: A worker started by `aidlc-run start` receives its task, can read Orca messages, and has what its tests need. Added during construction after the first worker of the intent did not start.
+- **Acceptance Criteria**:
+  - The launch waits until the agent is ready before the task is sent, using `orca terminal wait --for tui-idle`; a timeout is reported, not ignored.
+  - The permission profile allows `orca orchestration` in the bare form that Orca prints to a worker, next to the resolved binary.
+  - `aidlc-run start` installs the dependencies of an isolated bolt worktree with `npm ci`; a failure refuses the start and names the command.
+  - The profile allows `date`, `echo`, `which` and the completion script of the bolt, which the bolt type requires.
+- **Priority**: Must
 
 ---
 

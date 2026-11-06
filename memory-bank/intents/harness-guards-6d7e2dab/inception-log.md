@@ -77,3 +77,7 @@ Checkpoint 2 and Checkpoint 3 approved by the developer on 2026-11-06.
 ## Next Steps
 
 Integrate `integration-suite-run-6d7e2dab` first in wave 1: the suite applies to the bolts integrated after it.
+
+## Replan
+
+2026-11-06T17:06:29Z: developer accepted bolt `worker-launch-fixes-6d7e2dab` (FR-17, unit `worker-launch`, 4 stories) after the first worker failed to start. The unstarted bolts of wave 1 now require it.

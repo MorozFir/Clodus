@@ -26,6 +26,7 @@ updated: 2026-11-06T15:43:38Z
 - **FR-15** Third-party notices -> `supply-chain`
 - **FR-16** Stale statements -> `supply-chain`
 - **NFR** Documentation per `CLAUDE.md` section 6 -> `guards-docs`
+- **FR-17** Reliable start of an Orca worker -> `worker-launch`
 
 ## Units
 
@@ -99,3 +100,12 @@ updated: 2026-11-06T15:43:38Z
 
 **Bolts**: guards-docs-sync-6d7e2dab
 
+### Unit 8: worker-launch
+
+**Description**: `aidlc-run start` delivers a working Orca worker: ready agent, readable messages, installed dependencies.
+
+**Assigned Requirements**: FR-17
+
+**Dependencies**: none
+
+**Bolts**: worker-launch-fixes-6d7e2dab

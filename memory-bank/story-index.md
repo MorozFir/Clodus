@@ -448,3 +448,9 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### harness-guards-6d7e2dab / guards-docs
 - [ ] **guards-documentation.md** ✅ GENERATED (guards-docs, bolt `guards-docs-sync-6d7e2dab`): every change documented in both languages
+
+### harness-guards-6d7e2dab / worker-launch
+- [ ] **worker-launch-waits-ready.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): the task sent only to a ready agent
+- [ ] **worker-reads-orca-messages.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): `orca orchestration` allowed in the form Orca prints
+- [ ] **worker-worktree-dependencies.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): dependencies installed in my worktree
+- [ ] **worker-profile-basics.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): the plain commands the bolt type needs

@@ -12,7 +12,8 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: []
+requires_bolts:
+  - worker-launch-fixes-6d7e2dab
 enables_bolts:
   - supply-chain-audit-6d7e2dab
   - guards-docs-sync-6d7e2dab
@@ -23,7 +24,7 @@ owned_paths:
   - memory-bank/verification.yaml
   - memory-bank/standards/**
 requires_units: []
-blocks: false
+blocks: true
 complexity:
   avg_complexity: 1
   avg_uncertainty: 1
