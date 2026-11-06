@@ -209,7 +209,7 @@ describe("suite.commands validation", () => {
           root,
         );
         expect(
-          namesPath(problems, expected ?? ""),
+          namesPath(problems, expected),
           `${JSON.stringify(value)} -> ${problems.join("; ")}`,
         ).toBe(true);
       }),

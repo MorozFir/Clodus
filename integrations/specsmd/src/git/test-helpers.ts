@@ -43,7 +43,7 @@ function fixtureSuite(configExtra: readonly string[] = []): readonly string[] {
   return [
     "suite:",
     "  commands:",
-    `    - ${JSON.stringify([process.execPath, "-e", ""])}`,
+    `    - ${JSON.stringify([process.execPath, "-e", "0"])}`,
   ];
 }
 

@@ -1,17 +1,32 @@
 import { UsageError } from "../../shared/errors.js";
-import type { CommandContext, CommandSpec } from "../../shared/cli.js";
+import type {
+  CommandContext,
+  CommandOutcome,
+  CommandSpec,
+} from "../../shared/cli.js";
+import { GIT_EXIT } from "../../shared/exit-codes.js";
 import { commitCoordinatorEvents } from "../../run/questions/commit-events.js";
 import { RefusalError } from "../errors.js";
 import { assertIdentifier } from "../ids/ids.js";
 import {
+  passingSuiteResult,
+  runAndRecordSuite,
+  suiteFailureText,
+  suiteSummary,
+} from "../suite/gate.js";
+import { defaultGitRun, gitText } from "../worktree/git-run.js";
+import {
   openEnvironment,
   readIntentGit,
   type GitCliDeps,
+  type StartEnvironment,
 } from "./start-context.js";
 import { currentBranch, runTopicFile, TEXT_OPTIONS } from "./topic-file.js";
 
-// EN: Command `intent finish`: the completion gate of an intent and the MR/PR file of the topic branch.
-// RU: Команда `intent finish`: проверка завершенности интента и файл MR/PR ветки topic.
+// EN: Command `intent finish`: the completion gate of an intent, the project suite on the tip of the topic branch and
+// EN: the MR/PR file of the topic branch.
+// RU: Команда `intent finish`: проверка завершенности интента, набор проверок проекта на вершине ветки topic и файл
+// RU: MR/PR ветки topic.
 
 // EN: Commits the uncommitted lines of `events.jsonl` of the intent when the current branch is its topic branch, so the
 // EN: events are part of the topic branch before the finish checks run. On another branch, or when the intent cannot be
@@ -41,6 +56,88 @@ async function commitPendingEvents(
   }
 }
 
+interface TopicTree {
+  readonly intent: string;
+  readonly topic: string;
+  readonly environment: StartEnvironment;
+}
+
+// EN: The intent, its topic branch and the environment when the command runs in the topic worktree; `undefined` when
+// EN: the intent id is missing or invalid, the intent cannot be read or another branch is checked out, so that
+// EN: `runTopicFile` reports the refusal as before.
+// RU: Интент, его ветка topic и окружение, если команда выполняется в worktree topic; `undefined`, если id интента
+// RU: отсутствует или неверен, интент нельзя прочитать или выбрана другая ветка, чтобы отказ, как и прежде, сообщил
+// RU: `runTopicFile`.
+async function topicTree(
+  context: CommandContext,
+  deps: GitCliDeps,
+  intentId: string | undefined,
+): Promise<TopicTree | undefined> {
+  if (intentId === undefined) {
+    return undefined;
+  }
+  try {
+    const intent = assertIdentifier(intentId, "intent id");
+    const environment = await openEnvironment(context, deps);
+    const { topic } = await readIntentGit(environment, intent);
+    if ((await currentBranch(environment.root)) !== topic) {
+      return undefined;
+    }
+    return { intent, topic, environment };
+  } catch (error) {
+    if (error instanceof RefusalError || error instanceof UsageError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+// EN: The suite gate of `intent finish`: a `passed` result recorded for the exact tip of the topic branch is reused;
+// EN: otherwise (no result, a `failed` or `skipped` result, or a result of an older commit) the suite runs on the tip
+// EN: and its result is recorded. A failure refuses the finish (exit 3) before the MR/PR file is written and names the
+// EN: failed command; `undefined` lets the finish continue.
+// RU: Проверка набора для `intent finish`: результат `passed`, записанный ровно для вершины ветки topic, используется
+// RU: повторно; иначе (нет результата, результат `failed` или `skipped`, либо результат более старого коммита) набор
+// RU: выполняется на вершине, а его результат записывается. Ошибка отклоняет завершение (код 3) до записи файла MR/PR и
+// RU: называет упавшую команду; `undefined` позволяет завершению продолжиться.
+async function suiteGate(
+  context: CommandContext,
+  tree: TopicTree,
+): Promise<CommandOutcome | undefined> {
+  const { root, config } = tree.environment;
+  const tip = await gitText(
+    defaultGitRun,
+    root,
+    ["rev-parse", "--verify", "HEAD^{commit}"],
+    `read the tip of ${tree.topic}`,
+  );
+  if ((await passingSuiteResult(root, tip)) !== undefined) {
+    return undefined;
+  }
+  const outcome = await runAndRecordSuite({
+    cwd: root,
+    commit: tip,
+    commands: config.suite.commands,
+    env: context.env,
+  });
+  if (outcome.result.status === "passed") {
+    return undefined;
+  }
+  const text = `${suiteFailureText(outcome)}\nintent ${tree.intent} is not finished: the suite of the tip of ${tree.topic} must pass before the MR/PR file is written`;
+  context.logger.error(text);
+  return {
+    exitCode: GIT_EXIT.REFUSED,
+    result: {
+      problems: [text],
+      result: {
+        intent: tree.intent,
+        topic: tree.topic,
+        suite: suiteSummary(outcome.result),
+      },
+    },
+  };
+}
+
 export function createFinishCommand(deps: GitCliDeps): CommandSpec {
   return {
     name: "intent",
@@ -49,7 +146,7 @@ export function createFinishCommand(deps: GitCliDeps): CommandSpec {
       {
         name: "finish",
         summary:
-          "Check that an intent is complete and write the MR/PR file of the topic branch",
+          "Check that an intent is complete, run the suite on the tip and write the MR/PR file of the topic branch",
         positionals: [{ name: "intent-id", description: "Intent id" }],
         options: {
           ...TEXT_OPTIONS,
@@ -59,8 +156,16 @@ export function createFinishCommand(deps: GitCliDeps): CommandSpec {
           },
         },
         run: async (context) => {
-          await commitPendingEvents(context, deps, context.positionals[0]);
-          return runTopicFile(context, deps, context.positionals[0], "finish");
+          const intentId = context.positionals[0];
+          await commitPendingEvents(context, deps, intentId);
+          const tree = await topicTree(context, deps, intentId);
+          if (tree !== undefined) {
+            const refused = await suiteGate(context, tree);
+            if (refused !== undefined) {
+              return refused;
+            }
+          }
+          return runTopicFile(context, deps, intentId, "finish");
         },
       },
     ],

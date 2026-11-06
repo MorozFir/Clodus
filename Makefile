@@ -10,6 +10,9 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo deve
 COMMIT ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -X $(MODULE)/internal/cli.Version=$(VERSION) -X $(MODULE)/internal/cli.Commit=$(COMMIT)
 BIN := bin/clodus
+# EN: Separate Go module that the root `go test ./...` does not reach.
+# RU: Отдельный Go-модуль, до которого не доходит корневой `go test ./...`.
+BENCH_SEARCH := bench/search
 
 .PHONY: build fmt tools lint lint-version test vet check
 
@@ -52,9 +55,10 @@ test:
 vet:
 	go vet ./...
 
-# EN: check runs every verification step.
-# RU: check запускает все шаги проверки.
+# EN: check runs every verification step, including the tests of the separate module bench/search.
+# RU: check запускает все шаги проверки, включая тесты отдельного модуля bench/search.
 check: lint-version
 	go vet ./...
 	golangci-lint run
 	go test -race ./...
+	cd $(BENCH_SEARCH) && go test -race ./...

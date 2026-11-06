@@ -128,7 +128,9 @@ describe("runSuite and the shared test-run lock", () => {
     await holder;
     const outcome = await settled;
     if (outcome.error !== undefined) {
-      throw outcome.error;
+      throw outcome.error instanceof Error
+        ? outcome.error
+        : new Error(JSON.stringify(outcome.error));
     }
     expect(callsWhileHeld).toBe(0);
     expect(outcome.value?.status).toBe("passed");
@@ -157,7 +159,7 @@ describe("runSuite command timeout", () => {
       label: "verification.yaml",
       files: {
         "memory-bank/verification.yaml":
-          "schema: aidlc-verification/v1\ntimeouts:\n  command_ms: 400\n",
+          "schema: aidlc-verification/v1\ntimeouts:\n  command_ms: 3000\n",
       },
       env: { AIDLC_GATE_COMMAND_TIMEOUT_MS: "" },
     },
@@ -167,7 +169,7 @@ describe("runSuite command timeout", () => {
         "memory-bank/verification.yaml":
           "schema: aidlc-verification/v1\ntimeouts:\n  command_ms: 600000\n",
       },
-      env: { AIDLC_GATE_COMMAND_TIMEOUT_MS: "400" },
+      env: { AIDLC_GATE_COMMAND_TIMEOUT_MS: "3000" },
     },
   ])(
     "suite-after-integrate AC-4 stops a command over the timeout of $label and counts it as a failure",

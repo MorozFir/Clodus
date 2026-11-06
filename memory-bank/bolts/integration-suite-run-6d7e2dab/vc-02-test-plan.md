@@ -128,4 +128,25 @@ none
 
 ## Extensions
 
-none
+No findings extended; no new test ids.
+
+### Amendments
+
+Conflict `c-d83c076cb31b` resolved `test-wrong`. The amended tests keep their ids and their assertions:
+
+- `integrations/specsmd/src/git/suite/suite.test.ts::runSuite command timeout > suite-after-integrate AC-4 stops a
+  command over the timeout of $label and counts it as a failure` (both cases): the configured command timeout is
+  raised from 400 ms to 3000 ms (`timeouts.command_ms` in `verification.yaml` and
+  `AIDLC_GATE_COMMAND_TIMEOUT_MS`), because node start-up of the sleeper probe can exceed 400 ms under the full
+  parallel run, so the probe did not write its pid file before it was stopped. The sleeper still runs for 60 s; the
+  test still asserts `failed`, the slow command as `failed_command`, no later command, elapsed under 15 s and the
+  stopped process.
+- `integrations/specsmd/src/git/suite/suite.test.ts::runSuite and the shared test-run lock > suite-after-integrate AC-3
+  waits on the shared test-run lock and runs its commands only after the holder releases it`: lint fix only
+  (`@typescript-eslint/only-throw-error`); a rejection of `runSuite` that is not an `Error` is wrapped in an `Error`
+  before it is rethrown. Assertions unchanged.
+- `integrations/specsmd/src/git/config/config-suite.test.ts` (property test at line 212): lint fix only
+  (`@typescript-eslint/no-unnecessary-condition`); `expected ?? ""` becomes `expected`, already narrowed to `string`
+  by `fc.pre(expected !== null)`. Assertion unchanged.
+- `integrations/specsmd/src/git/test-helpers.ts`: fixture argument `'0'` fixed by the coordinator before this
+  amendment.
