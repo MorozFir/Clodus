@@ -3,7 +3,7 @@ id: worker-launch-hardening-6d7e2dab
 unit: worker-launch
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - completion-rule-absolute-path
   - readiness-timeout-reported
@@ -11,9 +11,9 @@ stories:
   - green-gate-clean-environment
   - launcher-tests-umask
 created: 2026-11-06T18:39:51Z
-started: null
+started: 2026-11-06T18:40:37Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - worker-launch-fixes-6d7e2dab
@@ -53,6 +53,12 @@ models:
     rationale: score 7 (2+1+2+2), risk security -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/worker-launch-hardening-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-worker-launch-hardening-6d7e2dab
+  base_commit: ab43639865e7f9f46934016429517bd998d30f18
 ---
 
 # Bolt: worker-launch-hardening-6d7e2dab
