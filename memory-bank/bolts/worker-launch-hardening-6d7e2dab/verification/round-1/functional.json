@@ -1,0 +1,288 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "ab43639865e7f9f46934016429517bd998d30f18",
+  "reviewed_tree": "8a922fa05fdad6c43194a021d32354bd4a73d632",
+  "coverage": [
+    { "file": ".specsmd/aidlc/skills/construction/bolt-start.md", "verdict": "reviewed", "note": "orca launch step names a 600000 ms command timeout for launch.wait; the coordinator still runs the launch arrays by hand" },
+    { "file": "integrations/specsmd/src/gate/tests/run-step-clean-env.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "verdict": "reviewed", "note": "gateChildEnv removes WORKER_MARKERS, CLAUDECODE, CLAUDE_CODE_*" },
+    { "file": "integrations/specsmd/src/gate/tests/run-tests.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/models/cli/launcher.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/brief.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/launch-wait-run.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/launch-wait.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/launch.ts", "verdict": "reviewed", "note": "runOrcaLaunch has no production caller" },
+    { "file": "integrations/specsmd/src/run/profile-completion-path.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/profile.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/start-install-marker.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/start-install.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/start.ts", "verdict": "reviewed", "note": "docstring only; runResume behavior comes from dependenciesInstalled" },
+    { "file": "integrations/specsmd/src/shared/launchers.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/bolt.md", "verdict": "reviewed", "note": "owned_paths and stories read" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/model-runs.jsonl", "verdict": "skipped", "note": "run bookkeeping, no behavior" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-01-plan.md", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block resolved" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing for the claims check" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/gates/green-0-1.json", "verdict": "skipped", "note": "superseded gate report; green-0-2.json was read instead" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate-generated report" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate-generated report" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/state.json", "verdict": "skipped", "note": "gate-owned state" },
+    { "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/test-lock.json", "verdict": "skipped", "note": "gate-owned test lock" },
+    { "file": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/construction-log.md", "verdict": "skipped", "note": "log entry, no behavior" },
+    { "file": "third_party/specsmd/UPSTREAM.yaml", "verdict": "reviewed", "note": "patch entry worker-launch-wait-timeout present; sha256 values not recomputed" },
+    { "file": "third_party/specsmd/patches/worker-launch-wait-timeout.patch", "verdict": "reviewed", "note": "matches the bolt-start.md diff" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "completion-rule-absolute-path#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/profile.ts:133-134",
+        "integrations/specsmd/src/run/profile.ts:286",
+        "integrations/specsmd/src/run/brief.ts:121",
+        "integrations/specsmd/src/run/profile-completion-path.test.ts:94-128",
+        "integrations/specsmd/src/run/profile-completion-path.test.ts:154-188",
+        "integrations/specsmd/src/run/profile-completion-path.test.ts:190-212"
+      ]
+    },
+    {
+      "ref": "completion-rule-absolute-path#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/profile.ts:286",
+        "integrations/specsmd/src/run/profile.ts:347",
+        "integrations/specsmd/src/run/profile-completion-path.test.ts:130-152",
+        "integrations/specsmd/src/run/profile.test.ts:485-494"
+      ]
+    },
+    {
+      "ref": "readiness-timeout-reported#AC-1",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/launch.ts:256-269",
+        "integrations/specsmd/src/run/start.ts:303",
+        ".specsmd/aidlc/skills/construction/bolt-start.md:213-221",
+        "integrations/specsmd/src/run/launch-wait-run.test.ts:193-222"
+      ]
+    },
+    {
+      "ref": "readiness-timeout-reported#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        ".specsmd/aidlc/skills/construction/bolt-start.md:215",
+        "integrations/specsmd/src/run/launch-wait.ts:8",
+        "integrations/specsmd/src/run/launch-wait-run.test.ts:254-288"
+      ]
+    },
+    {
+      "ref": "resume-detects-partial-install#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/start-install.ts:40-41",
+        "integrations/specsmd/src/run/start-install.ts:69",
+        "integrations/specsmd/src/run/start.ts:803-808",
+        "integrations/specsmd/src/run/start-install-marker.test.ts:146-175",
+        "integrations/specsmd/src/run/start-install-marker.test.ts:196-229"
+      ]
+    },
+    {
+      "ref": "resume-detects-partial-install#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/run/start-install.ts:92-93",
+        "integrations/specsmd/src/run/start.ts:803-808",
+        "integrations/specsmd/src/run/start-install-marker.test.ts:177-192",
+        "integrations/specsmd/src/run/start-install-marker.test.ts:231-259"
+      ]
+    },
+    {
+      "ref": "green-gate-clean-environment#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/run-step.ts:77-84",
+        "integrations/specsmd/src/gate/tests/run-step.ts:131",
+        "integrations/specsmd/src/gate/tests/run-tests.ts:85",
+        "integrations/specsmd/src/gate/tests/run-step-clean-env.test.ts:92-129"
+      ]
+    },
+    {
+      "ref": "green-gate-clean-environment#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/tests/run-step.ts:77-84",
+        "integrations/specsmd/src/gate/tests/run-step-clean-env.test.ts:131-171"
+      ]
+    },
+    {
+      "ref": "launcher-tests-umask#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md:127",
+        "integrations/specsmd/src/shared/launchers.test.ts:39-40",
+        "integrations/specsmd/src/shared/launchers.test.ts:140-163",
+        "integrations/specsmd/src/models/cli/launcher.test.ts:30"
+      ]
+    },
+    {
+      "ref": "launcher-tests-umask#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md:128",
+        "integrations/specsmd/src/shared/launchers.test.ts:165-190",
+        "integrations/specsmd/src/shared/launchers.test.ts:160-162",
+        "integrations/specsmd/src/shared/launchers.test.ts:134",
+        "integrations/specsmd/src/shared/launchers.test.ts:408"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "readiness-timeout-reported#AC-1",
+      "title": "Readiness-timeout runner exists but no production launch path calls it",
+      "claim": "runOrcaLaunch, the only code that turns a timed-out `terminal wait` into a refusal naming the terminal, is exported from launch.ts but called by no production module, so a real Orca launch still runs prepare/wait/argv by hand from the skill text and the timeout never passes through the tested code.",
+      "trigger": "aidlc-run start <bolt> --backend orca prints the launch arrays (start.ts:303, start.ts:367-375); the coordinator runs launch.wait as a shell command per bolt-start.md:213-219; Orca's wait times out after 300000 ms; the coordinator sees only Orca's own exit/output, and waitTimeoutMessage(<handle>) is never produced because runOrcaLaunch is not on that path (rg finds it only in launch.ts and launch-wait-run.test.ts).",
+      "impact": "The deferred finding f-dba1dd449184 (a timeout message no production path emits) stays open in substance: FR-18 requires that a readiness timeout reaches the coordinator through a production code path and that a test proves that path; the test proves a function that the launch never runs. Under the narrower reading the plan adopted (a runner in a production module is enough), the criterion would count as met; the implementation notes state that wiring was left out because a command that runs the launch changes the public interface beyond the plan, so the fix needs the bolt owner to choose an entry point (for example `aidlc-run start` running the Orca launch itself, or a dedicated launch command used by bolt-start.md).",
+      "location": {
+        "file": "integrations/specsmd/src/run/launch.ts",
+        "line_start": 256,
+        "line_end": 269,
+        "symbol": "runOrcaLaunch",
+        "snippet": "export async function runOrcaLaunch("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/launch.ts:256-269", "role": "missing-guard", "note": "exported runner, no production importer" },
+        { "ref": "integrations/specsmd/src/run/start.ts:303", "role": "source", "note": "start only builds the launch arrays and prints them" },
+        { "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:213-221", "role": "sink", "note": "the coordinator runs prepare, wait and argv by hand" },
+        { "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:193-222", "role": "test", "note": "calls runOrcaLaunch directly with an injected exec" },
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:184", "role": "spec", "note": "a readiness timeout reaches the coordinator through a production code path, and a test proves that path" },
+        { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:74-76", "role": "spec", "note": "notes confirm runOrcaLaunch is exported, not wired" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "readiness-timeout-reported#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('readiness-timeout-reported#AC-1 an orca launch through the production entry point reports a readiness timeout naming the terminal', async () => {\n  const fixture = makeRunFixture();\n  const orca = orcaExec('orca-exit'); // answers terminal create, a timed-out terminal wait, worker-start\n  const fake = makeFakeExec(fixture).exec;\n  const exec: RunExec = (argv, o) => (argv.includes('terminal') || argv.includes('orchestration') ? orca.exec(argv, o) : fake(argv, o));\n  // the production entry point the coordinator uses to launch an Orca worker (to be chosen by the bolt owner)\n  const run = await runRun(fixture, ['start', B.long, '--backend', 'orca', '--json'], { exec, env: cleanEnv() });\n  expect(run.code).toBe(3);\n  expect(run.stderr).toContain(waitTimeoutMessage(TERMINAL));\n  expect(workerStarts(orca.calls)).toEqual([]);\n});"
+      },
+      "recommendation": "Put runOrcaLaunch on the path the coordinator actually uses to launch an Orca worker, make bolt-start.md use that entry point instead of running the arrays by hand, and cover the entry point (not only the function) with the timeout test.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-behavior",
+      "rule": "completion-rule-absolute-path#AC-1",
+      "title": "complete-check hint and bolt-type stage 5 still name the now-denied relative command",
+      "claim": "After the profile stopped allowing `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`, the `next` hint of `aidlc-gate complete-check` and stage 5 of the tdd-verified bolt type still tell the worker to run exactly that relative command.",
+      "trigger": "A worker passes `aidlc-gate complete-check --bolt <id>`; the reply's `next` is `node .specsmd/aidlc/scripts/bolt-complete.cjs <id>` (commands-output.ts:117) and the bolt type says the same (tdd-verified-construction-bolt.md:574); running it is denied by the profile because only `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <id>` is allowed (profile.ts:286).",
+      "impact": "A worker following the hint or the bolt type gets a denial at the last step and must fall back to the brief or escalate; no wrong code runs. Would rise if the brief were not the worker's primary instruction.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-output.ts",
+        "line_start": 116,
+        "line_end": 118,
+        "symbol": "runCompleteCheck",
+        "snippet": "? `node .specsmd/aidlc/scripts/bolt-complete.cjs ${ctx.bolt}`"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:117", "role": "source", "note": "relative command in the next hint" },
+        { "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:572-574", "role": "source", "note": "stage 5 names the relative command" },
+        { "ref": "integrations/specsmd/src/run/profile.ts:286", "role": "sink", "note": "only the absolute form is allowed" },
+        { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:121-123", "role": "spec", "note": "notes acknowledge the hint is left relative" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "completion-rule-absolute-path#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// for a worker profile built for root R and bolt B\nconst hint = completeCheckReply.next; // 'node .specsmd/aidlc/scripts/bolt-complete.cjs B'\nexpect(permitted(profile.permissions, hint)).toBe(true); // fails: the hint names a command the profile denies"
+      },
+      "recommendation": "Make the completion command named by the complete-check hint and by the bolt type the same command the profile allows (the absolute root script), or point both to the command in the brief.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Implementation notes say the skill patch is unrecorded and green failed",
+      "claim": "The notes state that the vendored patch record of the skill change is blocked and not recorded and that the last green report is the failed green-0-1.json, while the reviewed tree carries the UPSTREAM.yaml entry and patch file and green-0-2.json passed.",
+      "trigger": "Read vc-03-implementation-notes.md:14-16, 91-99 and 107-108, then third_party/specsmd/UPSTREAM.yaml:493 and verification/gates/green-0-2.json (ok: true).",
+      "impact": "The CP-C reader is told a deviation is open that is already resolved; no behavior impact.",
+      "location": {
+        "file": "third_party/specsmd/UPSTREAM.yaml",
+        "line_start": 493,
+        "line_end": 503,
+        "symbol": null,
+        "snippet": "- id: worker-launch-wait-timeout"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:14-16", "role": "spec", "note": "summary says the patch record is blocked" },
+        { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:107-108", "role": "spec", "note": "names the failed green-0-1 as last green report" },
+        { "ref": "third_party/specsmd/UPSTREAM.yaml:493", "role": "source", "note": "patch entry recorded" },
+        { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/gates/green-0-2.json:65", "role": "source", "note": "ok: true" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Update the summary, the deviation and the green gate section of the notes to the recorded patch and the passing green-0-2 report.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "traceability-gap",
+      "rule": null,
+      "title": "Umask criteria marked manual although criterion-tagged tests exist",
+      "claim": "The traceability block marks launcher-tests-umask#AC-1 and #AC-2 as manual while the tests `launcher mode check > launcher-tests-umask#AC-1/#AC-2` exist, and the prose of the same test plan says there are no manual criteria.",
+      "trigger": "vc-02-test-plan.md:127-128 (manual entries) versus vc-02-test-plan.md:13 and 137-139 (no manual criteria) and launchers.test.ts:140, 165.",
+      "impact": "The traceability check cannot resolve these tests to their criteria, so a later rename or removal of them would not surface as a missing link; the tests themselves pass and observe the behavior.",
+      "location": {
+        "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md",
+        "line_start": 127,
+        "line_end": 128,
+        "symbol": null,
+        "snippet": "\"launcher-tests-umask#AC-1\": { manual: \"test-only change; the tests launchers.test.ts::launcher mode check > launcher-tests-umask#AC-1 and launcher.test.ts stay in the files and run in the green full-suite run under umask 002 (worktree launchers are 0o775)\" }"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md:13", "role": "spec", "note": "states no manual criteria" },
+        { "ref": "integrations/specsmd/src/shared/launchers.test.ts:140", "role": "test", "note": "AC-1 test exists" },
+        { "ref": "integrations/specsmd/src/shared/launchers.test.ts:165", "role": "test", "note": "AC-2 test exists" }
+      ],
+      "severity": "info",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "launcher-tests-umask#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Map both criteria to their test ids in the traceability block in a later amendment, or align the prose with the manual entries.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the result_sha256 values of the worker-launch-wait-timeout entry in third_party/specsmd/UPSTREAM.yaml match the current bolt-start.md?",
+      "why_unresolved": "sha256 tools are not on the read-only allowlist of this role; the passing green-0-2 run (which includes the aidlc-sync verify wiring test per the notes) suggests they do."
+    },
+    {
+      "question": "Edge-case role: waitReady (integrations/specsmd/src/run/launch.ts:229-233) reports every non-satisfied wait, including an unknown terminal or another Orca error, with waitTimeoutMessage, which says the wait timed out after 300000 ms; is that wording acceptable for non-timeout failures?",
+      "why_unresolved": "Unhandled error-path wording is outside the functional scope; noted for the edge-case auditor."
+    },
+    {
+      "question": "Are there worker-terminal variables other than AIDLC_* markers and CLAUDECODE/CLAUDE_CODE_* (for example Orca terminal variables or a per-profile CLAUDE_CONFIG_DIR) that change test results inside a worker terminal?",
+      "why_unresolved": "The prior bolt attributes the failures to the worker markers read by the hook (worker-launch-fixes-6d7e2dab/vc-03-implementation-notes.md:90-92), which the change removes; the full environment of an Orca worker terminal could not be inspected from this review."
+    },
+    {
+      "question": "Does coding-standards.md:36 (no mentions of AI tooling in comments) apply to the comments in integrations/specsmd/src/gate/tests/run-step.ts:49-76 that name the client session variables CLAUDECODE and CLAUDE_CODE_*?",
+      "why_unresolved": "The names are functional identifiers and the same client program name already appears in comments of unchanged modules (run/launch.ts, run/profile.ts, hook/worker-markers.ts); not reported as a standards violation, left to the human reviewer."
+    }
+  ]
+}

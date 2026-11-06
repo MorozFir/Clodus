@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-c3112bb97bed",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/launch.ts:126-136", "note": "The wait argv is terminal wait --terminal {terminal} --for tui-idle --timeout-ms <n> with no --json word." },
+    { "ref": "integrations/specsmd/src/run/launch.ts:157-161", "note": "The parsed shape is documented as the output of `terminal wait --json`." },
+    { "ref": "integrations/specsmd/src/run/launch.ts:229-234", "note": "waitReady refuses unless stdout parses as JSON with result.wait.satisfied === true, even on exit 0." },
+    { "ref": "integrations/specsmd/src/run/launch.ts:114-125", "note": "prepare passes --json explicitly before its output is parsed." },
+    { "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:381-397", "note": "The same terminal wait --for tui-idle call in the bridge passes --json before reading result.wait.satisfied." },
+    { "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:87-101", "note": "The fake satisfied output is labelled as `terminal wait --for tui-idle --json` and is returned regardless of the argv flags." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether real Orca prints the JSON result object for `terminal wait` when --json is not given. The code confirms the mismatch: launch.ts:126-136 omits --json while launch.ts:157-161 and 229-234 parse the `--json` shape and refuse anything else, and every other Orca call (prepare, bridge-orca.ts:381-397) requests --json explicitly; no code or document in the repository states Orca's default output format, so the false-timeout harm cannot be shown or excluded by reading. A repro would run the real Orca binary `terminal wait --terminal <idle handle> --for tui-idle --timeout-ms 5000` without --json and show that stdout is not JSON with result.wait.satisfied true, so runOrcaLaunch refuses a satisfied wait, while the same call with --json is accepted."
+}

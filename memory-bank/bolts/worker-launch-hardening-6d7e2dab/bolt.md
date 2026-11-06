@@ -13,11 +13,20 @@ stories:
 created: 2026-11-06T18:39:51Z
 started: 2026-11-06T18:40:37Z
 completed: null
-current_stage: test
+current_stage: report
 stages_completed:
   - name: plan
     completed: 2026-11-06T19:00:00Z
     artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-06T20:41:56Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-11-06T21:22:37Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-11-07T00:00:00Z
+    artifact: review-findings.md
 requires_bolts:
   - worker-launch-fixes-6d7e2dab
 enables_bolts:
