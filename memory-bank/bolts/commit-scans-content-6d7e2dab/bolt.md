@@ -1,0 +1,64 @@
+---
+id: commit-scans-content-6d7e2dab
+unit: commit-scans
+intent: harness-guards-6d7e2dab
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - invisible-unicode-refused
+  - personal-path-refused
+created: 2026-11-06T15:43:38Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - commit-scans-secrets-6d7e2dab
+enables_bolts:
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - integrations/specsmd/src/hook/git-hook*.ts
+  - integrations/specsmd/src/hook/scans/**
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 1
+  avg_uncertainty: 1
+  max_dependencies: 1
+  testing_scope: 1
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: medium
+    source: rubric
+    score: 4
+    risk:
+      - security
+    rationale: score 4 (1+1+1+1), risk security -> low+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: commit-scans-content-6d7e2dab
+
+## Overview
+
+Refuse invisible Unicode and personal paths.
+
+## Objective
+
+Refuse invisible Unicode and personal paths. Requirements are in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`.
+
+## Stories Included
+
+- **invisible-unicode-refused**: hidden characters refused in agent files (Should)
+- **personal-path-refused**: personal paths refused in public files (Should)
+
+## Expected Outputs
+
+- Code, tests and configuration under `owned_paths`.
+
+## Dependencies
+
+- commit-scans-secrets-6d7e2dab

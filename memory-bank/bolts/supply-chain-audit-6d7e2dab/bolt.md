@@ -1,0 +1,66 @@
+---
+id: supply-chain-audit-6d7e2dab
+unit: supply-chain
+intent: harness-guards-6d7e2dab
+type: simple-construction-bolt
+status: planned
+stories:
+  - dependency-audit-target
+  - mcp-dependency-review-skill
+  - compose-digest-pin
+created: 2026-11-06T15:43:38Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - supply-chain-notices-6d7e2dab
+  - integration-suite-run-6d7e2dab
+enables_bolts:
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - Makefile
+  - .claude/skills/aidlc-mcp-dependency-review/**
+  - deploy/compose.yaml
+requires_units: []
+blocks: true
+complexity:
+  avg_complexity: 1
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 1
+models:
+  complexity:
+    level: low
+    source: rubric
+    score: 5
+    risk: []
+    rationale: score 5 (1+1+2+1) -> low
+    override_reason: null
+  pin: null
+---
+
+# Bolt: supply-chain-audit-6d7e2dab
+
+## Overview
+
+Audit dependencies and review MCP and image references.
+
+## Objective
+
+Audit dependencies and review MCP and image references. Requirements are in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`.
+
+## Stories Included
+
+- **dependency-audit-target**: one command that audits dependencies (Should)
+- **mcp-dependency-review-skill**: a static review of MCP and image references (Should)
+- **compose-digest-pin**: the SearXNG image pinned by digest (Should)
+
+## Expected Outputs
+
+- Code, tests and configuration under `owned_paths`.
+
+## Dependencies
+
+- supply-chain-notices-6d7e2dab
+- integration-suite-run-6d7e2dab

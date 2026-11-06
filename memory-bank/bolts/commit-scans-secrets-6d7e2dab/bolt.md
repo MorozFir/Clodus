@@ -1,0 +1,69 @@
+---
+id: commit-scans-secrets-6d7e2dab
+unit: commit-scans
+intent: harness-guards-6d7e2dab
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - shared-secret-rules
+  - staged-secret-refused
+  - gitleaks-optional
+created: 2026-11-06T15:43:38Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: []
+enables_bolts:
+  - commit-scans-content-6d7e2dab
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - integrations/specsmd/src/hook/git-hook*.ts
+  - integrations/specsmd/src/hook/scans/**
+  - integrations/specsmd/githooks/**
+  - internal/research/guard/**
+  - memory-bank/secret-scan-allow.yaml
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 8
+    risk:
+      - security
+    rationale: score 8 (2+2+2+2), risk security -> medium+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: commit-scans-secrets-6d7e2dab
+
+## Overview
+
+Refuse secrets in staged changes.
+
+## Objective
+
+Refuse secrets in staged changes. Requirements are in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`.
+
+## Stories Included
+
+- **shared-secret-rules**: one source of secret rules (Must)
+- **staged-secret-refused**: a secret refused before the commit exists (Must)
+- **gitleaks-optional**: `gitleaks` used when installed (Should)
+
+## Expected Outputs
+
+- Code, tests and configuration under `owned_paths`.
+
+## Dependencies
+
+- none

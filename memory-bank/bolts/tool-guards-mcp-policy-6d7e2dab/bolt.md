@@ -1,0 +1,72 @@
+---
+id: tool-guards-mcp-policy-6d7e2dab
+unit: tool-guards
+intent: harness-guards-6d7e2dab
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - mcp-policy-file
+  - mcp-write-denied
+  - mcp-guard-fails-closed
+created: 2026-11-06T15:43:38Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: []
+enables_bolts:
+  - tool-guards-mcp-grant-6d7e2dab
+  - tool-guards-config-protection-6d7e2dab
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - integrations/specsmd/src/hook/mcp-*.ts
+  - integrations/specsmd/src/hook/pre-tool-use.ts
+  - integrations/specsmd/src/hook/pre-tool-use*.test.ts
+  - integrations/specsmd/src/schema/mcp-policy*
+  - memory-bank/mcp-policy.yaml
+  - .claude/settings.json
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 2
+  max_dependencies: 2
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 8
+    risk:
+      - public-interface
+      - security
+    rationale: score 8 (2+2+2+2), risk public-interface, security -> high
+    override_reason: null
+  pin: null
+---
+
+# Bolt: tool-guards-mcp-policy-6d7e2dab
+
+## Overview
+
+Deny every MCP call that the policy does not list.
+
+## Objective
+
+Deny every MCP call that the policy does not list. Requirements are in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`.
+
+## Stories Included
+
+- **mcp-policy-file**: a reviewed list of read-only MCP tools (Must)
+- **mcp-write-denied**: an unlisted MCP tool refused in every mode (Must)
+- **mcp-guard-fails-closed**: any failure of the rule to end in a deny (Must)
+
+## Expected Outputs
+
+- Code, tests and configuration under `owned_paths`.
+
+## Dependencies
+
+- none

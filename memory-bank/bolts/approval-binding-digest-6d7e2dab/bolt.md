@@ -1,0 +1,64 @@
+---
+id: approval-binding-digest-6d7e2dab
+unit: approval-binding
+intent: harness-guards-6d7e2dab
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - checkpoint-digest
+  - question-artifact-digest
+created: 2026-11-06T15:43:38Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: []
+enables_bolts:
+  - guards-docs-sync-6d7e2dab
+owned_paths:
+  - integrations/specsmd/src/gate/loop/commands-lifecycle*.ts
+  - integrations/specsmd/src/gate/loop/types.ts
+  - integrations/specsmd/src/run/questions/**
+requires_units: []
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 2
+  max_dependencies: 1
+  testing_scope: 2
+verification:
+  stub_files: []
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 7
+    risk:
+      - public-interface
+    rationale: score 7 (2+2+1+2), risk public-interface -> medium+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: approval-binding-digest-6d7e2dab
+
+## Overview
+
+Bind approvals to reviewed content.
+
+## Objective
+
+Bind approvals to reviewed content. Requirements are in `memory-bank/intents/harness-guards-6d7e2dab/requirements.md`.
+
+## Stories Included
+
+- **checkpoint-digest**: an approval tied to what I reviewed (Should)
+- **question-artifact-digest**: a stale answer refused (Should)
+
+## Expected Outputs
+
+- Code, tests and configuration under `owned_paths`.
+
+## Dependencies
+
+- none
