@@ -1,0 +1,301 @@
+{
+  "bolt": "cost-visibility-reporting-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.92,
+      "fingerprint": "0125236cc333f7aa737034ce44319ccce512548c1c344de7fa2ed8fe90148bf2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ba14eabc3e89",
+      "history": [
+        {
+          "at": "2026-11-07T20:39:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T20:41:08Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-0125236cc333",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-null",
+        "claim": "When only one TTL count is known and aggregate creation is absent, transcript capture fabricates a complete creation count, making the report present an unknown hit rate and unknown remainder as known values.",
+        "confidence": 0.92,
+        "evidence": [
+          {
+            "note": "Infer a complete aggregate only from a complete split: validSplit && isCount(five) && isCount(hour). Otherwise preserve the absent aggregate while retaining the known TTL member.",
+            "ref": "integrations/specsmd/src/models/runs/transcript.ts:135-139",
+            "role": "missing-guard"
+          },
+          {
+            "note": "cacheFigures intentionally returns unknown creation unless aggregate exists or both TTL members are known; transcript normalization bypasses this safeguard.",
+            "ref": "integrations/specsmd/src/models/runs/usage.ts:13-19",
+            "role": "source"
+          },
+          {
+            "note": "A fabricated aggregate makes hitRate return reads/total rather than null. A bounded pure computation with the existing compiled helpers returned direct partial hit rate=null and unknown remainder=null, but normalized aggregate=30 returned hit rate=0.5 and unknown remainder=0.",
+            "ref": "integrations/specsmd/src/models/report/report.ts:179-192",
+            "role": "sink"
+          },
+          {
+            "note": "Absent cache members are explicitly unknown and each nested TTL member may be omitted or null.",
+            "ref": "integrations/specsmd/src/models/runs/types.ts:21-28",
+            "role": "rule"
+          }
+        ],
+        "impact": "The cache report displays a definite 50% hit rate and zero unknown-TTL writes even though total creation is unknown. This affects partial provider usage; complete splits and records with an aggregate are unaffected.",
+        "location": {
+          "file": "integrations/specsmd/src/models/runs/transcript.ts",
+          "line_end": 139,
+          "line_start": 135,
+          "snippet": ": validSplit && (isCount(five) || isCount(hour))",
+          "symbol": "readTranscriptUsage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Preserve unknown aggregate creation when a transcript provides an incomplete TTL split, consistently with direct run-record ingestion.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const usage = { input_tokens: 10, output_tokens: 0, cache_read_input_tokens: 40, cache_creation: { ephemeral_1h_input_tokens: 30 } };\nwriteIn(root, \"partial.jsonl\", JSON.stringify({type:\"assistant\",message:{id:\"partial\",model:\"model-b\",usage}}));\nconst captured = await readTranscriptUsage(join(root,\"partial.jsonl\"));\nexpect(cacheFigures(captured.usage).creation).toBeNull();\nconst report = buildReport({records:[makeRecord({usage:captured.usage})], prices, signals:[]});\nexpect(report.by_model[0]?.cache_hit_rate).toBeNull();\nexpect(report.by_model[0]?.cache_creation_unknown_input_tokens).toBeNull();"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "cache-metrics-report#AC-1",
+        "title": "Partial transcript TTL metadata becomes a complete aggregate",
+        "trigger": "An assistant transcript message has input_tokens=10, output_tokens=0, cache_read_input_tokens=40, cache_creation={ephemeral_1h_input_tokens:30}, and omits cache_creation_input_tokens and ephemeral_5m_input_tokens (or sets the latter null)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0125236cc333.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.98,
+      "fingerprint": "4205902beadec673c99d0de2cbf1c318861dc1453bf159fbe6f344a59a4a81ad",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c0c233d4e691",
+      "history": [
+        {
+          "at": "2026-11-07T20:39:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T20:41:08Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-4205902beade",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "Warning persistence before integration makes the real clean-worktree guard refuse completion.",
+        "confidence": 0.98,
+        "evidence": [
+          {
+            "note": "Creates warning metadata before integration.",
+            "ref": "integrations/specsmd/src/run/cost/warning.ts:162",
+            "role": "source"
+          },
+          {
+            "note": "Commits model-runs.jsonl and coordinator event log only.",
+            "ref": "integrations/specsmd/src/run/integration.ts:325-331",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Explicitly commits no other file.",
+            "ref": "integrations/specsmd/src/run/questions/commit-events.ts:80",
+            "role": "source"
+          },
+          {
+            "note": "Any untracked path causes refusal.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:138-153",
+            "role": "sink"
+          },
+          {
+            "note": "Requires clean topic worktree.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:837",
+            "role": "sink"
+          },
+          {
+            "note": "Injected integration steps bypass real cleanliness guard.",
+            "ref": "integrations/specsmd/src/run/finish.test.ts:1207",
+            "role": "test"
+          }
+        ],
+        "impact": "The threshold crossing blocks bolt integration until the developer manually commits or removes warning metadata.",
+        "location": {
+          "file": "integrations/specsmd/src/run/finish.ts",
+          "line_end": 217,
+          "line_start": 217,
+          "snippet": "await evaluateCapturedCost({ root, bolt, env: options.env });",
+          "symbol": "finishRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Include warning metadata in the integration persistence policy and exercise the real clean-worktree integration boundary.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "Create a real topic/isolated-bolt integration fixture with committed completed bolt.md and clean worktrees. Append a valid USD 21 model-runs.jsonl record in topic root. Call finishRun(outcome: completed) using default IntegrationSteps, replacing only external usage transport. Assert integration.status is integrated and exitCode is 0. Current integration refuses the untracked memory-bank/bolts/<bolt>/cost-warning.json."
+        },
+        "rule": "bolt-cost-warning#AC-5",
+        "severity": "high",
+        "spec_ref": "bolt-cost-warning#AC-5",
+        "title": "Crossing event leaves finish integration with an untracked file",
+        "trigger": "Finish an otherwise clean isolated completed bolt with persisted cost above threshold and no previously committed cost-warning.json."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4205902beade.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.98,
+      "fingerprint": "9f3d49c491303ab59b527020bc9b1ac91da36b81c6a5d98aba7ba0e17885ab5e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "48fe97844bf2",
+      "history": [
+        {
+          "at": "2026-11-07T20:39:38Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T20:41:08Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9f3d49c49130",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The status assertion matches both WARNING and no warning, and the JSON warnings field name, without proving warning state.",
+        "confidence": 0.98,
+        "evidence": [
+          {
+            "note": "Only keywords and JSON parseability are asserted.",
+            "ref": "integrations/specsmd/src/run/cost/warning.test.ts:145-155",
+            "role": "test"
+          },
+          {
+            "note": "Both text branches contain warning.",
+            "ref": "integrations/specsmd/src/run/status.ts:33",
+            "role": "source"
+          }
+        ],
+        "impact": "The status-warning clause regresses while its mapped CLI test stays green; event behavior is independently tested.",
+        "location": {
+          "file": "integrations/specsmd/src/run/cost/warning.test.ts",
+          "line_end": 151,
+          "line_start": 151,
+          "snippet": "expect(result.stdout).toMatch(/warning/i);",
+          "symbol": "registers status and prints warning unknown cost and notional disclosure without writes"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert actual text branch and parsed JSON warning boolean and totals.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "For existing USD 21 fixture assert text contains \": WARNING;\" and parsed JSON warnings[0] has warning:true, known_total_usd:21 and unknown_count:1. Add below-threshold warning:false comparison."
+        },
+        "rule": "bolt-cost-warning#AC-2",
+        "severity": "low",
+        "spec_ref": "bolt-cost-warning#AC-2",
+        "title": "Status test accepts no-warning output above threshold",
+        "trigger": "Render no warning and serialize warning:false for a bolt with USD 21 recorded cost."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9f3d49c49130.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
