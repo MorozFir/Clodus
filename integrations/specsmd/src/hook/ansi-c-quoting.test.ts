@@ -202,9 +202,7 @@ describe("ansi-c-quoting-in-sed-rule#AC-1: sed -n with an ANSI-C quoted script o
 
     // EN: Act: parse every line and check it with the read rule.
     // RU: Действие: разобрать каждую строку и проверить ее правилом чтения.
-    const parsable = lines.filter(
-      (line) => !parseCommandLine(line).unparsable,
-    );
+    const parsable = lines.filter((line) => !parseCommandLine(line).unparsable);
     const allowed = lines.filter((line) => readRuleProblem(line) === null);
 
     // EN: Assert: every line is unparsable and so refused.
@@ -451,9 +449,7 @@ describe("ansi-c-quoting-in-sed-rule#AC-2: sed -n without ANSI-C quoting keeps i
         parseCommandLine(twin).unparsable ||
         JSON.stringify(wordsOf(twin)) !== JSON.stringify([words]) ||
         (readRuleProblem(twin) === null) !== allowed,
-    ).map(
-      ({ twin }) => `${twin}: ${shown(JSON.stringify(wordsOf(twin)))}`,
-    );
+    ).map(({ twin }) => `${twin}: ${shown(JSON.stringify(wordsOf(twin)))}`);
 
     // EN: Assert: plain lines keep their words and result; each twin has the same words and result.
     // RU: Проверка: простые строки сохраняют слова и результат; у каждого двойника те же слова и результат.
@@ -465,12 +461,8 @@ describe("ansi-c-quoting-in-sed-rule#AC-2: sed -n without ANSI-C quoting keeps i
   it("a bolt worker keeps its decisions on sed -n commands without ANSI-C quoting and decides their ANSI-C twins the same way", async () => {
     // EN: Act: the worker issues every plain line and every twin.
     // RU: Действие: рабочий выполняет каждую простую строку и каждого двойника.
-    const plain = await workerDecisions(
-      PLAIN_COMMANDS.map(({ line }) => line),
-    );
-    const twins = await workerDecisions(
-      PLAIN_COMMANDS.map(({ twin }) => twin),
-    );
+    const plain = await workerDecisions(PLAIN_COMMANDS.map(({ line }) => line));
+    const twins = await workerDecisions(PLAIN_COMMANDS.map(({ twin }) => twin));
     const kindOf = (allowed: boolean): string => (allowed ? "allow" : "deny");
 
     // EN: Assert: the plain lines are allowed or denied as before, the twins are decided the same way.
@@ -537,9 +529,7 @@ describe("ansi-c-quoting-in-sed-rule#AC-2: sed -n without ANSI-C quoting keeps i
     // RU: Неверные прочтения одного сгенерированного случая: строка в одинарных кавычках прочитана как другие слова
     // RU: или с другим результатом, строка ANSI-C прочитана как другие слова.
     const wrongOf = (part: { script: string; styles: Style[] }): string[] => {
-      const expected = JSON.stringify([
-        ["sed", "-n", part.script, "src/x.ts"],
-      ]);
+      const expected = JSON.stringify([["sed", "-n", part.script, "src/x.ts"]]);
       const before = sedReadProblem(["-n", part.script, "src/x.ts"]) === null;
       const plain = `sed -n ${singleQuoted(part.script)} src/x.ts`;
       const quoted = `sed -n ${ansiC(part.script, part.styles)} src/x.ts`;
@@ -570,9 +560,9 @@ describe("ansi-c-quoting-in-sed-rule#AC-2: sed -n without ANSI-C quoting keeps i
     // EN: Assert: no counterexample; on failure the wrong readings of the counterexample are shown.
     // RU: Проверка: контрпримера нет; при ошибке показываются неверные прочтения контрпримера.
     const counterexample = result.counterexample?.[0];
-    expect(
-      counterexample === undefined ? [] : wrongOf(counterexample),
-    ).toEqual([]);
+    expect(counterexample === undefined ? [] : wrongOf(counterexample)).toEqual(
+      [],
+    );
     expect(result.failed).toBe(false);
   });
 });

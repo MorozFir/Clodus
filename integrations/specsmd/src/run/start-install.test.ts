@@ -289,7 +289,10 @@ describe("aidlc-run start dependency install", () => {
     expect(first.code, first.stderr).toBe(0);
     const worktree = worktreeOf(fixture, B.short);
     mkdirSync(join(worktree, "node_modules"), { recursive: true });
-    writeFileSync(join(worktree, "node_modules", ".package-lock.json"), LOCKFILE);
+    writeFileSync(
+      join(worktree, "node_modules", ".package-lock.json"),
+      LOCKFILE,
+    );
     const installsBefore = recording.npm.filter((call) =>
       isNpmCi(call.argv),
     ).length;

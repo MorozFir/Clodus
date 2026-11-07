@@ -169,7 +169,10 @@ describe("review-mode-removal AC-2 the docs describe the single review round in 
         `docs/en/verification/${name}`,
         `docs/ru/verification/${name}`,
       ]),
-      ["docs/en/execution/human-interface.md", "docs/ru/execution/human-interface.md"],
+      [
+        "docs/en/execution/human-interface.md",
+        "docs/ru/execution/human-interface.md",
+      ],
     ];
     for (const [english = "", russian = ""] of pairs) {
       expect(structureOf(read(russian)), russian).toEqual(

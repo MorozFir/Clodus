@@ -85,7 +85,10 @@ describe("suite.commands defaults", () => {
   });
 
   it("suite-configuration AC-1 configured argument arrays replace the default suite as given", async () => {
-    const commands = [["go", "test", "./..."], ["node", "a b;c"]];
+    const commands = [
+      ["go", "test", "./..."],
+      ["node", "a b;c"],
+    ];
     const root = repoWithConfig([
       "suite:",
       "  commands:",
@@ -115,12 +118,18 @@ describe("suite.commands validation", () => {
     },
     {
       label: "an empty program",
-      value: [["make", "check"], ["", "run"]],
+      value: [
+        ["make", "check"],
+        ["", "run"],
+      ],
       path: "suite.commands[1][0]",
     },
     {
       label: "a number argument",
-      value: [["make", "check"], ["npm", 3]],
+      value: [
+        ["make", "check"],
+        ["npm", 3],
+      ],
       path: "suite.commands[1][1]",
     },
     {

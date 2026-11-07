@@ -195,9 +195,7 @@ function renderCondensed(
  * RU: сжимается по шагам, пока не уместится (файлы других болтов и интентов, большие модули, каждый модуль, одна
  * RU: строка итога); если остальные разделы сами превышают предел, вызов отклоняется (код 3).
  */
-export function composeMergeRequest(
-  input: ComposeInput,
-): ComposedMergeRequest {
+export function composeMergeRequest(input: ComposeInput): ComposedMergeRequest {
   const summary = input.summary?.trim() ?? "";
   const defaults = DEFAULT_GIT_CONFIG.merge_request;
   const limit = input.limits?.bodyMaxLength ?? defaults.body_max_length;

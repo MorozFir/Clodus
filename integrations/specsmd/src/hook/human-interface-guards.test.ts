@@ -154,10 +154,7 @@ describe("worker-read-rule-bypasses#AC-1: sed labels and branches end at a semic
       ).toBeNull();
     }
     for (const script of WRITING_AFTER_LABEL) {
-      expect(
-        sedReadProblem(["-n", script, "src/x.ts"]),
-        script,
-      ).not.toBeNull();
+      expect(sedReadProblem(["-n", script, "src/x.ts"]), script).not.toBeNull();
       expect(
         sedReadProblem(["-n", "-e", script, "src/x.ts"]),
         `-e ${script}`,

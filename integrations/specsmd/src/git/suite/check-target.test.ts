@@ -62,9 +62,7 @@ describe("make check of the default suite", () => {
   it("suite-configuration AC-2 make -n check tests bench/search with go test -race ./...", () => {
     const { lines, reason } = dryRun("check");
     expect(lines, reason).not.toBeNull();
-    expect(testsBenchSearch(lines ?? []), (lines ?? []).join("\n")).toBe(
-      true,
-    );
+    expect(testsBenchSearch(lines ?? []), (lines ?? []).join("\n")).toBe(true);
   });
 
   it("suite-configuration AC-2 the suite of this repository runs make check", async () => {

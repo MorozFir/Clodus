@@ -330,9 +330,7 @@ describe("worker profile: Orca messages", () => {
           // EN: Act and assert: the bare form Orca prints and the resolved form both run.
           // RU: Действие и проверка: выполняются и голая форма, которую печатает Orca, и разрешенная форма.
           const command = `${program} orchestration ${args}`;
-          expect(permitted(rules, command), `${binary}: ${command}`).toBe(
-            true,
-          );
+          expect(permitted(rules, command), `${binary}: ${command}`).toBe(true);
         }
       }
     }

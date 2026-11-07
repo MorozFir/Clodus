@@ -236,7 +236,11 @@ describe("running-bolt-snapshot AC-1 a legacy snapshot finishes under its own li
           });
           expect(
             decideTermination(buildDecideInput(ledger, current, conflicts)),
-          ).toEqual({ decision: "done", reasons: ["single-round"], exitCode: 0 });
+          ).toEqual({
+            decision: "done",
+            reasons: ["single-round"],
+            exitCode: 0,
+          });
         },
       ),
       { numRuns: 200 },

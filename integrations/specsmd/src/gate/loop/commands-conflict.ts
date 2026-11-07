@@ -97,10 +97,7 @@ export async function runConflictResolve(
       `unknown resolution "${as}"; expected ${CONFLICT_RESOLUTIONS.join(", ")}`,
     );
   }
-  const recommendation = readRecommendation(
-    cmd,
-    `conflict resolve --as ${as}`,
-  );
+  const recommendation = readRecommendation(cmd, `conflict resolve --as ${as}`);
   const approvedBy = approverOf(cmd, recommendation);
   const request = decisionRequest(
     cmd,

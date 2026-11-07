@@ -192,7 +192,9 @@ describe("coordinator stop with an isolated bolt (stop-hook-coordinator-session#
     // EN: Assert: allowed with no attempt to take the lock, so nothing about it is reported.
     // RU: Проверка: разрешено без попытки взять блокировку, поэтому о ней ничего не сообщается.
     expect(result).toEqual({ kind: "allow" });
-    expect(env.lines.join("")).not.toContain("cannot take the verification lock");
+    expect(env.lines.join("")).not.toContain(
+      "cannot take the verification lock",
+    );
   });
 
   it("allows the stop and leaves the state byte-identical for any automatic phase and any round of an isolated bolt", async () => {

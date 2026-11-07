@@ -136,15 +136,7 @@ function topicFixture(options: TopicOptions): Paths {
   if (topicBranch !== "main") {
     gitSync(topic, "branch", topicBranch, base);
   }
-  gitSync(
-    topic,
-    "worktree",
-    "add",
-    "-q",
-    "-b",
-    `bolt/${BOLT}`,
-    paths.worktree,
-  );
+  gitSync(topic, "worktree", "add", "-q", "-b", `bolt/${BOLT}`, paths.worktree);
   writeFiles(paths.worktree, {
     [STATE]: `${JSON.stringify(makeState({ bolt: BOLT, base_commit: base }), null, 2)}\n`,
   });

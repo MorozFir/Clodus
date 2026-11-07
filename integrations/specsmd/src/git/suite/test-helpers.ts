@@ -119,7 +119,12 @@ export function suiteConfigLines(
  * RU: Абсолютный общий каталог git рабочего дерева.
  */
 export function commonDirOf(dir: string): string {
-  return gitSync(dir, "rev-parse", "--path-format=absolute", "--git-common-dir");
+  return gitSync(
+    dir,
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-common-dir",
+  );
 }
 
 /**

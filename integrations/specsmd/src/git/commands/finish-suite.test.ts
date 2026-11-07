@@ -42,7 +42,9 @@ const FINISHED_AT = "2026-11-06T12:00:00.000Z";
 
 // EN: A complete intent on the topic branch whose `git.yaml` configures `commands` as the suite.
 // RU: Завершенный интент в ветке topic, чей `git.yaml` задает `commands` как набор проверок.
-function completeSuiteEnv(commands: readonly (readonly string[])[]): DeliveryEnv {
+function completeSuiteEnv(
+  commands: readonly (readonly string[])[],
+): DeliveryEnv {
   const env = makeDeliveryEnv({ configExtra: suiteConfigLines(commands) });
   completeTopic(env);
   return env;
@@ -237,7 +239,10 @@ describe("suite results of a commit", () => {
   });
 
   it.each([
-    { label: "an abbreviated id", tip: (commit: string) => commit.slice(0, 12) },
+    {
+      label: "an abbreviated id",
+      tip: (commit: string) => commit.slice(0, 12),
+    },
     { label: "a path through the id", tip: (commit: string) => `${commit}/..` },
   ])(
     "suite-before-finish AC-3 $label of a recorded commit does not return its result",

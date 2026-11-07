@@ -776,9 +776,7 @@ describe("finish runs no code of the bolt worktree", () => {
       // RU: Проверка: ни один маркер не запускался, скрипт завершения и файлы worktree болта не запускались.
       expect(markersThatRan(bolt.planted), record).toEqual([]);
       expect(completionScriptCalls(bolt.calls), record).toEqual([]);
-      expect(callsOfWorktreeFiles(bolt.calls, bolt.trees), record).toEqual(
-        [],
-      );
+      expect(callsOfWorktreeFiles(bolt.calls, bolt.trees), record).toEqual([]);
       expect(run.code, `${record}: ${run.stderr}`).toBe(code);
     }
   }, 120_000);
@@ -822,10 +820,9 @@ describe("finish runs no code of the bolt worktree", () => {
           const bolt = await isolatedBolt(record, [...PLANTED_PATHS, ...extra]);
           await finishCompleted(bolt, cleanEnv());
           expect(markersThatRan(bolt.planted), record).toEqual([]);
-          expect(
-            callsOfWorktreeFiles(bolt.calls, bolt.trees),
-            record,
-          ).toEqual([]);
+          expect(callsOfWorktreeFiles(bolt.calls, bolt.trees), record).toEqual(
+            [],
+          );
         },
       ),
       {

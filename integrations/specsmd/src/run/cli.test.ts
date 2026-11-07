@@ -127,9 +127,7 @@ describe("aidlc-run finish under the worker role", () => {
       expect(steps.order, label).toEqual([]);
       expect(runStateText(fixture.root), label).toBe(state);
       expect(existsSync(runsLog(fixture.root, B.short)), label).toBe(false);
-      expect(gitSync(fixture.root, "rev-parse", "HEAD"), label).toBe(
-        topicHead,
-      );
+      expect(gitSync(fixture.root, "rev-parse", "HEAD"), label).toBe(topicHead);
       expect(gitSync(worktree, "rev-parse", "HEAD"), label).toBe(boltHead);
     }
   }, 60_000);

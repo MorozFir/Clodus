@@ -57,7 +57,12 @@ function executionYaml(runs: number, workers: number): string {
 }
 
 function commonDirOf(cwd: string): string {
-  return gitSync(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir");
+  return gitSync(
+    cwd,
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-common-dir",
+  );
 }
 
 // EN: Slot lock directory `n` of a common directory: `test-run.lock`, then `test-run.lock-<n>`.
@@ -301,43 +306,39 @@ describe("gate-test-run-limits#AC-1 test runs take the shared test-run lock", ()
     expect(ran).toBe(false);
   });
 
-  it(
-    "property: for any max_parallel_runs n and any number of concurrent runs at most n run at the same time",
-    async () => {
-      captureStderr();
-      await fc.assert(
-        fc.asyncProperty(
-          fc.integer({ min: 1, max: 3 }),
-          fc.integer({ min: 1, max: 5 }),
-          async (slots, runs) => {
-            const repo = makeRepo({
-              "memory-bank/execution.yaml": executionYaml(slots, 2),
-            });
-            let active = 0;
-            let peak = 0;
-            const body = async (): Promise<number> => {
-              active += 1;
-              peak = Math.max(peak, active);
-              await sleep(15);
-              active -= 1;
-              return 1;
-            };
-            const results = await Promise.all(
-              Array.from({ length: runs }, () =>
-                withGateTestRun(repo, body, { pollMs: 5, timeoutMs: 20_000 }),
-              ),
-            );
-            expect(results.map((item) => item.value)).toEqual(
-              Array.from({ length: runs }, () => 1),
-            );
-            expect(peak).toBeLessThanOrEqual(slots);
-          },
-        ),
-        { numRuns: 15, includeErrorInReport: true },
-      );
-    },
-    60_000,
-  );
+  it("property: for any max_parallel_runs n and any number of concurrent runs at most n run at the same time", async () => {
+    captureStderr();
+    await fc.assert(
+      fc.asyncProperty(
+        fc.integer({ min: 1, max: 3 }),
+        fc.integer({ min: 1, max: 5 }),
+        async (slots, runs) => {
+          const repo = makeRepo({
+            "memory-bank/execution.yaml": executionYaml(slots, 2),
+          });
+          let active = 0;
+          let peak = 0;
+          const body = async (): Promise<number> => {
+            active += 1;
+            peak = Math.max(peak, active);
+            await sleep(15);
+            active -= 1;
+            return 1;
+          };
+          const results = await Promise.all(
+            Array.from({ length: runs }, () =>
+              withGateTestRun(repo, body, { pollMs: 5, timeoutMs: 20_000 }),
+            ),
+          );
+          expect(results.map((item) => item.value)).toEqual(
+            Array.from({ length: runs }, () => 1),
+          );
+          expect(peak).toBeLessThanOrEqual(slots);
+        },
+      ),
+      { numRuns: 15, includeErrorInReport: true },
+    );
+  }, 60_000);
 });
 
 describe("gate-test-run-limits#AC-2 the worker limit reaches --maxWorkers", () => {
@@ -394,7 +395,13 @@ describe("gate-test-run-limits#AC-2 the worker limit reaches --maxWorkers", () =
         expected: ["npx", "vitest", "run", "--reporter=json", "--maxWorkers=3"],
       },
       {
-        command: ["npx", "vitest", "run", "--coverage", "--coverage.reporter=lcov"],
+        command: [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+        ],
         expected: [
           "npx",
           "vitest",
@@ -418,7 +425,12 @@ describe("gate-test-run-limits#AC-2 the worker limit reaches --maxWorkers", () =
       },
       {
         command: ["npx", "vitest", "run", "--poolOptions.threads.maxThreads=1"],
-        expected: ["npx", "vitest", "run", "--poolOptions.threads.maxThreads=1"],
+        expected: [
+          "npx",
+          "vitest",
+          "run",
+          "--poolOptions.threads.maxThreads=1",
+        ],
       },
       {
         command: ["go", "test", "-json", "-race", "./..."],
@@ -513,9 +525,7 @@ describe("gate-test-run-limits#AC-3 a stale lock of a dead process is reclaimed 
 
     const found = await reclaimedSlots(commonDir, 3);
 
-    expect(
-      [...found].sort((a, b) => a.path.localeCompare(b.path)),
-    ).toEqual([
+    expect([...found].sort((a, b) => a.path.localeCompare(b.path))).toEqual([
       { path: slotDir(commonDir, 0), pid: dead },
       { path: slotDir(commonDir, 1), pid: null },
     ]);

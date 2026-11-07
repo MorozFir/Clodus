@@ -86,9 +86,10 @@ function setup(values: Values): string {
   return root;
 }
 
-function inputOf(root: string, values: Values): Parameters<
-  typeof resolveGateRefuters
->[0] {
+function inputOf(
+  root: string,
+  values: Values,
+): Parameters<typeof resolveGateRefuters>[0] {
   return {
     root,
     project: { file: PROJECT_FILE, value: values.project },
@@ -172,7 +173,12 @@ describe("refuter-limit-precedence#AC-1 the documented precedence applies and th
   });
 
   it("loadEffectiveConfig uses the bolt value over the project value when execution.yaml does not set the key", async () => {
-    const root = setup({ execution: null, project: 6, bolt: 3, boltForm: "flat" });
+    const root = setup({
+      execution: null,
+      project: 6,
+      bolt: 3,
+      boltForm: "flat",
+    });
     const stderr = captureStderr();
 
     const config = await loadEffectiveConfig({ cwd: root, bolt: BOLT });
@@ -187,7 +193,10 @@ describe("refuter-limit-precedence#AC-1 the documented precedence applies and th
     const stderr = captureStderr();
 
     const project = await loadEffectiveConfig({ cwd: withProject, bolt: BOLT });
-    const fallback = await loadEffectiveConfig({ cwd: withNothing, bolt: BOLT });
+    const fallback = await loadEffectiveConfig({
+      cwd: withNothing,
+      bolt: BOLT,
+    });
 
     expect(project.loop.max_parallel_refuters).toBe(6);
     expect(fallback.loop.max_parallel_refuters).toBe(4);
@@ -195,33 +204,29 @@ describe("refuter-limit-precedence#AC-1 the documented precedence applies and th
     expect(stderr()).toContain("max_parallel_refuters: 4 (default)\n");
   });
 
-  it(
-    "property: for any values in execution.yaml, verification.yaml and the bolt override the effective value is execution.yaml, else bolt, else project, else 4",
-    async () => {
-      const value = fc.option(fc.integer({ min: 1, max: 16 }), {
-        nil: undefined,
-      });
-      await fc.assert(
-        fc.asyncProperty(
-          fc.option(fc.integer({ min: 1, max: 16 }), { nil: null }),
-          value,
-          value,
-          async (execution, project, bolt) => {
-            const values: Values = {
-              execution,
-              ...(project === undefined ? {} : { project }),
-              ...(bolt === undefined ? {} : { bolt }),
-            };
-            const root = setup(values);
-            const resolved = await resolveGateRefuters(inputOf(root, values));
-            expect(resolved.value).toBe(execution ?? bolt ?? project ?? 4);
-          },
-        ),
-        { numRuns: 40, includeErrorInReport: true },
-      );
-    },
-    60_000,
-  );
+  it("property: for any values in execution.yaml, verification.yaml and the bolt override the effective value is execution.yaml, else bolt, else project, else 4", async () => {
+    const value = fc.option(fc.integer({ min: 1, max: 16 }), {
+      nil: undefined,
+    });
+    await fc.assert(
+      fc.asyncProperty(
+        fc.option(fc.integer({ min: 1, max: 16 }), { nil: null }),
+        value,
+        value,
+        async (execution, project, bolt) => {
+          const values: Values = {
+            execution,
+            ...(project === undefined ? {} : { project }),
+            ...(bolt === undefined ? {} : { bolt }),
+          };
+          const root = setup(values);
+          const resolved = await resolveGateRefuters(inputOf(root, values));
+          expect(resolved.value).toBe(execution ?? bolt ?? project ?? 4);
+        },
+      ),
+      { numRuns: 40, includeErrorInReport: true },
+    );
+  }, 60_000);
 });
 
 describe("refuter-limit-precedence#AC-2 a conflict prints the warning of execution-limits#AC-6 once", () => {
@@ -230,7 +235,10 @@ describe("refuter-limit-precedence#AC-2 a conflict prints the warning of executi
       readonly values: Values;
       readonly warnings: readonly string[];
     }[] = [
-      { values: { execution: 2, bolt: 3 }, warnings: [warning(2, 3, BOLT_FILE)] },
+      {
+        values: { execution: 2, bolt: 3 },
+        warnings: [warning(2, 3, BOLT_FILE)],
+      },
       {
         values: { execution: 2, project: 6 },
         warnings: [warning(2, 6, PROJECT_FILE)],
@@ -269,7 +277,9 @@ describe("refuter-limit-precedence#AC-2 a conflict prints the warning of executi
     const config = await loadEffectiveConfig({ cwd: root, bolt: BOLT });
 
     expect(config.loop.max_parallel_refuters).toBe(8);
-    expect(stderr()).toContain(`max_parallel_refuters: 8 (${EXECUTION_FILE})\n`);
+    expect(stderr()).toContain(
+      `max_parallel_refuters: 8 (${EXECUTION_FILE})\n`,
+    );
     expect(stderr()).not.toContain("max_parallel_refuters is");
   });
 });

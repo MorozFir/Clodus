@@ -125,9 +125,9 @@ describe("launcher-and-decision-guard#AC-1: classification of hidden gate comman
   });
 
   it("f-be8eb5d37d4d classifyCommandLine never reports no decision for a zsh group spelling aidlc-gate", () => {
-    expect(
-      classifyCommandLine(`aidlc-gate status --bolt ${BOLT}`).status,
-    ).toBe("none");
+    expect(classifyCommandLine(`aidlc-gate status --bolt ${BOLT}`).status).toBe(
+      "none",
+    );
     expectNotNone(`aidlc-g(a)te ${ABORT}`);
     expectNotNone(`./integrations/specsmd/bin/aidlc-g(a)te ${ABORT}`);
   });

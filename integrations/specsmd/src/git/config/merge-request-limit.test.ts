@@ -25,7 +25,12 @@ afterEach(cleanupTempDirs);
 
 const DEFAULT_LIMITS = { body_max_length: 65536, module_files_threshold: 20 };
 
-const SCHEMA_FILE = join(PACKAGE_ROOT, "src", "schema", "git-config.schema.json");
+const SCHEMA_FILE = join(
+  PACKAGE_ROOT,
+  "src",
+  "schema",
+  "git-config.schema.json",
+);
 
 function repoWithConfig(yaml: string): string {
   const root = makeRepo();
@@ -113,7 +118,10 @@ function schemaAccepts(schema: Schema, value: unknown): boolean {
       return false;
     }
     const items = schema["items"] as Schema | undefined;
-    if (items !== undefined && !value.every((item) => schemaAccepts(items, item))) {
+    if (
+      items !== undefined &&
+      !value.every((item) => schemaAccepts(items, item))
+    ) {
       return false;
     }
   }
@@ -152,9 +160,7 @@ describe("merge_request section of memory-bank/git.yaml", () => {
   });
 
   it("merge-request-size-limit#AC-1 a file without the section takes the default limits", async () => {
-    const config = await loadGitConfig(
-      repoWithConfig("name_max_length: 90\n"),
-    );
+    const config = await loadGitConfig(repoWithConfig("name_max_length: 90\n"));
     expect(config.merge_request).toEqual(DEFAULT_LIMITS);
     expect(config.name_max_length).toBe(90);
   });
@@ -217,19 +223,21 @@ describe("merge_request section of memory-bank/git.yaml", () => {
   it.each(["100", "[1, 2]", "text"])(
     "merge-request-size-limit#AC-1 a section of value %s is refused with exit 7 naming merge_request",
     async (value) => {
-      const error = await loadError(repoWithConfig(`merge_request: ${value}\n`));
+      const error = await loadError(
+        repoWithConfig(`merge_request: ${value}\n`),
+      );
       expect(error.exitCode).toBe(7);
       expect(error.problems).toEqual(
-        expect.arrayContaining([expect.stringMatching(/^merge_request: /)]) as string[],
+        expect.arrayContaining([
+          expect.stringMatching(/^merge_request: /),
+        ]) as string[],
       );
     },
   );
 
   it("merge-request-size-limit#AC-1 an unknown key of the section is refused with its JSON path together with the other errors", async () => {
     const error = await loadError(
-      repoWithConfig(
-        "merge_request:\n  body_max_length: 0\n  max_files: 5\n",
-      ),
+      repoWithConfig("merge_request:\n  body_max_length: 0\n  max_files: 5\n"),
     );
     expect(error.exitCode).toBe(7);
     expect(error.problems).toContain("merge_request.max_files: unknown key");
@@ -273,7 +281,10 @@ describe("merge_request section of git-config.schema.json", () => {
     { label: "a limit as text", section: { body_max_length: "65536" } },
     { label: "a null limit", section: { body_max_length: null } },
     { label: "a threshold of 0", section: { module_files_threshold: 0 } },
-    { label: "a fractional threshold", section: { module_files_threshold: 2.5 } },
+    {
+      label: "a fractional threshold",
+      section: { module_files_threshold: 2.5 },
+    },
     { label: "a boolean threshold", section: { module_files_threshold: true } },
     { label: "an unknown key", section: { max_files: 5 } },
     { label: "a number as the section", section: 100 },
@@ -303,8 +314,7 @@ describe("merge_request section of the committed memory-bank/git.yaml", () => {
       readFileSync(join(REPOSITORY_ROOT, "memory-bank", "git.yaml"), "utf8"),
     ) as Record<string, unknown>;
     const section = document["merge_request"] as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     expect(Object.keys(section ?? {}).sort()).toEqual([
       "body_max_length",
       "module_files_threshold",

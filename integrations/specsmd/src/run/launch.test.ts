@@ -236,7 +236,12 @@ describe("buildOrcaLaunch readiness wait", () => {
   it("worker-launch-waits-ready#AC-1 wait is terminal wait --terminal {terminal} --for tui-idle of the same binary", () => {
     // EN: Arrange: launches of several resolved binaries.
     // RU: Подготовка: запуски для нескольких разрешенных программ.
-    for (const binary of ["orca-ide", "orca", "orca-dev", "/opt/orca/bin/orca"]) {
+    for (const binary of [
+      "orca-ide",
+      "orca",
+      "orca-dev",
+      "/opt/orca/bin/orca",
+    ]) {
       // EN: Act.
       // RU: Действие.
       const launch = buildOrcaLaunch({ ...INPUT, binary });

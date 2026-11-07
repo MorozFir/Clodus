@@ -321,11 +321,7 @@ export async function resumeThroughOrca(
       `the state file of ${id} holds neither an Orca message id nor the question with its retry key; ask again`,
     );
   }
-  const response = await callOrca(
-    run.env,
-    args,
-    waitMs + ORCA_CALL_TIMEOUT_MS,
-  );
+  const response = await callOrca(run.env, args, waitMs + ORCA_CALL_TIMEOUT_MS);
   // EN: A re-issued `ask` keeps the timeout it was sent with, so a later resume repeats the same parameters.
   // RU: Повторенный `ask` сохраняет тайм-аут, с которым он отправлен, чтобы следующее возобновление повторило те же
   // RU: параметры.

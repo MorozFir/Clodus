@@ -189,7 +189,10 @@ describe("integrate --skip-suite", () => {
 
   it.each([
     { label: "without --reason", extra: ["--skip-suite"] },
-    { label: "with an empty --reason", extra: ["--skip-suite", "--reason", ""] },
+    {
+      label: "with an empty --reason",
+      extra: ["--skip-suite", "--reason", ""],
+    },
     {
       label: "with a blank --reason",
       extra: ["--skip-suite", "--reason", "   "],
