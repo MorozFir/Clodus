@@ -27,6 +27,8 @@ enables_bolts:
   - tool-guards-mcp-grant-6d7e2dab
   - tool-guards-mcp-policy-6d7e2dab
 owned_paths:
+  - memory-bank/intents/harness-guards-6d7e2dab/decisions/finish-trusted-ignored-paths.md
+  - integrations/specsmd/src/git/config/project-config.test.ts
   - memory-bank/git.yaml
   - integrations/specsmd/src/git/config/config-trusted-ignored.test.ts
   - integrations/specsmd/src/git/config/config.ts
