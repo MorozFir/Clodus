@@ -1,5 +1,6 @@
 // EN: Construction, validation and persistence of `verification/state.json`.
 // RU: Создание, проверка и хранение `verification/state.json`.
+import { isArtifactDigest } from "../../run/questions/artifact.js";
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { RECORDED_LEVELS } from "../../autonomy/decisions.js";
@@ -157,9 +158,12 @@ function approval(shape: Shape, value: unknown, path: string): void {
     ...APPROVAL_KEYS,
     ...DECISION_MARK_KEYS,
     "reason",
+    "digest",
   ]);
   if (record !== null) {
     shape.required(record, APPROVAL_KEYS, path);
+    if ("digest" in record && !isArtifactDigest(record["digest"]))
+      shape.fail(`${path}.digest`, "invalid artifact digest");
     shape.string(record["approved_by"], `${path}.approved_by`);
     shape.string(record["at"], `${path}.at`);
     checkDecisionMark(shape, record, path);

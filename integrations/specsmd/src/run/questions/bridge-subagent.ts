@@ -1,3 +1,4 @@
+import { verifyQuestionArtifact } from "./artifact.js";
 // EN: Subagent `needs-decision` protocol: the handoff file and the result block written by a subagent `ask`, the import
 // EN: of the final result by the coordinator, and the delivery by resume or by the handoff file.
 // RU: Протокол `needs-decision` субагента: файл передачи и блок результата от `ask` субагента, импорт итогового
@@ -298,6 +299,7 @@ async function writeHandoffAnswer(
     decided_by: answer.decided_by,
     at: answer.at,
   };
+  await verifyQuestionArtifact(question);
   await writeAtomic(
     handoff,
     `${JSON.stringify({ ...document, answer: record }, null, 2)}\n`,
@@ -317,6 +319,7 @@ export async function deliverToSubagent(
   answer: AnsweredEvent,
   method: SubagentMethod,
 ): Promise<DeliveryOutcome> {
+  await verifyQuestionArtifact(question);
   const where = `bolt ${question.bolt ?? "-"} stage ${question.stage ?? "-"}`;
   if (method === "resume") {
     return {

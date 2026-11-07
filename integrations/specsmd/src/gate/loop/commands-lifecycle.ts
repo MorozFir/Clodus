@@ -2,7 +2,11 @@
 // RU: Обработчики init, status, phase и checkpoint (дизайн 4.4, 4.5, 7.1).
 import { existsSync } from "node:fs";
 import { mkdir, rename } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import {
+  verifyArtifact,
+  type ArtifactDigest,
+} from "../../run/questions/artifact.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { UsageError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
@@ -366,6 +370,25 @@ export async function runCheckpoint(
   const recommendation = readRecommendation(cmd, `checkpoint --name ${name}`);
   const approvedBy = approverOf(cmd, recommendation);
   const isReject = cmd.getFlag("reject");
+  const artifact = cmd.getString("artifact");
+  const expected = cmd.getString("expected-digest");
+  if (
+    (artifact === undefined) !== (expected === undefined) ||
+    (expected !== undefined && !/^[0-9a-f]{64}$/.test(expected)) ||
+    (isReject && artifact !== undefined)
+  ) {
+    throw new UsageError(
+      "approval binding requires paired --artifact and --expected-digest (64 lowercase hex); unavailable with --reject",
+    );
+  }
+  const digest: ArtifactDigest | undefined =
+    artifact === undefined || expected === undefined
+      ? undefined
+      : {
+          algorithm: "sha256",
+          value: expected,
+          subject: { kind: "artifact", path: resolve(cmd.cwd, artifact) },
+        };
   const reasonOption = cmd.getString("reason");
   if (!isReject && reasonOption !== undefined) {
     throw new UsageError("--reason is valid only together with --reject");
@@ -389,6 +412,7 @@ export async function runCheckpoint(
       report: "reporting",
     };
     requirePhase(state, [required[name]], `checkpoint ${name}`);
+    if (digest !== undefined) await verifyArtifact(digest);
     const decision = await authorizeGateDecision(ctx, request);
     if (isReject) {
       return rejectCheckpoint(ctx, state, {
@@ -413,6 +437,7 @@ export async function runCheckpoint(
       checkpoints: {
         ...state.checkpoints,
         [name]: {
+          ...(digest === undefined ? {} : { digest }),
           approved_by: approvedBy,
           at: now,
           ...decision.fields,
@@ -429,6 +454,7 @@ export async function runCheckpoint(
     if (name === "tests") {
       next = moveTo(next, "implementing", now, "checkpoint", "tests approved");
     }
+    if (digest !== undefined) await verifyArtifact(digest);
     await recordGateDecision(ctx, decision, { approver: approvedBy, at: now });
     await saveState(ctx, next);
     return reply(ctx, next, "checkpoint", {

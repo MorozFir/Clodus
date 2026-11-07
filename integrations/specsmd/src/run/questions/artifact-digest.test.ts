@@ -147,8 +147,8 @@ describe("question artifact digest", () => {
             )?.[1] ?? "{}");
       const body = JSON.parse(transported) as Json;
       const fields = (backend === "orca" ? body : body["question"]) as Json;
+      expect(fields["id"]).toMatch(/^q-[0-9a-f]{8}$/);
       expect(fields).toMatchObject({
-        id: expect.stringMatching(/^q-[0-9a-f]{8}$/),
         details: path,
       });
       expect(fields["digest"]).toEqual(digest(path));

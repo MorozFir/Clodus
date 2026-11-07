@@ -111,3 +111,7 @@ The Orca bridge test now extracts the existing --question argument instead of --
 ## Red and Lock Results
 
 Attempt 3 passed with exit_code 0: ten classifications assertion, failing_tests [], problems []. Attempts 1 (timeout) and 2 (eight assertion, two panic from the property wrapper) remain unchanged. The property seeds and shrunk path 0:0 retain reproducible initial counterexamples. Lock passed with exit_code 0, epoch 1, 680 files, warnings [], names_sources runner 497 and scan 183. Five initially passing expected guards remain executable and unchanged, with their baseline execution pending the full green suite; manual criteria are shown for CP-B/CP-C.
+
+## Lint-only Locked Test Amendment
+
+Conflict c-48174a26dc7f was resolved as test-wrong with recommendation. The bridge binding test now asserts the id separately with toMatch and the identical /^q-[0-9a-f]{8}$/ regex, replacing the unsafe asymmetric matcher assignment. Both backend cases and all details/digest assertions are retained. This is a lint-only amendment; genuine attempt 3 red evidence and epoch 1 lock evidence remain unchanged. A direct re-lock can use the recorded last_red_pass without manufacturing a new red result. Formatter and full static lint passed (exit 0). No test, discovery, re-lock or green command was run during this amendment.
