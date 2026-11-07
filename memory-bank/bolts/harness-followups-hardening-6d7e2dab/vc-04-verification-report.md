@@ -14,7 +14,7 @@ Source: `aidlc-gate report --bolt harness-followups-hardening-6d7e2dab --json`. 
 - Reviewed tree: `809dff937a22098f882dd7dbc9f8e9402cbfce17`.
 - Phase: reporting; one review round, all three roles ok; last decision done, reason single-round.
 - Fix passes used: 0 of 1; no additional review round.
-- Findings: 3 OPEN, 0 FIXED, 0 REFUTED, 0 ACCEPTED; all three confirmed medium. Open load-bearing and needs_decision arrays are empty; needs_disposition lists all three findings. Completion is pending CP-C dispositions and approval.
+- Findings: 0 OPEN, 0 FIXED, 0 REFUTED, 3 ACCEPTED; all three remain confirmed medium with resolution kind deferred. Open load-bearing, needs_decision and needs_disposition arrays are empty. CP-C was approved by Egor Morozov at 2026-11-07T16:48:35Z.
 - Commits: plan 5036621e, tests 22009def, implementation ba0635b6, verification 493e35bf.
 
 ## Behavior and Scope
@@ -35,7 +35,9 @@ Completion guidance uses the absolute coordinator command shared with the permis
 6. Full format:check passed after the final source change before green. Build/typecheck/lint passed both before green and in the green gate. Relevant regressions: 942/942; affected integration/suite checks after the final correction: 156/156.
 7. Additional make check passed: Go vet, golangci-lint (0 issues), root race tests and separate bench/search race tests. aidlc-sync verify passed: pristine 66 files, all patches ok, drift 0. No vendored target was changed; completion type is an overlay.
 
-## Review and Findings Awaiting CP-C
+## Review and Recorded CP-C Dispositions
+
+The coordinator recorded all three findings as deferred to blocking harness-followups-boundary-fixes-6d7e2dab, story literal-path-and-reconciliation-boundaries, under explicit developer approval. Topic commit f18d8a12 records the follow-up; the coordinator verified an acyclic dependency graph and made all ten downstream planned bolts depend on this repair, which depends on the current bolt. No severity, category, confirmation or historical evidence was changed. The following recommendations are retained as the reviewed rationale and are now recorded deferrals.
 
 One round has security, functional and edge-case status ok. Ingest exit 0, failed_roles []; three separate independent refuters confirmed the findings; tally exit 0. Decide exit 0, decision done, reasons [single-round], load_bearing [] and repro_required []. No finding is represented as fixed.
 
@@ -43,7 +45,7 @@ One round has security, functional and edge-case status ok. Ingest exit 0, faile
 2. f-9d4f79c6bcb2, medium, edge-case, encoding-handling: gitText trims leading whitespace from the first NUL-delimited ignored pathname. With both ` cache/input.json` and trusted `cache/input.json`, the first untrusted name can be mistaken for the trusted name. Recommendation: defer to a blocking correctness follow-up that preserves raw NUL-delimited paths and adds an adversarial literal-path regression before dependent delivery.
 3. f-a56b2662215e, medium, security, path-traversal: a planted terminal-reconciliation.json symlink can cause an outside readable file to be embedded in launch diagnostics after exclusive creation returns EEXIST. Recommendation: defer to a blocking security follow-up that reads evidence without following symlinks and tests external-path non-disclosure before further prepared launches.
 
-The current fix-pass eligibility implementation accepts confirmed load-bearing ac-not-met findings or high/critical findings with confidence >=0.7. These three medium findings have other categories and no load-bearing flag; do not bypass that eligibility or change recorded severities/categories to force a pass. Human disposition and an explicit supported follow-up route are required. The coordinator decides whether to accept the proposed deferrals or select another authorized route.
+The current fix-pass eligibility implementation accepts confirmed load-bearing ac-not-met findings or high/critical findings with confidence >=0.7. These three medium findings have other categories and no load-bearing flag; do not bypass that eligibility or change recorded severities/categories to force a pass. The coordinator recorded human dispositions and the explicit blocking follow-up route; no ineligible fix pass was used.
 
 ## Test Lock and Decision History
 
@@ -55,18 +57,17 @@ Both conflicts are resolved test-wrong; no open conflict. Recommendation records
 
 ## Manual Criteria
 
-- deferred-harness-findings#AC-4 retains manual classification because the shipped union attribute already passed the real concurrent add/add guard before implementation. Exact test ID is in vc-02; both records merge without conflict or loss, and it remained in the locked green suite. Pending CP-C review of this evidence.
-- deferred-harness-findings#AC-5 retains manual classification because staged-only refusal already passed before implementation. Its public guard verifies refusal, no suite call and no result publication; it remained in the locked green suite. Pending CP-C review of this evidence.
+- deferred-harness-findings#AC-4 retains manual classification because the shipped union attribute already passed the real concurrent add/add guard before implementation. Exact test ID is in vc-02; both records merge without conflict or loss, and it remained in the locked green suite. The coordinator reviewed and approved this evidence at CP-C; the manual classification remains unchanged.
+- deferred-harness-findings#AC-5 retains manual classification because staged-only refusal already passed before implementation. Its public guard verifies refusal, no suite call and no result publication; it remained in the locked green suite. The coordinator reviewed and approved this evidence at CP-C; the manual classification remains unchanged.
 
 ## Historical Evidence and Execution
 
 The prerequisite reviews were not repeated. Historical f-aaf531fd610b EACCES/EBUSY evidence is unchanged; current validation/read/parse boundary tests cover the equivalent remaining boundary after temporary extraction removal, without relabeling that unselected historical finding gate-FIXED. Earlier assignments and usage data remain unchanged. This bolt uses its frozen Codex assignment, separate native role contexts and no invented native effort/usage; execution-contexts.md records scope and provenance. No enforced profile or inherited worker marker is claimed.
 
-## CP-C Options
+## CP-C Decision and Completion Route
 
-1 - **Settle and approve**: coordinator records a human disposition for every OPEN finding, reviews AC-4/5 manual evidence and recommendation records, then records checkpoint report with approved-by. Only then run complete-check (exit 0 required), the absolute coordinator completion command from the brief, and aidlc-git stage complete.
-2 - **Defer with follow-up**: proposed above; record finding accept --kind deferred with precise follow-up text and approved-by for each selected finding. Confirm blocking ownership/order for the two concrete boundary defects before dependent execution.
-3 - **Accept advisory**: human may record finding accept --kind accepted with rationale and approved-by; the confirmed behavior remains a residual risk.
-4 - **Revise disposition or route**: human chooses an explicit supported route; no ineligible fix-pass, additional review round or severity rewrite is performed here.
+1 - **Approved**: the developer approved all three deferrals and the current report; the coordinator recorded dispositions and checkpoint report under Egor Morozov. The manual AC-4/5 evidence and recommendation history were reviewed.
+2 - **Blocking follow-up**: harness-followups-boundary-fixes-6d7e2dab covers literal NUL paths, reconciliation symlink non-disclosure and bounded AC-1/AC-3 properties. All ten planned downstream bolts depend on it. The vulnerable prepared two-step launch path is not used; the coordinator will launch the repair through one-step Codex after integrating this bolt.
+3 - **Complete**: run supported complete-check, require exit 0, run the absolute coordinator completion script from the brief, and commit stage complete. The resulting bolt status and completion commit are authoritative.
 
-CP-C, complete-check, completion script and committed status complete remain outstanding. The coordinator alone ends and integrates the run with aidlc-run finish; this worker does not run it.
+The coordinator alone ends and integrates the run with aidlc-run finish; this worker does not run it. No skip, new review round or classification change was authorized or performed.

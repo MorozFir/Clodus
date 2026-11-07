@@ -19,3 +19,5 @@ Native usage and exact runtime effort are not provided by the collaboration inte
 
 - Review round 1: native contexts `/root/security_review`, `/root/functional_review` and `/root/edge_review` wrote their separate role reports; ingest validated all three, failed_roles empty. Three fresh `/root/refute_*` independent contexts wrote one verdict each. Tally confirmed all three medium findings. Decide returned done, reason single-round, load_bearing empty; dispositions and CP-C remain human-only. No further review round was started.
 - Additional final checks: make check passed (Go vet, lint and race tests including bench/search); aidlc-sync verify passed with drift 0. Source and locked tests were unchanged after green.
+
+- CP-C: developer-approved deferral of all three confirmed medium findings to blocking `harness-followups-boundary-fixes-6d7e2dab`, recorded by the coordinator under Egor Morozov; checkpoint report 2026-11-07T16:48:35Z. Coordinator message `msg_eff696f32696` authorizes only supported completion, not integration or prepared launch. All historical snapshots and classifications remain unchanged.

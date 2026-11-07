@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 3 |
+| OPEN | 0 |
 | FIXED | 0 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 3 |
 
 | Severity | Count |
 |---|---|
@@ -40,41 +40,7 @@ none
 
 ## Open advisory
 
-### f-4da85bd9af98
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.99
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/commands/finish-trusted-ignored.test.ts:193`
-- **Title:** Recovery and trusted-content invariants lack property tests
-- **Spec:** `deferred-harness-findings#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9d4f79c6bcb2
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.97
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/suite/content-boundary.ts:15 (hiddenContentChanges)`
-- **Title:** Trimming the ignored-path stream changes the first literal pathname
-- **Spec:** `deferred-harness-findings#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a56b2662215e
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.95
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/run/launch.ts:220 (createTerminal)`
-- **Title:** Reconciliation symlink exposes outside files through launch diagnostics
-- **Spec:** `deferred-harness-findings#AC-10`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -86,7 +52,41 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-4da85bd9af98
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.99
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/commands/finish-trusted-ignored.test.ts:193`
+- **Title:** Recovery and trusted-content invariants lack property tests
+- **Spec:** `deferred-harness-findings#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer approved mandatory blocking repair before dependent delivery or vulnerable prepared launches. Add bounded generated AC1/AC3 evidence identity and tracked/trust/index-state properties with traceability. (follow-up: harness-followups-boundary-fixes-6d7e2dab: Add bounded generated AC1/AC3 evidence identity and tracked/trust/index-state properties with traceability.)
+
+### f-9d4f79c6bcb2
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.97
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/suite/content-boundary.ts:15 (hiddenContentChanges)`
+- **Title:** Trimming the ignored-path stream changes the first literal pathname
+- **Spec:** `deferred-harness-findings#AC-3`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer approved mandatory blocking repair before dependent delivery or vulnerable prepared launches. Preserve raw NUL-delimited Git path identity, with an adversarial leading-space public-finish regression. (follow-up: harness-followups-boundary-fixes-6d7e2dab: Preserve raw NUL-delimited Git path identity, with an adversarial leading-space public-finish regression.)
+
+### f-a56b2662215e
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.95
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/run/launch.ts:220 (createTerminal)`
+- **Title:** Reconciliation symlink exposes outside files through launch diagnostics
+- **Spec:** `deferred-harness-findings#AC-10`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer approved mandatory blocking repair before dependent delivery or vulnerable prepared launches. Refuse symlink/out-of-root reconciliation inputs without reading or disclosing arbitrary file data; retain safe genuine-record diagnostics. (follow-up: harness-followups-boundary-fixes-6d7e2dab: Refuse symlink/out-of-root reconciliation inputs without reading or disclosing arbitrary file data; retain safe genuine-record diagnostics.)
 
 ## Pre-existing
 

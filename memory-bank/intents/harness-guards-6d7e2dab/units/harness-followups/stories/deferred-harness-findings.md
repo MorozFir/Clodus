@@ -2,11 +2,11 @@
 id: deferred-harness-findings
 unit: harness-followups
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-11-07T13:48:35Z
+created: 2026-11-07T13:48:35.000Z
 assigned_bolt: harness-followups-hardening-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: deferred-harness-findings
