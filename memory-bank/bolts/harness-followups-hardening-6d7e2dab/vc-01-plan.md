@@ -10,16 +10,16 @@ bolt: harness-followups-hardening-6d7e2dab
 Stable references are `deferred-harness-findings#AC-1` through `#AC-10`.
 
 
-- [ ] **AC-1**: A retry after interruption cannot finalize integration without a passing suite result for the resulting commit. Evidence: regression tests for `f-024b4af89810`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-2**: The suite trust boundary for merged Makefile/package scripts is explicit and covered by adversarial integration tests; execution cannot silently weaken the configured checks. Evidence: regression tests for `f-840d38a116ef`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-3**: Finish refuses a passing result based on ignored, skip-worktree or assume-unchanged content that differs from the commit. Evidence: regression tests for `f-6e724cee72c1`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-4**: Concurrent add/add model-run records merge without loss and without a conflict. Evidence: regression tests for `f-4efb410a1edf`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-5**: A staged-only change cannot produce a clean-commit suite pass. Evidence: regression tests for `f-b86911ba92df`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-6**: Suite extraction errors identify operation/path and preserve the primary outcome when temporary-directory cleanup also fails. Evidence: regression tests for `f-aaf531fd610b`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-7**: Gate and bolt-type completion hints use the same absolute completion command allowed by the profile. Evidence: regression tests for `f-b4ec9ea2973a, f-21a0bf9dc40e`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-8**: Completion commands and permission matching work for coordinator paths containing spaces without shell reinterpretation. Evidence: regression tests for `f-798aef6c3aa0`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-9**: Readiness failures distinguish timeout from non-timeout command errors and preserve useful command diagnostics. Evidence: regression tests for `f-4695f352ccc7`; existing assertions and configured thresholds remain unchanged.
-- [ ] **AC-10**: A created terminal with an unusable returned handle is reported with actionable reconciliation evidence and cannot be retried blindly. Evidence: regression tests for `f-f2b17cc5172e`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-1`: A retry after interruption cannot finalize integration without a passing suite result for the resulting commit. Evidence: regression tests for `f-024b4af89810`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-2`: The suite trust boundary for merged Makefile/package scripts is explicit and covered by adversarial integration tests; execution cannot silently weaken the configured checks. Evidence: regression tests for `f-840d38a116ef`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-3`: Finish refuses a passing result based on ignored, skip-worktree or assume-unchanged content that differs from the commit. Evidence: regression tests for `f-6e724cee72c1`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-4`: Concurrent add/add model-run records merge without loss and without a conflict. Evidence: regression tests for `f-4efb410a1edf`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-5`: A staged-only change cannot produce a clean-commit suite pass. Evidence: regression tests for `f-b86911ba92df`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-6`: Suite extraction errors identify operation/path and preserve the primary outcome when temporary-directory cleanup also fails. Evidence: regression tests for `f-aaf531fd610b`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-7`: Gate and bolt-type completion hints use the same absolute completion command allowed by the profile. Evidence: regression tests for `f-b4ec9ea2973a, f-21a0bf9dc40e`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-8`: Completion commands and permission matching work for coordinator paths containing spaces without shell reinterpretation. Evidence: regression tests for `f-798aef6c3aa0`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-9`: Readiness failures distinguish timeout from non-timeout command errors and preserve useful command diagnostics. Evidence: regression tests for `f-4695f352ccc7`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-10`: A created terminal with an unusable returned handle is reported with actionable reconciliation evidence and cannot be retried blindly. Evidence: regression tests for `f-f2b17cc5172e`; existing assertions and configured thresholds remain unchanged.
 
 
 ## Scope

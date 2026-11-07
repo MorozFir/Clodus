@@ -3,14 +3,17 @@ id: harness-followups-hardening-6d7e2dab
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - deferred-harness-findings
 created: 2026-11-07T13:48:35Z
-started: null
+started: 2026-11-07T14:52:33Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T14:52:33Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - integration-suite-discover-stability-6d7e2dab
   - integration-suite-hardening-6d7e2dab
