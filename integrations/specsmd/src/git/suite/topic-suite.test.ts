@@ -9,11 +9,12 @@ const root = join(dirname(tmpdir()), "suite-repository", "repo");
 const commands = [["node", "topic-check.js"]];
 
 function committedConfig(text: string): GitRun {
-  return async (args) => ({
-    status: 0,
-    stdout: args[0] === "ls-tree" ? "memory-bank/git.yaml\n" : text,
-    stderr: "",
-  });
+  return (args) =>
+    Promise.resolve({
+      status: 0,
+      stdout: args[0] === "ls-tree" ? "memory-bank/git.yaml\n" : text,
+      stderr: "",
+    });
 }
 
 describe("topic suite validation root", () => {
@@ -50,14 +51,15 @@ describe("topic suite validation root", () => {
       (failure: unknown) => failure,
     );
     expect(error).toBeInstanceOf(GitConfigError);
-    expect(error).toMatchObject({
-      message: expect.stringContaining("outside the parent directory"),
-    });
+    expect((error as GitConfigError).message).toContain(
+      "outside the parent directory",
+    );
   });
 });
 describe("topic suite loader contract", () => {
   it("uses default commands for a commit without a configuration file", async () => {
-    const run: GitRun = async () => ({ status: 0, stdout: "", stderr: "" });
+    const run: GitRun = () =>
+      Promise.resolve({ status: 0, stdout: "", stderr: "" });
     await expect(suiteCommandsAt(run, root, "topic-tip")).resolves.toEqual(
       DEFAULT_GIT_CONFIG.suite.commands,
     );
@@ -75,14 +77,14 @@ describe("topic suite loader contract", () => {
   });
 
   it("retains the commit and failed git operation in read errors", async () => {
-    const run: GitRun = async (args) => ({
-      status: args[0] === "ls-tree" ? 0 : 1,
-      stdout: "memory-bank/git.yaml\n",
-      stderr: "missing object",
-    });
+    const run: GitRun = (args) =>
+      Promise.resolve({
+        status: args[0] === "ls-tree" ? 0 : 1,
+        stdout: "memory-bank/git.yaml\n",
+        stderr: "missing object",
+      });
     await expect(suiteCommandsAt(run, root, "topic-tip")).rejects.toThrow(
       "read memory-bank/git.yaml of topic-tip",
     );
   });
 });
-

@@ -26,9 +26,10 @@ files. `aidlc-gate fix-pass` accepts any confirmed load-bearing high or critical
   error and keeps its exit code; the text of the kept branch and worktree is in the helper `keptText`; header and
   function comments updated.
 - [x] `integrations/specsmd/src/git/suite/topic-suite.ts` (new) - `suiteCommandsAt`: lists `memory-bank/git.yaml` in a
-  commit with `git ls-tree`, writes the blob read with `git cat-file` to a private temporary directory and loads it with
-  the existing `loadGitConfig`, returning `suite.commands`; a commit without the file gives the default commands; invalid
-  YAML or an invalid configuration is a `GitConfigError` (exit 7); the temporary directory is always removed.
+  commit with `git ls-tree`, reads its blob with `git cat-file`, parses YAML in memory and validates it with
+  `validateGitConfig` against the repository work tree, returning `suite.commands`; a commit without the file gives
+  the default commands. Invalid YAML or configuration is a `GitConfigError` (exit 7); YAML errors retain their cause
+  and identify the configuration and commit. Git-level validation of `target_branch` and `remote` is preserved.
 - [x] `integrations/specsmd/src/git/commands/finish.ts` - `suiteGate`, when no passing result exists for the tip,
   reads `statusEntries` of the topic worktree; any staged, modified or untracked file other than the MR/PR file of the
   intent gives exit 3 with the file names quoted through `oneLine`, before any suite command runs and before any
@@ -42,9 +43,10 @@ files. `aidlc-gate fix-pass` accepts any confirmed load-bearing high or critical
 ## Decisions
 
 - **Loader placed in `git/suite/topic-suite.ts`**: the task allowed a loader in `git/config/config.ts`, but that file is
-  outside the owned paths of the bolt and the write was denied. The new module materializes the
-  blob of the commit in a temporary directory and calls `loadGitConfig`, so parsing and validation are those of every
-  command and no config parsing is duplicated.
+  outside the owned paths of the bolt and the write was denied. The module uses the same YAML parser and exported
+  schema validator as `loadGitConfig`. Its validation root is the actual repository work tree, so absolute and
+  relative `worktree_root` values retain their confinement to the repository parent. The two branch-name checks
+  use the shared `gitAcceptsBranchName` helper because the loader's combined branch validator is private.
 - **Commands resolved before the merge or commit**: the pre-merge configuration is read before `git merge` (plain
   path) and before `git commit` (`--continue`), so an invalid topic configuration stops the command with nothing
   merged or committed.
@@ -88,3 +90,18 @@ None.
   `integrations/specsmd` pass. `format:check` (prettier) could not be run under the permission profile of the bolt.
 - `docs/*/verification/loop.md` still describes the former fix-pass rule; the story assigns that update to
   `guards-docs-sync`.
+
+## Fix Pass 1
+
+The epoch-2 regressions for `f-8c94ceb2df07` and `f-f16c2ae61f49` reproduce both rejection of a valid absolute root
+outside temporary extraction and acceptance of a root valid only for the temporary parent. The loader now validates
+the parsed committed document against `cwd` without materializing a file. The six preserved-contract tests cover
+defaults, malformed YAML, suite arguments, unknown keys, branch names and blob-read error context.
+
+Removing temporary extraction also removes its `mkdtemp`, `mkdir`, `writeFile` and `rm` failure sites. This is a
+consequence of the validation-root fix; unselected `f-aaf531fd610b` remains subject to the coordinator's disposition,
+with its pre-fix filesystem evidence preserved separately. No test, lock, ledger or historical usage record was
+changed by this implementation.
+
+Validation of the fix: the six bolt test files pass (18 tests, including all eight loader tests), and the build and
+typecheck pass. The full green gate remains the executor's next step.
