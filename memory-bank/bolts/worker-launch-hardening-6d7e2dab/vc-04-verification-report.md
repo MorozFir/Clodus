@@ -7,7 +7,7 @@ created: 2026-11-07T13:45:17Z
 # Verification Report - worker-launch
 
 Source: `aidlc-gate report --bolt worker-launch-hardening-6d7e2dab --json`, phase `reporting`, round 1.
-This report precedes the coordinator's remaining dispositions and CP-C checkpoint.
+The coordinator recorded all dispositions and CP-C approval by Egor Morozov at 2026-11-07T13:49:46Z.
 
 ## Summary
 
@@ -16,8 +16,8 @@ This report precedes the coordinator's remaining dispositions and CP-C checkpoin
 - Reviewed tree: `7b472e5f2ecead8131485e993d85c8d492796623`; test lock epoch 3, 653 files.
 - Changed lines: 190/199 = 0.9548 (threshold 0.8). Changed branches: 46/52 = 0.8846 (threshold 0.75).
 - Build, typecheck, lint, full tests, stability and test-lock checks passed. Failing tests, flaky tests and problems: none.
-- Findings: 11 total; FIXED 1, OPEN 10, REFUTED 0, ACCEPTED 0. Open load-bearing: none.
-- Remaining `needs_decision`: `f-05fd116df5fb`; `needs_disposition`: `f-c3112bb97bed`. Report checkpoint: null.
+- Findings: 11 total; FIXED 1, OPEN 0, REFUTED 0, ACCEPTED 10 (five accepted, five deferred).
+- Open load-bearing, `needs_decision` and `needs_disposition`: none. Report checkpoint approved by Egor Morozov.
 
 ## Behavior and Evidence
 
@@ -51,10 +51,10 @@ No new review round ran after the fix pass. Original evidence remains in `verifi
 
 - `f-5a73a638896b`: public launch path now invokes the readiness runner; the gate settled the selected finding.
 
-### OPEN
+### ACCEPTED / Deferred
 
 - `f-c3112bb97bed` medium, unverified: JSON wait contract. The implementation adds `--json`, and the public success
-  regression requires it; this unselected finding still needs a supported coordinator disposition.
+  regression requires it; the coordinator accepted the corrected contract evidence without marking it gate-FIXED.
 - `f-05fd116df5fb` low: test child environment intentionally removes the worker marker as required by the story.
 - `f-59c718cc60aa` info: the trusted root completion script still invokes the worktree launcher.
 - `f-077d590f2583` info: two umask criteria remain marked manual despite executable tests.
@@ -64,9 +64,9 @@ No new review round ran after the fix pass. Original evidence remains in `verifi
 - `f-4695f352ccc7` low: generic readiness failures use timeout wording and omit the Orca error detail.
 - `f-f2b17cc5172e` low: an unusable terminal-create response can leave a terminal without a usable handle.
 
-### REFUTED / ACCEPTED
+### OPEN / REFUTED
 
-None at report time. Proposed dispositions below are recommendations, not recorded decisions.
+None. All ten dispositions below are recorded in the gate ledger by the coordinator.
 
 ## Test Lock Epochs and Procedural Amendment
 
@@ -79,11 +79,13 @@ None at report time. Proposed dispositions below are recommendations, not record
 
 ## Residual Risks and Follow-ups
 
-Recommend accept `f-05fd116df5fb`, `f-59c718cc60aa`, `f-077d590f2583`, `f-a269a396517c` with their recorded evidence.
-Recommend accept `f-c3112bb97bed` with the public JSON regression and technical correction, without relabeling it
+Accepted: `f-05fd116df5fb`, `f-59c718cc60aa`, `f-077d590f2583`, `f-a269a396517c` with their recorded evidence.
+Accepted: `f-c3112bb97bed` with the public JSON regression and technical correction, without relabeling it
 as gate-FIXED or changing its historical unverified classification.
 
-Recommend defer the following with explicit blocking follow-up scope, to be recorded by the coordinator:
+Deferred to mandatory bolt `harness-followups-hardening-6d7e2dab`, whose story is
+`memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/deferred-harness-findings.md`.
+The coordinator created these records in topic commit `2f37e65f`; remaining planned bolts wait for the follow-up:
 
 - `f-b4ec9ea2973a`, `f-21a0bf9dc40e`: align gate and bolt-type completion hints with the absolute allowed command.
 - `f-798aef6c3aa0`: quote completion paths consistently in permissions, instructions and invocation tests.
@@ -99,13 +101,13 @@ message names the terminal. These limitations do not change the scope or disposi
 `launcher-tests-umask#AC-1` and `launcher-tests-umask#AC-2` retain the original manual traceability classification.
 Their executable positive/negative tests remain in the locked files and pass in the full green run.
 
-## CP-C Options
+## CP-C Decision
 
-1. Settle the ten OPEN findings with the supported accept/defer commands and explicit follow-up records.
-2. Approve the report checkpoint after reviewing final dispositions, then run complete-check and bolt completion.
+All ten findings were settled and the report checkpoint approved through supported gate commands.
+Next: complete-check and the absolute coordinator completion script, then the completion commit.
 
 CP-A, CP-B and the test-wrong conflict resolution were recorded by recommendation; the fix pass was approved by
-Egor Morozov. CP-C remains coordinator/human-only. No completion or integration is claimed by this report.
+Egor Morozov. CP-C was recorded by the coordinator under the human approval; integration remains coordinator-only.
 
 ## Execution Provenance
 
