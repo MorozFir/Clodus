@@ -75,7 +75,9 @@ export function goReport(text, files, regex, expected = []) {
       title: name,
       status: test.status,
       failureMessages:
-        test.status === "failed" ? [output.get(name) ?? "Go test failed"] : [],
+        test.status === "failed"
+          ? [goFailureMessage(output.get(name) ?? "Go test failed")]
+          : [],
     });
     if (test.status === "failed") suite.status = "failed";
     suites.set(test.file, suite);
@@ -87,7 +89,14 @@ export function goReport(text, files, regex, expected = []) {
         suite.assertionResults.some((test) => test.status === "failed"),
     )
   ) {
-    const diagnostics = output.get("<package>");
+    const diagnostics = [
+      output.get("<package>"),
+      missing.length
+        ? `Missing terminal outcomes: ${missing.join(", ")}`
+        : undefined,
+    ]
+      .filter(Boolean)
+      .join("\n");
     if (diagnostics)
       for (const suite of suites.values())
         for (const test of suite.assertionResults)
@@ -176,4 +185,49 @@ export function validateVitest(report) {
     }
   }
   return failed;
+}
+
+// EN: Tags ordinary Go terminal failures for the mixed reporter, preserving panic and timeout text.
+// RU: Помечает обычные конечные сбои Go для смешанного отчета, сохраняя текст паники и таймаута.
+export function goFailureMessage(output) {
+  if (
+    /(^|\n)\s*(?:panic: |fatal error: )/.test(output) ||
+    /timed out|STACK_TRACE_ERROR/.test(output)
+  )
+    return output;
+  return `AssertionError: converted Go terminal failure\n${output}`;
+}
+
+// EN: Recomputes merged counters from observed suites and assertions, preserving command failure.
+// RU: Пересчитывает смешанные счетчики по наблюдаемым наборам и проверкам, сохраняя сбой команды.
+export function recomputeReportCounters(report, commandFailed = false) {
+  const failed = validateVitest(report) || commandFailed;
+  const assertions = report.testResults.flatMap(
+    (suite) => suite.assertionResults,
+  );
+  report.numTotalTests = assertions.length;
+  report.numPassedTests = assertions.filter(
+    (test) => test.status === "passed",
+  ).length;
+  report.numFailedTests = assertions.filter(
+    (test) => test.status === "failed",
+  ).length;
+  report.numPendingTests = assertions.filter((test) =>
+    ["pending", "skipped", "disabled"].includes(test.status),
+  ).length;
+  report.numTodoTests = assertions.filter(
+    (test) => test.status === "todo",
+  ).length;
+  report.numTotalTestSuites = report.testResults.length;
+  report.numPassedTestSuites = report.testResults.filter(
+    (suite) => suite.status === "passed",
+  ).length;
+  report.numFailedTestSuites = report.testResults.filter(
+    (suite) => suite.status === "failed",
+  ).length;
+  report.numPendingTestSuites = report.testResults.filter((suite) =>
+    ["pending", "skipped"].includes(suite.status),
+  ).length;
+  report.success = !failed;
+  return report;
 }

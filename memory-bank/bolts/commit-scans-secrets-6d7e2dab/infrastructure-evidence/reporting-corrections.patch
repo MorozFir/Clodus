@@ -1,0 +1,307 @@
+diff --git a/integrations/specsmd/src/hook/git-hook-secrets.test.ts b/integrations/specsmd/src/hook/git-hook-secrets.test.ts
+index 6e761577..85afcbbb 100644
+--- a/integrations/specsmd/src/hook/git-hook-secrets.test.ts
++++ b/integrations/specsmd/src/hook/git-hook-secrets.test.ts
+@@ -112,7 +112,7 @@ describe("staged secret commit", () => {
+         expect(result.stderr).toContain("aws-access-key-id");
+         expect(result.stderr + result.stdout).not.toContain(value);
+       }),
+-      { numRuns: 8, seed: 6242 },
++      { numRuns: 8, seed: 6242, includeErrorInReport: true },
+     );
+   });
+ 
+@@ -128,7 +128,7 @@ describe("staged secret commit", () => {
+         expect(result.stderr).not.toContain("aws-access-key-id");
+         expect(result.stderr + result.stdout).not.toContain(value);
+       }),
+-      { numRuns: 6, seed: 6243 },
++      { numRuns: 6, seed: 6243, includeErrorInReport: true },
+     );
+   });
+ 
+@@ -242,7 +242,7 @@ describe("secret path exclusions", () => {
+           }
+         }
+       }),
+-      { numRuns: 6, seed: 6244 },
++      { numRuns: 6, seed: 6244, includeErrorInReport: true },
+     );
+   });
+ 
+diff --git a/integrations/specsmd/src/hook/scans/mixed-test-harness.js b/integrations/specsmd/src/hook/scans/mixed-test-harness.js
+index 1d4f86c8..f6ef99af 100644
+--- a/integrations/specsmd/src/hook/scans/mixed-test-harness.js
++++ b/integrations/specsmd/src/hook/scans/mixed-test-harness.js
+@@ -16,6 +16,7 @@ import {
+   goReport,
+   coverProfileLcov,
+   validateVitest,
++  recomputeReportCounters,
+ } from "./mixed-test-helpers.js";
+ 
+ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
+@@ -90,6 +91,8 @@ async function execute() {
+     "^Test",
+     "./internal/research/guard",
+   ]);
++  writeFileSync(`${out}.go-list.txt`, goList.stdout);
++  writeFileSync(`${out}.go-list.stderr.txt`, goList.stderr);
+   if (goList.status !== 0) throw new Error("Go listing failed");
+   const expected = goList.stdout
+     .split("\n")
+@@ -157,11 +160,16 @@ async function execute() {
+       `--coverage.reportsDirectory=${join(work, "ts-coverage")}`,
+     );
+   const ts = await run(process.execPath, args, pkg);
++  if (existsSync(tsOut))
++    writeFileSync(`${out}.vitest.json`, readFileSync(tsOut));
++  writeFileSync(`${out}.vitest.stderr.txt`, ts.stderr);
+   const goArgs = ["test", "-json", "-race", "-count=1"];
+   const profile = join(work, "go.cover");
+   if (coverageDir) goArgs.push("-covermode=atomic", `-coverprofile=${profile}`);
+   goArgs.push("./internal/research/guard");
+   const go = await run("go", goArgs);
++  writeFileSync(`${out}.go.jsonl`, go.stdout);
++  writeFileSync(`${out}.go.stderr.txt`, go.stderr);
+   if (!existsSync(tsOut))
+     throw new Error(`Vitest wrote no report (exit ${ts.status})`);
+   const report = JSON.parse(readFileSync(tsOut, "utf8"));
+@@ -190,7 +198,7 @@ async function execute() {
+       message: go.stderr || `Go exited ${go.status}`,
+       assertionResults: [],
+     });
+-  report.success = !failed;
++  recomputeReportCounters(report, failed);
+   writeFileSync(out, JSON.stringify(report));
+   if (coverageDir) {
+     mkdirSync(coverageDir, { recursive: true });
+diff --git a/integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts b/integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts
+index 2171eae3..edf3abbe 100644
+--- a/integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts
++++ b/integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts
+@@ -1,3 +1,5 @@
++import assert from "node:assert/strict";
++import fc from "fast-check";
+ import { describe, expect, it } from "vitest";
+ 
+ interface Suite {
+@@ -11,9 +13,13 @@ interface Suite {
+   }[];
+ }
+ const helperUrl = new URL("./mixed-test-helpers.js", import.meta.url).href;
+-const { goReport, coverProfileLcov, validateVitest } = (await import(
+-  helperUrl
+-)) as {
++const {
++  goReport,
++  coverProfileLcov,
++  validateVitest,
++  goFailureMessage,
++  recomputeReportCounters,
++} = (await import(helperUrl)) as {
+   goReport: (
+     text: string,
+     files: Map<string, string>,
+@@ -22,6 +28,11 @@ const { goReport, coverProfileLcov, validateVitest } = (await import(
+   ) => Suite[];
+   coverProfileLcov: (text: string, moduleName: string) => string;
+   validateVitest: (report: unknown) => boolean;
++  goFailureMessage: (output: string) => string;
++  recomputeReportCounters: (
++    report: unknown,
++    commandFailed?: boolean,
++  ) => Record<string, unknown>;
+ };
+ const source = "internal/research/guard/fixture_test.go";
+ const files = new Map([["TestFixture", source]]);
+@@ -29,6 +40,87 @@ const events = (...items: Record<string, unknown>[]) =>
+   items.map((item) => JSON.stringify(item)).join("\n");
+ 
+ describe("mixed report adapter", () => {
++  it("recomputes merged counters from actual assertions and retains command failure", () => {
++    const report = {
++      success: true,
++      numTotalTests: 99,
++      numFailedTests: 0,
++      testResults: [
++        {
++          name: "ts.test.ts",
++          status: "failed",
++          assertionResults: [
++            { title: "pass", status: "passed" },
++            { title: "fail", status: "failed" },
++            { title: "skip", status: "skipped" },
++          ],
++        },
++        {
++          name: "guard_test.go",
++          status: "failed",
++          assertionResults: [{ title: "TestGo", status: "failed" }],
++        },
++        {
++          name: "pending.test.ts",
++          status: "pending",
++          assertionResults: [{ title: "todo", status: "todo" }],
++        },
++      ],
++    };
++    expect(recomputeReportCounters(report)).toMatchObject({
++      numTotalTests: 5,
++      numPassedTests: 1,
++      numFailedTests: 2,
++      numPendingTests: 1,
++      numTodoTests: 1,
++      numTotalTestSuites: 3,
++      numPassedTestSuites: 0,
++      numFailedTestSuites: 2,
++      numPendingTestSuites: 1,
++      success: false,
++    });
++    expect(
++      recomputeReportCounters(
++        {
++          success: true,
++          testResults: [
++            {
++              name: "pass.test.ts",
++              status: "passed",
++              assertionResults: [{ title: "pass", status: "passed" }],
++            },
++          ],
++        },
++        true,
++      ).success,
++    ).toBe(false);
++  });
++
++  it("preserves the actual assertion cause in a bounded property failure report", () => {
++    expect(() =>
++      fc.assert(
++        fc.property(fc.constant(1), (value) => {
++          assert.equal(value, 2, "synthetic assertion cause");
++        }),
++        { numRuns: 1, seed: 6246, includeErrorInReport: true },
++      ),
++    ).toThrow(/AssertionError/);
++  });
++
++  it("tags ordinary Go failures without relabeling genuine panic or timeout output", () => {
++    const assertion =
++      "Error Trace: example_test.go:12\nReceived unexpected error";
++    expect(goFailureMessage(assertion)).toBe(
++      `AssertionError: converted Go terminal failure\n${assertion}`,
++    );
++    const panic = "=== RUN TestFixture\npanic: invalid state\nstack";
++    expect(goFailureMessage(panic)).toBe(panic);
++    const timeout = "panic: test timed out after 30s";
++    expect(goFailureMessage(timeout)).toBe(timeout);
++    const fatal = "fatal error: concurrent map writes";
++    expect(goFailureMessage(fatal)).toBe(fatal);
++  });
++
+   it("rejects a missing whole expected test even when the package passes", () => {
+     expect(() =>
+       goReport(events({ Action: "pass" }), files, undefined, ["TestFixture"]),
+@@ -93,7 +185,9 @@ describe("mixed report adapter", () => {
+         ancestorTitles: [],
+         title: "TestFixture/dynamic",
+         status: "failed",
+-        failureMessages: ["assertion evidence\n"],
++        failureMessages: [
++          "AssertionError: converted Go terminal failure\nassertion evidence\n",
++        ],
+       },
+       {
+         ancestorTitles: [],
+@@ -105,7 +199,9 @@ describe("mixed report adapter", () => {
+         ancestorTitles: [],
+         title: "TestFixture",
+         status: "failed",
+-        failureMessages: ["Go test failed"],
++        failureMessages: [
++          "AssertionError: converted Go terminal failure\nGo test failed",
++        ],
+       },
+     ]);
+     expect(suite?.status).toBe("failed");
+diff --git a/integrations/specsmd/src/hook/scans/mixed-test-helpers.js b/integrations/specsmd/src/hook/scans/mixed-test-helpers.js
+index 9d28d540..f24c469d 100644
+--- a/integrations/specsmd/src/hook/scans/mixed-test-helpers.js
++++ b/integrations/specsmd/src/hook/scans/mixed-test-helpers.js
+@@ -75,7 +75,9 @@ export function goReport(text, files, regex, expected = []) {
+       title: name,
+       status: test.status,
+       failureMessages:
+-        test.status === "failed" ? [output.get(name) ?? "Go test failed"] : [],
++        test.status === "failed"
++          ? [goFailureMessage(output.get(name) ?? "Go test failed")]
++          : [],
+     });
+     if (test.status === "failed") suite.status = "failed";
+     suites.set(test.file, suite);
+@@ -87,7 +89,14 @@ export function goReport(text, files, regex, expected = []) {
+         suite.assertionResults.some((test) => test.status === "failed"),
+     )
+   ) {
+-    const diagnostics = output.get("<package>");
++    const diagnostics = [
++      output.get("<package>"),
++      missing.length
++        ? `Missing terminal outcomes: ${missing.join(", ")}`
++        : undefined,
++    ]
++      .filter(Boolean)
++      .join("\n");
+     if (diagnostics)
+       for (const suite of suites.values())
+         for (const test of suite.assertionResults)
+@@ -177,3 +186,48 @@ export function validateVitest(report) {
+   }
+   return failed;
+ }
++
++// EN: Tags ordinary Go terminal failures for the mixed reporter, preserving panic and timeout text.
++// RU: Помечает обычные конечные сбои Go для смешанного отчета, сохраняя текст паники и таймаута.
++export function goFailureMessage(output) {
++  if (
++    /(^|\n)\s*(?:panic: |fatal error: )/.test(output) ||
++    /timed out|STACK_TRACE_ERROR/.test(output)
++  )
++    return output;
++  return `AssertionError: converted Go terminal failure\n${output}`;
++}
++
++// EN: Recomputes merged counters from observed suites and assertions, preserving command failure.
++// RU: Пересчитывает смешанные счетчики по наблюдаемым наборам и проверкам, сохраняя сбой команды.
++export function recomputeReportCounters(report, commandFailed = false) {
++  const failed = validateVitest(report) || commandFailed;
++  const assertions = report.testResults.flatMap(
++    (suite) => suite.assertionResults,
++  );
++  report.numTotalTests = assertions.length;
++  report.numPassedTests = assertions.filter(
++    (test) => test.status === "passed",
++  ).length;
++  report.numFailedTests = assertions.filter(
++    (test) => test.status === "failed",
++  ).length;
++  report.numPendingTests = assertions.filter((test) =>
++    ["pending", "skipped", "disabled"].includes(test.status),
++  ).length;
++  report.numTodoTests = assertions.filter(
++    (test) => test.status === "todo",
++  ).length;
++  report.numTotalTestSuites = report.testResults.length;
++  report.numPassedTestSuites = report.testResults.filter(
++    (suite) => suite.status === "passed",
++  ).length;
++  report.numFailedTestSuites = report.testResults.filter(
++    (suite) => suite.status === "failed",
++  ).length;
++  report.numPendingTestSuites = report.testResults.filter((suite) =>
++    ["pending", "skipped"].includes(suite.status),
++  ).length;
++  report.success = !failed;
++  return report;
++}

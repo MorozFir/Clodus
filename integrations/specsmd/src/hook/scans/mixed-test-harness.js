@@ -16,6 +16,7 @@ import {
   goReport,
   coverProfileLcov,
   validateVitest,
+  recomputeReportCounters,
 } from "./mixed-test-helpers.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
@@ -90,6 +91,8 @@ async function execute() {
     "^Test",
     "./internal/research/guard",
   ]);
+  writeFileSync(`${out}.go-list.txt`, goList.stdout);
+  writeFileSync(`${out}.go-list.stderr.txt`, goList.stderr);
   if (goList.status !== 0) throw new Error("Go listing failed");
   const expected = goList.stdout
     .split("\n")
@@ -157,11 +160,16 @@ async function execute() {
       `--coverage.reportsDirectory=${join(work, "ts-coverage")}`,
     );
   const ts = await run(process.execPath, args, pkg);
+  if (existsSync(tsOut))
+    writeFileSync(`${out}.vitest.json`, readFileSync(tsOut));
+  writeFileSync(`${out}.vitest.stderr.txt`, ts.stderr);
   const goArgs = ["test", "-json", "-race", "-count=1"];
   const profile = join(work, "go.cover");
   if (coverageDir) goArgs.push("-covermode=atomic", `-coverprofile=${profile}`);
   goArgs.push("./internal/research/guard");
   const go = await run("go", goArgs);
+  writeFileSync(`${out}.go.jsonl`, go.stdout);
+  writeFileSync(`${out}.go.stderr.txt`, go.stderr);
   if (!existsSync(tsOut))
     throw new Error(`Vitest wrote no report (exit ${ts.status})`);
   const report = JSON.parse(readFileSync(tsOut, "utf8"));
@@ -190,7 +198,7 @@ async function execute() {
       message: go.stderr || `Go exited ${go.status}`,
       assertionResults: [],
     });
-  report.success = !failed;
+  recomputeReportCounters(report, failed);
   writeFileSync(out, JSON.stringify(report));
   if (coverageDir) {
     mkdirSync(coverageDir, { recursive: true });

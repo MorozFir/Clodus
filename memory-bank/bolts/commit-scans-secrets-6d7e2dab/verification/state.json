@@ -1,12 +1,5 @@
 {
-  "abort": {
-    "approved_by": "morozfir",
-    "at": "2026-11-07T18:56:47Z",
-    "decided_by": "human",
-    "level": "assisted",
-    "reason": "Developer approved bolt-local mixed Go/TypeScript harness and archived reinitialization to replace incomplete TS-only command snapshot; preserve drafts and evidence",
-    "rule": "human"
-  },
+  "abort": null,
   "attempts": {},
   "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
   "bolt": "commit-scans-secrets-6d7e2dab",
@@ -14,7 +7,7 @@
   "checkpoints": {
     "plan": {
       "approved_by": "recommendation",
-      "at": "2026-11-07T18:23:58Z",
+      "at": "2026-11-07T21:19:18Z",
       "decided_by": "coordinator",
       "level": "assisted",
       "reason": "review after bolt end",
@@ -72,12 +65,11 @@
           "integrations/specsmd"
         ],
         "coverage": [
-          "npx",
-          "vitest",
-          "run",
-          "--coverage",
-          "--coverage.reporter=lcov",
-          "--coverage.reportsDirectory={dir}"
+          "node",
+          "integrations/specsmd/src/hook/scans/mixed-test-harness.js",
+          "coverage",
+          "--dir",
+          "{dir}"
         ],
         "lint": [
           "npm",
@@ -87,26 +79,27 @@
           "integrations/specsmd"
         ],
         "list": [
-          "npx",
-          "vitest",
+          "node",
+          "integrations/specsmd/src/hook/scans/mixed-test-harness.js",
           "list",
-          "--json={out}"
+          "--out",
+          "{out}"
         ],
         "mutation": null,
         "test": [
-          "npx",
-          "vitest",
-          "run",
-          "--reporter=json",
-          "--outputFile={out}"
+          "node",
+          "integrations/specsmd/src/hook/scans/mixed-test-harness.js",
+          "test",
+          "--out",
+          "{out}"
         ],
         "test_selected": [
-          "npx",
-          "vitest",
-          "run",
-          "--reporter=json",
-          "--outputFile={out}",
-          "-t",
+          "node",
+          "integrations/specsmd/src/hook/scans/mixed-test-harness.js",
+          "selected",
+          "--out",
+          "{out}",
+          "--regex",
           "{regex}"
         ],
         "typecheck": [
@@ -124,8 +117,7 @@
       "mutation_format": "mutation-testing-json",
       "production_globs": [
         "integrations/specsmd/src/**/*.ts",
-        "internal/research/guard/**/*.go",
-        "internal/research/guard/*.json"
+        "internal/research/guard/**/*.go"
       ],
       "report_format": "vitest-json",
       "sentinel": "NotImplementedError",
@@ -145,43 +137,42 @@
         "integrations/specsmd/test/**",
         "integrations/specsmd/vitest.config.*",
         "internal/research/guard/**/*_test.go",
-        "internal/research/guard/testdata/**"
+        "internal/research/guard/testdata/**",
+        "internal/research/guard/secret-rules.json",
+        "integrations/specsmd/src/hook/scans/mixed-test-harness*.js",
+        "integrations/specsmd/src/hook/scans/mixed-test-helpers.js"
       ]
     },
     "schema": "aidlc-verification/v1",
-    "stub_files": [],
+    "stub_files": [
+      "internal/research/guard/catalog.go",
+      "integrations/specsmd/src/hook/scans/secret-rules.ts"
+    ],
     "thresholds": {
       "changed_branch_coverage": 0.75,
       "changed_line_coverage": 0.8,
       "stability_runs": 3
     }
   },
-  "created": "2026-11-07T18:17:29Z",
+  "created": "2026-11-07T21:19:17Z",
   "escalation": null,
   "fix_passes_used": 0,
   "history": [
     {
-      "at": "2026-11-07T18:17:29Z",
+      "at": "2026-11-07T21:19:17Z",
       "event": "init",
       "to": "planning"
     },
     {
-      "at": "2026-11-07T18:23:58Z",
+      "at": "2026-11-07T21:19:18Z",
       "detail": "plan approved by recommendation (review after bolt end)",
       "event": "checkpoint"
     },
     {
-      "at": "2026-11-07T18:24:12Z",
+      "at": "2026-11-07T21:19:24Z",
       "event": "phase",
       "from": "planning",
       "to": "test-authoring"
-    },
-    {
-      "at": "2026-11-07T18:56:47Z",
-      "detail": "Developer approved bolt-local mixed Go/TypeScript harness and archived reinitialization to replace incomplete TS-only command snapshot; preserve drafts and evidence",
-      "event": "abort",
-      "from": "test-authoring",
-      "to": "aborted"
     }
   ],
   "last_green": null,
@@ -190,10 +181,10 @@
   "lock_epoch": 0,
   "lock_pending": false,
   "pending_outputs": {},
-  "phase": "aborted",
+  "phase": "test-authoring",
   "round": 0,
   "round_stats": [],
   "schema": "aidlc-loop-state/v1",
   "selected_for_fix": [],
-  "updated": "2026-11-07T18:56:47Z"
+  "updated": "2026-11-07T21:19:24Z"
 }

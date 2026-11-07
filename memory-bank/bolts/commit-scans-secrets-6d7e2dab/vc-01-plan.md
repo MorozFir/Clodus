@@ -32,7 +32,7 @@ Profile: ts. Work is restricted to bolt owned_paths plus its own metadata.
 
 - production_globs: profile TypeScript defaults plus internal/research/guard/**/*.go and internal/research/guard/*.json.
 - test_globs: profile defaults plus internal/research/guard/**/*_test.go and internal/research/guard/testdata/**.
-- stub_files: none; pre-commit integration is exercised through the existing runGitHook interface.
+- stub_files: internal/research/guard/catalog.go and integrations/specsmd/src/hook/scans/secret-rules.ts (sentinel-only loader/scan interfaces; declared in the supported reinitialized snapshot). Pre-commit integration also uses the existing runGitHook interface.
 - Public interfaces: Go DefaultRules/Detector remain compatible; shared versioned JSON rule catalog with portable patterns, flags and named acceptance predicates; TypeScript staged scanner; reviewed YAML path exclusions.
 
 ## Planned Traceability
@@ -95,3 +95,5 @@ Exact command mapping (all under verification.profiles.ts.commands):
 - coverage: node integrations/specsmd/src/hook/scans/mixed-test-harness.js coverage --dir {dir}
 
 No build/typecheck/lint/threshold changes. Adapter and catalog additions to test_globs preserve immutable oracle infrastructure. Selected mode may execute the full bounded Go package and filter emitted selected results; an unselected Go failure must still fail the command. The adapter preserves configured worker bounds and full TypeScript suite coverage behavior.
+
+Supported archived reinitialization completed by coordinator; CP-A recommendation recorded at 2026-11-07T21:19:18Z. Current stage: test-authoring. Preserve verification.aborted-20261107T211917Z as historical evidence.

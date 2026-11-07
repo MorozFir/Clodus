@@ -112,7 +112,7 @@ describe("staged secret commit", () => {
         expect(result.stderr).toContain("aws-access-key-id");
         expect(result.stderr + result.stdout).not.toContain(value);
       }),
-      { numRuns: 8, seed: 6242 },
+      { numRuns: 8, seed: 6242, includeErrorInReport: true },
     );
   });
 
@@ -128,7 +128,7 @@ describe("staged secret commit", () => {
         expect(result.stderr).not.toContain("aws-access-key-id");
         expect(result.stderr + result.stdout).not.toContain(value);
       }),
-      { numRuns: 6, seed: 6243 },
+      { numRuns: 6, seed: 6243, includeErrorInReport: true },
     );
   });
 
@@ -242,7 +242,7 @@ describe("secret path exclusions", () => {
           }
         }
       }),
-      { numRuns: 6, seed: 6244 },
+      { numRuns: 6, seed: 6244, includeErrorInReport: true },
     );
   });
 

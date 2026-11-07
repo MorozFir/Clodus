@@ -3,7 +3,7 @@ id: commit-scans-secrets-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: blocked
+status: in-progress
 stories:
   - shared-secret-rules
   - staged-secret-refused
@@ -11,8 +11,11 @@ stories:
 created: 2026-11-06T15:43:38Z
 started: 2026-11-07T18:17:29Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T21:19:18Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab

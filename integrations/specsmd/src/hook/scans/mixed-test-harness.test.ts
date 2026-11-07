@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 interface Suite {
@@ -11,9 +13,13 @@ interface Suite {
   }[];
 }
 const helperUrl = new URL("./mixed-test-helpers.js", import.meta.url).href;
-const { goReport, coverProfileLcov, validateVitest } = (await import(
-  helperUrl
-)) as {
+const {
+  goReport,
+  coverProfileLcov,
+  validateVitest,
+  goFailureMessage,
+  recomputeReportCounters,
+} = (await import(helperUrl)) as {
   goReport: (
     text: string,
     files: Map<string, string>,
@@ -22,6 +28,11 @@ const { goReport, coverProfileLcov, validateVitest } = (await import(
   ) => Suite[];
   coverProfileLcov: (text: string, moduleName: string) => string;
   validateVitest: (report: unknown) => boolean;
+  goFailureMessage: (output: string) => string;
+  recomputeReportCounters: (
+    report: unknown,
+    commandFailed?: boolean,
+  ) => Record<string, unknown>;
 };
 const source = "internal/research/guard/fixture_test.go";
 const files = new Map([["TestFixture", source]]);
@@ -29,6 +40,87 @@ const events = (...items: Record<string, unknown>[]) =>
   items.map((item) => JSON.stringify(item)).join("\n");
 
 describe("mixed report adapter", () => {
+  it("recomputes merged counters from actual assertions and retains command failure", () => {
+    const report = {
+      success: true,
+      numTotalTests: 99,
+      numFailedTests: 0,
+      testResults: [
+        {
+          name: "ts.test.ts",
+          status: "failed",
+          assertionResults: [
+            { title: "pass", status: "passed" },
+            { title: "fail", status: "failed" },
+            { title: "skip", status: "skipped" },
+          ],
+        },
+        {
+          name: "guard_test.go",
+          status: "failed",
+          assertionResults: [{ title: "TestGo", status: "failed" }],
+        },
+        {
+          name: "pending.test.ts",
+          status: "pending",
+          assertionResults: [{ title: "todo", status: "todo" }],
+        },
+      ],
+    };
+    expect(recomputeReportCounters(report)).toMatchObject({
+      numTotalTests: 5,
+      numPassedTests: 1,
+      numFailedTests: 2,
+      numPendingTests: 1,
+      numTodoTests: 1,
+      numTotalTestSuites: 3,
+      numPassedTestSuites: 0,
+      numFailedTestSuites: 2,
+      numPendingTestSuites: 1,
+      success: false,
+    });
+    expect(
+      recomputeReportCounters(
+        {
+          success: true,
+          testResults: [
+            {
+              name: "pass.test.ts",
+              status: "passed",
+              assertionResults: [{ title: "pass", status: "passed" }],
+            },
+          ],
+        },
+        true,
+      ).success,
+    ).toBe(false);
+  });
+
+  it("preserves the actual assertion cause in a bounded property failure report", () => {
+    expect(() =>
+      fc.assert(
+        fc.property(fc.constant(1), (value) => {
+          assert.equal(value, 2, "synthetic assertion cause");
+        }),
+        { numRuns: 1, seed: 6246, includeErrorInReport: true },
+      ),
+    ).toThrow(/AssertionError/);
+  });
+
+  it("tags ordinary Go failures without relabeling genuine panic or timeout output", () => {
+    const assertion =
+      "Error Trace: example_test.go:12\nReceived unexpected error";
+    expect(goFailureMessage(assertion)).toBe(
+      `AssertionError: converted Go terminal failure\n${assertion}`,
+    );
+    const panic = "=== RUN TestFixture\npanic: invalid state\nstack";
+    expect(goFailureMessage(panic)).toBe(panic);
+    const timeout = "panic: test timed out after 30s";
+    expect(goFailureMessage(timeout)).toBe(timeout);
+    const fatal = "fatal error: concurrent map writes";
+    expect(goFailureMessage(fatal)).toBe(fatal);
+  });
+
   it("rejects a missing whole expected test even when the package passes", () => {
     expect(() =>
       goReport(events({ Action: "pass" }), files, undefined, ["TestFixture"]),
@@ -93,7 +185,9 @@ describe("mixed report adapter", () => {
         ancestorTitles: [],
         title: "TestFixture/dynamic",
         status: "failed",
-        failureMessages: ["assertion evidence\n"],
+        failureMessages: [
+          "AssertionError: converted Go terminal failure\nassertion evidence\n",
+        ],
       },
       {
         ancestorTitles: [],
@@ -105,7 +199,9 @@ describe("mixed report adapter", () => {
         ancestorTitles: [],
         title: "TestFixture",
         status: "failed",
-        failureMessages: ["Go test failed"],
+        failureMessages: [
+          "AssertionError: converted Go terminal failure\nGo test failed",
+        ],
       },
     ]);
     expect(suite?.status).toBe("failed");
