@@ -163,7 +163,14 @@ export async function runPreparedLaunch(
     effort: run.effort,
   });
   const result = await runOrcaLaunch(
-    { ...launch, argv: [...launch.argv, "--json"] },
+    {
+      ...launch,
+      reconciliationPath: join(
+        dirname(files.profile),
+        "terminal-reconciliation.json",
+      ),
+      argv: [...launch.argv, "--json"],
+    },
     deps.exec ?? defaultExec,
   );
   if (result.dispatch === undefined || !isValidHandle(result.dispatch)) {

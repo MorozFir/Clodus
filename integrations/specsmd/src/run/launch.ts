@@ -2,8 +2,10 @@
 // EN: with the readiness wait `terminal wait --for tui-idle` between the two steps, and the runner of these steps.
 // RU: Единственный построитель запуска Orca: двухшаговый запуск `terminal create` + `orchestration worker-start --terminal`
 // RU: с ожиданием готовности `terminal wait --for tui-idle` между двумя шагами, и исполнитель этих шагов.
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { MODEL_ID_PATTERN } from "../models/config/check.js";
-import { formatError } from "../shared/errors.js";
+import { ExecTimeoutError, formatError } from "../shared/errors.js";
 import type { ExecResult } from "../shared/exec.js";
 import {
   WAIT_COMMAND_TIMEOUT_MS,
@@ -28,6 +30,7 @@ export interface OrcaLaunchInput {
 }
 
 export interface OrcaLaunch {
+  readonly reconciliationPath?: string;
   readonly prepare: string[];
   // EN: Readiness wait run after `prepare` and before `argv`: returns once the agent of the terminal is idle.
   // RU: Ожидание готовности после `prepare` и до `argv`: завершается, когда агент терминала простаивает.
@@ -159,6 +162,7 @@ interface TerminalCreated {
 // RU: Поля вывода `terminal wait --json`, которые читает исполнитель.
 interface TerminalWaited {
   readonly result?: { readonly wait?: { readonly satisfied?: unknown } };
+  readonly error?: { readonly code?: unknown };
 }
 
 // EN: Parsed JSON of a process output, `undefined` when the output is not JSON.
@@ -194,26 +198,60 @@ async function createTerminal(
   launch: OrcaLaunch,
   exec: RunExec,
 ): Promise<string> {
+  const path = launch.reconciliationPath;
+  const instruction =
+    "inspect Orca terminal list and reconcile the created terminal before removing this record and retrying; the task was not sent";
+  if (path !== undefined) {
+    await mkdir(dirname(path), { recursive: true });
+    try {
+      await writeFile(
+        path,
+        JSON.stringify(
+          { command: launch.prepare, state: "creation pending", instruction },
+          null,
+          2,
+        ),
+        { flag: "wx", mode: 0o600 },
+      );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const evidence = await readFile(path, "utf8");
+      throw new RunRefusedError(
+        `terminal creation requires reconciliation at ${path}: ${evidence}; ${instruction}`,
+      );
+    }
+  }
   const created = await exec(launch.prepare);
   const output = parseJson(created.stdout) as TerminalCreated | undefined;
   const handle = output?.result?.terminal?.handle;
   if (
     created.status !== 0 ||
     typeof handle !== "string" ||
-    handle === "" ||
+    handle.trim() === "" ||
     handle.startsWith("-")
   ) {
+    const evidence = JSON.stringify(
+      {
+        command: launch.prepare,
+        status: created.status,
+        stdout: created.stdout,
+        stderr: created.stderr,
+        instruction,
+      },
+      null,
+      2,
+    );
+    if (path !== undefined) await writeFile(path, evidence, { mode: 0o600 });
     throw new RunRefusedError(
-      `Orca launch step prepare (terminal create) ${exitText(created)} without a terminal handle at result.terminal.handle; the task was not sent`,
+      `Orca launch step prepare (terminal create) ${exitText(created)} without a terminal handle at result.terminal.handle; reconciliation record ${path ?? "unavailable"}: ${evidence}; ${instruction}`,
     );
   }
+  if (path !== undefined) await unlink(path);
   return handle;
 }
 
-// EN: Runs the readiness wait for `handle`; any outcome other than a satisfied wait (a process failure, a non-zero
-// EN: exit, `result.wait.satisfied` other than `true`) is a refusal with the timeout message of the terminal.
-// RU: Выполняет ожидание готовности для `handle`; любой исход, кроме выполненного ожидания (сбой процесса, ненулевой
-// RU: код, `result.wait.satisfied`, отличное от `true`), - отказ с сообщением о тайм-ауте терминала.
+// EN: Readiness command errors retain diagnostics; explicit process or service timeouts use timeout guidance.
+// RU: Ошибки команды готовности сохраняют диагностику; явные тайм-ауты процесса или сервиса дают указания о тайм-ауте.
 async function waitReady(
   launch: OrcaLaunch,
   exec: RunExec,
@@ -223,11 +261,28 @@ async function waitReady(
     timeoutMs: WAIT_COMMAND_TIMEOUT_MS,
   }).catch((error: unknown) => {
     throw new RunRefusedError(
-      `${waitTimeoutMessage(handle)} (the wait process did not complete: ${formatError(error)})`,
+      error instanceof ExecTimeoutError
+        ? `${waitTimeoutMessage(handle)} (the wait process did not complete: ${formatError(error)})`
+        : `Orca terminal wait for ${handle} raised a command error: ${formatError(error)}; the task was not sent`,
       { cause: error },
     );
   });
-  const output = parseJson(waited.stdout) as TerminalWaited | undefined;
+  const output = (parseJson(waited.stdout) ?? parseJson(waited.stderr)) as
+    TerminalWaited | undefined;
+  if (
+    waited.status !== 0 &&
+    (waited.stdout.trim() !== "" || waited.stderr.trim() !== "") &&
+    output?.error?.code !== "timeout" &&
+    !(
+      output?.result?.wait?.satisfied === false &&
+      output.error === undefined &&
+      waited.stderr.trim() === ""
+    )
+  ) {
+    throw new RunRefusedError(
+      `Orca terminal wait for ${handle} ${exitText(waited)}: ${waited.stdout.trim()} ${waited.stderr.trim()}; the task was not sent`,
+    );
+  }
   if (waited.status !== 0 || output?.result?.wait?.satisfied !== true) {
     throw new RunRefusedError(
       `${waitTimeoutMessage(handle)} (terminal wait ${exitText(waited)} without a satisfied tui-idle condition)`,
@@ -236,24 +291,12 @@ async function waitReady(
 }
 
 /**
- * EN: Runs an Orca launch through `exec` in the order `prepare`, `wait`, `argv`. The handle `prepare` prints
- * EN: (`result.terminal.handle` of `terminal create --json`) replaces `{terminal}` in `wait` and `argv`. The wait runs
- * EN: with a process timeout of `WAIT_COMMAND_TIMEOUT_MS`, above the `WAIT_TIMEOUT_MS` Orca waits, so the process is
- * EN: never killed before Orca answers. A wait that exits non-zero, reports `result.wait.satisfied` other than `true`,
- * EN: or is stopped by the process runner is a `RunRefusedError` (exit 3) whose message contains
- * EN: `waitTimeoutMessage(<handle>)`; `argv` is not run then. A `prepare` or `argv` step that exits non-zero, and a
- * EN: `prepare` without a usable handle, is a `RunRefusedError` naming the step; an error of the process runner on these
- * EN: two steps is passed on unchanged. Resolves with the handle after `argv` exited 0 and an optional dispatch
- * EN: identifier when JSON output contains a usable `result.dispatchId`.
- * RU: Выполняет запуск Orca через `exec` в порядке `prepare`, `wait`, `argv`. Дескриптор, напечатанный `prepare`
- * RU: (`result.terminal.handle` из `terminal create --json`), заменяет `{terminal}` в `wait` и `argv`. Ожидание
- * RU: выполняется с тайм-аутом процесса `WAIT_COMMAND_TIMEOUT_MS`, большим `WAIT_TIMEOUT_MS`, который ждет Orca,
- * RU: поэтому процесс никогда не прерывается раньше ответа Orca. Ожидание, завершившееся ненулевым кодом, сообщившее
- * RU: `result.wait.satisfied`, отличное от `true`, или остановленное запуском процессов, - `RunRefusedError` (код 3),
- * RU: сообщение которого содержит `waitTimeoutMessage(<handle>)`; `argv` тогда не выполняется. Шаг `prepare` или
- * RU: `argv`, завершившийся ненулевым кодом, и `prepare` без пригодного дескриптора - `RunRefusedError` с именем шага;
- * RU: ошибка запуска процессов на этих двух шагах передается без изменений. Разрешается дескриптором после того, как
- * RU: `argv` завершился с кодом 0, и необязательным идентификатором отправки, если JSON содержит пригодный `result.dispatchId`.
+ * EN: Runs creation, readiness and dispatch in order; no task is sent after a creation or readiness refusal.
+ * EN: A persistent creation record blocks blind retries after an ambiguous result until terminal reconciliation.
+ * EN: Resolves with the terminal handle and the optional dispatch identifier after successful dispatch.
+ * RU: Выполняет создание, ожидание готовности и отправку по порядку; после отказа создания или готовности задача не отправляется.
+ * RU: Постоянная запись создания блокирует слепые повторы после неоднозначного результата до сверки терминала.
+ * RU: После успешной отправки возвращает дескриптор терминала и необязательный идентификатор отправки.
  */
 export async function runOrcaLaunch(
   launch: OrcaLaunch,

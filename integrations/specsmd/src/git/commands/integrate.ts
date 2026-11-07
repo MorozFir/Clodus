@@ -26,6 +26,7 @@ import {
 } from "../messages/templates.js";
 import { activeVerifyLoops, describeLoops } from "../state/verify-loop.js";
 import {
+  passingSuiteResult,
   recordSkippedSuite,
   runAndRecordSuite,
   suiteFailureText,
@@ -34,6 +35,7 @@ import {
   type SuiteOutcome,
 } from "../suite/gate.js";
 import type { SuiteCommand } from "../suite/suite.js";
+import { assertDispatchUnchanged } from "../suite/dispatch-boundary.js";
 import { suiteCommandsAt } from "../suite/topic-suite.js";
 import { defaultGitRun } from "../worktree/git-run.js";
 import { providerFor } from "../worktree/select.js";
@@ -100,6 +102,7 @@ interface SuiteStep {
  * RU: слияния.
  */
 interface MergeSuite extends SuiteStep {
+  readonly preMerge: string;
   readonly commands: readonly SuiteCommand[];
 }
 
@@ -114,6 +117,7 @@ async function mergeSuite(
 ): Promise<MergeSuite> {
   return {
     ...step,
+    preMerge,
     commands: await suiteCommandsAt(defaultGitRun, topic.worktree, preMerge),
   };
 }
@@ -499,6 +503,12 @@ async function suiteOnMerge(
       }),
     };
   }
+  await assertDispatchUnchanged(
+    defaultGitRun,
+    topic.worktree,
+    step.preMerge,
+    mergeCommit,
+  );
   return runAndRecordSuite({
     cwd: topic.worktree,
     commit: mergeCommit,
@@ -867,17 +877,48 @@ async function integrate(
   const contained = await containedInTopic(topic, work.branch);
   const merged = await integrationMerge(options.intent, options.target, topic);
   if (merged !== null && contained) {
-    // EN: A rerun after a removal that failed behind the merge: only the removal is left.
-    // RU: Повторный запуск после удаления, сорвавшегося после слияния: остается только удаление.
+    await assertClean(run, topic.worktree, "topic worktree");
+    const tip = await headOf(run, topic.worktree);
+    const preMerge = (
+      await run(["rev-parse", `${merged}^1`], { cwd: topic.worktree })
+    ).stdout.trim();
+    const suiteStep = await mergeSuite(topic, preMerge, step);
+    if (step.skipReason === undefined) {
+      await assertDispatchUnchanged(run, topic.worktree, preMerge, tip);
+    }
+    const passing =
+      step.skipReason === undefined
+        ? await passingSuiteResult(topic.worktree, tip)
+        : undefined;
+    const suite =
+      passing === undefined
+        ? await suiteOnMerge(topic, tip, suiteStep)
+        : { result: passing };
+    if (suite.result.status === "failed") {
+      const text = `${suiteFailureText(suite)}; ${keptText(work)}`;
+      return {
+        exitCode: GIT_EXIT.REFUSED,
+        result: {
+          problems: [text],
+          result: {
+            ...common,
+            merge_commit: tip,
+            removed: false,
+            suite: suiteSummary(suite.result),
+          },
+        },
+      };
+    }
     await removeIntegrated(environment, work, topic);
     return {
       result: {
         result: {
           ...common,
           mode: "local-merge",
-          merge_commit: merged,
+          merge_commit: tip,
           removed: true,
           paths: [],
+          suite: suiteSummary(suite.result),
         },
       },
       text: `${options.target.kind} ${options.target.id} was already merged by ${merged}; removed ${work.branch}${work.worktree === undefined ? "" : ` and ${work.worktree}`}`,

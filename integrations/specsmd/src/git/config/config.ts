@@ -50,6 +50,7 @@ export interface MergeRequestRules {
  * RU: слияния интеграции и перед `intent finish`.
  */
 export interface SuiteConfig {
+  readonly trusted_ignored_paths?: readonly string[];
   readonly commands: readonly (readonly string[])[];
 }
 
@@ -455,9 +456,60 @@ function validateMergeRequest(raw: unknown, issues: Issues): MergeRequestRules {
 // RU: Секция `suite:`. `commands` должен быть непустым массивом массивов аргументов, каждый из которых - непустой массив
 // RU: непустых строк (строка shell не принимается); каждый неверный элемент сообщается с JSON-путем
 // RU: (`suite.commands[1][0]`) в порядке документа.
+// EN: Literal repository-relative files or directory prefixes; no root, traversal, glob or metadata trust.
+// RU: Буквальные файлы или префиксы каталогов относительно репозитория; без корня, обхода, шаблонов или метаданных.
+function validateTrustedIgnored(
+  raw: unknown,
+  issues: Issues,
+): readonly string[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) {
+    issues.add(
+      "suite.trusted_ignored_paths",
+      "must be an array of literal repository-relative paths",
+    );
+    return [];
+  }
+  const paths: string[] = [];
+  raw.forEach((entry: unknown, index) => {
+    const segments =
+      typeof entry === "string" ? entry.replace(/\/$/, "").split("/") : [];
+    if (
+      typeof entry !== "string" ||
+      entry === "" ||
+      isAbsolute(entry) ||
+      /^[a-zA-Z]:/.test(entry) ||
+      Array.from(entry).some(
+        (character) =>
+          "\\*?[]{}".includes(character) ||
+          character.charCodeAt(0) < 32 ||
+          character.charCodeAt(0) === 127,
+      ) ||
+      segments.some(
+        (segment) =>
+          segment === "" ||
+          segment === "." ||
+          segment === ".." ||
+          segment.toLowerCase() === ".git",
+      )
+    ) {
+      issues.add(
+        `suite.trusted_ignored_paths[${String(index)}]`,
+        "must be a normalized literal repository-relative file or directory prefix without traversal, wildcards or Git metadata",
+      );
+    } else paths.push(entry);
+  });
+  return paths;
+}
+
 function validateSuite(raw: unknown, issues: Issues): SuiteConfig {
+  const trusted = isRecord(raw)
+    ? validateTrustedIgnored(raw["trusted_ignored_paths"], issues)
+    : undefined;
+  const trust = trusted === undefined ? {} : { trusted_ignored_paths: trusted };
   const fallback = (): SuiteConfig => ({
     commands: DEFAULT_GIT_CONFIG.suite.commands.map((command) => [...command]),
+    ...trust,
   });
   if (raw === undefined) {
     return fallback();
@@ -466,7 +518,12 @@ function validateSuite(raw: unknown, issues: Issues): SuiteConfig {
     issues.add("suite", "must be an object");
     return fallback();
   }
-  checkUnknownKeys(raw, ["commands"], "suite.", issues);
+  checkUnknownKeys(
+    raw,
+    ["commands", "trusted_ignored_paths"],
+    "suite.",
+    issues,
+  );
   const list = raw["commands"];
   if (list === undefined) {
     return fallback();
@@ -501,7 +558,7 @@ function validateSuite(raw: unknown, issues: Issues): SuiteConfig {
     });
     commands.push(command);
   });
-  return { commands };
+  return { commands, ...trust };
 }
 
 // EN: Canonical form of a path: the nearest existing ancestor is resolved through symbolic links and the rest is appended.

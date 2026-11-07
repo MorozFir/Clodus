@@ -9,11 +9,17 @@ stories:
 created: 2026-11-07T13:48:35Z
 started: 2026-11-07T14:52:33Z
 completed: null
-current_stage: test
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-11-07T14:52:33Z
     artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-07T15:08:43Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-11-07T16:34:57.815Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - integration-suite-discover-stability-6d7e2dab
   - integration-suite-hardening-6d7e2dab
@@ -30,6 +36,12 @@ enables_bolts:
   - tool-guards-mcp-grant-6d7e2dab
   - tool-guards-mcp-policy-6d7e2dab
 owned_paths:
+  - memory-bank/intents/harness-guards-6d7e2dab/decisions/finish-trusted-ignored-paths.md
+  - integrations/specsmd/src/git/config/project-config.test.ts
+  - memory-bank/git.yaml
+  - integrations/specsmd/src/git/config/config-trusted-ignored.test.ts
+  - integrations/specsmd/src/git/config/config.ts
+  - integrations/specsmd/src/run/start.ts
   - integrations/specsmd/src/git/commands/integrate*.ts
   - integrations/specsmd/src/git/commands/finish*.ts
   - integrations/specsmd/src/git/suite/**

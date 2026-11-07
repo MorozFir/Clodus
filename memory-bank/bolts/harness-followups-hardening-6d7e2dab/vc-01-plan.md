@@ -12,7 +12,7 @@ Stable references are `deferred-harness-findings#AC-1` through `#AC-10`.
 
 - `deferred-harness-findings#AC-1`: A retry after interruption cannot finalize integration without a passing suite result for the resulting commit. Evidence: regression tests for `f-024b4af89810`; existing assertions and configured thresholds remain unchanged.
 - `deferred-harness-findings#AC-2`: The suite trust boundary for merged Makefile/package scripts is explicit and covered by adversarial integration tests; execution cannot silently weaken the configured checks. Evidence: regression tests for `f-840d38a116ef`; existing assertions and configured thresholds remain unchanged.
-- `deferred-harness-findings#AC-3`: Finish refuses a passing result based on ignored, skip-worktree or assume-unchanged content that differs from the commit. Evidence: regression tests for `f-6e724cee72c1`; existing assertions and configured thresholds remain unchanged.
+- `deferred-harness-findings#AC-3`: Finish refuses untrusted ignored content and tracked content differing from the commit, including skip-worktree and assume-unchanged modifications. Ignored untracked content is permitted only by an explicit versioned suite.trusted_ignored_paths entry; absence of that list means no trusted ignored paths. Trusted ignored paths never exempt tracked modifications. Evidence: regression tests for `f-6e724cee72c1`; existing assertions and configured thresholds remain unchanged.
 - `deferred-harness-findings#AC-4`: Concurrent add/add model-run records merge without loss and without a conflict. Evidence: regression tests for `f-4efb410a1edf`; existing assertions and configured thresholds remain unchanged.
 - `deferred-harness-findings#AC-5`: A staged-only change cannot produce a clean-commit suite pass. Evidence: regression tests for `f-b86911ba92df`; existing assertions and configured thresholds remain unchanged.
 - `deferred-harness-findings#AC-6`: Suite extraction errors identify operation/path and preserve the primary outcome when temporary-directory cleanup also fails. Evidence: regression tests for `f-aaf531fd610b`; existing assertions and configured thresholds remain unchanged.
@@ -49,7 +49,7 @@ Every planned red test must fail for an accepted behavioral assertion before imp
 
 ## Properties
 
-For any recovered integration, deletion of branch/worktree SHALL require passing suite evidence for its resulting commit, except an explicitly requested human --skip-suite --reason which records skipped evidence only and never permits intent finish to treat it as passed. For any uncommitted worktree content differing from HEAD, finish SHALL refuse a clean-commit pass. For any completion path, shell metacharacters SHALL remain literal arguments. For any readiness command error, dispatch SHALL not occur. Use bounded adversarial/property cases where they add observable coverage.
+For any recovered integration, deletion of branch/worktree SHALL require passing suite evidence for its resulting commit, except an explicitly requested human --skip-suite --reason which records skipped evidence only and never permits intent finish to treat it as passed. For any tracked worktree content differing from HEAD or ignored input outside the committed explicit trust list, finish SHALL refuse a clean-commit pass. For any completion path, shell metacharacters SHALL remain literal arguments. For any readiness command error, dispatch SHALL not occur. Use bounded adversarial/property cases where they add observable coverage.
 
 ## Security surface
 
@@ -62,3 +62,7 @@ One review round after green; default max_fix_passes 1. Ten criteria touch recov
 ## Decisions and provenance
 
 No memory-bank/standards/decision-index.md exists. Prerequisite reports read: integration-suite-discover-stability, integration-suite-hardening and worker-launch-hardening. Historical model assignments, findings, usage and test evidence remain unchanged. Frozen assignment of this bolt is Codex gpt-6.1-sol with client_effort null; do not invent runtime effort or usage. Native separate role contexts were explicitly authorized by coordinator msg_5933054662bf; no extra Orca workers. No enforced worker profile or inherited worker marker is claimed.
+
+## AC-3 refinement approved by the developer
+
+The developer selected option 1 after c-9d72d42bb953. The authoritative refinement is memory-bank/intents/harness-guards-6d7e2dab/decisions/finish-trusted-ignored-paths.md. Prior strict ignored refusal evidence remains historical; add the trusted/untrusted distinction through the supported test amendment before further implementation. Configuration scope is extended only to config.ts, config-trusted-ignored.test.ts and the versioned memory-bank/git.yaml.
