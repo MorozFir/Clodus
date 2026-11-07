@@ -3,13 +3,13 @@ id: commit-scans-secrets-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: blocked
 stories:
   - shared-secret-rules
   - staged-secret-refused
   - gitleaks-optional
 created: 2026-11-06T15:43:38Z
-started: 2026-11-07T18:25:00Z
+started: 2026-11-07T18:17:29Z
 completed: null
 current_stage: plan
 stages_completed: []
@@ -37,19 +37,52 @@ complexity:
   max_dependencies: 2
   testing_scope: 2
 verification:
-  stub_files: []
-  production_globs:
-    - integrations/specsmd/src/**/*.ts
-    - internal/research/guard/**/*.go
-    - internal/research/guard/*.json
-  test_globs:
-    - integrations/specsmd/**/*.test.ts
-    - integrations/specsmd/testdata/**
-    - integrations/specsmd/**/test-helpers.*
-    - integrations/specsmd/test/**
-    - integrations/specsmd/vitest.config.*
-    - internal/research/guard/**/*_test.go
-    - internal/research/guard/testdata/**
+  stub_files:
+    - internal/research/guard/catalog.go
+    - integrations/specsmd/src/hook/scans/secret-rules.ts
+  profiles:
+    ts:
+      production_globs:
+        - integrations/specsmd/src/**/*.ts
+        - internal/research/guard/**/*.go
+      test_globs:
+        - integrations/specsmd/**/*.test.ts
+        - integrations/specsmd/testdata/**
+        - integrations/specsmd/**/test-helpers.*
+        - integrations/specsmd/test/**
+        - integrations/specsmd/vitest.config.*
+        - internal/research/guard/**/*_test.go
+        - internal/research/guard/testdata/**
+        - internal/research/guard/secret-rules.json
+        - integrations/specsmd/src/hook/scans/mixed-test-harness*.js
+        - integrations/specsmd/src/hook/scans/mixed-test-helpers.js
+      commands:
+        list:
+          - node
+          - integrations/specsmd/src/hook/scans/mixed-test-harness.js
+          - list
+          - --out
+          - "{out}"
+        test:
+          - node
+          - integrations/specsmd/src/hook/scans/mixed-test-harness.js
+          - test
+          - --out
+          - "{out}"
+        test_selected:
+          - node
+          - integrations/specsmd/src/hook/scans/mixed-test-harness.js
+          - selected
+          - --out
+          - "{out}"
+          - --regex
+          - "{regex}"
+        coverage:
+          - node
+          - integrations/specsmd/src/hook/scans/mixed-test-harness.js
+          - coverage
+          - --dir
+          - "{dir}"
 models:
   complexity:
     level: high
