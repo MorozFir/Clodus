@@ -1,0 +1,94 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "approval-binding-digest-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "e3c5e8c7708580ed89b2722bb1de567c173216f2",
+  "coverage": [
+    {
+      "file": "docs/en/approval-binding.md",
+      "verdict": "no-sink",
+      "note": "Human-facing documentation only (documentation-files exclusion)."
+    },
+    {
+      "file": "docs/ru/approval-binding.md",
+      "verdict": "no-sink",
+      "note": "Human-facing documentation only (documentation-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle-digest.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; no production import or privileged CI configuration (test-only-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+      "verdict": "no-sink",
+      "note": "Checkpoint binding resolves the subject and verifies before authorization and immediately before decision/state persistence; existing worker refusal remains at CLI boundary. Legacy absence is explicitly retained by the plan."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "no-sink",
+      "note": "New flags remain behind the existing refuseWorker tool boundary; no new execution or widened capability."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/state.ts",
+      "verdict": "no-sink",
+      "note": "Explicit digest presence is validated before state use; malformed digests fail schema validation."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/types.ts",
+      "verdict": "no-sink",
+      "note": "Type declaration only; no runtime security sink."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/answer.ts",
+      "verdict": "no-sink",
+      "note": "Bound questions verify before answer append and delivery/redelivery, including wake-only. Confirmation sends no answer."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/artifact-digest.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; no production import or privileged CI configuration (test-only-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/artifact.ts",
+      "verdict": "no-sink",
+      "note": "SHA-256 covers descriptor bytes after regular-file inspection; nonblocking open rejects special files without consuming contents. Errors disclose subject only. No demonstrated post-check exploit; theoretical-race exclusion and documented non-atomic contract apply. Unbounded file size falls under resource-exhaustion exclusion; no existing cap is defeated."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/ask.ts",
+      "verdict": "no-sink",
+      "note": "Details are resolved and hashed before logging or transport; file contents are not transported."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+      "verdict": "no-sink",
+      "note": "Reply and terminal wake have digest rechecks, including after idle wait; argument-array transport remains unchanged."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/bridge-subagent.ts",
+      "verdict": "no-sink",
+      "note": "Resume and handoff delivery verify bound details; handoff write retains existing worktree guard."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/fields.ts",
+      "verdict": "no-sink",
+      "note": "Explicit malformed bindings or mismatched subjects are rejected by parser; traced Orca import fallback remains unclassified and human-only, with no demonstrated capability escalation. Legacy digest absence is part of the compatibility contract."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/log.ts",
+      "verdict": "no-sink",
+      "note": "Malformed explicit bindings refuse folding rather than falling through to legacy; folding retains digest into answer checks."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/types.ts",
+      "verdict": "no-sink",
+      "note": "Type declaration only; no runtime security sink."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "approval-binding-digest-6d7e2dab",
+  "round": 1,
+  "finding": "f-15c8b005415f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:482-515",
+      "note": "A successful orchestration reply is followed by wakeAsker without persisting a receipt."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:415-419",
+      "note": "Artifact checks before and after the asynchronous terminal wait can reject after the reply succeeded."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/artifact.ts:66-89",
+      "note": "Changed bytes throw RefusedError and propagate through verifyQuestionArtifact."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:387-393",
+      "note": "Delivery must resolve before deliverAndRecord is invoked."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:223-229",
+      "note": "The delivery receipt is appended only inside deliverAndRecord."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:284-313",
+      "note": "Only an existing replied receipt chooses wake-only; otherwise redelivery calls deliver again."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on a details-file change after a successful reply but before either wake-time digest check finishes. Both checks can throw, and runAnswer awaits the delivery outcome before invoking the function that persists replied and asker. Restoring the bound bytes therefore leaves redelivery without a reply receipt and causes it to post the reply again rather than select wake-only recovery. The checks were added by this bolt and the plausible concurrent-edit partial failure fits medium severity."
+}

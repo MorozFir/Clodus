@@ -3,6 +3,8 @@
 // EN: section.
 // RU: Чтение событий вопросов из `events.jsonl`: сворачивает строки каждого вопроса в его состояние; дозапись идет под
 // RU: блокировкой записи событий автономности с тайм-аутом 5 с, поэтому чтение-проверка-запись - одна критическая секция.
+import { isArtifactDigest } from "./artifact.js";
+import { RefusedError } from "../../autonomy/errors.js";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
@@ -104,6 +106,14 @@ function questionOf(line: Line): QuestionEvent | null {
   const { id, intent, kind, bolt, stage, question, options } = line;
   const { recommendation, asked_at: askedAt, details } = line;
   if (
+    "digest" in line &&
+    (!isArtifactDigest(line["digest"]) ||
+      details !== line["digest"].subject.path)
+  )
+    throw new RefusedError(
+      `invalid artifact binding for ${typeof details === "string" ? details : "question"}`,
+    );
+  if (
     typeof id !== "string" ||
     typeof intent !== "string" ||
     !(kind === null || isDecisionKind(kind)) ||
@@ -131,6 +141,7 @@ function questionOf(line: Line): QuestionEvent | null {
     stage,
     question,
     ...(typeof details === "string" ? { details } : {}),
+    ...(isArtifactDigest(line["digest"]) ? { digest: line["digest"] } : {}),
     options,
     recommendation,
     asked_at: askedAt,
@@ -241,6 +252,7 @@ function stateOf(draft: Draft): QuestionState {
     stage: event.stage,
     question: event.question,
     ...(event.details === undefined ? {} : { details: event.details }),
+    ...(event.digest === undefined ? {} : { digest: event.digest }),
     options: event.options,
     recommendation: event.recommendation,
     asked_at: event.asked_at,

@@ -4,6 +4,7 @@
 // RU: `aidlc-run answer`: записывает ответ на вопрос (ответ человека или ответ координатора, который разрешает
 // RU: таблица правил, с рекомендованным вариантом), доставляет его через мост источника вопроса и записывает доставку;
 // RU: `--redeliver` и `--confirm-delivery` завершают доставку без новой строки `answered`.
+import { verifyQuestionArtifact } from "./artifact.js";
 import { RefusedError } from "../../autonomy/errors.js";
 import {
   decisionFields,
@@ -125,6 +126,7 @@ async function recordAnswer(
     if (question.status === "answered") {
       throw new RefusedError(`question ${request.id} is already answered`);
     }
+    await verifyQuestionArtifact(question);
     const option = checkOption(question, request);
     const answer: AnsweredEvent = {
       v: 1,
@@ -174,6 +176,7 @@ async function deliver(
   answer: AnsweredEvent,
   method: SubagentMethod | null,
 ): Promise<DeliveryOutcome> {
+  await verifyQuestionArtifact(question);
   const backend = question.source.backend;
   if (backend === "session") {
     return { status: "delivered", method: "session", error: null, extra: {} };
@@ -321,6 +324,7 @@ async function wakeOnly(
   answer: AnsweredEvent,
   last: DeliveryEvent,
 ): Promise<DeliveryOutcome> {
+  await verifyQuestionArtifact(question);
   const asker = last.asker;
   if (asker === undefined || !isTerminalHandle(asker)) {
     throw new RefusedError(

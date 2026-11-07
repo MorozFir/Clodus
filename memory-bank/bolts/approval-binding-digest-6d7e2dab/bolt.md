@@ -3,15 +3,30 @@ id: approval-binding-digest-6d7e2dab
 unit: approval-binding
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - checkpoint-digest
   - question-artifact-digest
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-07T18:31:03.000Z
+completed: "2026-11-07T20:22:52Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T18:31:03.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-07T19:14:11.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-11-07T20:08:49.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-11-07T20:12:51.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-11-07T20:22:40.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -48,6 +63,12 @@ models:
     rationale: score 7 (2+2+1+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/approval-binding-digest-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-approval-binding-digest-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: approval-binding-digest-6d7e2dab

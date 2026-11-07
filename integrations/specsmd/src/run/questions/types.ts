@@ -1,6 +1,7 @@
 // EN: Types of the question events of `events.jsonl`, the message bodies of the question bridges and the errors of the
 // EN: question commands.
 // RU: Типы событий вопросов в `events.jsonl`, тела сообщений мостов вопросов и ошибки команд вопросов.
+import type { ArtifactDigest } from "./artifact.js";
 import type { DecisionKind } from "../../autonomy/rules.js";
 import { AidlcError } from "../../shared/errors.js";
 import { EXIT_ERROR } from "../../shared/exit-codes.js";
@@ -59,6 +60,7 @@ export interface QuestionFields {
   // EN: File with the details of a summarised question (`--details`).
   // RU: Файл с подробностями сокращенного вопроса (`--details`).
   readonly details?: string;
+  readonly digest?: ArtifactDigest;
 }
 
 // EN: `question` line of the log.
