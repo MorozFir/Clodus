@@ -10,8 +10,14 @@ stories:
 created: 2026-11-06T15:43:38Z
 started: 2026-11-07T18:25:15Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T18:32:09Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-07T19:19:19Z
+    artifact: vc-02-test-plan.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab

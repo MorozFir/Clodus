@@ -1186,3 +1186,48 @@ describe("aidlc-run finish named causes", () => {
     expect(existsSync(runsLog(fixture.root, B.short))).toBe(false);
   });
 });
+
+describe("finish cost warning integration", () => {
+  it("captures a warning before integration without stopping completion", async () => {
+    const fixture = makeRunFixture();
+    await startBolt(fixture, B.short, "subagent");
+    writeFiles(fixture.root, {
+      [`memory-bank/bolts/${B.short}/model-runs.jsonl`]: serializeRunRecord(
+        makeRecord({ bolt: B.short, cost_usd: 21 }),
+      ),
+    });
+    const recorded = recordedSteps({ topicRoot: fixture.root });
+    let observed = false;
+    const result = await runRun(
+      fixture,
+      ["finish", B.short, "--outcome", "completed", "--json"],
+      {
+        env: cleanEnv(),
+        ports: {
+          integration: {
+            ...recorded.steps,
+            topicRoot: async (
+              ...args: Parameters<IntegrationSteps["topicRoot"]>
+            ) => {
+              observed = existsSync(
+                join(
+                  fixture.root,
+                  "memory-bank/bolts",
+                  B.short,
+                  "cost-warning.json",
+                ),
+              );
+              return recorded.steps.topicRoot(...args);
+            },
+          },
+        },
+      },
+    );
+    expect(result.code, result.stderr).toBe(0);
+    expect(observed).toBe(true);
+    expect(jsonLines(runsLog(fixture.root, B.short))).toHaveLength(2);
+    expect(runEntryOf(fixture.root, B.short)?.["ended"]).toEqual(
+      expect.any(String),
+    );
+  });
+});
