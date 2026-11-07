@@ -7,14 +7,14 @@
 - **Bolt:** `integration-suite-hardening-6d7e2dab`
 - **Rounds:** 1
 - **Last decision:** done (single-round)
-- **Open load-bearing:** 1
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 7 |
+| OPEN | 0 |
 | FIXED | 2 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 7 |
 
 | Severity | Count |
 |---|---|
@@ -32,93 +32,15 @@
 
 ## Open load-bearing
 
-### f-aaf531fd610b
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/suite/topic-suite.ts:38 (suiteCommandsAt)`
-- **Title:** suiteCommandsAt lets temp-file errors through without context
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
-### f-024b4af89810
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.8
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/commands/integrate.ts:869 (integrate)`
-- **Title:** Rerun after a killed or unrestored suite step integrates without the suite
-- **Spec:** `suite-error-rolls-back#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-50d09a4f5bf5
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/gate/loop/commands-fix-pass.ts:93 (isFixable)`
-- **Title:** Confirmed high finding below confidence 0.7 is still refused by fix-pass
-- **Spec:** `fix-pass-accepts-high#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-840d38a116ef
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.8
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/git/commands/integrate.ts:502 (suiteOnMerge)`
-- **Title:** Topic suite commands still resolve to Makefile/package.json of the merged tree
-- **Spec:** `continue-uses-topic-suite#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Open advisory
 
-### f-4efb410a1edf
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts:64`
-- **Title:** Run record merge test covers modify/modify but not the add/add shape of real runs
-- **Spec:** `model-runs-merge-without-conflict#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6e724cee72c1
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.7
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/git/commands/finish.ts:128 (suiteGate)`
-- **Title:** Finish clean-worktree check misses ignored and skip-worktree content
-- **Spec:** `finish-refuses-dirty-pass#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b86911ba92df
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.6
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/commands/finish-dirty.test.ts:42`
-- **Title:** Dirty-worktree refusal of intent finish is not tested with staged-only changes
-- **Spec:** `finish-refuses-dirty-pass#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -152,7 +74,89 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-024b4af89810
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.8
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/commands/integrate.ts:869 (integrate)`
+- **Title:** Rerun after a killed or unrestored suite step integrates without the suite
+- **Spec:** `suite-error-rolls-back#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer-approved blocking follow-up: Require a passing per-commit suite result before finalizing an interrupted integration retry. (follow-up: harness-followups-hardening-6d7e2dab: Require a passing per-commit suite result before finalizing an interrupted integration retry.)
+
+### f-4efb410a1edf
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts:64`
+- **Title:** Run record merge test covers modify/modify but not the add/add shape of real runs
+- **Spec:** `model-runs-merge-without-conflict#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer-approved blocking follow-up: Add the concurrent add/add shape to model-run merge regression coverage. (follow-up: harness-followups-hardening-6d7e2dab: Add the concurrent add/add shape to model-run merge regression coverage.)
+
+### f-50d09a4f5bf5
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/gate/loop/commands-fix-pass.ts:93 (isFixable)`
+- **Title:** Confirmed high finding below confidence 0.7 is still refused by fix-pass
+- **Spec:** `fix-pass-accepts-high#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: The existing 0.7 confidence threshold is retained and documented; accepted under the developer-approved CP-C table.
+
+### f-6e724cee72c1
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.7
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/git/commands/finish.ts:128 (suiteGate)`
+- **Title:** Finish clean-worktree check misses ignored and skip-worktree content
+- **Spec:** `finish-refuses-dirty-pass#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer-approved blocking follow-up: Detect ignored, skip-worktree and assume-unchanged content when establishing clean-commit suite evidence. (follow-up: harness-followups-hardening-6d7e2dab: Detect ignored, skip-worktree and assume-unchanged content when establishing clean-commit suite evidence.)
+
+### f-840d38a116ef
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.8
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/git/commands/integrate.ts:502 (suiteOnMerge)`
+- **Title:** Topic suite commands still resolve to Makefile/package.json of the merged tree
+- **Spec:** `continue-uses-topic-suite#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer-approved blocking follow-up: Make the trust boundary of suite commands and merged Makefile/package scripts explicit and covered by adversarial tests. (follow-up: harness-followups-hardening-6d7e2dab: Make the trust boundary of suite commands and merged Makefile/package scripts explicit and covered by adversarial tests.)
+
+### f-aaf531fd610b
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/suite/topic-suite.ts:38 (suiteCommandsAt)`
+- **Title:** suiteCommandsAt lets temp-file errors through without context
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer-approved blocking follow-up: Preserve primary failures and configuration/operation context in filesystem errors; EACCES/EBUSY evidence is retained, no unselected gate-FIXED status is claimed. (follow-up: harness-followups-hardening-6d7e2dab: Preserve primary failures and configuration/operation context in filesystem errors; EACCES/EBUSY evidence is retained, no unselected gate-FIXED status is claimed.)
+
+### f-b86911ba92df
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.6
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/commands/finish-dirty.test.ts:42`
+- **Title:** Dirty-worktree refusal of intent finish is not tested with staged-only changes
+- **Spec:** `finish-refuses-dirty-pass#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Developer-approved blocking follow-up: Cover staged-only changes in clean-worktree suite verification. (follow-up: harness-followups-hardening-6d7e2dab: Cover staged-only changes in clean-worktree suite verification.)
 
 ## Pre-existing
 

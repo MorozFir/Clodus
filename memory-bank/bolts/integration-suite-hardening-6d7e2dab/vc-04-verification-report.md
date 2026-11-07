@@ -8,24 +8,25 @@ updated: 2026-11-07T14:05:40Z
 # Verification Report - integration-suite
 
 Values quote `aidlc-gate report --bolt integration-suite-hardening-6d7e2dab --json` after green attempt 1-3.
-The generated ledger is `review-findings.md`; completion and CP-C remain pending coordinator decisions.
+The generated ledger is `review-findings.md`. The coordinator recorded all dispositions and CP-C before completion.
 
 ## Summary
 
 - Base commit: `fb66d35d88e31a6950ff8eed3d61c00561c80e78`.
 - Reviewed tree: `f3d25b2bb13b249ea42bf04ebe0cebae73a31d95`.
 - Phase: reporting; review round 1; one fix pass used of one; no additional review round.
-- Findings: 9 total, 2 FIXED, 7 OPEN, 0 REFUTED, 0 ACCEPTED.
+- Findings: 9 total, 2 FIXED, 0 OPEN, 0 REFUTED, 7 ACCEPTED (six deferred, one accepted).
 - Last green: exit 0; failing tests, flaky tests and problems are empty.
 - Test-stage commit: `1dbf88b9`; implementation and amendment commit: `d7d74ce9`.
 
 ## Review and Decisions
 
 Round 1 has security, functional and edge-case outputs with status `ok`; decision `done`, reason `single-round`.
-Its historical tally recorded three load-bearing findings. After the fix pass only `f-aaf531fd610b` is OPEN
-load-bearing. CP-A and CP-B were recorded by recommendation with reason `review after bolt end`; the selected
+Its historical tally recorded three load-bearing findings. No OPEN load-bearing finding remains after disposition.
+CP-A and CP-B were recorded by recommendation with reason `review after bolt end`; the selected
 fix pass was approved by Egor Morozov on 2026-11-07. Conflict `c-be31c702bddf` was resolved by the coordinator
-as `test-wrong` by recommendation; no open conflict remains. CP-C/report approval has not been recorded.
+as `test-wrong` by recommendation; no open conflict remains. The coordinator recorded the seven finding dispositions
+on 2026-11-07 at 14:08:36-37Z and CP-C/report approval by Egor Morozov at 14:08:45Z.
 
 ## Gate Results
 
@@ -55,18 +56,19 @@ All 52 changed lines of `topic-suite.ts` are covered. Mutation was skipped becau
   validated against the repository work tree. Valid absolute roots outside the extraction directory are accepted;
   roots outside the repository parent are rejected. Both selected findings were marked FIXED by the green gate.
 
-### OPEN - coordinator dispositions required
+### ACCEPTED - recorded coordinator dispositions
 
-- Defer to blocking `harness-followups-hardening-6d7e2dab`: `f-024b4af89810`, `f-840d38a116ef`,
+- Deferred to blocking `harness-followups-hardening-6d7e2dab`: `f-024b4af89810`, `f-840d38a116ef`,
   `f-6e724cee72c1`, `f-4efb410a1edf`, `f-b86911ba92df`.
 - Mandatory correction tracked by the same blocking follow-up: `f-aaf531fd610b`. Its EACCES and EBUSY repro
   evidence is preserved in `f-aaf531fd610b-evidence.md`. Removing temporary extraction incidentally removes those
-  failure sites, but this unselected finding was not marked FIXED by the gate and still requires disposition.
-- Accept by coordinator: `f-50d09a4f5bf5` (the confidence threshold remains 0.7).
+  failure sites, but this unselected finding was not marked FIXED by the gate; its recorded disposition is deferred.
+- Accepted by coordinator: `f-50d09a4f5bf5` (the confidence threshold remains 0.7).
 
 The follow-up was committed by the coordinator on the topic branch as `2f37e65f`; this bolt names it in
-`enables_bolts`. No accepted or deferred status is claimed before the coordinator records the supported commands.
-`f-024b4af89810` and `f-840d38a116ef` are classified as pre-existing residual risks by the gate report.
+`enables_bolts`. The gate stores all seven dispositions as status ACCEPTED and distinguishes deferred from accepted
+through the resolution kind. No finding needs a decision or disposition. The two previously identified pre-existing
+risks `f-024b4af89810` and `f-840d38a116ef` are now deferred.
 
 ## Test Lock Epochs and Amendments
 
@@ -81,16 +83,15 @@ The original locks, red reports and conflict history are preserved. Final tamper
 
 ## Residual Risks and Manual Criteria
 
-No manual criteria. The OPEN findings above remain residual risks until coordinator disposition and the blocking
-follow-up. Documentation of the broadened fix-pass rule remains assigned to `guards-docs-sync`. The union merge rule
+No manual criteria. The deferred findings above remain residual risks until the blocking follow-up is complete.
+Documentation of the broadened fix-pass rule remains assigned to `guards-docs-sync`. The union merge rule
 requires `.gitattributes` on the topic branch and can still require resolving this bolt's own historical run records
 when it is first integrated. Historical execution assignments and actual continuation provenance are preserved in
 `continuation-execution.md`; no historical usage entry was rewritten.
 
 ## CP-C Options
 
-1 - **Settle findings**: record the six deferrals to the blocking follow-up and accept `f-50d09a4f5bf5` using the supported finding commands.
-2 - **Approve report**: record the human report checkpoint, then run complete-check and the completion script.
-3 - **Revise report**: record rejection with the reason; retain gate evidence and revise the requested artifacts.
+1 - **Approved**: the coordinator recorded six deferrals, one acceptance and the report checkpoint.
+2 - **Complete**: run complete-check and the completion script, then commit the completion stage.
 
-The single fix pass has been used. Completion and integration have not been claimed or performed.
+The single fix pass has been used. Integration remains the coordinator's responsibility.

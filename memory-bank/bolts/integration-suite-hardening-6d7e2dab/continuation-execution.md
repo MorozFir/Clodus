@@ -41,3 +41,8 @@ Coordinator message `msg_c7c98651d0c7` records blocking follow-up bolt
 `harness-followups-hardening-6d7e2dab`, committed on the topic branch as `2f37e65f`.
 It includes the five deferred findings and mandatory `f-aaf531fd610b`; this bolt's `enables_bolts` now names it.
 No topic merge or synchronization was performed in this bolt worktree.
+
+Coordinator reply `msg_be9c72c9f090` confirms review of the final report and filesystem evidence, six recorded
+deferrals to the blocking follow-up, acceptance of `f-50d09a4f5bf5`, and CP-C approval. The gate report confirms
+0 OPEN, 2 FIXED, 7 ACCEPTED, no open conflict and report checkpoint at 2026-11-07T14:08:45Z.
+The executor did not record these decisions.

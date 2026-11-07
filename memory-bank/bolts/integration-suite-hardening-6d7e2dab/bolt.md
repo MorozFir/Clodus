@@ -3,29 +3,29 @@ id: integration-suite-hardening-6d7e2dab
 unit: integration-suite
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - suite-error-rolls-back
   - finish-refuses-dirty-pass
   - continue-uses-topic-suite
   - fix-pass-accepts-high
   - model-runs-merge-without-conflict
-created: 2026-11-06T18:57:22Z
-started: 2026-11-06T19:05:00Z
-completed: null
-current_stage: report
+created: 2026-11-06T18:57:22.000Z
+started: 2026-11-06T19:05:00.000Z
+completed: "2026-11-07T14:09:59Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-06T19:00:09Z
+    completed: 2026-11-06T19:00:09.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-11-06T19:13:37Z
+    completed: 2026-11-06T19:13:37.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-11-06T20:13:12Z
+    completed: 2026-11-06T20:13:12.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-11-06T20:23:17Z
+    completed: 2026-11-06T20:23:17.000Z
     artifact: review-findings.md
 requires_bolts:
   - integration-suite-run-6d7e2dab
@@ -53,8 +53,8 @@ complexity:
 verification:
   stub_files: []
   production_globs:
-    - "integrations/specsmd/src/**/*.ts"
-    - ".gitattributes"
+    - integrations/specsmd/src/**/*.ts
+    - .gitattributes
 models:
   complexity:
     level: high

@@ -2,11 +2,11 @@
 id: model-runs-merge-without-conflict
 unit: integration-suite
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: should
-created: 2026-11-06T18:57:22Z
+created: 2026-11-06T18:57:22.000Z
 assigned_bolt: integration-suite-hardening-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: model-runs-merge-without-conflict
