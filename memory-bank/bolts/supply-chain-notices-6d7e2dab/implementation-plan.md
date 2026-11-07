@@ -24,12 +24,12 @@ Record pinned ECC provenance for the adoption program and correct repository doc
 Limit changes to declared owned paths and this bolt's lifecycle artifacts. Inspect profile detection code and current repository files to support corrected statements. Preserve existing notices and license texts; add ECC provenance without adapting skills in this bolt. Keep English/Russian documentation equivalent. Distinguish planned CI enforcement and generated mocks from existing local checks without changing runtime configuration or suite definitions.
 
 ### Acceptance Criteria
-- [ ] ECC commit, upstream MIT terms and copyright are recorded accurately.
-- [ ] Notices cover the adoption program and explicitly gate community adaptations on reading their upstream licenses.
-- [ ] Both verification documents and verification configuration comments acknowledge the existing go.mod and describe actual profile selection.
-- [ ] Standards describe CI and mockery as planned wherever applicable.
-- [ ] Changes remain within owned paths; mirrored prose and bilingual comments agree.
-- [ ] Build, typecheck, lint, full format:check and relevant documentation checks pass, subject to the shared test-run lock.
+- [x] ECC commit, upstream MIT terms and copyright are recorded accurately.
+- [x] Notices cover the adoption program and explicitly gate community adaptations on reading their upstream licenses.
+- [x] Both verification documents and verification configuration comments acknowledge the existing go.mod and describe actual profile selection.
+- [x] Standards describe CI and mockery as planned wherever applicable.
+- [x] Changes remain within owned paths; mirrored prose and bilingual comments agree.
+- [x] Build, typecheck, lint, full format:check and relevant documentation checks pass, subject to the shared test-run lock.
 
 ### Validation
 Use focused repository inspection and deterministic content assertions for documentation acceptance criteria. Run existing project checks through the shared lock mechanism; do not add synthetic unit tests for prose changes. Record commands, outcomes and any baseline failures truthfully. Stage 2 and Stage 3 each require coordinator checkpoint approval before advancing.

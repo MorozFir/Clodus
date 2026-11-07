@@ -18,6 +18,9 @@ stages_completed:
   - name: implement
     completed: 2026-11-07T19:04:52Z
     artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-11-07T19:07:36Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
