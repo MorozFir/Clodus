@@ -11,10 +11,10 @@
 
 | Status | Count |
 |---|---|
-| OPEN | 1 |
+| OPEN | 0 |
 | FIXED | 0 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 1 |
 
 | Severity | Count |
 |---|---|
@@ -40,17 +40,7 @@ none
 
 ## Open advisory
 
-### f-15c8b005415f
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/run/questions/bridge-orca.ts:415 (wakeAsker)`
-- **Title:** Post-reply digest refusal loses the delivery receipt
-- **Spec:** `question-artifact-digest#AC-2`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
@@ -62,7 +52,17 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-15c8b005415f
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/run/questions/bridge-orca.ts:415 (wakeAsker)`
+- **Title:** Post-reply digest refusal loses the delivery receipt
+- **Spec:** `question-artifact-digest#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by morozfir in round 1: Developer explicitly approved deferral at CP-C; medium partial-failure can duplicate an already delivered reply after artifact restoration, documented as residual behavior. Green and review otherwise pass; checkpoint opt-in, legacy compatibility, filesystem race and unreadability review limitations acknowledged. (follow-up: Create approval-binding delivery-receipt follow-up: persist replied=true and asker metadata before returning post-reply digest refusal; preserve refusal and suppress wake; deterministic tests mutate details after reply and during terminal wait, restore bytes, then assert exactly one total reply and wake-only recovery.)
 
 ## Pre-existing
 

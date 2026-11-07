@@ -13,8 +13,8 @@ created: 2026-11-07T20:13:37Z
 - Reviewed tree: e3c5e8c7708580ed89b2722bb1de567c173216f2.
 - One review round; fix_passes_used 0 of max_fix_passes 1.
 - Decision: `done`, reasons `["single-round"]`, exit_code 0; phase reporting.
-- Findings from the actual gate report: total 1, OPEN 1, FIXED 0, REFUTED 0, ACCEPTED 0; medium 1, all other severities 0. open_load_bearing [], needs_decision [], needs_disposition ["f-15c8b005415f"].
-- CP-C and finding disposition are pending. The bolt is not complete.
+- Findings from the actual gate report: total 1, OPEN 0, FIXED 0, REFUTED 0, ACCEPTED 1; medium 1, all other severities 0. open_load_bearing [], needs_decision [], needs_disposition [].
+- CP-C was approved by morozfir at 2026-11-07T20:21:34Z (decided_by human, rule human); the finding was deferred by the same human at 20:21:33Z. Completion checks and the completion script remain pending at this report-stage record.
 
 ## Recommendation Records for CP-C Review
 
@@ -41,9 +41,7 @@ created: 2026-11-07T20:13:37Z
 
 ### OPEN
 
-f-15c8b005415f, medium, confidence 0.9, introduced, category partial-failure: Post-reply digest refusal loses the delivery receipt. Location integrations/specsmd/src/run/questions/bridge-orca.ts:415, wakeAsker. When details change or disappear after a successful reply but before either wake-time digest check, the exception skips receipt persistence. Once original bytes are restored, redelivery lacks replied/asker metadata and may repost the reply. Static tracing by the reviewer and independent refuter confirms the path; the proposed boundary-specific repro was not executed during the read-only round.
-
-Recommendation: defer with follow-up to persist replied:true and the asking terminal whenever a post-reply artifact check refuses; prevent terminal wake, retain a failing command result, restore original bytes, and verify redelivery performs exactly one total reply then a wake-only recovery. Add a deterministic fixture that changes details after reply or during terminal wait, proves receipt persistence and no wake on refusal, and proves no duplicate reply after restoration. The finding is advisory in the gate, not load-bearing; current policy does not make a medium partial-failure eligible for the fix pass. No category or severity was changed to force eligibility.
+None.
 
 ### FIXED
 
@@ -55,7 +53,17 @@ None.
 
 ### ACCEPTED
 
-None; human disposition pending.
+f-15c8b005415f: status ACCEPTED, resolution kind deferred, by morozfir, decided_by human, level assisted, rule human.
+
+Rationale: Developer explicitly approved deferral at CP-C; medium partial-failure can duplicate an already delivered reply after artifact restoration, documented as residual behavior. Green and review otherwise pass; checkpoint opt-in, legacy compatibility, filesystem race and unreadability review limitations acknowledged.
+
+Follow-up: Create approval-binding delivery-receipt follow-up: persist replied=true and asker metadata before returning post-reply digest refusal; preserve refusal and suppress wake; deterministic tests mutate details after reply and during terminal wait, restore bytes, then assert exactly one total reply and wake-only recovery.
+
+Durable trigger and failing regression expectations: `follow-ups.md`. The original finding evidence and pre-disposition recommendation are retained below.
+
+f-15c8b005415f, medium, confidence 0.9, introduced, category partial-failure: Post-reply digest refusal loses the delivery receipt. Location integrations/specsmd/src/run/questions/bridge-orca.ts:415, wakeAsker. When details change or disappear after a successful reply but before either wake-time digest check, the exception skips receipt persistence. Once original bytes are restored, redelivery lacks replied/asker metadata and may repost the reply. Static tracing by the reviewer and independent refuter confirms the path; the proposed boundary-specific repro was not executed during the read-only round.
+
+Recommendation: defer with follow-up to persist replied:true and the asking terminal whenever a post-reply artifact check refuses; prevent terminal wake, retain a failing command result, restore original bytes, and verify redelivery performs exactly one total reply then a wake-only recovery. Add a deterministic fixture that changes details after reply or during terminal wait, proves receipt persistence and no wake on refusal, and proves no duplicate reply after restoration. The finding is advisory in the gate, not load-bearing; current policy does not make a medium partial-failure eligible for the fix pass. No category or severity was changed to force eligibility.
 
 ### Pre-existing
 
@@ -71,19 +79,23 @@ None reported.
 1. Checkpoint binding is opt-in through paired --artifact and --expected-digest retained at presentation. Legacy calls and records without digests remain valid and have no stale-content protection. This bolt implements the artifact alternative, not tree hashing. Both docs state that boundary.
 2. New questions with --details bind exact bytes automatically; legacy digest-free details intentionally preserve old semantics. Malformed explicit binding is refused, not treated as absence.
 3. Digest comparison provides integrity relative to the retained presentation, not authentication against a writer who can replace the whole record. Explicit artifact paths are file references, not a new workspace jail.
-4. Filesystem changes after the final comparison remain possible; no atomic filesystem lock is claimed. Delivery-time refusal can leave an answered record before delivery. The confirmed receipt-loss subcase above needs its human disposition/follow-up.
+4. Filesystem changes after the final comparison remain possible; no atomic filesystem lock is claimed. Delivery-time refusal can leave an answered record before delivery. The confirmed receipt-loss subcase was deferred by human decision; its concrete follow-up is preserved in follow-ups.md.
 5. Permission-based unreadability was not independently simulated; privileged execution can invalidate chmod fixtures. Missing/nonregular paths and no-content diagnostics execute in tests; unreadability remains a manual code-review obligation. The reader opens nonblocking, checks the descriptor is regular, hashes exact bytes and closes it; IO errors map to subject-naming errors without file contents.
 6. Native roles used the frozen gpt-6.1-sol assignment with client_effort null. No precise effort or usage evidence is invented. No enforced worker profile or marker is claimed.
 
 ## Manual Criteria
 
-1. checkpoint-digest#AC-3: classified manual for red because existing behavior already passes. The unchanged executable legacy state/checkpoint guard ran in the passing full green suite. Functional review retains needs_human_verification; CP-C acknowledgment remains pending.
-2. question-artifact-digest#AC-3: same red classification; unchanged executable no-details/digest-free details answer guard ran in full green. Functional review retains needs_human_verification; CP-C acknowledgment remains pending.
-3. Permission-based unreadability and the documented opt-in/legacy/race boundaries require acknowledgment at CP-C; no unexecuted permission test is claimed.
+1. checkpoint-digest#AC-3: classified manual for red because existing behavior already passes. The unchanged executable legacy state/checkpoint guard ran in the passing full green suite. Functional review retains needs_human_verification; Acknowledged by morozfir at CP-C on 2026-11-07T20:21:34Z.
+2. question-artifact-digest#AC-3: same red classification; unchanged executable no-details/digest-free details answer guard ran in full green. Functional review retains needs_human_verification; Acknowledged by morozfir at CP-C on 2026-11-07T20:21:34Z.
+3. Permission-based unreadability and the documented opt-in/legacy/race boundaries were acknowledged by morozfir at CP-C; no unexecuted permission test is claimed.
 
-## CP-C Options
+## CP-C Options Presented
 
 1 - **Approve after disposition**: coordinator/human records the advisory disposition and acknowledges the manual criteria/limits, then records report checkpoint with approved_by. Only after that may the worker run complete-check, the brief's absolute bolt-complete.cjs command and the final stage complete commit. Report stage completion must have its actual timestamp and artifact reference before the completion script.
 2 - **Defer (recommended)**: coordinator/human uses aidlc-gate finding accept for f-15c8b005415f, kind deferred, rationale and the concrete follow-up above; then approves the report. Complete-check must still pass.
 3 - **Accept advisory**: coordinator/human records kind accepted with an explicit rationale, then approves the report; the receipt-loss behavior remains documented.
 4 - **Request further work**: route a policy/scope change to the coordinator/human. The current finding is not a confirmed high/critical security finding or load-bearing ac-not-met finding, so no eligible fix pass is selected and no extra review round is proposed.
+
+## CP-C Result
+
+The developer explicitly selected deferral and approval. The coordinator recorded human finding disposition at 2026-11-07T20:21:33Z and the report checkpoint at 20:21:34Z with approved_by morozfir. Manual legacy criteria, opt-in checkpoint behavior, unreadability code-review and final-comparison race limits were acknowledged as presented. No fix pass, additional review round or heavy suite was run. All findings now have dispositions; completion checks follow this approved report.
