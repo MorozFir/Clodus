@@ -31,6 +31,8 @@ owned_paths:
   - integrations/specsmd/src/schema/mcp-policy*
   - memory-bank/mcp-policy.yaml
   - .claude/settings.json
+  - integrations/specsmd/test/e2e/harness.ts
+  - integrations/specsmd/test/e2e/settings.test.ts
 requires_units: []
 blocks: true
 complexity:
