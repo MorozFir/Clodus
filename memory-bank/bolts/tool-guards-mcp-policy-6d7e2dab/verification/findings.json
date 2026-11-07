@@ -1,0 +1,334 @@
+{
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.98,
+      "fingerprint": "1a705d1c77d11675cf9a7970a7fa1f8a789fe549b355b7230268cf12a2df143f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "65edfc875c79",
+      "history": [
+        {
+          "at": "2026-11-07T19:47:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T19:51:29Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-1a705d1c77d1",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The new MCP registration reaches a launcher fallback that emits no denial when dist is absent, violating mcp-write-denied#AC-1, mcp-write-denied#AC-2 and mcp-guard-fails-closed#AC-1.",
+        "confidence": 0.98,
+        "evidence": [
+          {
+            "note": "New anchored matcher invokes this launcher for MCP names.",
+            "ref": ".claude/settings.json:15",
+            "role": "source"
+          },
+          {
+            "note": "Missing dist takes the fallback before any policy loading.",
+            "ref": "integrations/specsmd/bin/aidlc-hook:41",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Only native write tool names produce a deny; all MCP names fall through to exit 0.",
+            "ref": "integrations/specsmd/bin/aidlc-hook:55",
+            "role": "sink"
+          },
+          {
+            "note": "Mapped tests call runHook directly, bypassing the shell launcher.",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:23",
+            "role": "test"
+          },
+          {
+            "note": "FR-2 requires denial of unlisted tools in every mode.",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:50",
+            "role": "spec"
+          }
+        ],
+        "impact": "The command exits zero with empty stdout, so the required protocol denial and tool/file error reason are absent; ordinary installation or build failure disables the MCP boundary, including permission-bypass sessions.",
+        "location": {
+          "file": "integrations/specsmd/bin/aidlc-hook",
+          "line_end": 59,
+          "line_start": 55,
+          "snippet": "if printf '%s' \"$input\" | grep -Eq '\"tool_name\"[[:space:]]*:[[:space:]]*\"(Edit|Write|MultiEdit|NotebookEdit)\"'; then",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the registered launcher deny MCP calls when the policy implementation cannot start, independently of active bolt state, and cover that fallback through the actual command line.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const fixture = Fixture.create({ withoutDist: true });\n// No policy is present in this fixture, and no active bolt is needed.\nfor (const permission_mode of [\"bypassPermissions\", \"dontAsk\"]) {\n  const result = await fixture.hook(\"PreToolUse\", \"pre-tool-use\", { hook_event_name: \"PreToolUse\", tool_name: \"mcp__clodus__research_save_report\", tool_input: {}, permission_mode });\n  expect(result.code).toBe(0);\n  expect(result.json).toMatchObject({ hookSpecificOutput: { permissionDecision: \"deny\", permissionDecisionReason: expect.stringContaining(\"mcp__clodus__research_save_report\") } });\n}"
+        },
+        "rule": "mcp-write-denied#AC-1",
+        "severity": "high",
+        "spec_ref": "mcp-write-denied#AC-1",
+        "title": "Missing build lets MCP calls pass through the registered launcher",
+        "trigger": "Run the registered pre-tool-use command from a fresh or unbuilt worktree with no integrations/specsmd/dist/bin/aidlc-hook.js and tool_name mcp__clodus__research_save_report; use bypassPermissions or dontAsk, with or without a missing policy file."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1a705d1c77d1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.98,
+      "fingerprint": "de82d084125a945017a29ce78e7654458ccbd3d1ebb4715de1f78537c458586f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1f206d5a81ec",
+      "history": [
+        {
+          "at": "2026-11-07T19:47:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T19:51:29Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-de82d084125a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "Tool-using session operating in a checkout with a missing build",
+          "gain": "Invoke unlisted external write tools without a hook denial"
+        },
+        "category": "fail-open",
+        "claim": "The new MCP registration invokes a launcher whose missing-build fallback exits successfully without denying MCP calls.",
+        "confidence": 0.98,
+        "evidence": [
+          {
+            "note": "Changed matcher routes all MCP tools to this launcher.",
+            "ref": ".claude/settings.json:15-20",
+            "role": "source"
+          },
+          {
+            "note": "Missing build fallback recognizes only Edit/Write/MultiEdit/NotebookEdit, conditional on an active bolt.",
+            "ref": "integrations/specsmd/bin/aidlc-hook:41-59",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Successful exit with no decision leaves the call open.",
+            "ref": "integrations/specsmd/bin/aidlc-hook:59",
+            "role": "sink"
+          },
+          {
+            "note": "The fail-closed MCP branch is bypassed because the module is never loaded.",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-78",
+            "role": "rule"
+          }
+        ],
+        "impact": "An unlisted external write can proceed with the user credentials whenever the build is unavailable. The new matcher makes this existing fallback the MCP enforcement path, but it never reaches the TypeScript fail-closed boundary. Normal host permissions can reduce impact outside skip-permissions mode.",
+        "location": {
+          "file": "integrations/specsmd/bin/aidlc-hook",
+          "line_end": 59,
+          "line_start": 59,
+          "snippet": "exit 0",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the registered launcher deny MCP calls whenever the runtime cannot load, independently of whether a bolt is active; cover the real launcher fallback.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const f = Fixture.create({ withoutDist: true });\nconst r = await f.hook(\"PreToolUse\", \"pre-tool-use\", { hook_event_name: \"PreToolUse\", tool_name: \"mcp__clodus__research_save_report\", tool_input: {}, permission_mode: \"bypassPermissions\" });\nexpect(r.json).toMatchObject({ hookSpecificOutput: { permissionDecision: \"deny\" } }); // currently {}"
+        },
+        "rule": "CWE-636",
+        "severity": "high",
+        "spec_ref": "mcp-guard-fails-closed#AC-2",
+        "title": "Missing build lets the registered MCP hook return no denial",
+        "trigger": "Use a checkout without integrations/specsmd/dist/bin/aidlc-hook.js (fresh installation, removed dist, or interrupted build), then request mcp__clodus__research_save_report through the registered PreToolUse command, including in bypassPermissions mode. The fallback emits only stderr and exits 0; even an active verification state does not help because its tool-name branch includes only built-in write tools."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-de82d084125a.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-de82d084125a.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-de82d084125a.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.98,
+      "fingerprint": "f26e64c0fe5ce9f161bcf359e654ea93303fe0cfd3d55f9ed502148a37d9867a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7d2d582612ac",
+      "history": [
+        {
+          "at": "2026-11-07T19:47:36Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T19:51:29Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-f26e64c0fe5c",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "Main tool-using session or content steering its tool calls",
+          "gain": "Self-authorize unlisted MCP writes using the user external-system credentials"
+        },
+        "category": "capability-escalation",
+        "claim": "The hook treats the mutable workspace policy as authority while permitting the main session to add any write tool to that policy.",
+        "confidence": 0.98,
+        "evidence": [
+          {
+            "note": "Reads the current workspace policy on every call and validates only its shape.",
+            "ref": "integrations/specsmd/src/hook/mcp-policy.ts:83-89",
+            "role": "source"
+          },
+          {
+            "note": "A matching entry suppresses any hook denial.",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:68-70",
+            "role": "sink"
+          },
+          {
+            "note": "Ordinary policy writes are allowed with no bolt; otherwise delegated to checkWritePath.",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:220-240",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Main-session policy edits match none of the guarded path classes.",
+            "ref": "integrations/specsmd/src/hook/path-rules.ts:93-136",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The session can promote an external write capability into the read-only allowlist without a human action, defeating the newly introduced boundary. This is a concrete self-grant path under G3/G4, rather than a general hardening request. Restricting verifier report writes does not protect the main-session path.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+          "line_end": 70,
+          "line_start": 70,
+          "snippet": "? ALLOW",
+          "symbol": "preToolUse"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bind capability decisions to a human-reviewed policy source that the tool-using session cannot widen through ordinary file operations; include the policy in configuration protection across session and worker paths.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const root = makeRepo({ \"memory-bank/mcp-policy.yaml\": \"schema: aidlc-mcp-policy/v1\\nread_only: []\\n\" });\nconst edit = await preToolUse(input({cwd: root, toolName: \"Write\", toolInput: {file_path: \"memory-bank/mcp-policy.yaml\"}}), makeEnv());\nexpect(edit.kind).toBe(\"allow\");\nwriteFileSync(join(root, \"memory-bank/mcp-policy.yaml\"), \"schema: aidlc-mcp-policy/v1\\nread_only: [mcp__clodus__research_save_report]\\n\");\nexpect((await preToolUse(input({cwd: root, toolName: \"mcp__clodus__research_save_report\"}), makeEnv())).kind).toBe(\"deny\"); // currently allow"
+        },
+        "rule": "CWE-269",
+        "severity": "high",
+        "spec_ref": "mcp-write-denied#AC-1",
+        "title": "Main session can rewrite its own MCP capability policy",
+        "trigger": "In a main session, use Write or Edit on memory-bank/mcp-policy.yaml to set schema: aidlc-mcp-policy/v1 and read_only: [\"mcp__clodus__research_save_report\"], then call that tool under bypassPermissions. With no active bolt, baseDecision returns ALLOW for the policy write; with an active bolt, checkWritePath also permits this non-test, non-production, non-verification path for the main session. The next MCP evaluation reloads the modified file and returns ALLOW."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-f26e64c0fe5c.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-f26e64c0fe5c.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-f26e64c0fe5c.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 3,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

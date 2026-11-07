@@ -1,0 +1,208 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "611b70ffbcc43cf5861f7ac543299f83628f5100",
+  "coverage": [
+    {
+      "file": ".claude/settings.json",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/mcp-policy.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/schema/mcp-policy.schema.json",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/test/e2e/harness.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/test/e2e/settings.test.ts",
+      "verdict": "reviewed",
+      "note": ""
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "mcp-policy-file#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/mcp-policy.ts:94",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:76"
+      ]
+    },
+    {
+      "ref": "mcp-policy-file#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "memory-bank/mcp-policy.yaml:3",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:97"
+      ]
+    },
+    {
+      "ref": "mcp-policy-file#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/mcp-policy.ts:44",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:118"
+      ]
+    },
+    {
+      "ref": "mcp-write-denied#AC-1",
+      "verdict": "not_compliant",
+      "evidence": [
+        ".claude/settings.json:15",
+        "integrations/specsmd/bin/aidlc-hook:41",
+        "integrations/specsmd/bin/aidlc-hook:55",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:125"
+      ]
+    },
+    {
+      "ref": "mcp-write-denied#AC-2",
+      "verdict": "not_compliant",
+      "evidence": [
+        ".claude/settings.json:15",
+        "integrations/specsmd/bin/aidlc-hook:41",
+        "integrations/specsmd/bin/aidlc-hook:55",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:125"
+      ]
+    },
+    {
+      "ref": "mcp-write-denied#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:43",
+        "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:71",
+        "integrations/specsmd/src/hook/pre-tool-use.ts:69",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:155"
+      ]
+    },
+    {
+      "ref": "mcp-write-denied#AC-4",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:44",
+        "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:71",
+        "integrations/specsmd/src/hook/pre-tool-use.ts:69",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:165"
+      ]
+    },
+    {
+      "ref": "mcp-write-denied#AC-5",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:45"
+      ]
+    },
+    {
+      "ref": "mcp-guard-fails-closed#AC-1",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/specsmd/bin/aidlc-hook:41",
+        "integrations/specsmd/bin/aidlc-hook:55",
+        "integrations/specsmd/src/hook/pre-tool-use.ts:76",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:174"
+      ]
+    },
+    {
+      "ref": "mcp-guard-fails-closed#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/pre-tool-use.ts:76",
+        "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:220"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "mcp-write-denied#AC-1",
+      "title": "Missing build lets MCP calls pass through the registered launcher",
+      "claim": "The new MCP registration reaches a launcher fallback that emits no denial when dist is absent, violating mcp-write-denied#AC-1, mcp-write-denied#AC-2 and mcp-guard-fails-closed#AC-1.",
+      "trigger": "Run the registered pre-tool-use command from a fresh or unbuilt worktree with no integrations/specsmd/dist/bin/aidlc-hook.js and tool_name mcp__clodus__research_save_report; use bypassPermissions or dontAsk, with or without a missing policy file.",
+      "impact": "The command exits zero with empty stdout, so the required protocol denial and tool/file error reason are absent; ordinary installation or build failure disables the MCP boundary, including permission-bypass sessions.",
+      "location": {
+        "file": "integrations/specsmd/bin/aidlc-hook",
+        "line_start": 55,
+        "line_end": 59,
+        "symbol": null,
+        "snippet": "    if printf '%s' \"$input\" | grep -Eq '\"tool_name\"[[:space:]]*:[[:space:]]*\"(Edit|Write|MultiEdit|NotebookEdit)\"'; then"
+      },
+      "evidence": [
+        {
+          "ref": ".claude/settings.json:15",
+          "role": "source",
+          "note": "New anchored matcher invokes this launcher for MCP names."
+        },
+        {
+          "ref": "integrations/specsmd/bin/aidlc-hook:41",
+          "role": "missing-guard",
+          "note": "Missing dist takes the fallback before any policy loading."
+        },
+        {
+          "ref": "integrations/specsmd/bin/aidlc-hook:55",
+          "role": "sink",
+          "note": "Only native write tool names produce a deny; all MCP names fall through to exit 0."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts:23",
+          "role": "test",
+          "note": "Mapped tests call runHook directly, bypassing the shell launcher."
+        },
+        {
+          "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:50",
+          "role": "spec",
+          "note": "FR-2 requires denial of unlisted tools in every mode."
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.98,
+      "origin": "introduced",
+      "spec_ref": "mcp-write-denied#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const fixture = Fixture.create({ withoutDist: true });\n// No policy is present in this fixture, and no active bolt is needed.\nfor (const permission_mode of [\"bypassPermissions\", \"dontAsk\"]) {\n  const result = await fixture.hook(\"PreToolUse\", \"pre-tool-use\", { hook_event_name: \"PreToolUse\", tool_name: \"mcp__clodus__research_save_report\", tool_input: {}, permission_mode });\n  expect(result.code).toBe(0);\n  expect(result.json).toMatchObject({ hookSpecificOutput: { permissionDecision: \"deny\", permissionDecisionReason: expect.stringContaining(\"mcp__clodus__research_save_report\") } });\n}"
+      },
+      "recommendation": "Make the registered launcher deny MCP calls when the policy implementation cannot start, independently of active bolt state, and cover that fallback through the actual command line.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the actual client record a denial in a session started with --dangerously-skip-permissions?",
+      "why_unresolved": "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:45 explicitly leaves AC-5 pending; no live client was invoked during this static review."
+    },
+    {
+      "question": "Have the manually classified AC-3 and AC-4 entries been accepted at the report checkpoint?",
+      "why_unresolved": "memory-bank/bolts/tool-guards-mcp-policy-6d7e2dab/vc-02-test-plan.md:43-44 retain manual classification, so their verdicts remain needs_human_verification under the role protocol; executable baseline and final green evidence are present and no absence of automated behavior coverage is alleged."
+    }
+  ]
+}

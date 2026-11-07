@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "finding": "f-f26e64c0fe5c",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".claude/settings.json:5-19",
+      "note": "Write/Edit and MCP calls both enter the pre-tool-use command."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:81-86",
+      "note": "An unmarked main-session Write reaches baseDecision."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:220-240",
+      "note": "With no active bolt Write is allowed; otherwise writes are decided only by checkWritePath."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:97-129",
+      "note": "A main-session policy write outside verification and test/production restrictions returns ALLOW."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/mcp-policy.ts:83-89",
+      "note": "Each evaluation reloads the mutable workspace policy and uses its read_only entries after shape validation."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:57-73",
+      "note": "A newly inserted exact tool name matches and returns ALLOW."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/hook-cli.ts:68-75",
+      "note": "ALLOW produces no denial document at the executable entrypoint."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a main session can modify the same policy subsequently trusted by MCP evaluation. Both tool classes reach the configured hook, an unmarked Write to the policy is allowed with no active bolt, and the next MCP call reloads that file and accepts the inserted exact tool name. Thus the stated self-grant sequence is reachable through ordinary tool inputs, with no human approval check on either hook path."
+}
