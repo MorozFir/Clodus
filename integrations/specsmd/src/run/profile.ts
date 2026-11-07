@@ -131,7 +131,11 @@ const COMPLETE_SCRIPT = ".specsmd/aidlc/scripts/bolt-complete.cjs";
  * RU: есть в корне. Профиль разрешает эту команду, задание называет ее.
  */
 export function completionCommand(root: string, bolt: string): string {
-  return `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`;
+  const quote = (value: string): string =>
+    /^[a-zA-Z0-9_./:-]+$/.test(value)
+      ? value
+      : `'${value.replaceAll("'", "'\\''")}'`;
+  return `node ${quote(resolve(root, COMPLETE_SCRIPT))} ${quote(bolt)}`;
 }
 
 // EN: Tools without a path argument a worker uses.

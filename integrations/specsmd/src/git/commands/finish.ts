@@ -16,6 +16,8 @@ import {
   suiteFailureText,
   suiteSummary,
 } from "../suite/gate.js";
+import { suiteConfigAt } from "../suite/topic-suite.js";
+import { hiddenContentChanges } from "../suite/content-boundary.js";
 import { defaultGitRun, gitText } from "../worktree/git-run.js";
 import { statusEntries } from "./commit-files.js";
 import {
@@ -112,22 +114,30 @@ async function suiteGate(
   context: CommandContext,
   tree: TopicTree,
 ): Promise<CommandOutcome | undefined> {
-  const { root, config } = tree.environment;
+  const { root } = tree.environment;
   const tip = await gitText(
     defaultGitRun,
     root,
     ["rev-parse", "--verify", "HEAD^{commit}"],
     `read the tip of ${tree.topic}`,
   );
-  if ((await passingSuiteResult(root, tip)) !== undefined) {
-    return undefined;
-  }
   // EN: The MR/PR file of the intent is the output of this command and is rewritten by it, so it does not count.
   // RU: Файл MR/PR интента - результат этой команды, она его перезаписывает, поэтому он не учитывается.
   const output = mergeRequestPath({ kind: "topic", intent: tree.intent });
-  const dirty = (await statusEntries(defaultGitRun, root)).filter(
-    (entry) => entry.path !== output,
+  const suite = await suiteConfigAt(defaultGitRun, root, tip);
+  const entries = await statusEntries(defaultGitRun, root);
+  const hidden = await hiddenContentChanges(
+    defaultGitRun,
+    root,
+    tip,
+    suite.trusted_ignored_paths ?? [],
   );
+  const dirty = [
+    ...entries,
+    ...hidden
+      .filter((path) => !entries.some((entry) => entry.path === path))
+      .map((path) => ({ path })),
+  ].filter((entry) => entry.path !== output);
   if (dirty.length > 0) {
     const text = `the topic worktree ${root} has uncommitted changes: ${dirty.map((entry) => oneLine(entry.path)).join(", ")}; intent ${tree.intent} is not finished: the suite runs only on a clean worktree, so that its result proves the tip ${tip} of ${tree.topic}; commit or remove the changes and run the command again; no suite command ran and no result was recorded`;
     context.logger.error(text);
@@ -143,10 +153,13 @@ async function suiteGate(
       },
     };
   }
+  if ((await passingSuiteResult(root, tip)) !== undefined) {
+    return undefined;
+  }
   const outcome = await runAndRecordSuite({
     cwd: root,
     commit: tip,
-    commands: config.suite.commands,
+    commands: suite.commands,
     env: context.env,
   });
   if (outcome.result.status === "passed") {

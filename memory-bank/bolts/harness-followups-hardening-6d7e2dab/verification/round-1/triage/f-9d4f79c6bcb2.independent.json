@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "harness-followups-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-9d4f79c6bcb2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/suite/content-boundary.ts:15-47",
+      "note": "Ignored NUL records pass through gitText; containment and literal trust matching operate on the resulting modified pathname."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/git-run.ts:42-49",
+      "note": "Successful stdout is trimmed, removing initial whitespace from the first pathname before NUL splitting."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-73",
+      "note": "Ordinary porcelain status does not request ignored files, so it does not supply the missing original ignored pathname."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/finish.ts:127-164",
+      "note": "Only returned hidden changes join dirty entries; an empty result permits pass reuse or suite execution."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/decisions/finish-trusted-ignored-paths.md:10-12",
+      "note": "Only committed literal path matches may be excluded."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the ignored-file stream preserves the first literal pathname before trust matching. gitText trims that stream, so an initial leading-space filename becomes its existing trusted counterpart and the containment check resolves the counterpart rather than the original input. Both resulting records can therefore match the trusted literal while ordinary status omits ignored content, leaving finish free to reuse passing evidence or execute the suite despite the untrusted original file. This violates the explicit literal-path contract under the stated specific conditions."
+}
