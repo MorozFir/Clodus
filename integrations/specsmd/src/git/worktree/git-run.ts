@@ -30,10 +30,10 @@ export const defaultGitRun: GitRun = async (
 };
 
 /**
- * EN: Runs git and returns trimmed stdout; a non-zero status is a refusal (exit 3) that names `what` and the git output.
- * RU: Выполняет git и возвращает stdout без краев; ненулевой статус - отказ (код 3) с названием `what` и выводом git.
+ * EN: Runs git and returns literal stdout; a non-zero status is a refusal (exit 3) that names `what` and the git output.
+ * RU: Выполняет git и возвращает stdout без изменений; ненулевой статус - отказ (код 3) с названием `what` и выводом git.
  */
-export async function gitText(
+export async function gitRaw(
   run: GitRun,
   cwd: string,
   args: readonly string[],
@@ -46,7 +46,18 @@ export async function gitText(
       `${what}: git ${args.join(" ")} exited with ${String(result.status)}${detail === "" ? "" : `: ${detail}`}`,
     );
   }
-  return result.stdout.trim();
+  return result.stdout;
+}
+
+// EN: Text consumers retain whitespace trimming; pathname streams use gitRaw instead.
+// RU: Текстовые потребители сохраняют обрезку пробелов; потоки путей используют gitRaw.
+export async function gitText(
+  run: GitRun,
+  cwd: string,
+  args: readonly string[],
+  what: string,
+): Promise<string> {
+  return (await gitRaw(run, cwd, args, what)).trim();
 }
 
 /**

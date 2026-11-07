@@ -165,6 +165,7 @@ export async function runPreparedLaunch(
   const result = await runOrcaLaunch(
     {
       ...launch,
+      reconciliationRoot: options.root,
       reconciliationPath: join(
         dirname(files.profile),
         "terminal-reconciliation.json",

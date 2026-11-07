@@ -74,9 +74,21 @@ describe("finish literal boundary properties", () => {
           writeAndCommit(env.topicDir, { ".gitignore": "*cache/\n" });
           writeFiles(env.topicDir, { [path]: "untrusted\n" });
           const tip = headOf(env.topicDir);
-          const run = await finish(env);
+          const run = await runGitCli(
+            env.topicDir,
+            ["intent", "finish", INTENT_ID, "--json"],
+            TERMINAL_ENV,
+            env.deps,
+          );
           expect(run.code, run.err).toBe(3);
-          expect(run.out + run.err).toContain(path);
+          expect(JSON.parse(run.out) as unknown).toMatchObject({
+            result: { files: [path] },
+          });
+          const displayedPath =
+            whitespace === "\t" || suffix === "line\nbreak"
+              ? JSON.stringify(path)
+              : path;
+          expect(run.err).toContain(displayedPath);
           expect(probe.calls()).toEqual([]);
           expect(existsSync(resultFileOf(env.topicDir, tip))).toBe(false);
         },

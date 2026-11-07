@@ -76,3 +76,11 @@ Before lock, generated trust was corrected from the generated exact suffix to va
 All four properties now use `fc.check`; an unexpected underlying non-AssertionError is rethrown unchanged, while genuine assertion counterexamples produce a Vitest assertion with the original seed, counterexample and cause. No property assertion, generator bounds, gate, production policy or historical evidence changed.
 
 Selected corrected run `/tmp/boundary-corrected-tests.json` reports five assertion failures and two passing regression guards. Each failed message begins `AssertionError`, matching the existing Vitest assertion classifier. Pathname seed 60171 still fails at sample 3 (`[892746, "  ", "plain"]`), now specifically because the refusal loses the leading pathname whitespace; reconciliation seed 60172 still fails on ancestor-link, nonce 9. Both passing guards retain all 24 samples. Typecheck, changed-file ESLint and Prettier pass after the correction.
+
+## Pathname representation correction
+
+The coordinator resolved conflict `c-9de2ece30be1` as `test-wrong` by recommendation before the amended lock. Epoch 1 and its counterexample `[6, "  ", "line\nbreak"]` remain historical evidence. The earlier generated property required literal control characters in human diagnostics, although the established output contract quotes control characters to keep diagnostics on one line.
+
+Only that test's representation expectation is amended: invoke the public finish command with `--json`, assert the original pathname including leading whitespace and control characters in structured `result.files`, then assert the safe quoted pathname in stderr for generated tab/newline cases (literal text for the other cases). No renderer is imported. The seed, sample count, pathname generator, refusal code, zero suite calls and absent result oracle remain unchanged. No production renderer or source is changed by this correction.
+
+Selected verification report: `/tmp/boundary-path-representation-fixed.json`. The pathname property exercises all 15 samples, and the existing tracked-content property retains its 24 samples. All three selected tests pass. Typecheck, changed-file ESLint, Prettier and `git diff --check` pass for this amendment; the orchestrator owns the next lock and gate actions.
