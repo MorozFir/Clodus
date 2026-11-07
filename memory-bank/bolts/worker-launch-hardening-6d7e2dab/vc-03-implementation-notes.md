@@ -55,7 +55,10 @@ None
 
 ## Green Gate
 
-- Last green report: `verification/gates/green-0-2.json`.
+- Last green report: `verification/gates/green-1-2.json`, exit 0, epoch 3, reviewed tree
+  `7b472e5f2ecead8131485e993d85c8d492796623`. Changed lines 190/199 = 0.9548; changed branches 46/52 = 0.8846.
+  Build, typecheck, lint, full tests, stability and tamper checks passed; no failing or flaky tests.
+  The gate marked selected finding `f-5a73a638896b` FIXED and returned phase `reporting`.
 - Fix-pass green attempt 1 (`verification/gates/green-1-1.json`) failed only changed-branch coverage:
   29/42 = 0.6905 against 0.75. Changed-line coverage passed: 169/199 = 0.8492 against 0.8.
   Build, typecheck, lint, full tests, three stability runs of 19 mapped tests and test-lock verification passed.
@@ -75,3 +78,5 @@ None
   decision dated 2026-11-07, separately from historical frozen assignments, which remain unchanged.
 - Existing completion hints with relative paths and completion paths containing spaces remain follow-up work.
 - A successful dispatch without a usable dispatch id is reported with the terminal and requires inspection before retry.
+- Stage commit `9647e777` includes the implementation and patch alongside the epoch-3 test amendment because
+  `aidlc-git commit` collects all changed owned paths. The subsequent implementation commit records green evidence.

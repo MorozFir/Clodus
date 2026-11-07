@@ -7,12 +7,12 @@
 - **Bolt:** `worker-launch-hardening-6d7e2dab`
 - **Rounds:** 1
 - **Last decision:** done (single-round)
-- **Open load-bearing:** 1
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 11 |
-| FIXED | 0 |
+| OPEN | 10 |
+| FIXED | 1 |
 | REFUTED | 0 |
 | ACCEPTED | 0 |
 
@@ -32,17 +32,7 @@
 
 ## Open load-bearing
 
-### f-5a73a638896b
-
-- **Status:** OPEN
-- **Severity:** high -> medium
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/launch.ts:256 (runOrcaLaunch)`
-- **Title:** Readiness-timeout runner exists but no production launch path calls it
-- **Spec:** `readiness-timeout-reported#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
@@ -170,7 +160,17 @@
 
 ## Fixed
 
-none
+### f-5a73a638896b
+
+- **Status:** FIXED
+- **Severity:** high -> medium
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/launch.ts:256 (runOrcaLaunch)`
+- **Title:** Readiness-timeout runner exists but no production launch path calls it
+- **Spec:** `readiness-timeout-reported#AC-1`
+- **Tests:** `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b launches the recorded run in readiness order with JSON wait and substituted terminal`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness exit exits 3 naming the terminal without sending the task`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness timeout exits 3 naming the terminal without sending the task`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness unsatisfied exits 3 naming the terminal without sending the task`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b successful text output identifies the launched terminal`
+- **Resolution:** fixed by gate in round 1
 
 ## Refuted
 
