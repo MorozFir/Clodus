@@ -77,7 +77,7 @@ describe("no active bolt (AC-1, design 9.1.7)", () => {
           cwd: root,
         }),
       ),
-    ).toBe("allow");
+    ).toMatch(/^deny/);
     expect(
       await decide(input({ toolName: "Write", toolInput: {}, cwd: root })),
     ).toBe("allow");
