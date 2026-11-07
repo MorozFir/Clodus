@@ -57,6 +57,12 @@ models:
     rationale: score 10 (2+2+3+3), risk security -> high+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/harness-followups-hardening-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-harness-followups-hardening-6d7e2dab
+  base_commit: cf5685f93784b70889c6d6e4a525281e843023a4
 ---
 
 # Bolt: harness-followups-hardening-6d7e2dab
