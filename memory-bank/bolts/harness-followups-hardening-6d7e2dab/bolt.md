@@ -27,6 +27,7 @@ enables_bolts:
   - tool-guards-mcp-grant-6d7e2dab
   - tool-guards-mcp-policy-6d7e2dab
 owned_paths:
+  - integrations/specsmd/src/run/start.ts
   - integrations/specsmd/src/git/commands/integrate*.ts
   - integrations/specsmd/src/git/commands/finish*.ts
   - integrations/specsmd/src/git/suite/**
