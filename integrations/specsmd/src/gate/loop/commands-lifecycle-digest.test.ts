@@ -105,7 +105,7 @@ describe("checkpoint digest", () => {
   });
 
   it("property: distinct replacement bytes never record approval", async () => {
-    await fc.assert(
+    const details = await fc.check(
       fc.asyncProperty(fc.uint8Array({ maxLength: 64 }), async (original) => {
         const project = await setup();
         const replacement = Buffer.concat([original, Buffer.from([0])]);
@@ -124,6 +124,21 @@ describe("checkpoint digest", () => {
       }),
       { seed: 672091, numRuns: 8 },
     );
+    if (
+      details.failed &&
+      details.errorInstance instanceof Error &&
+      details.errorInstance.name !== "AssertionError"
+    )
+      throw details.errorInstance;
+    expect(
+      details.failed,
+      JSON.stringify({
+        seed: details.seed,
+        path: details.counterexamplePath,
+        counterexample: details.counterexample,
+        originalError: String(details.errorInstance),
+      }),
+    ).toBe(false);
   });
 
   it("state loading rejects malformed explicit checkpoint bindings", async () => {

@@ -140,16 +140,18 @@ describe("question artifact digest", () => {
               orca
                 .calls()
                 .find((call) => isCall(call, "orchestration", "ask")) ?? [],
-              "--body",
+              "--question",
             ) ?? "{}")
           : (result.stdout.match(
               /```aidlc-needs-decision\n([^\n]+)\n```/,
             )?.[1] ?? "{}");
       const body = JSON.parse(transported) as Json;
-      expect(backend === "orca" ? body : body["question"]).toMatchObject({
+      const fields = (backend === "orca" ? body : body["question"]) as Json;
+      expect(fields).toMatchObject({
+        id: expect.stringMatching(/^q-[0-9a-f]{8}$/),
         details: path,
-        digest: digest(path),
       });
+      expect(fields["digest"]).toEqual(digest(path));
     }
   });
 
@@ -289,7 +291,7 @@ describe("question artifact digest", () => {
   });
 
   it("property: distinct replacements refuse answers and redelivery", async () => {
-    await fc.assert(
+    const details = await fc.check(
       fc.asyncProperty(fc.uint8Array({ maxLength: 64 }), async (bytes) => {
         const { root, path } = setup(Buffer.from(bytes));
         const question = questionLine({
@@ -315,6 +317,21 @@ describe("question artifact digest", () => {
       }),
       { seed: 672092, numRuns: 12 },
     );
+    if (
+      details.failed &&
+      details.errorInstance instanceof Error &&
+      details.errorInstance.name !== "AssertionError"
+    )
+      throw details.errorInstance;
+    expect(
+      details.failed,
+      JSON.stringify({
+        seed: details.seed,
+        path: details.counterexamplePath,
+        counterexample: details.counterexample,
+        originalError: String(details.errorInstance),
+      }),
+    ).toBe(false);
   });
 
   it("legacy no-details and digest-free details questions keep answering", async () => {

@@ -101,3 +101,13 @@ All test invocations use the shared test-run lock through the coordinator's gate
 ## Extensions
 
 None.
+
+## Pre-lock Harness Correction
+
+Red attempt 2 recorded eight accepted assertion failures and two property failures classified as panic because fast-check assert wrapped the original assertion. Both properties now use check, preserving the same generators, seeds (672091 and 672092), run counts, public calls and assertions. The final assertion includes the seed, shrunk counterexample path, counterexample and original error; non-assertion Error instances still propagate. Attempt 2 retained the empty Uint8Array counterexamples at path 0:0; reports and counterexamples remain unchanged.
+
+The Orca bridge test now extracts the existing --question argument instead of --body. It checks the actual id and details fields before asserting the digest, so a missing digest cannot be confused with an empty fallback transport body. No production protocol change is required. No independent test or discovery command was run for these harness corrections.
+
+## Red and Lock Results
+
+Attempt 3 passed with exit_code 0: ten classifications assertion, failing_tests [], problems []. Attempts 1 (timeout) and 2 (eight assertion, two panic from the property wrapper) remain unchanged. The property seeds and shrunk path 0:0 retain reproducible initial counterexamples. Lock passed with exit_code 0, epoch 1, 680 files, warnings [], names_sources runner 497 and scan 183. Five initially passing expected guards remain executable and unchanged, with their baseline execution pending the full green suite; manual criteria are shown for CP-B/CP-C.
