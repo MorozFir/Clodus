@@ -88,7 +88,9 @@ criteria:
 properties:
   - { ref: "fix-pass-accepts-high#AC-1", test: "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts::fixPassRefusal properties > fix-pass-accepts-high#AC-1 property: a confirmed load-bearing high or critical finding is accepted whatever its category and reporters" }
   - { ref: "fix-pass-accepts-high#AC-2", test: "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts::fixPassRefusal properties > fix-pass-accepts-high#AC-2 property: a finding below high that is not ac-not-met is refused naming the finding" }
-extensions: {}
+extensions:
+  "f-8c94ceb2df07": { tests: ["integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > accepts an absolute worktree root beside the repository outside temporary extraction", "integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > rejects an absolute worktree root outside the repository parent even inside the temporary parent"], epoch: 2 }
+  "f-f16c2ae61f49": { tests: ["integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > accepts an absolute worktree root beside the repository outside temporary extraction", "integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > rejects an absolute worktree root outside the repository parent even inside the temporary parent"], epoch: 2 }
 ```
 
 ## Properties
@@ -112,4 +114,17 @@ None.
 
 ## Extensions
 
-None yet.
+Fix pass 1 reproduces the shared validation-root defect of `f-8c94ceb2df07` and `f-f16c2ae61f49`.
+The new `topic-suite.test.ts` uses a virtual repository beside, rather than beneath, the temporary directory.
+Its absolute `worktree_root` is valid for the repository and invalid for temporary extraction; the inverse test
+rejects a root under the temporary directory that is outside the real repository parent. Both tests exercise
+the public loader with committed YAML returned by the GitRun boundary, without sharing the fixture root with `/tmp`.
+
+- `f-8c94ceb2df07` (epoch 2): validation uses the repository parent - `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > accepts an absolute worktree root beside the repository outside temporary extraction`; `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > rejects an absolute worktree root outside the repository parent even inside the temporary parent`.
+- `f-f16c2ae61f49` (epoch 2): the same shared loader regression - `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > accepts an absolute worktree root beside the repository outside temporary extraction`; `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > rejects an absolute worktree root outside the repository parent even inside the temporary parent`.
+
+Six additional passing contract tests preserve default commands when the file is absent, malformed YAML rejection,
+suite argument validation, unknown-key rejection, Git branch-name validation, and commit context in blob-read errors.
+The final selected test file contains eight tests: the two mapped repros fail on assertions against unchanged
+production, while the six preserved-contract cases pass. No properties, manual criteria or stubs were added.
+Filesystem fault evidence for the unselected mandatory follow-up is recorded in `f-aaf531fd610b-evidence.md`.
