@@ -27,6 +27,9 @@ enables_bolts:
   - tool-guards-mcp-grant-6d7e2dab
   - tool-guards-mcp-policy-6d7e2dab
 owned_paths:
+  - memory-bank/git.yaml
+  - integrations/specsmd/src/git/config/config-trusted-ignored.test.ts
+  - integrations/specsmd/src/git/config/config.ts
   - integrations/specsmd/src/run/start.ts
   - integrations/specsmd/src/git/commands/integrate*.ts
   - integrations/specsmd/src/git/commands/finish*.ts
