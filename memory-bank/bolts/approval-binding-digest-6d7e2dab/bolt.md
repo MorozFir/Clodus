@@ -22,6 +22,10 @@ requires_bolts:
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - docs/ru/approval-binding.md
+  - docs/en/approval-binding.md
+  - integrations/specsmd/src/gate/loop/gate-cli.ts
+  - integrations/specsmd/src/gate/loop/state.ts
   - integrations/specsmd/src/gate/loop/commands-lifecycle*.ts
   - integrations/specsmd/src/gate/loop/types.ts
   - integrations/specsmd/src/run/questions/**
@@ -44,6 +48,12 @@ models:
     rationale: score 7 (2+2+1+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/approval-binding-digest-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-approval-binding-digest-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: approval-binding-digest-6d7e2dab
