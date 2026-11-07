@@ -1,0 +1,64 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "harness-followups-boundary-fixes-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "87a1be07ee880ed633114c4bf7c77b3c5f5698bc",
+  "reviewed_tree": "23047c59bf2852eec3fedb0ce390a192d710c957",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/git/commands/finish-boundary-properties.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed generated literal pathname and tracked/trust/index-state contracts against fixture helpers and public finish; selected tests passed."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-boundary-properties.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed recovered evidence status/commit identity and explicit skip outcomes against fixture contracts; selected test passed."
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/content-boundary.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed both raw NUL streams, empty records, literal trust matching, tracked content hashing and finish caller; non-NUL object-format/hash consumers retain trimming."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/git-run-boundary.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed GitRun argument/result contract and contextual error compatibility; both selected tests passed."
+    },
+    {
+      "file": "integrations/specsmd/src/git/worktree/git-run.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed raw success/error branches, gitText compatibility and existing callers; gitRaw preserves leading and trailing pathname whitespace."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch-boundary-properties.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed fixture-only sentinels, record/ancestor/chained links, malformed/oversized/nonregular records and genuine metadata retry; selected tests passed."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch-reconciliation.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed lexical containment, absolute paths, every ancestor, nonregular final components, exclusive creation, bounded reads, inode identity, schema/command matching and title validation; filesystem errors refuse without echoing file contents as required by AC-2."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed descriptor lifecycle, pending/ambiguous metadata, write/truncate failure, thrown process errors, handle validation, unlink and close paths, and readiness/dispatch callers. Ambiguous and invalid records continue to block retries as required by AC-2."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start.ts",
+      "verdict": "reviewed",
+      "note": "Read full file and prepared-launch caller; internally derived record path receives the absolute coordinator root; existing run/worktree/profile admission remains unchanged."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can an untrusted concurrent process replace a checked reconciliation ancestor before the subsequent path-based open or unlink?",
+      "why_unresolved": "launch-reconciliation.ts:44-49 checks ancestors with lstat, while :111 opens by pathname after validation and launch.ts:251 unlinks by pathname. No ancestor descriptor is retained. Exploitability and attacker capabilities belong to the separate security review; no concurrent mutation was exercised and no live launch was used."
+    }
+  ]
+}
