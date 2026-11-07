@@ -3,7 +3,7 @@
 // RU: История hooks-settings-wiring: `.claude/settings.json` регистрирует точки входа хуков из дизайна 6.1, а
 // RU: зарегистрированные командные строки работают из сеанса, рабочий каталог которого не является рабочим деревом.
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanupTempDirs, makeTempDir } from "../../src/shared/test-helpers.js";
 import {
   BOLT,
@@ -12,10 +12,27 @@ import {
   SETTINGS_PATH,
   SRC_FILE,
   TEST_FILE,
+  settingsCommand,
   V,
 } from "./harness.js";
 
-afterEach(cleanupTempDirs);
+const mockedSettings = vi.hoisted(() => ({
+  text: undefined as string | undefined,
+}));
+
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs")>();
+  return {
+    ...actual,
+    readFileSync: (...args: Parameters<typeof actual.readFileSync>) =>
+      mockedSettings.text ?? actual.readFileSync(...args),
+  };
+});
+
+afterEach(() => {
+  mockedSettings.text = undefined;
+  cleanupTempDirs();
+});
 
 const launcher = (entry: string): string =>
   `"$CLAUDE_PROJECT_DIR"/integrations/specsmd/bin/aidlc-hook ${entry}`;
@@ -25,6 +42,12 @@ const DESIGN_6_1 = {
     PreToolUse: [
       {
         matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash|Agent|AskUserQuestion",
+        hooks: [
+          { type: "command", command: launcher("pre-tool-use"), timeout: 15 },
+        ],
+      },
+      {
+        matcher: "^mcp__",
         hooks: [
           { type: "command", command: launcher("pre-tool-use"), timeout: 15 },
         ],
@@ -148,4 +171,42 @@ describe("hook command lines", () => {
     },
     SCENARIO_TIMEOUT_MS,
   );
+});
+
+describe("settings command selection", () => {
+  function useCommands(commands: readonly string[]): void {
+    mockedSettings.text = JSON.stringify({
+      hooks: {
+        PreToolUse: commands.map((command) => ({
+          hooks: [{ type: "command", command }],
+        })),
+      },
+    });
+  }
+
+  it("accepts identical commands registered by separate matcher groups", () => {
+    const command = launcher("pre-tool-use");
+    useCommands([command, command]);
+    expect(settingsCommand("PreToolUse", "pre-tool-use")).toBe(command);
+  });
+
+  it("accepts one matching command and ignores other entries", () => {
+    const command = launcher("pre-tool-use");
+    useCommands([command, launcher("stop")]);
+    expect(settingsCommand("PreToolUse", "pre-tool-use")).toBe(command);
+  });
+
+  it("rejects distinct matching commands", () => {
+    useCommands([launcher("pre-tool-use"), "/different/hook pre-tool-use"]);
+    expect(() => settingsCommand("PreToolUse", "pre-tool-use")).toThrow(
+      ".claude/settings.json: no single PreToolUse command for pre-tool-use",
+    );
+  });
+
+  it("rejects missing matching commands", () => {
+    useCommands([launcher("stop")]);
+    expect(() => settingsCommand("PreToolUse", "pre-tool-use")).toThrow(
+      ".claude/settings.json: no single PreToolUse command for pre-tool-use",
+    );
+  });
 });

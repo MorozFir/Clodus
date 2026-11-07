@@ -11,11 +11,17 @@ stories:
 created: 2026-11-06T15:43:38Z
 started: 2026-11-07T18:24:37Z
 completed: null
-current_stage: test
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-11-07T18:24:37Z
     artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-07T18:32:02Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-11-07T19:44:41.958Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -34,6 +40,8 @@ owned_paths:
   - integrations/specsmd/src/schema/mcp-policy*
   - memory-bank/mcp-policy.yaml
   - .claude/settings.json
+  - integrations/specsmd/test/e2e/harness.ts
+  - integrations/specsmd/test/e2e/settings.test.ts
 requires_units: []
 blocks: true
 complexity:

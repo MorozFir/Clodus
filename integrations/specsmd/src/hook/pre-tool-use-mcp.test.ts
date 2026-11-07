@@ -136,7 +136,7 @@ describe("MCP policy", () => {
           "bypassPermissions",
           "dontAsk",
         ]) {
-          const tool = `mcp__service_${index}__write_${index * 17 + 3}`;
+          const tool = `mcp__service_${String(index)}__write_${String(index * 17 + 3)}`;
           expect(
             await denied(root, tool, { ...caller, permission_mode }),
           ).toContain(tool);
@@ -201,7 +201,7 @@ describe("MCP policy", () => {
       for (let index = 0; index < 4; index += 1) {
         const reason = await denied(
           root,
-          `mcp__server_${index}__read_${index}`,
+          `mcp__server_${String(index)}__read_${String(index)}`,
         );
         expect(reason).toContain("mcp-policy.yaml");
         expect(reason.length).toBeGreaterThan("mcp-policy.yaml".length);

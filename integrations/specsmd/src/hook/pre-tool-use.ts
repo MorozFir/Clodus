@@ -4,6 +4,11 @@ import { checkBash, checkDecisions } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
 import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
+import {
+  MCP_POLICY_PATH,
+  loadMcpPolicy,
+  matchesMcpPattern,
+} from "./mcp-policy.js";
 import { checkWritePath, type Caller } from "./path-rules.js";
 import {
   ALLOW,
@@ -49,6 +54,30 @@ export async function preToolUse(
   input: HookInput,
   env: HookEnv,
 ): Promise<HookDecision> {
+  const toolName = input.toolName;
+  if (toolName?.startsWith("mcp__")) {
+    // EN: Keep root discovery, policy loading and evaluation inside the same fail-closed boundary.
+    // RU: Поиск корня, загрузка политики и проверка находятся внутри одной границы с запретом при ошибке.
+    try {
+      const root = input.cwd === undefined ? null : findWorktreeRoot(input.cwd);
+      if (root === null) {
+        return deny(
+          `${toolName}: cannot load ${MCP_POLICY_PATH}: project root is unavailable`,
+        );
+      }
+      const patterns = loadMcpPolicy(root);
+      return patterns.some((pattern) => matchesMcpPattern(toolName, pattern))
+        ? ALLOW
+        : deny(
+            `${toolName}: not listed in ${MCP_POLICY_PATH}; MCP write is denied`,
+          );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return deny(
+        `${toolName}: cannot evaluate ${MCP_POLICY_PATH}: ${message}`,
+      );
+    }
+  }
   const vars = env.vars ?? {};
   const guarded =
     input.toolName === "Bash" ||
