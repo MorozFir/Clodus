@@ -9,7 +9,7 @@ stories:
 created: 2026-11-07T13:48:35Z
 started: 2026-11-07T14:52:33Z
 completed: null
-current_stage: verify
+current_stage: report
 stages_completed:
   - name: plan
     completed: 2026-11-07T14:52:33Z
@@ -20,6 +20,9 @@ stages_completed:
   - name: implement
     completed: 2026-11-07T16:34:57.815Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-11-07T16:41:04Z
+    artifact: review-findings.md
 requires_bolts:
   - integration-suite-discover-stability-6d7e2dab
   - integration-suite-hardening-6d7e2dab

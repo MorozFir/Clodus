@@ -1,0 +1,330 @@
+{
+  "bolt": "harness-followups-hardening-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.99,
+      "fingerprint": "4da85bd9af985d8dd92e6fa24d2734256c44ca4e863f4836749e0c94a0b1102b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7b796b90dc1f",
+      "history": [
+        {
+          "at": "2026-11-07T16:39:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T16:41:04Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-4da85bd9af98",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "The invariant clauses of deferred-harness-findings#AC-1 and deferred-harness-findings#AC-3 have finite example matrices but no mapped property-based test; the traceability properties section covers only AC-8.",
+        "confidence": 0.99,
+        "evidence": [
+          {
+            "note": "The properties list maps only AC-8.",
+            "ref": "memory-bank/bolts/harness-followups-hardening-6d7e2dab/vc-02-test-plan.md:114",
+            "role": "test"
+          },
+          {
+            "note": "The Properties section states universal recovery and content-refusal invariants.",
+            "ref": "memory-bank/bolts/harness-followups-hardening-6d7e2dab/vc-01-plan.md:52",
+            "role": "spec"
+          },
+          {
+            "note": "The trusted-prefix tracked-modification matrix uses fixed paths/content.",
+            "ref": "integrations/specsmd/src/git/commands/finish-trusted-ignored.test.ts:193",
+            "role": "test"
+          },
+          {
+            "note": "The recovery matrix uses four fixed evidence states.",
+            "ref": "integrations/specsmd/src/git/commands/integrate-followups.test.ts:53",
+            "role": "test"
+          }
+        ],
+        "impact": "Generated combinations of evidence identity and tracked-path/trust/index-flag state are not checked against these invariants. Existing regression tests observe their main behaviors and pass; this is a property-coverage gap, not a demonstrated production failure.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/finish-trusted-ignored.test.ts",
+          "line_end": 193,
+          "line_start": 193,
+          "snippet": "it.each([\"tracked\", \"staged\", \"skip-worktree\", \"assume-unchanged\"])(",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add bounded generated tests for these two invariants and map them in traceability properties while retaining the existing example regressions.",
+        "repro": {
+          "kind": "property",
+          "language": "text",
+          "sketch": "For any normalized tracked path P, distinct committed/worktree contents C and D, literal trust list T (including a matching prefix), and index visibility flag in {none, skip-worktree, assume-unchanged}, finish SHALL refuse without invoking or recording the suite when P contains D instead of committed C. For any recovered integration and recorded evidence tuple (commit,status), cleanup SHALL require passed evidence for the exact resulting commit or a newly passing execution for that commit; an explicit human skip SHALL remain skipped. Generate paths, trust-prefix collisions, contents and evidence identities and assert observable refusal/cleanup and suite records."
+        },
+        "rule": "deferred-harness-findings#AC-3",
+        "severity": "medium",
+        "spec_ref": "deferred-harness-findings#AC-3",
+        "title": "Recovery and trusted-content invariants lack property tests",
+        "trigger": "Review the properties mapping for the universal recovery exact-commit requirement and the requirement that trusted ignored paths never exempt tracked modifications: only fixed evidence states, fixed paths and fixed content changes are exercised."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4da85bd9af98.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.97,
+      "fingerprint": "9d4f79c6bcb2cf5d8d2cc632e9b746f5022f9f584b37e7c7b2256fc1992714b6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f50e699d9864",
+      "history": [
+        {
+          "at": "2026-11-07T16:39:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T16:41:04Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9d4f79c6bcb2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "The ignored-file enumeration strips leading whitespace from its first pathname, so an untrusted ignored path can be mistaken for an explicitly trusted different path.",
+        "confidence": 0.97,
+        "evidence": [
+          {
+            "note": "The new -z pathname stream goes through the text helper before splitting into literal records.",
+            "ref": "integrations/specsmd/src/git/suite/content-boundary.ts:15-23",
+            "role": "source"
+          },
+          {
+            "note": "Verbatim: return result.stdout.trim(); A read-only invocation with stdout \" cache/input.json\\0\" returned \"cache/input.json\\0\".",
+            "ref": "integrations/specsmd/src/git/worktree/git-run.ts:49",
+            "role": "source"
+          },
+          {
+            "note": "Verbatim: if (!entry.endsWith(\"/\")) trusted ||= path === entry; The corrupted name is compared as the literal trust key.",
+            "ref": "integrations/specsmd/src/git/suite/content-boundary.ts:35",
+            "role": "sink"
+          },
+          {
+            "note": "Use a status-checked raw stdout path for NUL records, e.g. const ignored = (await run([...], { cwd })).stdout; preserve every pathname character and retain contextual refusal on nonzero status.",
+            "ref": "integrations/specsmd/src/git/suite/content-boundary.ts:15",
+            "role": "missing-guard"
+          },
+          {
+            "note": "An empty hidden list allows cached passing evidence to be reused or suite execution to proceed.",
+            "ref": "integrations/specsmd/src/git/commands/finish.ts:136-156",
+            "role": "sink"
+          },
+          {
+            "note": "The contract permits only ignored untracked paths matched by the committed literal list.",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/decisions/finish-trusted-ignored-paths.md:10",
+            "role": "spec"
+          },
+          {
+            "note": "Read-only run against the existing built helper with mock ls-files stdout \" CLAUDE.local.md\\0CLAUDE.local.md\\0\", empty ls-tree, sha1 format and trust [\"CLAUDE.local.md\"] returned []; existing CLAUDE.local.md supplied the canonical in-root counterpart. No repository files were changed.",
+            "ref": "integrations/specsmd/src/git/suite/content-boundary.ts:23-47",
+            "role": "test"
+          }
+        ],
+        "impact": "Finish can run or reuse passing suite evidence while untrusted ignored content remains, violating literal-path trust. This needs a specifically named leading-whitespace ignored input and a corresponding existing trusted path; a trusted leading-space path without that counterpart instead causes a false refusal.",
+        "location": {
+          "file": "integrations/specsmd/src/git/suite/content-boundary.ts",
+          "line_end": 20,
+          "line_start": 15,
+          "snippet": "const ignored = await gitText(",
+          "symbol": "hiddenContentChanges"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Preserve raw NUL-delimited pathname bytes/characters when enumerating ignored content; perform exit-status/context handling without trimming the record stream.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"refuses an ignored leading-space alias of a trusted file\", async () => { const { env, probe } = fixture([\"cache/input.json\"]); writeAndCommit(env.topicDir, { \".gitignore\": \" cache/\\ncache/\\n\" }); writeFiles(env.topicDir, { \" cache/input.json\": \"untrusted\\n\", \"cache/input.json\": \"trusted\\n\" }); const run = await finish(env); expect(run.code).toBe(3); expect(probe.calls()).toEqual([]); expect(run.err + run.out).toContain(\" cache/input.json\"); });"
+        },
+        "rule": "deferred-harness-findings#AC-3",
+        "severity": "medium",
+        "spec_ref": "deferred-harness-findings#AC-3",
+        "title": "Trimming the ignored-path stream changes the first literal pathname",
+        "trigger": "The only ignored files are \" cache/input.json\" and \"cache/input.json\", both exist inside the repository, and committed suite.trusted_ignored_paths is [\"cache/input.json\"]. Git emits the leading-space name first. gitText trims its leading space; both records subsequently name the trusted file."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9d4f79c6bcb2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "a56b2662215ef58715d44d5e343a371767434ad037bd81e8e56d341b08224b4b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "09e906651be5",
+      "history": [
+        {
+          "at": "2026-11-07T16:39:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T16:41:04Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-a56b2662215e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "Author of a cloned repository controlling the bolt run directory and symlink target",
+          "gain": "Disclosure of outside credential contents into launch output and its tool transcript"
+        },
+        "category": "path-traversal",
+        "claim": "The existing-record branch follows a repository-controlled symlink and embeds the target file contents verbatim in a launch error.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "The newly supplied reconciliationPath is the predictable repository-local run path.",
+            "ref": "integrations/specsmd/src/run/start.ts:165-175",
+            "role": "source"
+          },
+          {
+            "note": "Preparation writes brief and profile but does not replace or validate terminal-reconciliation.json.",
+            "ref": "integrations/specsmd/src/run/start.ts:647-659",
+            "role": "source"
+          },
+          {
+            "note": "EEXIST is treated as a trusted record without checking file type, canonical containment or content provenance before readFile follows links.",
+            "ref": "integrations/specsmd/src/run/launch.ts:216-220",
+            "role": "missing-guard"
+          },
+          {
+            "note": "The full target contents are interpolated into RunRefusedError.",
+            "ref": "integrations/specsmd/src/run/launch.ts:220",
+            "role": "sink"
+          },
+          {
+            "note": "Typed error.message is emitted verbatim to stderr and to the JSON error result.",
+            "ref": "integrations/specsmd/src/shared/cli.ts:347-361",
+            "role": "sink"
+          },
+          {
+            "note": "Filesystem paths are canonicalized; following symlinks outside the workspace is denied.",
+            "ref": "memory-bank/standards/system-architecture.md:52-53",
+            "role": "rule"
+          }
+        ],
+        "impact": "A cloned repository author can cause local credential contents to enter terminal logs and tool transcripts, exposing data outside the repository to their readers or configured processing service. Severity is medium because exploitation requires the planted symlink, a usable target path and an ordinary prepared launch; no direct network transmission is implemented here. Protected on-disk credentials are not themselves a finding under secrets-on-disk; this path discloses them (G1/G4).",
+        "location": {
+          "file": "integrations/specsmd/src/run/launch.ts",
+          "line_end": 220,
+          "line_start": 220,
+          "snippet": "`terminal creation requires reconciliation at ${path}: ${evidence}; ${instruction}`,",
+          "symbol": "createTerminal"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse symlink or otherwise untrusted existing records without reading their targets, enforce containment for the record and its ancestors, and keep arbitrary file contents out of launch diagnostics. Preserve actionable reconciliation metadata for genuine records.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "Extend the existing public prepared-launch fixture: write a sentinel credential file outside fixture.root; symlink it at join(fixture.root, \"memory-bank/bolts\", B.short, \"run/terminal-reconciliation.json\"); invoke launch with --json. Assert refusal, zero terminal-create calls, and that neither stdout nor stderr contains the sentinel. Current code emits the sentinel via the EEXIST branch."
+        },
+        "rule": "CWE-59",
+        "severity": "medium",
+        "spec_ref": "deferred-harness-findings#AC-10",
+        "title": "Reconciliation symlink exposes outside files through launch diagnostics",
+        "trigger": "Before a prepared two-step Orca run is launched, place memory-bank/bolts/<bolt>/run/terminal-reconciliation.json as a symlink to an outside readable credential file, such as ~/.aws/credentials. Run aidlc-run launch <bolt> --json. Exclusive creation returns EEXIST for the symlink; readFile follows it and the refusal prints its contents without creating a terminal."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a56b2662215e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
