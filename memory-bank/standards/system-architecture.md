@@ -62,5 +62,5 @@ tools, data access and narrow LLM operations.
 - **Audit log**: `.clodus/audit.log` (JSON lines): timestamp, tool, arguments hash, result status;
   no content.
 - **HTTP mode**: bearer token mandatory; localhost bind by default; TLS terminated by reverse proxy.
-- **Supply chain**: `govulncheck` and `npm audit` in CI; SBOM and release signing (cosign) via GoReleaser.
+- **Supply chain**: `govulncheck` and `npm audit` in CI are planned, not implemented; SBOM and release signing (cosign) via GoReleaser are planned.
 - **Secrets**: credentials only from env or OS keychain (see `tech-stack.md`).

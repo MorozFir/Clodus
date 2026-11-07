@@ -44,7 +44,8 @@
 Выбор профиля при `init`: `profile` из переопределения bolt, если задан; иначе единственный профиль, все файлы `detect`
 которого существуют; иначе `default_profile`; иначе код завершения `5` с сообщением
 `no profile detected and no default_profile is set; set default_profile in memory-bank/verification.yaml`. В этом
-репозитории профиль `ts` обнаруживается по `integrations/specsmd/package.json`; у `go` пока нет `go.mod`.
+репозитории обнаруживаются оба профиля: `ts` по `integrations/specsmd/package.json` и `go` по корневому `go.mod`.
+Поскольку подходит более одного профиля, применяется `default_profile: ts`, если bolt явно не выбрал профиль.
 
 ### 3.2 Ключи профиля
 

@@ -3,18 +3,21 @@ id: supply-chain-notices-6d7e2dab
 unit: supply-chain
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - third-party-notices-scope
   - stale-statements
 created: 2026-11-06T15:43:38Z
-started: null
+started: 2026-11-07T19:00:42Z
 completed: null
-current_stage: plan
+current_stage: test
 stages_completed:
   - name: plan
     completed: 2026-11-07T18:31:36Z
     artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-11-07T19:04:52Z
+    artifact: implementation-walkthrough.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
