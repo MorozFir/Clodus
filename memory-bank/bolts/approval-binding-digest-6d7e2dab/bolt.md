@@ -3,15 +3,18 @@ id: approval-binding-digest-6d7e2dab
 unit: approval-binding
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - checkpoint-digest
   - question-artifact-digest
 created: 2026-11-06T15:43:38Z
-started: null
+started: 2026-11-07T18:31:03Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T18:31:03Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
