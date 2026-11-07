@@ -3,14 +3,29 @@ id: harness-followups-boundary-fixes-6d7e2dab
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - literal-path-and-reconciliation-boundaries
-created: 2026-11-07T16:48:10Z
-started: null
-completed: null
+created: 2026-11-07T16:48:10.000Z
+started: 2026-11-07T17:04:38.000Z
+completed: "2026-11-07T18:03:00Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T17:04:38.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-07T17:24:02.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-11-07T17:59:34.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-11-07T17:59:34.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-11-07T18:02:34Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - harness-followups-hardening-6d7e2dab
 enables_bolts:
@@ -50,6 +65,12 @@ models:
     rationale: score 6 (2+1+1+2), risk security -> low+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/harness-followups-boundary-fixes-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-harness-followups-boundary-fixes-6d7e2dab
+  base_commit: 87a1be07ee880ed633114c4bf7c77b3c5f5698bc
 ---
 
 # Bolt: harness-followups-boundary-fixes-6d7e2dab

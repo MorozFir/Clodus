@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { lstat, readlink, realpath, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
-import { gitText } from "../worktree/git-run.js";
+import { gitRaw, gitText } from "../worktree/git-run.js";
 import type { GitRun } from "../worktree/types.js";
 
 // EN: Inspect content independently of index flags and include ignored untracked files.
@@ -12,7 +12,7 @@ export async function hiddenContentChanges(
   commit: string,
   trustedIgnored: readonly string[] = [],
 ): Promise<string[]> {
-  const ignored = await gitText(
+  const ignored = await gitRaw(
     run,
     cwd,
     ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
@@ -46,7 +46,7 @@ export async function hiddenContentChanges(
     }
     if (!trusted) changed.add(path);
   }
-  const listed = await gitText(
+  const listed = await gitRaw(
     run,
     cwd,
     ["ls-tree", "-r", "-z", commit],
