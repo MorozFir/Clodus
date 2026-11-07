@@ -22,6 +22,27 @@ requires_bolts:
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - docs/ru/cost-visibility.md
+  - docs/en/cost-visibility.md
+  - integrations/specsmd/src/schema/model-run.schema.json
+  - integrations/specsmd/src/run/cli.test.ts
+  - integrations/specsmd/src/run/cli.ts
+  - integrations/specsmd/src/run/execution-config.test.ts
+  - integrations/specsmd/src/run/execution-config.ts
+  - integrations/specsmd/src/run/finish.test.ts
+  - integrations/specsmd/src/run/finish.ts
+  - integrations/specsmd/src/models/runs/transcript.test.ts
+  - integrations/specsmd/src/models/runs/transcript.ts
+  - integrations/specsmd/src/models/runs/usage.test.ts
+  - integrations/specsmd/src/models/runs/usage.ts
+  - integrations/specsmd/src/models/runs/log.test.ts
+  - integrations/specsmd/src/models/runs/log.ts
+  - integrations/specsmd/src/models/runs/types.test.ts
+  - integrations/specsmd/src/models/runs/types.ts
+  - integrations/specsmd/src/models/runs/commands.test.ts
+  - integrations/specsmd/src/models/runs/commands.ts
+  - integrations/specsmd/src/models/runs/capture.test.ts
+  - integrations/specsmd/src/models/runs/capture.ts
   - integrations/specsmd/src/run/cost/**
   - integrations/specsmd/src/run/status*.ts
   - integrations/specsmd/src/models/report/**

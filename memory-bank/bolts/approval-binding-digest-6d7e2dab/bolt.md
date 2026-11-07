@@ -22,6 +22,10 @@ requires_bolts:
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - docs/ru/approval-binding.md
+  - docs/en/approval-binding.md
+  - integrations/specsmd/src/gate/loop/gate-cli.ts
+  - integrations/specsmd/src/gate/loop/state.ts
   - integrations/specsmd/src/gate/loop/commands-lifecycle*.ts
   - integrations/specsmd/src/gate/loop/types.ts
   - integrations/specsmd/src/run/questions/**
