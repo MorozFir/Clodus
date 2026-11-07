@@ -34,6 +34,7 @@ requires_bolts:
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - integrations/specsmd/src/run/integration.ts
   - docs/ru/cost-visibility.md
   - docs/en/cost-visibility.md
   - integrations/specsmd/src/schema/model-run.schema.json

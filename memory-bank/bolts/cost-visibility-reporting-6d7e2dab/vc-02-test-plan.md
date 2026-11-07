@@ -75,7 +75,12 @@ properties:
     test: "integrations/specsmd/src/run/cost/warning.test.ts::bolt cost visibility > bounded costs preserve sums unknown counts and one event under replay property"
   - ref: "cache-metrics-report#AC-3"
     test: "integrations/specsmd/src/models/report/cache-visibility.test.ts::cache visibility > bounded TTL accounting conserves writes input and prices property"
-extensions: {}
+extensions:
+  "f-4205902beade":
+    tests:
+      - "integrations/specsmd/src/run/finish.test.ts::finish warning clean-worktree boundary > integrates a completed isolated bolt after a new crossing and commits only warning metadata"
+      - "integrations/specsmd/src/run/finish.test.ts::finish warning branch persistence boundary > integrates a completed bolt with an existing committed crossing event and retains one durable event"
+    epoch: 3
 ```
 
 ## Properties
@@ -99,7 +104,9 @@ Auxiliary executable evidence (outside the planned red list): `integrations/spec
 
 ## Extensions
 
-None.
+- `f-4205902beade` (epoch 3): Crossing event leaves finish integration with an untracked file - `integrations/specsmd/src/run/finish.test.ts::finish warning clean-worktree boundary > integrates a completed isolated bolt after a new crossing and commits only warning metadata`
+
+The added repro uses a committed completed isolated bolt and a clean topic with a committed USD 21 record, without a preexisting warning event. No IntegrationSteps are replaced. The existing process fixture routes aidlc-git to its real CLI/domain handler with real git repositories; the real clean-worktree guard executes. Expected behavior is successful integration, durable tracked metadata-only warning bytes, completed lifecycle, a clean topic/index and unchanged unrelated configuration. No ignore or trust paths are changed. The coordinator runs the extension red gate under the shared test-run lock; the test author has not run it. Only the high finding is covered by this extension; the human-deferred medium and low findings remain unchanged.
 
 ## Compatibility amendment before CP-B
 
@@ -112,3 +119,9 @@ The coordinator verified the primary [TypeScript SDK usage types](https://raw.gi
 ## Narrow callback syntax amendment
 
 At 2026-11-07T19:26:17Z, conflict `c-c3a3b3c1fac7` was reviewed after its coordinator resolution restored extending-tests. Only five callbacks in warning.test.ts were amended: the notification failure callback now returns Promise.reject with the identical Error, and four transport doubles now return Promise.resolve with their identical result objects. Arguments, asynchronous rejection behavior, test names and assertions are unchanged. This removes require-await violations without changing the acceptance oracle. Red attempt 3 and existing lock history remain preserved; the coordinator performs the amendment lock. No tests or gates were run for this amendment.
+
+### Existing committed crossing event variant
+
+- `f-4205902beade` (epoch 3): Crossing metadata already committed on the isolated branch - `integrations/specsmd/src/run/finish.test.ts::finish warning branch persistence boundary > integrates a completed bolt with an existing committed crossing event and retains one durable event`
+
+The second real-boundary repro commits the USD 21 record before creating the isolated branch, so both worktrees inherit identical usage. It creates and explicitly commits the branch event through evaluateBoltCost with a hermetic notifier, while topic has no event. Finish then crosses independently in topic. Expected integration retains one valid durable metadata event without add/add conflicts, changes to ignores, dirty worktrees or weakened guards. Either valid delivery snapshot may be retained; remote exactly-once delivery is not asserted. The 120000 ms per-test timeout matches existing real Git/isolation fixture tests in finish.test.ts: they create repositories/worktrees and execute full integration with fixture checks, unlike pure unit tests. No global timeout, resource limit or suite command is changed.

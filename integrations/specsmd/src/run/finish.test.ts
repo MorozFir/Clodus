@@ -48,6 +48,7 @@ import { runModelsCli } from "../models/cli/main.js";
 import { serializeRunRecord, validateRunRecord } from "../models/runs/log.js";
 import { makeRecord } from "../models/runs/test-helpers.js";
 import { finishRun } from "./finish.js";
+import { evaluateBoltCost } from "./cost/warning.js";
 import type { IntegrationSteps } from "./integration.js";
 import type { RunEntry as SchedulerRunEntry } from "./scheduler/types.js";
 import { GIT_ENTRY } from "./start.js";
@@ -1230,4 +1231,211 @@ describe("finish cost warning integration", () => {
       expect.any(String),
     );
   });
+});
+
+describe("finish warning clean-worktree boundary", () => {
+  it("integrates a completed isolated bolt after a new crossing and commits only warning metadata", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const worktree = await workedBolt(fixture, fake, B.simple);
+    const boltTip = gitSync(worktree, "rev-parse", "HEAD");
+    const warningPath = `memory-bank/bolts/${B.simple}/cost-warning.json`;
+    const logPath = `memory-bank/bolts/${B.simple}/model-runs.jsonl`;
+    const unrelatedPaths = [
+      "memory-bank/execution.yaml",
+      "memory-bank/model-selection.yaml",
+      ".specsmd/aidlc/model-catalog.yaml",
+      ".gitignore",
+    ];
+    const unrelated = unrelatedPaths.map((path) => ({
+      path,
+      content: readFileSync(join(fixture.root, path), "utf8"),
+    }));
+    writeFiles(fixture.root, {
+      [logPath]: serializeRunRecord(
+        makeRecord({ bolt: B.simple, cost_usd: 21 }),
+      ),
+    });
+    gitSync(fixture.root, "add", "--", logPath);
+    gitSync(
+      fixture.root,
+      "commit",
+      "-q",
+      "-m",
+      "chore(core): record prior execution cost",
+    );
+    expect(gitSync(fixture.root, "status", "--porcelain")).toBe("");
+    expect(gitSync(worktree, "status", "--porcelain")).toBe("");
+    expect(existsSync(join(fixture.root, warningPath))).toBe(false);
+    expect(
+      gitSync(worktree, "show", `HEAD:memory-bank/bolts/${B.simple}/bolt.md`),
+    ).toMatch(/^status: complete$/m);
+
+    const run = await runRun(
+      fixture,
+      ["finish", B.simple, "--outcome", "completed", "--json"],
+      { exec: fake.exec, env: cleanEnv() },
+    );
+
+    expect(run.code, `${run.stdout}\n${run.stderr}`).toBe(0);
+    expect(mergedTip(fixture, B.simple)).toBe(boltTip);
+    expect((await schedulerRuns(fixture.root)).at(-1)).toMatchObject({
+      bolt: B.simple,
+      status: "integrated",
+      ended: NOW,
+    });
+    const warningText = readFileSync(join(fixture.root, warningPath), "utf8");
+    const warning: unknown = JSON.parse(warningText);
+    expect(warning).toMatchObject({
+      bolt: B.simple,
+      known_total_usd: 21,
+      threshold_usd: 20,
+      unknown_count: 1,
+      warning: true,
+      delivery: "unknown",
+      ts: expect.any(String),
+    });
+    expect(Object.keys(warning as Record<string, unknown>).sort()).toEqual(
+      [
+        "bolt",
+        "known_total_usd",
+        "unknown_count",
+        "threshold_usd",
+        "warning",
+        "delivery",
+        "ts",
+      ].sort(),
+    );
+    expect(gitSync(fixture.root, "ls-files", "--", warningPath)).toBe(
+      warningPath,
+    );
+    expect(gitSync(fixture.root, "show", `HEAD:${warningPath}`)).toBe(
+      warningText.trimEnd(),
+    );
+    expect(jsonLines(runsLog(fixture.root, B.simple))).toHaveLength(2);
+    expect(gitSync(fixture.root, "status", "--porcelain")).toBe("");
+    expect(gitSync(fixture.root, "diff", "--cached", "--name-only")).toBe("");
+    for (const { path, content } of unrelated) {
+      expect(readFileSync(join(fixture.root, path), "utf8"), path).toBe(
+        content,
+      );
+      expect(gitSync(fixture.root, "show", `HEAD:${path}`), path).toBe(
+        content.trimEnd(),
+      );
+    }
+  }, 120_000);
+});
+
+describe("finish warning branch persistence boundary", () => {
+  it("integrates a completed bolt with an existing committed crossing event and retains one durable event", async () => {
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const logPath = `memory-bank/bolts/${B.simple}/model-runs.jsonl`;
+    const warningPath = `memory-bank/bolts/${B.simple}/cost-warning.json`;
+    writeFiles(fixture.root, {
+      [logPath]: serializeRunRecord(
+        makeRecord({ bolt: B.simple, cost_usd: 21 }),
+      ),
+    });
+    gitSync(fixture.root, "add", "--", logPath);
+    gitSync(
+      fixture.root,
+      "commit",
+      "-q",
+      "-m",
+      "chore(core): record prior execution cost",
+    );
+    const worktree = await workedBolt(fixture, fake, B.simple);
+    const configBefore = readFileSync(
+      join(fixture.root, "memory-bank/execution.yaml"),
+      "utf8",
+    );
+    const ignoreBefore = readFileSync(join(fixture.root, ".gitignore"), "utf8");
+    await evaluateBoltCost({
+      root: worktree,
+      bolt: B.simple,
+      env: {},
+      now: () => "2026-11-01T12:00:00Z",
+      notify: () => Promise.resolve(),
+    });
+    const captured = JSON.parse(
+      readFileSync(join(worktree, warningPath), "utf8"),
+    ) as Record<string, unknown>;
+    expect(captured).toMatchObject({
+      bolt: B.simple,
+      known_total_usd: 21,
+      threshold_usd: 20,
+      warning: true,
+      unknown_count: 0,
+      delivery: "sent",
+    });
+    gitSync(worktree, "add", "--", warningPath);
+    gitSync(
+      worktree,
+      "commit",
+      "-q",
+      "-m",
+      "chore(core): record crossing metadata",
+    );
+    const boltTip = gitSync(worktree, "rev-parse", "HEAD");
+    expect(gitSync(worktree, "status", "--porcelain")).toBe("");
+    expect(gitSync(fixture.root, "status", "--porcelain")).toBe("");
+    expect(existsSync(join(fixture.root, warningPath))).toBe(false);
+
+    const run = await runRun(
+      fixture,
+      ["finish", B.simple, "--outcome", "completed", "--json"],
+      { exec: fake.exec, env: cleanEnv() },
+    );
+
+    expect(run.code, `${run.stdout}\n${run.stderr}`).toBe(0);
+    expect(mergedTip(fixture, B.simple)).toBe(boltTip);
+    expect((await schedulerRuns(fixture.root)).at(-1)).toMatchObject({
+      bolt: B.simple,
+      status: "integrated",
+      ended: NOW,
+    });
+    const retainedText = readFileSync(join(fixture.root, warningPath), "utf8");
+    const retained = JSON.parse(retainedText) as Record<string, unknown>;
+    expect(retained).toMatchObject({
+      bolt: B.simple,
+      known_total_usd: 21,
+      threshold_usd: 20,
+      warning: true,
+      ts: expect.any(String),
+    });
+    expect([0, 1]).toContain(retained["unknown_count"]);
+    expect(["sent", "unknown", "undelivered"]).toContain(retained["delivery"]);
+    expect(Object.keys(retained).sort()).toEqual(
+      [
+        "bolt",
+        "known_total_usd",
+        "unknown_count",
+        "threshold_usd",
+        "warning",
+        "delivery",
+        "ts",
+      ].sort(),
+    );
+    expect(gitSync(fixture.root, "ls-files", "--", warningPath)).toBe(
+      warningPath,
+    );
+    expect(gitSync(fixture.root, "show", `HEAD:${warningPath}`)).toBe(
+      retainedText.trimEnd(),
+    );
+    expect(
+      readdirSync(join(fixture.root, "memory-bank/bolts", B.simple)).filter(
+        (name) => name === "cost-warning.json",
+      ),
+    ).toHaveLength(1);
+    expect(jsonLines(runsLog(fixture.root, B.simple))).toHaveLength(2);
+    expect(gitSync(fixture.root, "status", "--porcelain")).toBe("");
+    expect(gitSync(fixture.root, "diff", "--cached", "--name-only")).toBe("");
+    expect(
+      readFileSync(join(fixture.root, "memory-bank/execution.yaml"), "utf8"),
+    ).toBe(configBefore);
+    expect(readFileSync(join(fixture.root, ".gitignore"), "utf8")).toBe(
+      ignoreBefore,
+    );
+  }, 120_000);
 });
