@@ -7,12 +7,12 @@
 - **Bolt:** `integration-suite-hardening-6d7e2dab`
 - **Rounds:** 1
 - **Last decision:** done (single-round)
-- **Open load-bearing:** 3
+- **Open load-bearing:** 1
 
 | Status | Count |
 |---|---|
-| OPEN | 9 |
-| FIXED | 0 |
+| OPEN | 7 |
+| FIXED | 2 |
 | REFUTED | 0 |
 | ACCEPTED | 0 |
 
@@ -31,30 +31,6 @@
 | 1 | security: ok, functional: ok, edge-case: ok | done | single-round | 3 | none |
 
 ## Open load-bearing
-
-### f-8c94ceb2df07
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/git/suite/topic-suite.ts:50 (suiteCommandsAt)`
-- **Title:** Topic suite config validated against a temp dir: absolute worktree\_root refused
-- **Spec:** `continue-uses-topic-suite#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f16c2ae61f49
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/git/suite/topic-suite.ts:38 (suiteCommandsAt)`
-- **Title:** Topic suite loader rejects a valid absolute worktree\_root, integrate exits 7
-- **Spec:** `continue-uses-topic-suite#AC-1`
-- **Tests:** none
-- **Resolution:** none
 
 ### f-aaf531fd610b
 
@@ -146,7 +122,29 @@
 
 ## Fixed
 
-none
+### f-8c94ceb2df07
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/git/suite/topic-suite.ts:50 (suiteCommandsAt)`
+- **Title:** Topic suite config validated against a temp dir: absolute worktree\_root refused
+- **Spec:** `continue-uses-topic-suite#AC-1`
+- **Tests:** `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > accepts an absolute worktree root beside the repository outside temporary extraction`, `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > rejects an absolute worktree root outside the repository parent even inside the temporary parent`
+- **Resolution:** fixed by gate in round 1
+
+### f-f16c2ae61f49
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/git/suite/topic-suite.ts:38 (suiteCommandsAt)`
+- **Title:** Topic suite loader rejects a valid absolute worktree\_root, integrate exits 7
+- **Spec:** `continue-uses-topic-suite#AC-1`
+- **Tests:** `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > accepts an absolute worktree root beside the repository outside temporary extraction`, `integrations/specsmd/src/git/suite/topic-suite.test.ts::topic suite validation root > rejects an absolute worktree root outside the repository parent even inside the temporary parent`
+- **Resolution:** fixed by gate in round 1
 
 ## Refuted
 

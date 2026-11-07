@@ -31,3 +31,13 @@ The executor opened conflict `c-be31c702bddf`; the coordinator resolved it as `t
 Coordinator reply `msg_e078aefde13c` authorizes the same test-author context to make only minimal lint corrections,
 preserving names, inputs and behavioral assertions, followed by the supported amendment lock and green gate.
 The test-author owns this correction; the executor and implementer do not edit locked tests.
+
+The amendment lock created epoch 3, 660 files, no warnings. Implementation commit: `d7d74ce9`.
+Green attempt 2 failed the same pre-existing discover property test as historical green attempt 0-2.
+Green attempt 3 passed all configured checks and marked both selected findings FIXED in round 1; there was no
+new review round. Reviewed tree: `f3d25b2bb13b249ea42bf04ebe0cebae73a31d95`.
+
+Coordinator message `msg_c7c98651d0c7` records blocking follow-up bolt
+`harness-followups-hardening-6d7e2dab`, committed on the topic branch as `2f37e65f`.
+It includes the five deferred findings and mandatory `f-aaf531fd610b`; this bolt's `enables_bolts` now names it.
+No topic merge or synchronization was performed in this bolt worktree.

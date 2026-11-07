@@ -103,5 +103,21 @@ consequence of the validation-root fix; unselected `f-aaf531fd610b` remains subj
 with its pre-fix filesystem evidence preserved separately. No test, lock, ledger or historical usage record was
 changed by this implementation.
 
+The first fix-pass green gate passed tamper, build and typecheck, then failed lint on the new locked regression
+file (`require-await` and `no-unsafe-assignment`). Conflict `c-be31c702bddf` was resolved as `test-wrong` by the
+coordinator with recommendation. The minimal test-only correction preserves every name, input and behavioral
+assertion; targeted tests (8/8), lint and typecheck then passed. The supported amendment lock created epoch 3
+with 660 files, no warnings, and the prior epochs and red evidence preserved.
+
+Green attempt 2 passed tamper, build, typecheck and lint, but the full suite failed the pre-existing property test
+`integrations/specsmd/src/models/cli/discover.test.ts::discover command > any candidate id is rejected exactly when it fails the id pattern (property)`.
+The same test failed the initial implementation's `green-0-2.json`. No test in the bolt's six files failed in
+attempt 2. Stability and coverage were skipped after the suite failure.
+
+Green attempt 3 passed (`green-1-3.json`, exit 0): tamper, build, typecheck, lint, full tests, three stability runs
+and coverage. No failing, flaky or unreported tests remained. Changed-line coverage is 142/148 (0.9595), changed-branch
+coverage 24/27 (0.8889); the loader's 52 changed lines are covered. The gate marked both selected findings FIXED
+and returned to reporting in round 1, without another review round.
+
 Validation of the fix: the six bolt test files pass (18 tests, including all eight loader tests), and the build and
 typecheck pass. The full green gate remains the executor's next step.
