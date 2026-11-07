@@ -127,7 +127,15 @@ criteria:
   "launcher-tests-umask#AC-1": { manual: "test-only change; the tests launchers.test.ts::launcher mode check > launcher-tests-umask#AC-1 and launcher.test.ts stay in the files and run in the green full-suite run under umask 002 (worktree launchers are 0o775)" }
   "launcher-tests-umask#AC-2": { manual: "test-only change; launchers.test.ts::launcher mode check > launcher-tests-umask#AC-2 (0o644 and 0o664 copies fail the check) stays in the file and runs in the green full-suite run" }
 properties: []
-extensions: {}
+extensions:
+  "f-5a73a638896b":
+    epoch: 2
+    tests:
+      - "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b launches the recorded run in readiness order with JSON wait and substituted terminal"
+      - "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness exit exits 3 naming the terminal without sending the task"
+      - "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness unsatisfied exits 3 naming the terminal without sending the task"
+      - "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness timeout exits 3 naming the terminal without sending the task"
+      - "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b successful text output identifies the launched terminal"
 ```
 
 ## Properties
@@ -140,4 +148,24 @@ none
 
 ## Extensions
 
-none
+`f-5a73a638896b` (epoch 2): public launch command - `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b launches the recorded run in readiness order with JSON wait and substituted terminal`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness exit exits 3 naming the terminal without sending the task`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness unsatisfied exits 3 naming the terminal without sending the task`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness timeout exits 3 naming the terminal without sending the task`, `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b successful text output identifies the launched terminal`
+
+Five additive tests call `runRunCli` after an Orca run is recorded by `start`. They require the public
+`aidlc-run launch <bolt>` command to execute prepare, JSON readiness wait and worker-start in order,
+substitute the terminal handle, use a process timeout above the wait timeout, return the terminal in
+JSON/text output and refuse three readiness failure outcomes with exit 3 before sending the task.
+No production code or existing locked tests changed; no property tests, manual criteria or stubs added.
+
+The JSON wait assertion also covers the mandatory correction associated with unselected
+`f-c3112bb97bed`; it does not select that finding or claim a gate disposition for it.
+
+Migration provenance: the developer authorized continuation under the inherited Codex runtime default
+on 2026-11-07. The coordinator reported historical resolution `verify.test-author --client codex`
+as definition model `opus`, effort `high`, client effort null; this is historical configuration,
+not actual runtime usage. The runtime does not expose an exact model identifier or effort to this
+role context; neither is fabricated or substituted into historical records.
+
+Focused verification before implementation: `npx vitest run src/run/launch-public.test.ts --reporter=verbose`
+reported five assertion failures: public command returned exit 2 (`unknown command "launch"`),
+where success expects 0 and readiness failures expect 3. The tests compile without import or syntax errors.
+

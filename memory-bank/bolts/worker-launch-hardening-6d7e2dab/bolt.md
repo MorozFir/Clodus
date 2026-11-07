@@ -37,6 +37,8 @@ enables_bolts:
   - tool-guards-mcp-policy-6d7e2dab
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - integrations/specsmd/src/run/cli.ts
+  - integrations/specsmd/src/run/cli.test.ts
   - integrations/specsmd/src/run/profile*.ts
   - integrations/specsmd/src/run/launch*.ts
   - integrations/specsmd/src/run/brief*.ts
