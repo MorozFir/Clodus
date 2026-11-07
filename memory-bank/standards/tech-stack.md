@@ -34,7 +34,7 @@ or MCP.
 
 ## Infrastructure & Deployment
 - **GoReleaser**: release binaries for linux / darwin / windows, amd64 / arm64.
-- **Docker image**: published alongside releases for CI usage.
+- **Docker image**: publication alongside releases for future CI usage is planned, not implemented.
 - **Services**: Qdrant + mem0 server, self-hosted via `deploy/compose.yaml` (local or shared team host).
 - **Local state**: embedded SQLite (`.clodus/state.db`).
 - See `data-stack.md`.

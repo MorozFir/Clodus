@@ -44,7 +44,8 @@ command exits with code `5`.
 Profile selection at `init`: the `profile` of the bolt override when given; otherwise the single profile whose `detect`
 files all exist; otherwise `default_profile`; otherwise exit code `5` with the message
 `no profile detected and no default_profile is set; set default_profile in memory-bank/verification.yaml`. In this
-repository the `ts` profile is detected by `integrations/specsmd/package.json`; `go` has no `go.mod` yet.
+repository both profiles are detected: `ts` by `integrations/specsmd/package.json` and `go` by the root `go.mod`.
+Because more than one profile matches, `default_profile: ts` applies unless the bolt explicitly selects a profile.
 
 ### 3.2 Profile keys
 

@@ -3,15 +3,24 @@ id: supply-chain-notices-6d7e2dab
 unit: supply-chain
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - third-party-notices-scope
   - stale-statements
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-07T19:00:42.000Z
+completed: "2026-11-07T19:07:42Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T18:31:36.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-11-07T19:04:52.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-11-07T19:07:36.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -44,6 +53,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/supply-chain-notices-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-supply-chain-notices-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: supply-chain-notices-6d7e2dab
