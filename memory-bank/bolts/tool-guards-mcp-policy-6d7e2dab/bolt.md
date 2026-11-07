@@ -37,6 +37,10 @@ enables_bolts:
   - tool-guards-config-protection-6d7e2dab
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - .codex/hooks.json
+  - .codex/config.toml
+  - integrations/specsmd/src/hook/bash-rules.ts
+  - integrations/specsmd/bin/aidlc-hook
   - integrations/specsmd/src/hook/mcp-*.ts
   - integrations/specsmd/src/hook/pre-tool-use.ts
   - integrations/specsmd/src/hook/pre-tool-use*.test.ts

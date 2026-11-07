@@ -9,7 +9,7 @@
 - `mcp-write-denied#AC-2`: **Given** `permission_mode` `bypassPermissions` or `dontAsk`, **When** an unlisted tool is called, **Then** the decision is the same deny
 - `mcp-write-denied#AC-3`: **Given** a listed tool, **When** the hook runs, **Then** it prints no decision
 - `mcp-write-denied#AC-4`: **Given** any MCP tool, **When** the hook runs, **Then** the output never contains `ask`
-- `mcp-write-denied#AC-5`: **Given** a session started with `--dangerously-skip-permissions`, **When** a write tool is called manually, **Then** the denial is recorded as evidence in the bolt
+- `mcp-write-denied#AC-5`: **Given** a fresh ephemeral Codex session started with `--dangerously-bypass-approvals-and-sandbox` and reviewed native hooks, **When** an unlisted local sentinel MCP write is actually attempted, **Then** the hook denial, zero handler calls, client version, effective isolated configuration and runtime evidence are recorded in the bolt
 - `mcp-guard-fails-closed#AC-1`: **Given** a missing, unreadable or invalid policy file, **When** an MCP tool is called, **Then** it is denied and the reason names the file and the error
 - `mcp-guard-fails-closed#AC-2`: **Given** an unexpected exception in the rule, **When** an MCP tool is called, **Then** the output is a deny
 
@@ -26,7 +26,7 @@ Policy AC-2: shipped research allowlist excludes report persistence.
 Policy AC-3: unknown-key errors identify the key.
 Deny AC-1/2/4: caller and permission-mode matrix, always deny unlisted tools without ask.
 Deny AC-3: listed tools preserve normal permission flow.
-Deny AC-5: manual live session check with skip-permissions; coordinator supplies actual evidence.
+Deny AC-5: manual live Codex session check with --dangerously-bypass-approvals-and-sandbox; actual local sentinel attempt and handler count zero required.
 Fail-closed AC-1: missing, unreadable and invalid policy files deny with file and error.
 Fail-closed AC-2: injected unexpected rule exception yields deny.
 Initially passing checks must be retained truthfully with manual evidence classification where red classification requires it; never manufacture a regression.
@@ -48,3 +48,8 @@ One review round after green; max_fix_passes retains project default 1. Three st
 ## Operational notes
 
 Tests and gates use the shared test-run lock. Build, typecheck, lint and full format:check are required before green/completion. Project documentation synchronization belongs to the dependent guards-docs-sync bolt. No decision-index.md exists. CP-A/CP-B recommendation commands and final CP-C belong to the coordinator. No implementation is written before red and lock.
+
+
+## Approved client migration for manual AC-5
+
+Coordinator instruction dated 2026-11-08 explicitly adapts the manual criterion to the developer's current Codex runtime. This is a client migration, not evidence that the original Claude-only flag was checked. A fresh ephemeral gpt-6.1-sol invocation with explicit high effort must use the real reviewed native hook and normally exposed local-only sentinel tool. Actual hook input, denial and zero handler calls, client version, isolated effective hooks/MCP configuration and invocation evidence are required. No Claude invocation is authorized. The exact isolated CLI/config and inventory must be reviewed by the coordinator before launch; no guessed .codex configuration or CLAUDE_PROJECT_DIR dependency is accepted. Persistent Codex wiring is a separately scoped proposal, not inferred from ignored generated files. Until verified evidence exists, the migrated criterion remains pending.

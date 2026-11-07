@@ -1,6 +1,6 @@
 # Verification report
 
-Status: CP-C pending; bolt is not complete.
+Status: human-authorized fix pass 1 in progress; final CP-C and completion remain pending.
 
 ## Result
 
@@ -49,3 +49,12 @@ CP-A and CP-B were recommendation records, reason `review after bolt end`, as we
 3 - **Resolve manual runtime criterion**: authorize the concrete isolated sentinel session or explicitly amend the client-specific requirement. Until then AC-5 remains unverified.
 
 Final report checkpoint, complete-check, bolt-complete and complete-stage commit have not run. Report stage will be recorded complete only after CP-C settlement and its actual completion checks.
+
+
+## CP-C continuation: approved fix pass
+
+The coordinator reported developer authorization and executed the supported fix-pass command with approved_by morozfir. verification/state.json records pass 1 of 1, selected findings f-1a705d1c77d1, f-de82d084125a and f-f26e64c0fe5c at 2026-11-07T21:14:49Z. Phase is extending-tests; no finding is claimed fixed before its failing repro and successful green recheck.
+
+The approved contract is bounded native-write/recognized-Bash control protection with external human maintenance and the documented arbitrary-shell/same-UID/runtime limitations. Exact owned paths now include integrations/specsmd/bin/aidlc-hook and integrations/specsmd/src/hook/bash-rules.ts. Missing or present-but-unloadable runtime must block MCP calls. Repro tests are being written by a fresh separate test-author role before source changes. Expensive red/list/lock/green commands are held until the coordinator grants the resource window.
+
+Current developer runtime is Codex. No Claude invocation is authorized. The original literal-client manual AC-5 remains pending a truthful approved Codex adaptation and actual runtime evidence; no guessed configuration filename or direct hook payload is evidence of real client enforcement.

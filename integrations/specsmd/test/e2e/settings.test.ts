@@ -2,7 +2,9 @@
 // EN: command lines work from a session whose working directory is not the work tree.
 // RU: История hooks-settings-wiring: `.claude/settings.json` регистрирует точки входа хуков из дизайна 6.1, а
 // RU: зарегистрированные командные строки работают из сеанса, рабочий каталог которого не является рабочим деревом.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { hookState, writeState } from "../../src/hook/test-helpers.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanupTempDirs, makeTempDir } from "../../src/shared/test-helpers.js";
 import {
@@ -209,4 +211,74 @@ describe("settings command selection", () => {
       ".claude/settings.json: no single PreToolUse command for pre-tool-use",
     );
   });
+});
+
+describe("MCP launcher failure boundary", () => {
+  async function checkUnavailableRuntime(
+    runtime: "missing" | "unloadable",
+  ): Promise<void> {
+    for (const active of [false, true]) {
+      const fixture = Fixture.create({ withoutDist: true });
+      if (active)
+        writeState(fixture.root, { ...hookState(), bolt: BOLT }, BOLT);
+      if (runtime === "unloadable") {
+        fixture.write({
+          "integrations/specsmd/dist/bin/aidlc-hook.js":
+            'import "./absent-runtime-dependency.js";\n',
+        });
+      }
+      for (const permission_mode of [
+        "default",
+        "bypassPermissions",
+        "dontAsk",
+      ]) {
+        for (const caller of [
+          {},
+          { agent_id: "child-1", agent_type: "custom-role" },
+          { agent_id: "worker-1", agent_type: "worker" },
+        ]) {
+          const tool = "mcp__catalog__write_sentinel";
+          const result = await fixture.hook("PreToolUse", "pre-tool-use", {
+            hook_event_name: "PreToolUse",
+            tool_name: tool,
+            tool_input: {},
+            permission_mode,
+            ...caller,
+          });
+          const output = result.json["hookSpecificOutput"] as
+            | { permissionDecision?: string; permissionDecisionReason?: string }
+            | undefined;
+          const blocked =
+            result.code === 2 ||
+            (result.code === 0 && output?.permissionDecision === "deny");
+          const sentinel = join(fixture.root, "handler-entered");
+          if (!blocked) writeFileSync(sentinel, "entered\n");
+          expect(existsSync(sentinel)).toBe(false);
+          expect(blocked).toBe(true);
+          const diagnostic = `${output?.permissionDecisionReason ?? ""} ${result.stderr}`;
+          expect(diagnostic).toContain(tool);
+          expect(diagnostic).toMatch(
+            /runtime|dist|build|load|dependency|module|entry/i,
+          );
+          expect(result.stdout).not.toContain('"ask"');
+        }
+      }
+    }
+  }
+
+  it(
+    "blocks MCP at the actual registered command when dist is missing",
+    async () => {
+      await checkUnavailableRuntime("missing");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
+
+  it(
+    "blocks MCP at the actual registered command when the present runtime cannot load",
+    async () => {
+      await checkUnavailableRuntime("unloadable");
+    },
+    SCENARIO_TIMEOUT_MS,
+  );
 });
