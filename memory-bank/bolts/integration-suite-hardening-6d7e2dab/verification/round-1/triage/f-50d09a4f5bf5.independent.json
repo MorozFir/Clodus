@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-50d09a4f5bf5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/fix-pass-accepts-high.md:17",
+      "note": "Story wants 'any confirmed high or critical finding eligible for the fix pass', with no confidence bar."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/fix-pass-accepts-high.md:22",
+      "note": "AC-1: 'a confirmed high finding of any category ... it is accepted'; confidence is not mentioned."
+    },
+    {
+      "ref": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-01-plan.md:69",
+      "note": "Plan property adds 'confidence >= 0.7' to the AC-1 rule."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:86-96",
+      "note": "isFixable requires isAtLeast(severity, 'high') && confidence >= HIGH_MIN_CONFIDENCE (0.7, line 41) for any category other than ac-not-met."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/ledger/ledger.ts:90-97",
+      "note": "evaluateLoadBearing is true for a confirmed finding with a linked repro test whatever its confidence, so a confirmed load-bearing high finding at confidence 0.65 exists and is refused by fixPassRefusal (commands-fix-pass.ts:76-79)."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-1 ('a confirmed high finding of any category ... is accepted') keeps the 0.7 confidence bar that the plan property adds. The story text (lines 17 and 22) names no confidence bar, while isFixable at commands-fix-pass.ts:93-96 refuses a high finding below 0.7 even when evaluateLoadBearing (ledger.ts:90-97) holds it load-bearing through a repro test. The story and the plan therefore give different outcomes for a confirmed high finding with confidence below 0.7, so the criterion is ambiguous as reported and needs a decision by the bolt owner."
+}

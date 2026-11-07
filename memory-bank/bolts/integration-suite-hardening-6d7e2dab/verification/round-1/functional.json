@@ -1,0 +1,260 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "fb66d35d88e31a6950ff8eed3d61c00561c80e78",
+  "reviewed_tree": "7f093019b58efd15ba3fd44b92138ebe4d4aa3b4",
+  "coverage": [
+    { "file": ".gitattributes", "verdict": "reviewed", "note": "union merge attribute for memory-bank/bolts/*/model-runs.jsonl" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/finish-dirty.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/suite/topic-suite.ts", "verdict": "reviewed", "note": "validation root of the loaded config traced into git/config/config.ts" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/bolt.md", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/model-runs.jsonl", "verdict": "skipped", "note": "run record data, no behavior" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-01-plan.md", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-02-test-plan.md", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read after tracing; claims checked" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/gates/green-0-1.json", "verdict": "skipped", "note": "superseded gate report; green-0-3.json was read instead" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/gates/red-0-1.json", "verdict": "reviewed", "note": "every bolt test failed on an assertion before the implementation" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/state.json", "verdict": "skipped", "note": "gate-owned state" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/test-lock.json", "verdict": "skipped", "note": "gate-owned lock file" },
+    { "file": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/construction-log.md", "verdict": "skipped", "note": "log entry, no behavior" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "suite-error-rolls-back#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/commands/integrate.ts:434-439",
+        "integrations/specsmd/src/git/commands/integrate.ts:516-530",
+        "integrations/specsmd/src/git/commands/integrate.ts:573-592",
+        "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts:112",
+        "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts:120-125"
+      ]
+    },
+    {
+      "ref": "suite-error-rolls-back#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/commands/integrate.ts:867-869",
+        "integrations/specsmd/src/git/commands/integrate.ts:436",
+        "integrations/specsmd/src/git/commands/integrate.ts:451",
+        "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts:128",
+        "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts:140-148"
+      ]
+    },
+    {
+      "ref": "finish-refuses-dirty-pass#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/commands/finish.ts:122",
+        "integrations/specsmd/src/git/commands/finish.ts:127-145",
+        "integrations/specsmd/src/git/commands/finish-dirty.test.ts:35",
+        "integrations/specsmd/src/git/commands/finish-dirty.test.ts:54-61"
+      ]
+    },
+    {
+      "ref": "continue-uses-topic-suite#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/commands/integrate.ts:110-119",
+        "integrations/specsmd/src/git/commands/integrate.ts:491",
+        "integrations/specsmd/src/git/commands/integrate.ts:704",
+        "integrations/specsmd/src/git/commands/integrate.ts:917",
+        "integrations/specsmd/src/git/suite/topic-suite.ts:27-50",
+        "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts:88",
+        "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts:97",
+        "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts:108",
+        "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts:129"
+      ]
+    },
+    {
+      "ref": "fix-pass-accepts-high#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:86-97",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:89",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:132-138",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:233",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:255"
+      ]
+    },
+    {
+      "ref": "fix-pass-accepts-high#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:76-79",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:144",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:189-192",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:262",
+        "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts:285-288"
+      ]
+    },
+    {
+      "ref": "model-runs-merge-without-conflict#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        ".gitattributes:4",
+        "integrations/specsmd/src/run/integration.ts:325-344",
+        "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts:56",
+        "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts:88-93"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "regression",
+      "rule": "continue-uses-topic-suite#AC-1",
+      "title": "Topic suite loader rejects a valid absolute worktree_root, integrate exits 7",
+      "claim": "suiteCommandsAt validates the topic git.yaml with loadGitConfig rooted at a temporary directory, so the worktree_root confinement check runs against the parent of os.tmpdir() instead of the parent of the repository, and a git.yaml whose absolute worktree_root is valid for the repository makes every aidlc-git integrate (plain and --continue) fail with GitConfigError.",
+      "trigger": "Repository at /home/u/area/repo with memory-bank/git.yaml `worktree_root: \"/home/u/area/worktrees\"` (accepted by loadGitConfig(repo), see the INSIDE_ROOTS case `$parent/worktrees/deep`). `aidlc-git integrate --intent I --bolt B` reaches mergeSuite (integrate.ts:917), suiteCommandsAt writes the blob to /tmp/aidlc-suite-config-XXXX and calls loadGitConfig on it; validateGitConfig compares /home/u/area/worktrees with dirname(/tmp/aidlc-suite-config-XXXX) = /tmp (config.ts:657-671) and throws `worktree_root: ... resolves outside the parent directory of the repository`. Observed: exit 7, nothing merged; expected: the topic suite runs on the merge.",
+      "impact": "A project that configures an absolute worktree_root for the git provider (a documented, accepted value) can no longer integrate any bolt, and `aidlc-run finish` stops at the integration step. The bolt tests pass only because the fixture worktree_root and os.tmpdir() share the parent /tmp (test-helpers.ts:495, 507). Projects with `worktree_root: null` or a relative value are not affected, which keeps this from critical.",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/topic-suite.ts",
+        "line_start": 38,
+        "line_end": 50,
+        "symbol": "suiteCommandsAt",
+        "snippet": "return (await loadGitConfig(directory)).suite.commands;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:38", "role": "source", "note": "config directory created under os.tmpdir()" },
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:50", "role": "sink", "note": "loadGitConfig receives the temporary directory as repository root" },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:657-671", "role": "missing-guard", "note": "worktree_root confinement is evaluated against dirname(root), here the temp parent" },
+        { "ref": "integrations/specsmd/src/git/config/config.test.ts:340-349", "role": "test", "note": "an absolute worktree_root below the parent of the repository is a valid configuration" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:917", "role": "sink", "note": "plain integrate calls mergeSuite before the merge; --continue at line 704" },
+        { "ref": "integrations/specsmd/src/git/test-helpers.ts:495-507", "role": "test", "note": "fixtures put worktree_root under the same tmp parent, so the defect is not observed" },
+        { "ref": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-03-implementation-notes.md:53-54", "role": "spec", "note": "notes claim the validation root is the repository root of the command; the code uses the temporary directory" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "continue-uses-topic-suite#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"suiteCommandsAt accepts a git.yaml whose absolute worktree_root is valid for the repository\", async () => {\n  const area = makeRealTempDir(\"aidlc-area-\");\n  const repo = join(area, \"repo\");\n  mkdirSync(repo);\n  gitSync(repo, \"init\", \"-q\");\n  writeAndCommit(repo, { \"memory-bank/git.yaml\": `schema: aidlc-git/v1\\nworktree_root: ${JSON.stringify(join(area, \"worktrees\"))}\\nsuite:\\n  commands:\\n    - [node, -e, \"0\"]\\n` }, \"chore: config\");\n  await expect(loadGitConfig(repo)).resolves.toBeDefined();\n  const elsewhere = join(makeRealTempDir(\"aidlc-other-\"), \"nested\");\n  mkdirSync(elsewhere);\n  vi.stubEnv(\"TMPDIR\", elsewhere);\n  const head = gitSync(repo, \"rev-parse\", \"HEAD\");\n  await expect(suiteCommandsAt(defaultGitRun, repo, head)).resolves.toEqual([[\"node\", \"-e\", \"0\"]]);\n});"
+      },
+      "recommendation": "Validate the committed git.yaml against the real repository root (the topic worktree or environment root) rather than the temporary directory, or validate only the suite section of the committed document, so that every configuration loadGitConfig accepts for the repository is also accepted by the topic suite loader.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "fix-pass-accepts-high#AC-1",
+      "title": "Confirmed high finding below confidence 0.7 is still refused by fix-pass",
+      "claim": "fix-pass-accepts-high#AC-1 can be read as 'any confirmed high finding, whatever its category' (only the security restriction is dropped, the 0.7 confidence bar stays, as the plan property states and the code implements) or as 'any confirmed high or critical finding' as the story wants (no confidence bar), and the two readings differ for a confirmed load-bearing high finding with confidence below 0.7.",
+      "trigger": "A confirmed OPEN introduced high finding of category logic-error with confidence 0.65 and a failing repro test: evaluateLoadBearing returns true through `finding.repro_tests.length > 0` (ledger.ts:96), so it blocks the bolt, but isFixable returns false at `finding.confidence >= HIGH_MIN_CONFIDENCE` and `aidlc-gate fix-pass` refuses it with exit 2.",
+      "impact": "Under the code's reading such a finding can only be settled at CP-C with `finding accept`, not fixed inside the bolt, which is the outcome the story ('so that a real defect is fixed inside its bolt') wants to avoid. Under the plan's reading the behavior is correct. The bolt owner decides; low because confirmed high findings below 0.7 are uncommon.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts",
+        "line_start": 93,
+        "line_end": 96,
+        "symbol": "isFixable",
+        "snippet": "finding.confidence >= HIGH_MIN_CONFIDENCE"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/fix-pass-accepts-high.md:17", "role": "spec", "note": "story: any confirmed high or critical finding eligible" },
+        { "ref": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-01-plan.md:69", "role": "spec", "note": "plan property keeps confidence >= 0.7" },
+        { "ref": "integrations/specsmd/src/gate/ledger/ledger.ts:90-97", "role": "source", "note": "load-bearing also through a failing repro test, independent of confidence" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:93-96", "role": "missing-guard", "note": "confidence bar applied to every non ac-not-met finding" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "fix-pass-accepts-high#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const { ledger, id } = oneFinding({ category: \"logic-error\", severity: \"high\", confidence: 0.65, status: \"OPEN\", verification: \"confirmed\", origin: \"introduced\", advisory: false, hasRepro: true }, [\"functional\"]);\n// reading 'no confidence bar': expect(fixPassRefusal(ledger, id)).toBeNull();\n// reading 'plan property':     expect(fixPassRefusal(ledger, id)).not.toBeNull();"
+      },
+      "recommendation": "Bolt owner: state whether the 0.7 confidence bar stays part of the fix-pass rule; if not, make every confirmed load-bearing high/critical finding eligible and extend the AC-1 property to confidences below 0.7.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "model-runs-merge-without-conflict#AC-1",
+      "title": "Run record merge test covers modify/modify but not the add/add shape of real runs",
+      "claim": "The test puts model-runs.jsonl into the merge base, while in the real flow the bolt branch creates the file of its bolt and `aidlc-run finish` commits the coordinator's copy of the same file on the topic branch (integration.ts:325-330), so both sides add it and the merge is add/add; that shape is never exercised.",
+      "trigger": "Base commit without memory-bank/bolts/<bolt>/model-runs.jsonl; the bolt branch adds it with record A, the topic adds it with record B; `aidlc-git integrate`.",
+      "impact": "If the union driver did not apply to an add/add merge, the story case would still stop with exit 6 while the test stays green. Low because the main behavior (union of appended lines) is observed and git normally merges add/add through the same driver.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts",
+        "line_start": 64,
+        "line_end": 64,
+        "symbol": null,
+        "snippet": "[RUNS_PATH]: `${BASE}\\n`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts:61-66", "role": "test", "note": "the base commit already holds the file" },
+        { "ref": "integrations/specsmd/src/run/integration.ts:325-330", "role": "source", "note": "topic commits the bolt's model-runs.jsonl before integrate" },
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/model-runs-merge-without-conflict.md:26", "role": "spec", "note": "both bolts stopped with exit 6 on this file" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "model-runs-merge-without-conflict#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const env = makeWorkEnv({ files: { \".gitattributes\": attributes } });\nconst boltTip = writeAndCommit(env.workDir, { [RUNS_PATH]: `${ON_BOLT}\\n` }, \"chore(core): record model runs of the bolt\");\nconst preMerge = writeAndCommit(env.topicDir, { [RUNS_PATH]: `${ON_TOPIC}\\n` }, `chore(${INTENT_ID}): record model runs of bolt ${BOLT_ID}`);\nconst run = await runGitCli(env.topicDir, [\"integrate\", \"--intent\", INTENT_ID, \"--bolt\", BOLT_ID], TERMINAL_ENV, env.deps);\nexpect(run.code).toBe(0);\nexpect(lines(gitSync(env.topicDir, \"show\", `HEAD:${RUNS_PATH}`)).sort()).toEqual([ON_BOLT, ON_TOPIC].sort());"
+      },
+      "recommendation": "Add a case where neither the base nor the merge base holds the run record file and both branches add it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "finish-refuses-dirty-pass#AC-1",
+      "title": "Dirty-worktree refusal of intent finish is not tested with staged-only changes",
+      "claim": "The test makes the worktree dirty only with an unstaged modification and an untracked file, so a regression that ignores index-only changes (for example filtering status entries on the worktree column, as continueMerge does at integrate.ts:683-685) would let a suite result be recorded for a tip whose staged tree differs from it while the test stays green.",
+      "trigger": "Topic worktree with `git add` of a modified file and no unstaged change; `aidlc-git intent finish <intent>`.",
+      "impact": "A staged change is an uncommitted change under the criterion; a suite pass recorded with it would not prove the tip. Low because the main behavior is observed by assertions and the current code includes staged entries (finish.ts:128).",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/finish-dirty.test.ts",
+        "line_start": 42,
+        "line_end": 45,
+        "symbol": null,
+        "snippet": "writeFiles(env.topicDir, {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/finish-dirty.test.ts:42-45", "role": "test", "note": "only unstaged and untracked changes" },
+        { "ref": "integrations/specsmd/src/git/commands/finish.ts:128-130", "role": "source", "note": "all status entries count today" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "finish-refuses-dirty-pass#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "writeFiles(env.topicDir, { \"src/feature.ts\": \"export const feature = 3;\\n\" });\ngitSync(env.topicDir, \"add\", \"src/feature.ts\");\nconst run = await runGitCli(env.topicDir, [\"intent\", \"finish\", INTENT_ID], TERMINAL_ENV, env.deps);\nexpect(run.code).toBe(3);\nexpect(`${run.err}\\n${run.out}`).toContain(\"src/feature.ts\");\nexpect(probe.calls()).toEqual([]);"
+      },
+      "recommendation": "Add a staged-only case to the dirty-worktree test.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does this bolt's own integration still stop on memory-bank/bolts/integration-suite-hardening-6d7e2dab/model-runs.jsonl, given that the merge reads attributes from the topic checkout, which does not yet carry the union line?",
+      "why_unresolved": "git merge cannot be run under the read-only allowlist and the topic branch state at integration time is not known; it is a one-time bootstrap question for the bolt owner."
+    },
+    {
+      "question": "Can a bolt branch append to memory-bank/intents/<intent>/model-runs.jsonl (runsFileFor in models/runs/log.ts:391-398)? The union attribute covers only memory-bank/bolts/*/model-runs.jsonl.",
+      "why_unresolved": "The writers of intent-level run records were not traced to a branch; the story names only the bolt file."
+    },
+    {
+      "question": "Do the ten bolt tests pass on the reviewed tree when run directly?",
+      "why_unresolved": "npx/npm test are not on the allowlist of this role; the verdicts rely on green-0-3.json (exit 0, no failing tests) and red-0-1.json (all ten failed on assertions before the implementation)."
+    }
+  ]
+}

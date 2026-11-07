@@ -1,0 +1,158 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "fb66d35d88e31a6950ff8eed3d61c00561c80e78",
+  "reviewed_tree": "7f093019b58efd15ba3fd44b92138ebe4d4aa3b4",
+  "coverage": [
+    { "file": ".gitattributes", "verdict": "reviewed", "note": "Pattern memory-bank/bolts/*/model-runs.jsonl matches the bolt run log written by run/integration.ts:328 and models/runs/log.ts:396; records are newline-terminated JSON lines with unique run ids, so the union driver neither joins nor drops lines. Intent-level logs (log.ts:397) are not covered, see unknowns." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-fix-pass-high.test.ts", "verdict": "reviewed", "note": "Call sites of fixPassRefusal match its declaration (ledger, id)." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts", "verdict": "reviewed", "note": "isFixable: evaluateLoadBearing (gate/ledger/ledger.ts:78-98) already excludes non-OPEN, advisory, predates_change and unconfirmed findings; the 0.7 bound is inclusive as in the ledger rule; severity critical is covered by isAtLeast. No unhandled branch found." },
+    { "file": "integrations/specsmd/src/git/commands/finish-dirty.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "reviewed", "note": "statusEntries uses porcelain v1 -z --untracked-files=all --no-renames, so paths are repository-relative and unquoted and compare exactly with mergeRequestPath. The exclusion of the MR/PR file is a documented deviation (vc-03-implementation-notes.md, Deviations), left to the functional role." },
+    { "file": "integrations/specsmd/src/git/commands/integrate-model-runs-merge.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-suite-error.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-topic-suite.test.ts", "verdict": "reviewed", "note": "All fixtures place the repository and worktree_root under os.tmpdir(), which masks the finding on suiteCommandsAt." },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "reviewed", "note": "Paths walked: plain merge, conflict, --continue, --skip-suite, suite failed, suite threw (restored and not restored rollback), removal failure, rerun after a merge." },
+    { "file": "integrations/specsmd/src/git/suite/topic-suite.ts", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/bolt.md", "verdict": "skipped", "note": "Bolt record, no executable path." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/model-runs.jsonl", "verdict": "skipped", "note": "Run records, data only." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-01-plan.md", "verdict": "skipped", "note": "Read as input; no executable path." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-02-test-plan.md", "verdict": "skipped", "note": "Test plan, no executable path." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/vc-03-implementation-notes.md", "verdict": "skipped", "note": "Read as input; no executable path." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/gates/green-0-1.json", "verdict": "skipped", "note": "Gate report, generated data." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/gates/red-0-1.json", "verdict": "skipped", "note": "Gate report, generated data." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/state.json", "verdict": "skipped", "note": "Loop state, generated data." },
+    { "file": "memory-bank/bolts/integration-suite-hardening-6d7e2dab/verification/test-lock.json", "verdict": "skipped", "note": "Test lock, generated data." },
+    { "file": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/construction-log.md", "verdict": "skipped", "note": "Log entry, no executable path." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": null,
+      "title": "Topic suite config validated against a temp dir: absolute worktree_root refused",
+      "claim": "suiteCommandsAt passes a temporary directory under os.tmpdir() to loadGitConfig as the repository root, so validateGitConfig checks worktree_root against the parent of that temp directory instead of the parent of the repository, and a valid absolute worktree_root makes every integrate fail with GitConfigError (exit 7).",
+      "trigger": "memory-bank/git.yaml of the topic commit sets an absolute worktree_root inside the parent of the repository, for example repository /home/u/ws/Clodus with `worktree_root: /home/u/ws` (accepted by loadGitConfig on the real root, documented in docs/en/git/configuration.md:37). `aidlc-git integrate --intent I --bolt B` calls mergeSuite -> suiteCommandsAt -> loadGitConfig('/tmp/aidlc-suite-config-XXXX'); validateGitConfig computes dirname(root) = /tmp and adds `worktree_root: \"/home/u/ws\" resolves outside the parent directory of the repository /tmp/aidlc-suite-config-XXXX`. Observed: exit 7, nothing merged, for every bolt, also with --skip-suite and --continue. Expected: the commands of the topic commit are returned.",
+      "impact": "Every bolt integration of a project that configures an absolute worktree_root is blocked (aidlc-git integrate and aidlc-run finish), with an error naming a temporary directory the user never configured. Nothing is merged, so no data is lost; the severity would drop to medium if absolute worktree_root values were unsupported, and rise if a relative value could also be affected (it is not: relative values resolve inside the temp directory's parent).",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/topic-suite.ts",
+        "line_start": 50,
+        "line_end": 50,
+        "symbol": "suiteCommandsAt",
+        "snippet": "return (await loadGitConfig(directory)).suite.commands;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:38", "role": "source", "note": "The validation root is a fresh directory under os.tmpdir(), not the repository root `cwd`." },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:657-672", "role": "sink", "note": "absoluteRoot of an absolute worktree_root is checked with isInside(canonicalPath(dirname(root)), ...); root is the temp directory here, so dirname(root) is os.tmpdir()." },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:725-746", "role": "rule", "note": "loadGitConfig(root) contract: root is the repository root; validateGitConfig(document, root) uses it for the worktree_root confinement." },
+        { "ref": "docs/en/git/configuration.md:37", "role": "spec", "note": "worktree_root is a string or null; only a relative value is resolved against the repository root, so absolute values are valid input." },
+        { "ref": "integrations/specsmd/src/git/config/config.test.ts:433-451", "role": "test", "note": "validateGitConfig accepts an absolute worktree_root equal to the parent directory of the repository." },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:916-918", "role": "sink", "note": "mergeSuite runs before every plain merge, including --skip-suite, so the error stops each integration." },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:703-704", "role": "sink", "note": "Same call on the --continue path." },
+        { "ref": "integrations/specsmd/src/git/test-helpers.ts:1588", "role": "test", "note": "Fixtures create worktree_root with makeRealTempDir under os.tmpdir(), the same parent as the suite temp directory, which hides the defect." },
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:47-50", "role": "missing-guard", "note": "Validate the blob against the real repository root instead of the temp directory, e.g.: `const document = listed.trim() === \"\" ? {} : parseYaml(text); return validateGitConfig(document ?? {}, cwd).suite.commands;` (wrap a YAML parse error in GitConfigError as loadGitConfig does); no temp directory is needed then." }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "continue-uses-topic-suite#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { mkdirSync, writeFileSync } from \"node:fs\";\nimport { dirname, join } from \"node:path\";\nimport { vi, it, expect, afterEach } from \"vitest\";\nimport { suiteCommandsAt } from \"./topic-suite.js\";\nimport { defaultGitRun } from \"../worktree/git-run.js\";\nimport { cleanupTempDirs, gitSync, makeTempDir } from \"../../shared/test-helpers.js\";\n\nafterEach(() => { vi.unstubAllEnvs(); cleanupTempDirs(); });\n\nit(\"reads the topic suite when worktree_root is an absolute path inside the parent of the repository\", async () => {\n  const repo = join(makeTempDir(\"aidlc-area-\"), \"repo\");\n  mkdirSync(join(repo, \"memory-bank\"), { recursive: true });\n  gitSync(repo, \"init\", \"-q\");\n  writeFileSync(join(repo, \"memory-bank/git.yaml\"),\n    `schema: aidlc-git/v1\\nworktree_root: ${JSON.stringify(dirname(repo))}\\nsuite:\\n  commands: [[node, -e, \"0\"]]\\n`);\n  gitSync(repo, \"add\", \"-A\");\n  gitSync(repo, \"-c\", \"user.name=t\", \"-c\", \"user.email=t@t\", \"commit\", \"-qm\", \"chore(t): init\");\n  const head = gitSync(repo, \"rev-parse\", \"HEAD\").trim();\n  // EN: A temp directory whose parent is not the parent of the repository.\n  // RU: Временный каталог, родитель которого не совпадает с родителем репозитория.\n  const otherTmp = join(makeTempDir(\"aidlc-othertmp-\"), \"nested\");\n  mkdirSync(otherTmp);\n  vi.stubEnv(\"TMPDIR\", otherTmp);\n  await expect(suiteCommandsAt(defaultGitRun, repo, head)).resolves.toEqual([[\"node\", \"-e\", \"0\"]]);\n});"
+      },
+      "recommendation": "Validate the configuration blob of the topic commit with the repository root of the command (cwd) as the root, so suiteCommandsAt accepts exactly the configurations that loadGitConfig accepts on the same commit; add a test whose worktree_root is absolute and whose temp directory is outside the parent of the repository.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Rerun after a killed or unrestored suite step integrates without the suite",
+      "claim": "When the suite step ends without a restored rollback (the integrate process is killed by the 600 s step timeout of aidlc-run, or revertMerge cannot reset because HEAD moved), the integration merge stays on the topic branch and a rerun treats it as integrated and removes the bolt branch without any suite result for the merge.",
+      "trigger": "aidlc-run finish runs `aidlc-git integrate` with timeoutMs 600000 for the whole step; the default suite has two commands ([make, check], [npm, run, check]) and each may run up to timeouts.command_ms = 600000 under the shared test-run lock. When make check takes 400 s and npm run check 300 s (or the lock wait adds time), exec kills the process group with SIGKILL after the merge commit and before any rollback. The rerun of aidlc-run finish sees the Bolt: trailer at run/integration.ts:314 and returns exit 0; a rerun of aidlc-git integrate reaches integrate.ts:869 (merged !== null && contained) and calls removeIntegrated. Same state after revertMerge throws integrate-suite-rollback because HEAD is not the merge (integrate.ts:526-527). Observed: bolt integrated, no suite result for the merge commit. Expected: the rerun runs the suite on the merge (or refuses) before the removal.",
+      "impact": "A merge that never passed the suite stays on the topic branch and the bolt is reported integrated, which is the harm suite-error-rolls-back exists to prevent; the defect surfaces only at intent finish, after other bolts were merged on top. Medium because it needs a long suite or a failed reset; it would be high if the step timeout were shorter than one command timeout in the default configuration. The rerun guard predates the change; the change does not make it worse.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 869,
+        "line_end": 872,
+        "symbol": "integrate",
+        "snippet": "if (merged !== null && contained) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/integration.ts:110", "role": "source", "note": "STEP_TIMEOUT_MS = 600_000 for the whole integrate child process." },
+        { "ref": "integrations/specsmd/src/run/integration.ts:332-343", "role": "source", "note": "aidlc-git integrate is executed with timeoutMs: STEP_TIMEOUT_MS." },
+        { "ref": "integrations/specsmd/src/shared/exec.ts:29-37", "role": "source", "note": "On timeout the process group is killed with SIGKILL; no catch/finally in integrate runs." },
+        { "ref": "memory-bank/verification.yaml:104", "role": "source", "note": "command_ms: 600000 per suite command." },
+        { "ref": "integrations/specsmd/src/git/config/config.ts:137-140", "role": "source", "note": "Default suite has two commands." },
+        { "ref": "integrations/specsmd/src/git/suite/suite.ts:210-217", "role": "source", "note": "The timeout applies per command inside one loop, so the suite may legitimately exceed the step budget." },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:526-527", "role": "source", "note": "A rollback that is not restored throws and leaves the merge on the topic branch." },
+        { "ref": "integrations/specsmd/src/run/integration.ts:313-319", "role": "sink", "note": "Rerun of aidlc-run finish accepts the merge by its trailer without a suite result." },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:872", "role": "sink", "note": "Rerun of aidlc-git integrate removes the bolt worktree and branch." },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:869", "role": "missing-guard", "note": "Before removal, require a recorded result for the merge: `const recorded = await passingSuiteResult(topic.worktree, merged); if (recorded === undefined) { /* run the suite on merged with the commands of its first parent (suiteCommandsAt(run, topic.worktree, `${merged}^1`)), or refuse naming the merge */ }`; a skipped result with a reason is accepted only when it was recorded for that merge." }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "predates_change",
+      "spec_ref": "suite-error-rolls-back#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rerun after an interrupted suite step runs the suite before the bolt branch is removed\", async () => {\n  const env = makeWorkEnv({ files: suiteFiles(probeCommand(\"topic\")) });\n  const workTip = writeAndCommit(env.workDir, { \"src/x.ts\": \"export {};\\n\" }, \"feat(core): x\");\n  // EN: State left by a SIGKILL after the merge commit: the integration merge with its trailers and no suite result.\n  // RU: Состояние после SIGKILL после merge-коммита: слияние интеграции с трейлерами и без результата набора.\n  gitSync(env.topicDir, \"merge\", \"--no-ff\", \"--no-log\", \"-m\",\n    `merge(${INTENT_ID}): integrate bolt ${BOLT_ID}\\n\\nBolt: ${BOLT_ID}\\nIntent: ${INTENT_ID}`, `refs/heads/${WORK_BRANCH}`);\n  const merge = headOf(env.topicDir);\n  expect(existsSync(resultFileOf(env.topicDir, merge))).toBe(false);\n  const run = await runGitCli(env.topicDir, [\"integrate\", \"--intent\", INTENT_ID, \"--bolt\", BOLT_ID], TERMINAL_ENV, env.deps);\n  // EN: Either the suite ran on the merge before removal, or the rerun refused and kept the branch.\n  // RU: Либо набор выполнен на слиянии до удаления, либо повторный запуск отказал и сохранил ветку.\n  if (run.code === 0) {\n    expect(probe.calls()).toHaveLength(1);\n    expect(probe.calls()[0]).toMatchObject({ head: merge, branch: true });\n  } else {\n    expect(hasBranch(env.repo, WORK_BRANCH)).toBe(true);\n  }\n  void workTip;\n});"
+      },
+      "recommendation": "Make the rerun paths (integrate.ts rerun branch and the already-integrated check of aidlc-run finish) require a recorded passed or skipped suite result for the integration merge, and run the suite of the merge's first parent or refuse when none exists; alternatively give the integrate step of aidlc-run a timeout derived from the suite size and command timeout.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "suiteCommandsAt lets temp-file errors through without context",
+      "claim": "Errors of mkdtemp, mkdir, writeFile and rm in suiteCommandsAt propagate as raw Node errors (exit 1) that do not say they occurred while reading the suite commands of the topic commit, and an rm failure in finally replaces the result or the original GitConfigError.",
+      "trigger": "TMPDIR points to a removed or read-only directory (or the temp file system is full) when `aidlc-git integrate` runs: mkdtemp throws `ENOENT: no such file or directory, mkdtemp '/gone/aidlc-suite-config-XXXXXX'` and the command exits 1 with that text only. An EBUSY/EPERM from rm in the finally block masks a GitConfigError (exit 7) of an invalid topic configuration.",
+      "impact": "The user gets an error that does not name the step or the commit, and the exit code differs from the documented 3/7 of the function; nothing is merged, so the harm is diagnostic only. Would rise if callers branched on exit 7 to report invalid configuration.",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/topic-suite.ts",
+        "line_start": 38,
+        "line_end": 38,
+        "symbol": "suiteCommandsAt",
+        "snippet": "const directory = await mkdtemp(join(tmpdir(), \"aidlc-suite-config-\"));"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`; lowercase, no trailing punctuation," },
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:47-53", "role": "sink", "note": "mkdir/writeFile unwrapped; rm in finally can throw and replace the outcome." },
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:18-25", "role": "spec", "note": "Docstring promises GitConfigError (exit 7) or refusal (exit 3) only." },
+        { "ref": "integrations/specsmd/src/git/suite/topic-suite.ts:38", "role": "missing-guard", "note": "Wrap the file-system steps: `catch (error) { throw new AidlcError(\"suite-config-temp\", `read the suite commands of ${commit}: ${formatError(error)}`, { cause: error }); }`, and make the cleanup best-effort (`await rm(...).catch(() => undefined)`) — or drop the temp directory by validating the parsed blob directly." }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"names the commit when the temporary directory cannot be created\", async () => {\n  vi.stubEnv(\"TMPDIR\", join(makeTempDir(), \"gone\"));\n  await expect(suiteCommandsAt(defaultGitRun, repo, head)).rejects.toThrow(new RegExp(`suite commands of ${head}`));\n});"
+      },
+      "recommendation": "Report file-system failures of the topic configuration read with the commit and the step in the message and with a typed error, and keep the cleanup from replacing the primary outcome.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Are intent-level run logs (memory-bank/intents/<intent>/model-runs.jsonl, models/runs/log.ts:397) ever appended on a bolt branch as well as on the topic branch? The new .gitattributes line covers only memory-bank/bolts/*/model-runs.jsonl.",
+      "why_unresolved": "The writers of intent-level records (runsFileFor with an intent target) were not traced to the branch they run on; if both sides append, the merge still stops with exit 6 on that file."
+    },
+    {
+      "question": "Does any suite command read the uncommitted memory-bank/intents/<intent>/merge-request.md that finish.ts excludes from the dirty check (finish.ts:127-130)? If so, a passed result recorded for the tip depends on a file outside the tip commit.",
+      "why_unresolved": "The suite commands are project-defined (make check, npm run check); their inputs were not traced. The exclusion is a documented deviation in vc-03-implementation-notes.md."
+    },
+    {
+      "question": "The suite command timeout is read from memory-bank/verification.yaml of the merged work tree (git/suite/suite.ts:89-123, cwd = topic worktree after the merge), so a merged bolt still controls one input of the suite step that checks it. Is that intended alongside continue-uses-topic-suite?",
+      "why_unresolved": "Trust-boundary question for the security role; a bolt can only make its own suite fail or run longer with this value, so no edge-case failure was established."
+    }
+  ]
+}
