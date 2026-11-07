@@ -23,6 +23,9 @@ stages_completed:
   - name: verify
     completed: 2026-11-07T17:59:34.000Z
     artifact: review-findings.md
+  - name: report
+    completed: 2026-11-07T18:02:34Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - harness-followups-hardening-6d7e2dab
 enables_bolts:
