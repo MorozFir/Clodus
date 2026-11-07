@@ -3,15 +3,15 @@ id: commit-scans-secrets-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - shared-secret-rules
   - staged-secret-refused
   - gitleaks-optional
 created: 2026-11-06T15:43:38Z
-started: null
+started: 2026-11-07T18:25:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
@@ -38,6 +38,18 @@ complexity:
   testing_scope: 2
 verification:
   stub_files: []
+  production_globs:
+    - integrations/specsmd/src/**/*.ts
+    - internal/research/guard/**/*.go
+    - internal/research/guard/*.json
+  test_globs:
+    - integrations/specsmd/**/*.test.ts
+    - integrations/specsmd/testdata/**
+    - integrations/specsmd/**/test-helpers.*
+    - integrations/specsmd/test/**
+    - integrations/specsmd/vitest.config.*
+    - internal/research/guard/**/*_test.go
+    - internal/research/guard/testdata/**
 models:
   complexity:
     level: high
