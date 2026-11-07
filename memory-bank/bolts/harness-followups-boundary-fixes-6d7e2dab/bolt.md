@@ -3,25 +3,25 @@ id: harness-followups-boundary-fixes-6d7e2dab
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - literal-path-and-reconciliation-boundaries
-created: 2026-11-07T16:48:10Z
-started: 2026-11-07T17:04:38Z
-completed: null
-current_stage: report
+created: 2026-11-07T16:48:10.000Z
+started: 2026-11-07T17:04:38.000Z
+completed: "2026-11-07T18:03:00Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-07T17:04:38Z
+    completed: 2026-11-07T17:04:38.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-11-07T17:24:02Z
+    completed: 2026-11-07T17:24:02.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-11-07T17:59:34Z
+    completed: 2026-11-07T17:59:34.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-11-07T17:59:34Z
+    completed: 2026-11-07T17:59:34.000Z
     artifact: review-findings.md
 requires_bolts:
   - harness-followups-hardening-6d7e2dab

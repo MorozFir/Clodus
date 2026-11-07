@@ -15,7 +15,7 @@ Source: `aidlc-gate report --bolt harness-followups-boundary-fixes-6d7e2dab --js
 - One review round; fix passes used 0 of 1; no extra rounds or budget changes.
 - Last decision: `done`, reasons `[single-round]`; phase `reporting`.
 - Findings: 0 OPEN, 0 FIXED, 0 REFUTED, 0 ACCEPTED. Open load-bearing, needs_decision and needs_disposition arrays are empty.
-- Recommendation records: CP-A, CP-B and procedural conflict resolution test-wrong, all decided by coordinator with reason review after bolt end. CP-C remains pending and human-only.
+- Recommendation records: CP-A, CP-B and procedural conflict resolution test-wrong, all decided by coordinator with reason review after bolt end. CP-C approved by Egor Morozov at 2026-11-07T18:02:34Z; recorded by the coordinator after the developer answered yes.
 - Commits: plan `76f13cc9`, test `e1cad62e`, implement `4b8697d8`, verify `9c86f348`.
 
 ## Resulting Behavior
@@ -61,7 +61,7 @@ Functional verdicts: AC-1 compliant, AC-2 compliant, AC-3 needs_human_verificati
 
 ## Manual Criteria
 
-`literal-path-and-reconciliation-boundaries#AC-3`: pending CP-C review of automated initially-passing tracked-content and recovery property evidence. The red gate requires every listed planned property to fail, so passing guards are explicitly traced in vc-02 prose rather than fabricated as red. Both tests are automated and executed; the manual item is review of evidence/classification, not an untested behavior. CP-C also reviews all three recommendation records and the residual concurrency question.
+`literal-path-and-reconciliation-boundaries#AC-3`: reviewed and approved at CP-C: automated initially-passing tracked-content and recovery property evidence. The red gate requires every listed planned property to fail, so passing guards are explicitly traced in vc-02 prose rather than fabricated as red. Both tests are automated and executed; the manual item is review of evidence/classification, not an untested behavior. CP-C reviewed all three recommendation records and the residual concurrency question; developer approval explicitly includes the static symlink versus concurrent local replacement boundary.
 
 ## CP-C Options
 
@@ -69,3 +69,7 @@ Functional verdicts: AC-1 compliant, AC-2 compliant, AC-3 needs_human_verificati
 2 - **Revise**: coordinator records report rejection with reason; revise the report or raise a specific requested scope change. There are no findings eligible for accept/defer/fix-pass in this round.
 
 Completion command: `node /home/morozfir/orca/workspaces/Clodus/dev/.specsmd/aidlc/scripts/bolt-complete.cjs harness-followups-boundary-fixes-6d7e2dab`. The coordinator alone performs aidlc-run finish and integration; dependent work remains blocked until integration. The worker does not push, publish, integrate or record approved_by.
+
+## Recorded CP-C Decision
+
+Coordinator message msg_ac3a4cf4c8f8 confirms the developer answered yes to completion and integration with the stated residual boundary. The coordinator recorded report checkpoint under Egor Morozov at 2026-11-07T18:02:34Z. All four generated properties, AC-3 evidence classification, recommendation history, lock/tamper, coverage and zero findings were reviewed. Supported complete-check and completion follow; integration remains coordinator-only.

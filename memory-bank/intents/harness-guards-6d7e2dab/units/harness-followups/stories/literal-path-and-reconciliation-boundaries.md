@@ -2,11 +2,11 @@
 id: literal-path-and-reconciliation-boundaries
 unit: harness-followups
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-11-07T16:48:10Z
+created: 2026-11-07T16:48:10.000Z
 assigned_bolt: harness-followups-boundary-fixes-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: literal-path-and-reconciliation-boundaries
