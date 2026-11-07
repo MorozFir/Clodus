@@ -25,7 +25,7 @@ import {
   SCHEDULER_COMMANDS,
   runSchedulerCommand,
 } from "./scheduler/commands.js";
-import { runStart } from "./start.js";
+import { runPreparedLaunch, runStart } from "./start.js";
 import { BACKENDS, type Backend, type Env, type RunDeps } from "./types.js";
 
 interface RawResult {
@@ -294,9 +294,9 @@ function finishSpec(deps: RunDeps): CommandSpec {
 }
 
 /**
- * EN: The command tree of `aidlc-run`: `start`, `finish`, the question commands, `autonomy`, `decide-allowed` and the
+ * EN: The command tree of `aidlc-run`: `start`, `launch`, `finish`, the question commands, `autonomy`, `decide-allowed` and the
  * EN: scheduler commands.
- * RU: Дерево команд `aidlc-run`: `start`, `finish`, команды вопросов, `autonomy`, `decide-allowed` и команды
+ * RU: Дерево команд `aidlc-run`: `start`, `launch`, `finish`, команды вопросов, `autonomy`, `decide-allowed` и команды
  * RU: планировщика.
  */
 export function createRunCli(deps: RunDeps = {}): CliSpec {
@@ -307,6 +307,23 @@ export function createRunCli(deps: RunDeps = {}): CliSpec {
     resultSchema: "aidlc-run-result/v1",
     commands: [
       startSpec(deps),
+      {
+        name: "launch",
+        summary:
+          "Dispatch a prepared two-step Orca run after terminal readiness",
+        positionals: [
+          { name: "bolt-id", description: "Prepared bolt", required: true },
+        ],
+        run: (context) =>
+          runPreparedLaunch(
+            {
+              root: repositoryRoot(context.cwd),
+              env: context.env,
+              bolt: context.positionals[0] ?? "",
+            },
+            deps,
+          ),
+      },
       finishSpec(deps),
       ...RAW_COMMANDS.map((command) => rawSpec(command, deps)),
     ],

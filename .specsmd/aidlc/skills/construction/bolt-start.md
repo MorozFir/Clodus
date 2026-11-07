@@ -210,15 +210,14 @@ For the current stage, follow the bolt type definition:
      type (test author, implementer, verifiers, refuters) at the stage boundaries, in the bolt worktree, and passes
      the outputs on. A bolt that needs the full worker profile (roles spawned by the worker itself, a visible
      terminal, surviving a coordinator restart) runs on `orca`.
-   - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal and
-     note the terminal handle it prints. Put that handle in place of `{terminal}` in `launch.wait` and run it as
-     given with a command timeout of 600000 ms, above the `--timeout-ms` of `launch.wait`, so the shell never stops
-     the wait before Orca answers: it returns once the agent of the terminal is idle
-     (`terminal wait --for tui-idle`), so the task is never sent to an agent that is still starting or updating.
-     When the wait fails or times out, stop: do not run `launch.argv`, report that the agent of terminal `<handle>`
-     did not become ready within the timeout of `launch.wait`, and wait for the human. After a successful wait put
-     the same handle in place of `{terminal}` in `launch.argv` and run that argv as given; note the dispatch id and
-     wait for the worker's completion message (`worker_done`) through Orca orchestration.
+   - `orca`: when the result contains `launch.prepare` and `launch.wait`, run
+     `aidlc-run launch <bolt-id> --json` with a command timeout of 600000 ms. The command reuses the prepared
+     run, creates its terminal, executes `launch.wait` with a command timeout of 600000 ms, and sends the task
+     only after `terminal wait --for tui-idle --json` reports readiness. It records the returned dispatch id;
+     note `result.terminal` and `result.dispatch`. When readiness fails or times out, it exits 3 naming the terminal
+     without sending the task: stop, report the failure and wait for the human. Do not execute the launch arrays manually.
+     For a single-step client whose result has only `launch.argv`, run that argv as given and note its dispatch id.
+     Wait for the completion message (`worker_done`) through Orca orchestration.
 
    The backend and the rule that selected it are read from the output of `aidlc-run start` and are never chosen by
    hand. The decision table is in `docs/en/execution/guide.md`.

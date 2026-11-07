@@ -145,3 +145,175 @@ describe("aidlc-run launch public command", () => {
     expect(result.stderr).toBe("");
   }, 60_000);
 });
+
+import { rmSync } from "node:fs";
+import { makeTempDir } from "../shared/test-helpers.js";
+import {
+  briefPath,
+  profilePath,
+  schedulerRun,
+  writeSchedulerRuns,
+  runStateText,
+} from "./test-helpers.js";
+
+async function boundaryCall(root: string, exec: RunExec, env = cleanEnv()) {
+  let stdout = "",
+    stderr = "";
+  const code = await runRunCli(
+    ["launch", B.short, "--json"],
+    {
+      cwd: root,
+      env,
+      stdout: (text) => {
+        stdout += text;
+      },
+      stderr: (text) => {
+        stderr += text;
+      },
+    },
+    runDeps({ exec }),
+  );
+  return { code, stdout, stderr };
+}
+async function boundaryFixture() {
+  const fixture = makeRunFixture();
+  const started = await startBolt(fixture, B.short, "orca");
+  const calls: string[][] = [];
+  const exec: RunExec = (argv) => {
+    calls.push([...argv]);
+    return Promise.resolve(reply(argv, 0, {}));
+  };
+  return { fixture, started, calls, exec };
+}
+
+describe("aidlc-run launch boundary refusals", () => {
+  it("worker role is refused before reading a prepared run or executing a process", async () => {
+    const calls: string[][] = [];
+    const exec: RunExec = (argv) => {
+      calls.push([...argv]);
+      return Promise.resolve(reply(argv, 0, {}));
+    };
+    // EN: No bolt or run files exist here, so reading them first would produce a different diagnostic.
+    // RU: Файлов болта и запуска здесь нет, поэтому их чтение раньше отказа дало бы другую диагностику.
+    const result = await boundaryCall(
+      makeTempDir("launch-worker-"),
+      exec,
+      cleanEnv({ AIDLC_ROLE: "worker" }),
+    );
+    expect(result.code).toBe(3);
+    expect(result.stderr).toMatch(/worker role.*coordinator/s);
+    expect(calls).toEqual([]);
+  });
+  it.each(["absent", "subagent", "session"] as const)(
+    "%s run cannot dispatch an Orca task",
+    async (backend) => {
+      const { fixture, calls, exec } = await boundaryFixture();
+      writeSchedulerRuns(
+        fixture.root,
+        backend === "absent"
+          ? []
+          : [schedulerRun(B.short, { backend, status: "starting" })],
+      );
+      const before = runStateText(fixture.root);
+      const result = await boundaryCall(fixture.root, exec);
+      expect(result.code).toBe(3);
+      expect(result.stderr).toContain(B.short);
+      expect(result.stderr).toMatch(/no prepared Orca run/);
+      expect(calls).toEqual([]);
+      expect(runStateText(fixture.root)).toBe(before);
+    },
+    60_000,
+  );
+  it("an already dispatched run cannot send a second task", async () => {
+    const { fixture, started, calls, exec } = await boundaryFixture();
+    writeSchedulerRuns(fixture.root, [
+      schedulerRun(B.short, {
+        worktree: String(started["worktree"]),
+        status: "running",
+        handle: "ctx_existing",
+      }),
+    ]);
+    const before = runStateText(fixture.root);
+    const result = await boundaryCall(fixture.root, exec);
+    expect(result.code).toBe(3);
+    expect(result.stderr).toContain(B.short);
+    expect(result.stderr).toMatch(/already been dispatched/);
+    expect(calls).toEqual([]);
+    expect(runStateText(fixture.root)).toBe(before);
+  }, 60_000);
+  it.each(["brief", "profile"] as const)(
+    "missing %s requires preparation before dispatch",
+    async (file) => {
+      const { fixture, calls, exec } = await boundaryFixture();
+      rmSync(
+        file === "brief"
+          ? briefPath(fixture.root, B.short)
+          : profilePath(fixture.root, B.short),
+      );
+      const before = runStateText(fixture.root);
+      const result = await boundaryCall(fixture.root, exec);
+      expect(result.code).toBe(3);
+      expect(result.stderr).toContain(B.short);
+      expect(result.stderr).toMatch(/no prepared.*launch.*start --resume/);
+      expect(calls).toEqual([]);
+      expect(runStateText(fixture.root)).toBe(before);
+    },
+    60_000,
+  );
+  it.each(["missing", "unregistered"] as const)(
+    "%s worktree cannot receive a task",
+    async (kind) => {
+      const { fixture, calls, exec } = await boundaryFixture();
+      writeSchedulerRuns(fixture.root, [
+        schedulerRun(B.short, {
+          status: "starting",
+          worktree:
+            kind === "missing" ? null : makeTempDir("unregistered-launch-"),
+        }),
+      ]);
+      const before = runStateText(fixture.root);
+      const result = await boundaryCall(fixture.root, exec);
+      expect(result.code).toBe(3);
+      expect(result.stderr).toContain(B.short);
+      expect(result.stderr).toMatch(/no registered prepared worktree/);
+      expect(calls).toEqual([]);
+      expect(runStateText(fixture.root)).toBe(before);
+    },
+    60_000,
+  );
+  it.each([
+    { label: "missing", dispatch: {} },
+    { label: "non-string", dispatch: { dispatchId: 42 } },
+    { label: "empty", dispatch: { dispatchId: "" } },
+    { label: "invalid", dispatch: { dispatchId: "invalid dispatch id" } },
+  ])(
+    "$label dispatch id reports the sent task and asks for terminal inspection",
+    async ({ dispatch }) => {
+      const { fixture, calls } = await boundaryFixture();
+      const before = runStateText(fixture.root);
+      const exec: RunExec = (argv) => {
+        calls.push([...argv]);
+        if (argv[1] === "terminal" && argv[2] === "create")
+          return Promise.resolve(
+            reply(argv, 0, { terminal: { handle: TERMINAL } }),
+          );
+        if (argv[1] === "terminal" && argv[2] === "wait")
+          return Promise.resolve(reply(argv, 0, { wait: { satisfied: true } }));
+        return Promise.resolve(reply(argv, 0, dispatch));
+      };
+      const result = await boundaryCall(fixture.root, exec);
+      expect(result.code).toBe(3);
+      expect(result.stderr).toContain(TERMINAL);
+      expect(result.stderr).toMatch(
+        /received the task.*without a usable dispatch id.*inspect the terminal before retrying/,
+      );
+      expect(calls.map((argv) => argv.slice(1, 3).join(" "))).toEqual([
+        "terminal create",
+        "terminal wait",
+        "orchestration worker-start",
+      ]);
+      expect(runStateText(fixture.root)).toBe(before);
+    },
+    60_000,
+  );
+});

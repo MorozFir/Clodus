@@ -169,3 +169,40 @@ Focused verification before implementation: `npx vitest run src/run/launch-publi
 reported five assertion failures: public command returned exit 2 (`unknown command "launch"`),
 where success expects 0 and readiness failures expect 3. The tests compile without import or syntax errors.
 
+
+## Procedural Amendment: Launch Boundary Contracts
+
+Conflict `c-db4b40613cff` was resolved as `test-wrong` by the coordinator. This amendment
+adds 13 public boundary tests under `readiness-timeout-reported#AC-1`; the original five
+epoch-2 repro tests and their finding extension mapping remain unchanged. These are
+passing contract tests against the guarded implementation, not new failing repro claims.
+The supported pending-amendment lock creates epoch 3 directly from the prior red pass;
+no new red gate or review round is required. The executor owns that lock operation.
+
+Each pre-dispatch refusal asserts exit 3, an actionable diagnostic, no injected process
+execution and unchanged run state. The worker test uses a directory without bolt/run
+files to establish refusal before loading them. Dispatch-output cases assert exit 3,
+the affected terminal and inspection guidance, exactly one worker-start, and no invented
+handle persisted to the run state. Missing worktree means no recorded worktree; the
+unregistered case uses an existing directory outside the registered worktrees.
+
+Amendment traceability (`readiness-timeout-reported#AC-1`):
+
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > worker role is refused before reading a prepared run or executing a process`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > absent run cannot dispatch an Orca task`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > subagent run cannot dispatch an Orca task`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > session run cannot dispatch an Orca task`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > an already dispatched run cannot send a second task`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > missing brief requires preparation before dispatch`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > missing profile requires preparation before dispatch`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > missing worktree cannot receive a task`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > unregistered worktree cannot receive a task`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > missing dispatch id reports the sent task and asks for terminal inspection`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > non-string dispatch id reports the sent task and asks for terminal inspection`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > empty dispatch id reports the sent task and asks for terminal inspection`
+- `integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch boundary refusals > invalid dispatch id reports the sent task and asks for terminal inspection`
+
+Focused amendment verification: `npx vitest run src/run/launch-public.test.ts --reporter=dot`
+passed all 18 tests (13 added) in 33.39 seconds. The injected executors perform no real
+terminal launch. No property tests, manual criteria or stubs were added. Existing runtime
+migration provenance above remains unchanged; exact model/effort remains unavailable.

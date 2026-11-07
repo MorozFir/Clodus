@@ -133,6 +133,7 @@ export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
       "tui-idle",
       "--timeout-ms",
       String(WAIT_TIMEOUT_MS),
+      "--json",
     ],
     argv: [
       input.binary,
@@ -242,7 +243,8 @@ async function waitReady(
  * EN: or is stopped by the process runner is a `RunRefusedError` (exit 3) whose message contains
  * EN: `waitTimeoutMessage(<handle>)`; `argv` is not run then. A `prepare` or `argv` step that exits non-zero, and a
  * EN: `prepare` without a usable handle, is a `RunRefusedError` naming the step; an error of the process runner on these
- * EN: two steps is passed on unchanged. Resolves with the handle after `argv` exited 0.
+ * EN: two steps is passed on unchanged. Resolves with the handle after `argv` exited 0 and an optional dispatch
+ * EN: identifier when JSON output contains a usable `result.dispatchId`.
  * RU: Выполняет запуск Orca через `exec` в порядке `prepare`, `wait`, `argv`. Дескриптор, напечатанный `prepare`
  * RU: (`result.terminal.handle` из `terminal create --json`), заменяет `{terminal}` в `wait` и `argv`. Ожидание
  * RU: выполняется с тайм-аутом процесса `WAIT_COMMAND_TIMEOUT_MS`, большим `WAIT_TIMEOUT_MS`, который ждет Orca,
@@ -251,12 +253,12 @@ async function waitReady(
  * RU: сообщение которого содержит `waitTimeoutMessage(<handle>)`; `argv` тогда не выполняется. Шаг `prepare` или
  * RU: `argv`, завершившийся ненулевым кодом, и `prepare` без пригодного дескриптора - `RunRefusedError` с именем шага;
  * RU: ошибка запуска процессов на этих двух шагах передается без изменений. Разрешается дескриптором после того, как
- * RU: `argv` завершился с кодом 0.
+ * RU: `argv` завершился с кодом 0, и необязательным идентификатором отправки, если JSON содержит пригодный `result.dispatchId`.
  */
 export async function runOrcaLaunch(
   launch: OrcaLaunch,
   exec: RunExec,
-): Promise<{ readonly terminal: string }> {
+): Promise<{ readonly terminal: string; readonly dispatch?: string }> {
   const handle = await createTerminal(launch, exec);
   await waitReady(launch, exec, handle);
   const started = await exec(withTerminal(launch.argv, handle));
@@ -265,7 +267,17 @@ export async function runOrcaLaunch(
       `Orca launch step argv (orchestration worker-start) for terminal ${handle} ${exitText(started)}`,
     );
   }
-  return { terminal: handle };
+  const output = parseJson(started.stdout) as
+    { readonly result?: { readonly dispatchId?: unknown } } | undefined;
+  const dispatch = output?.result?.dispatchId;
+  return {
+    terminal: handle,
+    ...(typeof dispatch === "string" &&
+    dispatch !== "" &&
+    !dispatch.startsWith("-")
+      ? { dispatch }
+      : {}),
+  };
 }
 
 export interface AgentLaunchInput {
