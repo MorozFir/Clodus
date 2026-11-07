@@ -44,6 +44,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/supply-chain-notices-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-supply-chain-notices-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: supply-chain-notices-6d7e2dab
