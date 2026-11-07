@@ -48,6 +48,12 @@ models:
     rationale: score 8 (2+2+2+2), risk security -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/commit-scans-secrets-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-commit-scans-secrets-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: commit-scans-secrets-6d7e2dab
