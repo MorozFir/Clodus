@@ -1,3 +1,4 @@
+import { evaluateCapturedCost } from "../../run/cost/warning.js";
 // EN: Commands `aidlc-models record`, `summary` and `report` (design 8; decisions D2-D6, D8, D10-D13).
 // RU: Команды `aidlc-models record`, `summary` и `report` (дизайн 8; решения D2-D6, D8, D10-D13).
 import { readFile } from "node:fs/promises";
@@ -212,6 +213,12 @@ async function recordRun(context: CommandContext): Promise<CommandOutcome> {
       : {}),
     ...stray,
   });
+  if ("bolt" in target)
+    await evaluateCapturedCost({
+      root: layers.root,
+      bolt: target.bolt,
+      env: context.env,
+    });
   return {
     text: `recorded ${record.stage} (${record.outcome}) in ${relativeTo(layers.root, file)}`,
     result: { file: relativeTo(layers.root, file), record },

@@ -1,3 +1,4 @@
+import { evaluateCapturedCost } from "./cost/warning.js";
 // EN: `aidlc-run finish <bolt-id>`: one run record and the end of the run in `run-state.json`.
 // RU: `aidlc-run finish <bolt-id>`: одна запись запуска и завершение запуска в `run-state.json`.
 import { join } from "node:path";
@@ -213,6 +214,7 @@ export async function finishRun(
       file,
       await composeRunRecord(options, deps, run, ts),
     ));
+  await evaluateCapturedCost({ root, bolt, env: options.env });
   const integration = await integrateRun(
     {
       root,

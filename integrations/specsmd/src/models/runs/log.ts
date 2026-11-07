@@ -65,6 +65,11 @@ const ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = {
     "output_tokens",
     "cache_creation_input_tokens",
     "cache_read_input_tokens",
+    "cache_creation",
+  ],
+  "/usage/cache_creation": [
+    "ephemeral_5m_input_tokens",
+    "ephemeral_1h_input_tokens",
   ],
   "/complexity": ["level", "source"],
   "/provenance": ["tier", "effort", "model"],
@@ -73,6 +78,8 @@ const ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = {
 // EN: The only keys that contain "token" and are not secrets.
 // RU: Единственные ключи со словом "token", которые не являются секретами.
 const COUNT_PATHS: ReadonlySet<string> = new Set([
+  "/usage/cache_creation/ephemeral_5m_input_tokens",
+  "/usage/cache_creation/ephemeral_1h_input_tokens",
   "/usage/input_tokens",
   "/usage/output_tokens",
   "/usage/cache_creation_input_tokens",
@@ -122,6 +129,12 @@ const RECORD_SHAPE: Shape = obj({
       output_tokens: required(count()),
       cache_creation_input_tokens: optional(count()),
       cache_read_input_tokens: optional(count()),
+      cache_creation: optional(
+        obj({
+          ephemeral_5m_input_tokens: optional(count()),
+          ephemeral_1h_input_tokens: optional(count()),
+        }),
+      ),
     }),
   ),
   cost_usd: required(num({ min: 0, nullable: true })),
@@ -169,6 +182,18 @@ function scanKeys(
 // RU: Правила, охватывающие несколько полей структурно корректной записи.
 function crossIssues(record: RunRecord): ShapeIssue[] {
   const issues: ShapeIssue[] = [];
+  const usage: CachedUsage = record.usage;
+  if (
+    usage.cache_creation_input_tokens != null &&
+    (usage.cache_creation?.ephemeral_5m_input_tokens ?? 0) +
+      (usage.cache_creation?.ephemeral_1h_input_tokens ?? 0) >
+      usage.cache_creation_input_tokens
+  ) {
+    issues.push({
+      path: "/usage/cache_creation",
+      message: "TTL writes exceed aggregate writes",
+    });
+  }
   if ((record.bolt === null) === (record.intent === null)) {
     issues.push({
       path: record.bolt === null ? "/bolt" : "/intent",
@@ -250,6 +275,9 @@ export function serializeRunRecord(record: RunRecord): string {
     gate: record.gate,
     failure: record.failure,
     usage: {
+      ...(usage.cache_creation === undefined
+        ? {}
+        : { cache_creation: usage.cache_creation }),
       input_tokens: record.usage.input_tokens,
       output_tokens: record.usage.output_tokens,
       ...(usage.cache_creation_input_tokens === undefined

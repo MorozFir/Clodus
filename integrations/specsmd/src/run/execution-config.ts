@@ -22,6 +22,7 @@ export const EXECUTION_SCHEMA = "aidlc-execution/v1";
 
 export interface ExecutionConfig {
   readonly backend: BackendSetting;
+  readonly cost: { readonly warn_usd_per_bolt: number };
   readonly max_parallel_bolts: number;
   readonly verifiers_per_bolt: number;
   readonly max_parallel_refuters: number;
@@ -83,6 +84,14 @@ const KEYS: readonly {
   readonly fallback: unknown;
   readonly read: KeyReader;
 }[] = [
+  {
+    key: "cost.warn_usd_per_bolt",
+    fallback: 20,
+    read: (value) =>
+      typeof value === "number" && Number.isFinite(value) && value >= 0
+        ? { value }
+        : { problem: "must be a finite nonnegative number" },
+  },
   { key: "backend", fallback: "auto", read: backendSetting },
   { key: "max_parallel_bolts", fallback: 5, read: integerAtLeast(1) },
   { key: "verifiers_per_bolt", fallback: 3, read: integerAtLeast(1) },
@@ -94,7 +103,7 @@ const KEYS: readonly {
   { key: "subagent_resume", fallback: true, read: booleanValue },
 ];
 
-const SECTIONS = ["tests"] as const;
+const SECTIONS = ["tests", "cost"] as const;
 const OTHER_KEYS = ["schema", "orca_required"] as const;
 
 function fail(path: string, key: string, problem: string): never {
@@ -196,6 +205,7 @@ function parseExecution(path: string, raw: unknown): ExecutionSettings {
   }
   const config: ExecutionConfig = {
     backend: values["backend"] as BackendSetting,
+    cost: { warn_usd_per_bolt: values["cost.warn_usd_per_bolt"] as number },
     max_parallel_bolts: values["max_parallel_bolts"] as number,
     verifiers_per_bolt: values["verifiers_per_bolt"] as number,
     max_parallel_refuters: values["max_parallel_refuters"] as number,

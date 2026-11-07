@@ -5,7 +5,12 @@ import { join } from "node:path";
 import type { Tier } from "../config/scales.js";
 import type { ProjectRules } from "../config/types.js";
 import type { Executor, RunRecord } from "../runs/types.js";
-import { cacheFigures, modelsMatch, totalInputTokens } from "../runs/usage.js";
+import {
+  cacheFigures,
+  cacheWrites,
+  modelsMatch,
+  totalInputTokens,
+} from "../runs/usage.js";
 
 // EN: Quality signals of one bolt from its `verification/` files; `available` is false without that directory.
 // EN: `findings_by_status` counts ledger findings by `status` (OPEN, FIXED, REFUTED, ACCEPTED).
@@ -27,6 +32,10 @@ export interface QualitySignals {
 // EN: One row of a cost table; `cost_usd` is null when any run of the row has an unknown price.
 // RU: Одна строка таблицы стоимости; `cost_usd` равно null, если цена любого запуска строки неизвестна.
 export interface CostRow {
+  readonly cache_hit_rate: number | null;
+  readonly cache_creation_5m_input_tokens: number;
+  readonly cache_creation_1h_input_tokens: number;
+  readonly cache_creation_unknown_input_tokens: number | null;
   readonly cache_creation_input_tokens: number;
   readonly cache_read_input_tokens: number;
   readonly cost_usd: number | null;
@@ -109,7 +118,11 @@ export function costAt(
   const cache = cacheFigures(usage);
   return (
     (usage.input_tokens / 1e6) * price.input +
-    ((cache.creation ?? 0) / 1e6) * price.input * CACHE_WRITE_FACTOR +
+    ((cacheWrites(usage).five * CACHE_WRITE_FACTOR +
+      cacheWrites(usage).hour * 2 +
+      cacheWrites(usage).unknown * CACHE_WRITE_FACTOR) /
+      1e6) *
+      price.input +
     ((cache.read ?? 0) / 1e6) * price.input * CACHE_READ_FACTOR +
     (usage.output_tokens / 1e6) * price.output
   );
@@ -157,6 +170,24 @@ function sumCosts(costs: readonly (number | null)[]): number | null {
 
 // EN: Groups the records by a key into rows sorted by key.
 // RU: Группирует записи по ключу в строки, отсортированные по ключу.
+function hitRate(records: readonly RunRecord[]): number | null {
+  const total = records.reduce(
+    (sum, record) => sum + totalInputTokens(record.usage),
+    0,
+  );
+  return total === 0 ||
+    records.some(
+      (record) =>
+        cacheFigures(record.usage).read === null ||
+        cacheFigures(record.usage).creation === null,
+    )
+    ? null
+    : records.reduce(
+        (sum, record) => sum + (cacheFigures(record.usage).read ?? 0),
+        0,
+      ) / total;
+}
+
 function costRows(
   records: readonly RunRecord[],
   prices: ProjectRules["prices"],
@@ -171,6 +202,23 @@ function costRows(
     .sort(([a], [b]) => compare(a, b))
     .map(([key, group]) => ({
       cost_usd: sumCosts(group.map((record) => priceOf(record, prices))),
+      cache_hit_rate: hitRate(group),
+      cache_creation_5m_input_tokens: group.reduce(
+        (sum, record) => sum + cacheWrites(record.usage).five,
+        0,
+      ),
+      cache_creation_1h_input_tokens: group.reduce(
+        (sum, record) => sum + cacheWrites(record.usage).hour,
+        0,
+      ),
+      cache_creation_unknown_input_tokens: group.some(
+        (record) => cacheFigures(record.usage).creation === null,
+      )
+        ? null
+        : group.reduce(
+            (sum, record) => sum + cacheWrites(record.usage).unknown,
+            0,
+          ),
       cache_creation_input_tokens: group.reduce(
         (sum, record) => sum + (cacheFigures(record.usage).creation ?? 0),
         0,
@@ -361,7 +409,7 @@ function tableLines(title: string, rows: readonly CostRow[]): string[] {
       ? ["  (none)"]
       : rows.map(
           (row) =>
-            `  ${row.key} | runs ${String(row.runs)} | input ${String(row.input_tokens)} | cache write ${String(row.cache_creation_input_tokens)} | cache read ${String(row.cache_read_input_tokens)} | output ${String(row.output_tokens)} | cost ${money(row.cost_usd)}`,
+            `  ${row.key} | runs ${String(row.runs)} | input ${String(row.input_tokens)} | cache write ${String(row.cache_creation_input_tokens)} | 5m ${String(row.cache_creation_5m_input_tokens)} | 1h ${String(row.cache_creation_1h_input_tokens)} | unknown TTL ${row.cache_creation_unknown_input_tokens === null ? "unknown" : String(row.cache_creation_unknown_input_tokens)} | hit rate ${row.cache_hit_rate === null ? "unknown" : `${(row.cache_hit_rate * 100).toFixed(2)}%`} | cache read ${String(row.cache_read_input_tokens)} | output ${String(row.output_tokens)} | cost ${money(row.cost_usd)}`,
         )),
   ];
 }
@@ -403,7 +451,8 @@ function baselineLines(baseline: BaselineResult | null): string[] {
 export function renderReport(report: Report): string {
   const { totals } = report;
   const lines = [
-    `totals: runs ${String(totals.runs)} | input ${String(totals.input_tokens)} | output ${String(totals.output_tokens)} | cost ${money(totals.cost_usd)} | price unknown ${String(totals.price_unknown)}`,
+    "Subscription amounts are notional. Unknown TTL writes use the backwards-compatible 1.25 estimate; Anthropic 5m/1h cache write multipliers are 1.25/2.",
+    `totals: runs ${String(totals.runs)} | input ${String(totals.input_tokens)} | output ${String(totals.output_tokens)} | known cost subtotal ${money(totals.cost_usd)} | price unknown ${String(totals.price_unknown)}`,
     ...tableLines("by stage", report.by_stage),
     ...tableLines("by tier", report.by_tier),
     ...tableLines("by model", report.by_model),

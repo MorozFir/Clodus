@@ -182,9 +182,7 @@ describe("bolt cost visibility", () => {
       root,
       bolt,
       env: {},
-      notify: async () => {
-        throw new Error("transport unavailable");
-      },
+      notify: () => Promise.reject(new Error("transport unavailable")),
     });
     expect(result).toMatchObject({ warning: true, delivery: "undelivered" });
     expect(existsSync(eventFile(root))).toBe(true);
@@ -297,15 +295,17 @@ const warning: CostWarning = {
 };
 describe("cost warning transport", () => {
   it("uses status orchestration addressed to the supplied owning run", async () => {
-    const exec = vi.fn(async (argv: readonly string[]) => ({
-      argv,
-      status: 0,
-      signal: null,
-      stdout: "",
-      stderr: "",
-      stdoutBytes: Buffer.alloc(0),
-      durationMs: 1,
-    }));
+    const exec = vi.fn((argv: readonly string[]) =>
+      Promise.resolve({
+        argv,
+        status: 0,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        stdoutBytes: Buffer.alloc(0),
+        durationMs: 1,
+      }),
+    );
     expect(
       await sendCostWarning({
         root: makeRunsRoot(),
@@ -328,14 +328,14 @@ describe("cost warning transport", () => {
     expect(args.join(" ")).toContain("21");
   });
   it("resolves the recipient from the stored dispatch owner", async () => {
-    const exec = vi.fn(async (argv: readonly string[]) => {
+    const exec = vi.fn((argv: readonly string[]) => {
       const stdout = argv.includes("worker-show")
         ? JSON.stringify({
             ok: true,
             result: { dispatchId: "dispatch-7", runId: "owner-7" },
           })
         : "";
-      return {
+      return Promise.resolve({
         argv,
         status: 0,
         signal: null,
@@ -343,7 +343,7 @@ describe("cost warning transport", () => {
         stderr: "",
         stdoutBytes: Buffer.from(stdout),
         durationMs: 1,
-      };
+      });
     });
     expect(
       await sendCostWarning({
@@ -369,15 +369,17 @@ describe("cost warning transport", () => {
     expect(send?.[send.indexOf("--to") + 1]).toBe("run:owner-7");
   });
   it("missing ownership never falls back to an unrelated active session", async () => {
-    const exec = vi.fn(async (argv: readonly string[]) => ({
-      argv,
-      status: 0,
-      signal: null,
-      stdout: "",
-      stderr: "",
-      stdoutBytes: Buffer.alloc(0),
-      durationMs: 1,
-    }));
+    const exec = vi.fn((argv: readonly string[]) =>
+      Promise.resolve({
+        argv,
+        status: 0,
+        signal: null,
+        stdout: "",
+        stderr: "",
+        stdoutBytes: Buffer.alloc(0),
+        durationMs: 1,
+      }),
+    );
     expect(
       await sendCostWarning({
         root: makeRunsRoot(),
@@ -389,15 +391,17 @@ describe("cost warning transport", () => {
     expect(exec).not.toHaveBeenCalled();
   });
   it("a failed send returns undelivered", async () => {
-    const exec = vi.fn(async (argv: readonly string[]) => ({
-      argv,
-      status: 1,
-      signal: null,
-      stdout: "",
-      stderr: "offline",
-      stdoutBytes: Buffer.alloc(0),
-      durationMs: 1,
-    }));
+    const exec = vi.fn((argv: readonly string[]) =>
+      Promise.resolve({
+        argv,
+        status: 1,
+        signal: null,
+        stdout: "",
+        stderr: "offline",
+        stdoutBytes: Buffer.alloc(0),
+        durationMs: 1,
+      }),
+    );
     expect(
       await sendCostWarning({
         root: makeRunsRoot(),
