@@ -1,85 +1,114 @@
 ---
 stage: report
 bolt: worker-launch-hardening-6d7e2dab
-created: 2026-11-07T00:00:00Z
+created: 2026-11-07T13:45:17Z
 ---
 
 # Verification Report - worker-launch
 
-Source: `aidlc-gate report --bolt worker-launch-hardening-6d7e2dab --json` (phase `reporting`, round 1).
+Source: `aidlc-gate report --bolt worker-launch-hardening-6d7e2dab --json`, phase `reporting`, round 1.
+This report precedes the coordinator's remaining dispositions and CP-C checkpoint.
 
 ## Summary
 
-- Review: one round, decision `done` (reason `single-round`); roles security, functional, edge-case all `ok`.
-- Green gate passed on attempt 2: changed lines 0.9151, changed branches 22/25 = 0.88, reviewed tree `8a922fa05fdad6c43194a021d32354bd4a73d632`.
-- Findings: 11 total, all OPEN; severities: medium 2, low 7, info 2; none critical or high after tally.
-- Open load-bearing: `f-5a73a638896b` (category `ac-not-met`). Needs decision: `f-05fd116df5fb`, `f-5a73a638896b`. Needs disposition: `f-c3112bb97bed`.
-- No conflicts, no escalations, no fix pass used (0 of 1).
+- One review round: security, functional and edge-case roles `ok`; decision `done`, reason `single-round`.
+- One authorized fix pass selected `f-5a73a638896b`. Green attempt 2 returned exit 0 and marked it `FIXED`.
+- Reviewed tree: `7b472e5f2ecead8131485e993d85c8d492796623`; test lock epoch 3, 653 files.
+- Changed lines: 190/199 = 0.9548 (threshold 0.8). Changed branches: 46/52 = 0.8846 (threshold 0.75).
+- Build, typecheck, lint, full tests, stability and test-lock checks passed. Failing tests, flaky tests and problems: none.
+- Findings: 11 total; FIXED 1, OPEN 10, REFUTED 0, ACCEPTED 0. Open load-bearing: none.
+- Remaining `needs_decision`: `f-05fd116df5fb`; `needs_disposition`: `f-c3112bb97bed`. Report checkpoint: null.
 
-## Rounds
+## Behavior and Evidence
 
-| Round | security | functional | edge-case | Decision | Reasons | Load-bearing open |
-|-------|----------|------------|-----------|----------|---------|-------------------|
-| 1 | ok | ok | ok | done | single-round | 1 |
+`aidlc-run launch <bolt> --json` executes a prepared two-step Orca run through `runOrcaLaunch`, requests JSON
+readiness output, substitutes the created terminal handle and sends the task only after readiness. It records
+the actual dispatch id without creating a new worktree or resume entry. The construction skill uses this command.
+The coordinator recorded the corresponding vendored patch and verified all patches with drift 0.
+
+Five original repro tests failed before implementation with assertion failures (unknown public command, exit 2).
+They now prove success, three readiness failures and text output. Thirteen additive amendment tests cover worker
+refusal, unsuitable runs, duplicate dispatch, absent preparation/worktrees and unusable dispatch output. All 18
+public command tests pass. No real Orca terminal is launched by these tests.
 
 ## Gate Results
 
-| Gate | Attempt | Result | Exit | Notes |
-|------|---------|--------|------|-------|
-| red | 1 | fail | 3 | the two `launcher-tests-umask` tests passed before the change; criteria then recorded manual |
-| red | 2 | pass | 0 | |
-| green | 1 | fail | 3 | changed branches 28/39 = 0.7179 < 0.75; changed lines 0.8042 |
-| green | 2 | pass | 0 | changed lines 0.9151, lock epoch 1, tree 8a922fa0 |
+| Gate | Round | Attempt | Exit | Result |
+|---|---|---|---|---|
+| red | 0 | 1 | 3 | umask test-only cases already passed |
+| red | 0 | 2 | 0 | planned tests accepted |
+| green | 0 | 1 | 3 | branch coverage 0.7179 below 0.75 |
+| green | 0 | 2 | 0 | original implementation accepted |
+| red | 1 | 1 | 0 | five finding-linked assertion failures accepted |
+| green | 1 | 1 | 3 | branch coverage 29/42 = 0.6905 below 0.75; all tests passed |
+| green | 1 | 2 | 0 | branch coverage 46/52 = 0.8846; line coverage 190/199 = 0.9548 |
+
+No new review round ran after the fix pass. Original evidence remains in `verification/gates/`.
 
 ## Findings by Status
 
-### OPEN
-
-Triage (tally): confirmed unless noted.
-
-- `f-5a73a638896b` medium (reported high, lowered by tally), `ac-not-met`, `readiness-timeout-reported#AC-1`: `runOrcaLaunch` has no production caller; the coordinator still runs the launch arrays by hand. Needs decision (wiring entry point). Implementation notes lines 74-76 record the choice not to wire.
-- `f-c3112bb97bed` medium, unverified, `readiness-timeout-reported#AC-1`: `launch.wait` has no `--json` while `waitReady` requires JSON. Depends on Orca output behavior; needs disposition.
-- `f-4695f352ccc7` low: every wait failure reported as a 300000 ms timeout, Orca error text dropped.
-- `f-f2b17cc5172e` low: a created terminal is left unnamed when `prepare` prints no usable handle.
-- `f-b4ec9ea2973a` low and `f-21a0bf9dc40e` low (same cause): `aidlc-gate complete-check` hint (`gate/loop/commands-output.ts:117`) and bolt-type stage 5 name the relative completion command the profile now denies.
-- `f-798aef6c3aa0` low: completion command is not quoted; a coordinator root with a space cannot complete.
-- `f-05fd116df5fb` low, needs decision: gate children lose `AIDLC_ROLE`; story AC-1 asks for exactly this, the alternative is a fixed non-coordinator value.
-- `f-a269a396517c` low: implementation notes described the skill patch as unrecorded and green as failed. Corrected in the notes after the round.
-- `f-59c718cc60aa` info: the root completion script still runs the worktree `aidlc-git` launcher.
-- `f-077d590f2583` info: the two umask criteria are marked manual in the traceability although criterion-tagged tests exist.
-
 ### FIXED
 
-none
+- `f-5a73a638896b`: public launch path now invokes the readiness runner; the gate settled the selected finding.
 
-### REFUTED
+### OPEN
 
-none
+- `f-c3112bb97bed` medium, unverified: JSON wait contract. The implementation adds `--json`, and the public success
+  regression requires it; this unselected finding still needs a supported coordinator disposition.
+- `f-05fd116df5fb` low: test child environment intentionally removes the worker marker as required by the story.
+- `f-59c718cc60aa` info: the trusted root completion script still invokes the worktree launcher.
+- `f-077d590f2583` info: two umask criteria remain marked manual despite executable tests.
+- `f-a269a396517c` low: stale implementation notes; current notes now record the patch and passing green evidence.
+- `f-b4ec9ea2973a` and `f-21a0bf9dc40e` low: relative completion hints in the gate/type remain follow-up work.
+- `f-798aef6c3aa0` low: completion paths with spaces require quoting support.
+- `f-4695f352ccc7` low: generic readiness failures use timeout wording and omit the Orca error detail.
+- `f-f2b17cc5172e` low: an unusable terminal-create response can leave a terminal without a usable handle.
 
-### ACCEPTED
+### REFUTED / ACCEPTED
 
-none
+None at report time. Proposed dispositions below are recommendations, not recorded decisions.
 
-### Pre-existing
+## Test Lock Epochs and Procedural Amendment
 
-none
+- Epoch 1: original locked tests, 652 files.
+- Epoch 2: finding-linked extension for `f-5a73a638896b`, 653 files; commit `4c1deb25`.
+- Epoch 3: amendment for conflict `c-db4b40613cff`, 653 files; existing tests preserved, 13 tests added.
+  The coordinator resolved the incomplete boundary test set as `test-wrong` by recommendation on 2026-11-07.
+- Commit `9647e777` contains the amendment and implementation, including the vendored skill patch; the commit
+  tool collected all changed owned paths. Implementation evidence is committed as `f3533ad4`.
 
-## Test Lock Epochs and Amendments
+## Residual Risks and Follow-ups
 
-Epoch 1, 652 files, amendments: none.
+Recommend accept `f-05fd116df5fb`, `f-59c718cc60aa`, `f-077d590f2583`, `f-a269a396517c` with their recorded evidence.
+Recommend accept `f-c3112bb97bed` with the public JSON regression and technical correction, without relabeling it
+as gate-FIXED or changing its historical unverified classification.
 
-## Residual Risks
+Recommend defer the following with explicit blocking follow-up scope, to be recorded by the coordinator:
 
-See the open findings above. Behavioral risks: no production path runs `runOrcaLaunch`; the relative completion command is still printed by `complete-check` and stage 5 of the bolt type.
+- `f-b4ec9ea2973a`, `f-21a0bf9dc40e`: align gate and bolt-type completion hints with the absolute allowed command.
+- `f-798aef6c3aa0`: quote completion paths consistently in permissions, instructions and invocation tests.
+- `f-4695f352ccc7`: distinguish readiness timeouts from command failures and preserve useful Orca diagnostics.
+- `f-f2b17cc5172e`: expose or reconcile a terminal created without a usable returned handle.
+
+The public command checks previously recorded dispatch state, but adds no cross-process claim spanning terminal
+creation and dispatch. A task sent without usable dispatch output requires inspection before retrying; its failure
+message names the terminal. These limitations do not change the scope or dispositions of the review ledger.
 
 ## Manual Criteria
 
-- `launcher-tests-umask#AC-1`: test-only change; the tests stay in `launchers.test.ts` and `launcher.test.ts` and run in the green full-suite run (worktree launchers are 0o775, so the run proves the umask case).
-- `launcher-tests-umask#AC-2`: test-only change; the `0o644` and `0o664` negative case stays in `launchers.test.ts` and runs in the green run.
+`launcher-tests-umask#AC-1` and `launcher-tests-umask#AC-2` retain the original manual traceability classification.
+Their executable positive/negative tests remain in the locked files and pass in the full green run.
 
 ## CP-C Options
 
-1. Approve with all findings settled as accepted or deferred (follow-up text per finding).
-2. Fix pass (one allowed) for `f-5a73a638896b` (load-bearing `ac-not-met`): wire the runner into the launch path.
-3. Decide `f-05fd116df5fb` (remove versus replace `AIDLC_ROLE`) and `f-c3112bb97bed` (add `--json` to the wait).
-Recorded by recommendation: CP-A (plan), CP-B (tests), gate resumes none, conflicts none.
+1. Settle the ten OPEN findings with the supported accept/defer commands and explicit follow-up records.
+2. Approve the report checkpoint after reviewing final dispositions, then run complete-check and bolt completion.
+
+CP-A, CP-B and the test-wrong conflict resolution were recorded by recommendation; the fix pass was approved by
+Egor Morozov. CP-C remains coordinator/human-only. No completion or integration is claimed by this report.
+
+## Execution Provenance
+
+The remaining test-author and implementer contexts used the developer-authorized Codex continuation. Exact runtime
+model and effort were unavailable in those contexts; historical definition/frozen assignments and prior usage remain
+unchanged. This provenance is separate from historical model selections.
