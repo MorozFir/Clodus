@@ -112,3 +112,13 @@ updated: 2026-11-06T15:43:38Z
 **Dependencies**: none
 
 **Bolts**: worker-launch-fixes-6d7e2dab, worker-launch-hardening-6d7e2dab
+
+### Unit: harness-followups
+
+**Description**: Blocking closure of deferred suite and launch findings.
+
+**Assigned Requirements**: FR-18, FR-19
+
+**Dependencies**: integration-suite-discover-stability, integration-suite-hardening, worker-launch-hardening
+
+**Bolts**: harness-followups-hardening-6d7e2dab

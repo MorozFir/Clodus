@@ -13,6 +13,7 @@ current_stage: null
 stages_completed: []
 requires_bolts: []
 enables_bolts:
+  - harness-followups-hardening-6d7e2dab
   - approval-binding-digest-6d7e2dab
   - commit-scans-secrets-6d7e2dab
   - cost-visibility-reporting-6d7e2dab

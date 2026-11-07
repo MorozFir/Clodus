@@ -14,6 +14,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - harness-followups-hardening-6d7e2dab
   - supply-chain-notices-6d7e2dab
   - integration-suite-run-6d7e2dab
 enables_bolts:
