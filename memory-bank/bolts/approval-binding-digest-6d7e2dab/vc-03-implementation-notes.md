@@ -38,7 +38,7 @@ Procedural conflict `c-48174a26dc7f` identified an unsafe matcher assignment in 
 
 ## Green Gate
 
-No green report yet. Coordinator owns the serialized test gate. Static checks are recorded separately when complete.
+Green attempt 1 passed with exit_code 0; report `verification/gates/green-0-1.json`, reviewed_tree `e3c5e8c7708580ed89b2722bb1de567c173216f2`. Tamper, build, typecheck, lint, full test suite, stability (3 runs, 10 planned tests, 0 unreported) and coverage passed. Changed lines 128/136 (0.9412; threshold 0.8); changed branches 64/71 (0.9014; threshold 0.75). failing_tests [], flaky_tests [], problems []. Mutation skipped as not configured. The full suite includes all five guards excluded from planned red. Direct lint-only amendment lock passed at epoch 2, amendment true, warnings [], 680 files. Own heavy process snapshot was empty on completion; resource window released.
 
 ## Dependencies Added
 
