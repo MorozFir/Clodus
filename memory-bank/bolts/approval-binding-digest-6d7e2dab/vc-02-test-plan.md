@@ -38,7 +38,6 @@ The red IDs cover new behavior. Initially passing compatibility and usage guards
     "question-artifact-digest#AC-1": {
       "tests": [
         "integrations/specsmd/src/run/questions/artifact-digest.test.ts::question artifact digest > ask stores exact bytes and an absolute subject through log folding",
-        "integrations/specsmd/src/run/questions/artifact-digest.test.ts::question artifact digest > ask refuses missing and nonregular details before logging or transport",
         "integrations/specsmd/src/run/questions/artifact-digest.test.ts::question artifact digest > both worker bridges retain the binding",
         "integrations/specsmd/src/run/questions/artifact-digest.test.ts::question artifact digest > malformed explicit bindings cannot downgrade to legacy answers"
       ]
@@ -87,9 +86,15 @@ The following tests are retained without artificial red expectations and exclude
 
 The persisted-state guard currently passes because strict state validation rejects the unknown digest field with exit 4. Review the unchanged executable assertion at CP-B and run it in green, where malformed explicit bindings must remain invalid after the digest field becomes supported.
 
+- `integrations/specsmd/src/run/questions/artifact-digest.test.ts::question artifact digest > ask refuses missing and nonregular details before logging or transport`
+
+The ask filesystem guard is expected to pass initially because the existing details validation uses stat and isFile to reject missing and nonregular files before logging or transport. Baseline execution remains pending: the timeout report did not establish a passing result. Retain its executable assertions for CP-B review and green.
+
 The usage guard currently passes because unknown binding flags are rejected with exit 2. After implementation it checks paired flags, lowercase SHA-256 syntax and rejection incompatibility without state/event changes. Compatibility guards directly exercise legacy absence rather than malformed presence. Their manual traceability records a CP-B review of the executable assertions and the red report, and green must run them unchanged. Existing shared fixtures remain untouched and available to the complete regression suite.
 
 ## Execution and Operational Limits
+
+Typecheck passed. Red attempt 1 timed out after 600000 ms and exited with code 3; it produced no assertion-based red evidence. The timeout does not establish individual test outcomes. The existing verification report remains unchanged. No retry, Vitest invocation or test-list invocation was performed for this correction.
 
 All test invocations use the shared test-run lock through the coordinator's gate. No FIFO is opened by these tests; the nonregular-file guard uses a nonblocking character device to avoid hanging the test process on an incorrect reader. Permission-based unreadability is not simulated with chmod because privileged test execution can still read such files; missing/nonregular subjects exercise public filesystem refusal, with unreadable-file handling reviewed at CP-C. The files contain no network calls; Orca calls use existing deterministic local fixtures.
 
