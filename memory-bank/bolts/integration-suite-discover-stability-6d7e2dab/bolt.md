@@ -3,12 +3,12 @@ id: integration-suite-discover-stability-6d7e2dab
 unit: integration-suite
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - discover-reserved-ids
-created: 2026-11-06T20:18:18Z
-started: null
-completed: null
+created: 2026-11-06T20:18:18.000Z
+started: 2026-11-06T20:30:00.000Z
+completed: "2026-11-07T12:29:32Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -41,6 +41,12 @@ models:
     rationale: score 5 (1+2+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/integration-suite-discover-stability-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-integration-suite-discover-stability-6d7e2dab
+  base_commit: 7d6c3b8a82c8a63e52dfd568fba0a5cc513fdad9
 ---
 
 # Bolt: integration-suite-discover-stability-6d7e2dab

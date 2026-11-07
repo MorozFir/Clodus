@@ -2,11 +2,11 @@
 id: discover-reserved-ids
 unit: integration-suite
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-11-06T20:18:18Z
+created: 2026-11-06T20:18:18.000Z
 assigned_bolt: integration-suite-discover-stability-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: discover-reserved-ids
