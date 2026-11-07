@@ -50,6 +50,12 @@ models:
     rationale: score 6 (2+1+1+2), risk security -> low+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/harness-followups-boundary-fixes-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-harness-followups-boundary-fixes-6d7e2dab
+  base_commit: 87a1be07ee880ed633114c4bf7c77b3c5f5698bc
 ---
 
 # Bolt: harness-followups-boundary-fixes-6d7e2dab
