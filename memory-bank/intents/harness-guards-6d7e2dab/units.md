@@ -122,3 +122,5 @@ updated: 2026-11-06T15:43:38Z
 **Dependencies**: integration-suite-discover-stability, integration-suite-hardening, worker-launch-hardening
 
 **Bolts**: harness-followups-hardening-6d7e2dab
+
+The harness-followups unit also includes harness-followups-boundary-fixes-6d7e2dab, blocking all remaining planned work until the three boundary/property findings are closed.

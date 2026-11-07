@@ -13,6 +13,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
   - commit-scans-secrets-6d7e2dab
 enables_bolts:

@@ -26,3 +26,5 @@ FR-18, FR-19 and their deferred review findings.
 ## Stories
 
 - deferred-harness-findings (Must), assigned to harness-followups-hardening-6d7e2dab.
+
+- literal-path-and-reconciliation-boundaries (Must), assigned to harness-followups-boundary-fixes-6d7e2dab; closes the three confirmed findings of harness-followups-hardening-6d7e2dab.

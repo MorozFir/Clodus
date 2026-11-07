@@ -14,6 +14,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
   - integration-suite-discover-stability-6d7e2dab
   - integration-suite-hardening-6d7e2dab

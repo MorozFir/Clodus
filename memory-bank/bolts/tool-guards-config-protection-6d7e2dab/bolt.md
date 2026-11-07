@@ -12,6 +12,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
   - tool-guards-mcp-policy-6d7e2dab
   - integration-suite-run-6d7e2dab
