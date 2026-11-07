@@ -3,14 +3,14 @@ id: cost-visibility-reporting-6d7e2dab
 unit: cost-visibility
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - bolt-cost-warning
   - cache-metrics-report
 created: 2026-11-06T15:43:38Z
-started: null
+started: 2026-11-07T18:25:15Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
@@ -22,6 +22,27 @@ requires_bolts:
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - docs/ru/cost-visibility.md
+  - docs/en/cost-visibility.md
+  - integrations/specsmd/src/schema/model-run.schema.json
+  - integrations/specsmd/src/run/cli.test.ts
+  - integrations/specsmd/src/run/cli.ts
+  - integrations/specsmd/src/run/execution-config.test.ts
+  - integrations/specsmd/src/run/execution-config.ts
+  - integrations/specsmd/src/run/finish.test.ts
+  - integrations/specsmd/src/run/finish.ts
+  - integrations/specsmd/src/models/runs/transcript.test.ts
+  - integrations/specsmd/src/models/runs/transcript.ts
+  - integrations/specsmd/src/models/runs/usage.test.ts
+  - integrations/specsmd/src/models/runs/usage.ts
+  - integrations/specsmd/src/models/runs/log.test.ts
+  - integrations/specsmd/src/models/runs/log.ts
+  - integrations/specsmd/src/models/runs/types.test.ts
+  - integrations/specsmd/src/models/runs/types.ts
+  - integrations/specsmd/src/models/runs/commands.test.ts
+  - integrations/specsmd/src/models/runs/commands.ts
+  - integrations/specsmd/src/models/runs/capture.test.ts
+  - integrations/specsmd/src/models/runs/capture.ts
   - integrations/specsmd/src/run/cost/**
   - integrations/specsmd/src/run/status*.ts
   - integrations/specsmd/src/models/report/**
@@ -35,7 +56,9 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/run/cost/warning.ts
+    - integrations/specsmd/src/run/status.ts
 models:
   complexity:
     level: low
@@ -45,6 +68,12 @@ models:
     rationale: score 6 (2+1+1+2) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/cost-visibility-reporting-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-cost-visibility-reporting-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: cost-visibility-reporting-6d7e2dab
