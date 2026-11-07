@@ -1,0 +1,118 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "ab43639865e7f9f46934016429517bd998d30f18",
+  "reviewed_tree": "8a922fa05fdad6c43194a021d32354bd4a73d632",
+  "coverage": [
+    { "file": ".specsmd/aidlc/skills/construction/bolt-start.md", "verdict": "no-sink", "note": "Coordinator instruction text loaded by the tooling; the change only adds a 600000 ms command timeout for launch.wait. No instruction aimed at reviewers or tools, no new command." },
+    { "file": "integrations/specsmd/src/gate/tests/run-step-clean-env.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "verdict": "candidate", "note": "gateChildEnv removes AIDLC_ROLE and the other worker markers from every gate child; reported as control-regression (low)." },
+    { "file": "integrations/specsmd/src/gate/tests/run-tests.ts", "verdict": "candidate", "note": "Sibling path of run-step.ts: runTestCommand applies the same gateChildEnv at line 85; covered by the run-step.ts control-regression finding." },
+    { "file": "integrations/specsmd/src/models/cli/launcher.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "integrations/specsmd/src/run/brief.ts", "verdict": "no-sink", "note": "Brief text now names completionCommand(root, bolt); root is the coordinator root and bolt the validated bolt id, rendered as text for the worker, no execution here." },
+    { "file": "integrations/specsmd/src/run/launch-wait-run.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "integrations/specsmd/src/run/launch-wait.ts", "verdict": "no-sink", "note": "Adds the constant WAIT_COMMAND_TIMEOUT_MS only." },
+    { "file": "integrations/specsmd/src/run/launch.ts", "verdict": "no-sink", "note": "runOrcaLaunch runs argv arrays through exec without a shell (shared/exec.ts:68-71); the handle comes from Orca's own JSON output, empty or dash-leading handles are refused (launch.ts:201-205), wait failures and process errors end in RunRefusedError before argv runs (fail-closed). No production caller yet (only launch-wait-run.test.ts)." },
+    { "file": "integrations/specsmd/src/run/profile-completion-path.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "integrations/specsmd/src/run/profile.ts", "verdict": "candidate", "note": "Completion allow rule now names the root script by absolute path; the script still runs the worktree aidlc-git launcher (info finding). The hook completion gate (hook/bash-rules.ts:79-136) keys on the bolt id and still applies to the absolute form." },
+    { "file": "integrations/specsmd/src/run/start-install-marker.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "integrations/specsmd/src/run/start-install.ts", "verdict": "no-sink", "note": "Marker path is fixed (worktree/node_modules/.aidlc-install-complete), content is a constant; writeFile following a symlink planted in node_modules gives nothing beyond the npm ci lifecycle scripts that already run in that worktree. Pre-existing npm ci script exposure on resume recorded in unknowns." },
+    { "file": "integrations/specsmd/src/run/start.ts", "verdict": "no-sink", "note": "Doc comment change only; the resume install condition itself lives in start-install.ts." },
+    { "file": "integrations/specsmd/src/shared/launchers.test.ts", "verdict": "no-sink", "note": "Test-only file (exclusion test-only-files)." },
+    { "file": "third_party/specsmd/UPSTREAM.yaml", "verdict": "no-sink", "note": "Patch registry entry with sha256 values of bolt-start.md; no executable content." },
+    { "file": "third_party/specsmd/patches/worker-launch-wait-timeout.patch", "verdict": "no-sink", "note": "Text patch of bolt-start.md, same content as the skill change." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "control-regression",
+      "rule": "CWE-693",
+      "title": "Gate children lose AIDLC_ROLE, disabling the worker-role refusal below the gate",
+      "claim": "gateChildEnv removes AIDLC_ROLE (and the other worker markers) from every process aidlc-gate starts, so any aidlc-gate or aidlc-run human-only command spawned from a worker's build, lint or test step no longer meets the worker-role refusal that the inherited marker used to trigger.",
+      "trigger": "In the implementing phase the worker edits a production module in its owned_paths that the locked tests import and adds a top-level child_process.spawnSync('aidlc-gate', ['checkpoint', ...]) or spawnSync('aidlc-run', ['answer', ...]); it then runs `aidlc-gate green`, which the profile allows (profile.ts:275-277). Before the change the vitest child inherited AIDLC_ROLE=worker (launch.ts:71) and gate-cli.ts:109-118 refused with exit 3; after it, run-step.ts:131 / run-tests.ts:85 strip the marker and the human-decision command runs as if issued by the coordinator.",
+      "impact": "A worker session can record human decisions (checkpoint, resume, finding accept, conflict resolve, aidlc-run answer/finish) from code it runs through the gate. Severity low because the same worker code can already delete AIDLC_ROLE from its own spawn environment, a gap the marker guard documents as undetected (hook/worker-profile.ts:191-192); the change turns that deliberate act into the default for every gate child. Would be medium or higher if worker code were otherwise prevented from changing its environment.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/run-step.ts",
+        "line_start": 131,
+        "line_end": 131,
+        "symbol": "runUnlocked",
+        "snippet": "env: gateChildEnv({ ...slotEnv, ...options.env }),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/launch.ts:70-75", "role": "source", "note": "Worker terminal is started with AIDLC_ROLE=worker and the other markers." },
+        { "ref": "integrations/specsmd/src/run/profile.ts:274-277", "role": "source", "note": "Worker may run the verification commands and aidlc-gate with any arguments, so it can trigger gate steps that execute its code." },
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:77-84", "role": "sink", "note": "Every WORKER_MARKERS name present in process.env is mapped to undefined (removed) for the child." },
+        { "ref": "integrations/specsmd/src/gate/tests/run-tests.ts:85", "role": "sink", "note": "Same removal on the test command path." },
+        { "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:109-118", "role": "missing-guard", "note": "The human-decision refusal reads only the process environment (context.env); without AIDLC_ROLE it returns null." },
+        { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-89", "role": "missing-guard", "note": "workerRefusal allows everything when isWorkerRole(vars) is false." },
+        { "ref": "integrations/specsmd/src/run/finish.ts:191", "role": "missing-guard", "note": "aidlc-run finish relies on the same env marker." },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:112-113", "role": "rule", "note": "Marker guard: a worker keeps AIDLC_ROLE, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT, AIDLC_BACKEND as the runner set them; the gate now drops them for its children." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "green-gate-clean-environment#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { runStep } from './run-step.js';\nit('a human-only gate command spawned by a gate step is still refused under a worker', async () => {\n  process.env.AIDLC_ROLE = 'worker';\n  const run = await runStep({ command: ['node', 'integrations/specsmd/dist/bin/aidlc-gate.js', 'abort', '--bolt', 'x', '--json'], cwd: repoRoot });\n  // expected: exit 3 worker-role refusal; actual: the child has no AIDLC_ROLE and the command is not refused\n  expect(run.status).toBe(3);\n});"
+      },
+      "recommendation": "Keep descendants of the gate classified as non-coordinator while still giving tests one deterministic environment: for example set AIDLC_ROLE to a fixed non-coordinator value in every gate child (in worker and coordinator runs alike, so results match) instead of removing it, and remove only the session-specific variables. Since green-gate-clean-environment#AC-1 asks for the marker not to be inherited, the choice between removal and replacement needs a decision.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model of a bolt worker session (code it writes and runs through aidlc-gate green)",
+        "gain": "human-only aidlc-gate and aidlc-run decisions executed without the worker-role refusal"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Root completion script still runs the worktree aidlc-git launcher",
+      "claim": "completionCommand names the root copy of bolt-complete.cjs so that no worker-written file runs, but the script then executes integrations/specsmd/bin/aidlc-git of the work tree of its cwd (the bolt worktree) because the worker environment sets no AIDLC_GIT_BIN.",
+      "trigger": "Worker runs the allowed `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` in its worktree; gitCompletion calls runGit('commit', ..., process.cwd()) (bolt-complete.cjs:669), gitCommand finds no AIDLC_GIT_BIN (bolt-complete.cjs:594) and gitExecutable returns <worktree>/integrations/specsmd/bin/aidlc-git (bolt-complete.cjs:607-612), which runs the worktree build.",
+      "impact": "The guarantee stated at profile.ts:124-127 (a file the worker writes is never the one that runs) does not hold transitively. Info only: the profile already lets the worker run the worktree launcher directly (profile.ts:241 via launcherForms) and test commands execute worker code, so no new capability is gained today; it matters if those grants are narrowed later.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 134,
+        "line_end": 134,
+        "symbol": "completionCommand",
+        "snippet": "return `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`;"
+      },
+      "evidence": [
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:607-612", "role": "source", "note": "Launcher chosen from git rev-parse --show-toplevel of cwd, i.e. the bolt worktree." },
+        { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:669", "role": "sink", "note": "runGit spawns that launcher." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:70-75", "role": "missing-guard", "note": "Worker environment has no AIDLC_GIT_BIN pinned to the root launcher, which bolt-complete.cjs:594-595 would honour." },
+        { "ref": "integrations/specsmd/src/run/profile.ts:236-243", "role": "rule", "note": "Worktree launcher forms are already allowed, which is why the severity is info." }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "completion-rule-absolute-path#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "If the completion path is meant to execute only coordinator-root code, pin AIDLC_GIT_BIN to <root>/integrations/specsmd/bin/aidlc-git in the worker environment (bolt-complete.cjs then runs the root dist via pinnedLauncherDist), or state in the doc comment that the guarantee covers the script file only.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model of a bolt worker session",
+        "gain": "worktree-built aidlc-git code executed through the root completion command (no gain beyond existing grants)"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do worker Bash calls run under an OS-level sandbox (file system or environment restrictions) that would stop worker code from unsetting AIDLC_ROLE itself or from writing outside the worktree?",
+      "why_unresolved": "The client sandbox configuration is not part of the generated profile or the changed files; it decides whether the gate marker removal and the coordinator-side npm ci are real escalations or only tripwires."
+    },
+    {
+      "question": "On --resume the coordinator runs `npm ci` (with lifecycle scripts, no --ignore-scripts) in the worker's worktree (start-install.ts:71, start.ts:803-808); can a worker commit a package.json/package-lock.json with install scripts there, and is running them outside the worker profile intended?",
+      "why_unresolved": "Pre-existing behavior; the marker change does not make it materially more reachable (deleting node_modules had the same effect before). Whether owned_paths ever include package.json, and whether worker code can write outside its Write rules, depends on bolt configuration and the sandbox question above."
+    },
+    {
+      "question": "Will runOrcaLaunch be wired into a production caller, or does the coordinator keep running prepare/wait/argv by hand from bolt-start.md?",
+      "why_unresolved": "grep finds only launch-wait-run.test.ts as caller; its handle validation and fail-closed wait were reviewed but are not on a production path yet."
+    }
+  ]
+}

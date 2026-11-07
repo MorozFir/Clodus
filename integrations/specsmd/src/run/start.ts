@@ -5,6 +5,7 @@ import { mkdir, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadGitConfig } from "../git/config/config.js";
+import { isWorkerRole, workerRoleText } from "../gate/loop/worker-role.js";
 import { assertIdentifier } from "../git/ids/ids.js";
 import { buildBoltBranchName } from "../git/rules/branch-names.js";
 import { IntegrationHistory } from "../git/state/integration.js";
@@ -33,6 +34,7 @@ import {
   buildAgentLaunch,
   buildOrcaLaunch,
   checkLaunchValue,
+  runOrcaLaunch,
   type AgentLaunch,
   type OrcaLaunch,
 } from "./launch.js";
@@ -106,6 +108,75 @@ export function runFiles(
     dir,
     brief: join(dir, "brief.md"),
     profile: join(dir, "permissions.json"),
+  };
+}
+
+/**
+ * EN: Dispatches a prepared two-step Orca run without creating a worktree or resuming its ledger entry.
+ * RU: Отправляет подготовленный двухшаговый запуск Orca без создания worktree или продолжения записи запуска.
+ */
+export async function runPreparedLaunch(
+  options: { readonly root: string; readonly env: Env; readonly bolt: string },
+  deps: RunDeps,
+): Promise<CommandOutcome> {
+  if (isWorkerRole(options.env)) {
+    throw new RunRefusedError(
+      `aidlc-run launch is refused under the worker role (${workerRoleText(options.env)}); use the coordinator session`,
+    );
+  }
+  assertIdentifier(options.bolt, "bolt id");
+  const bolt = await readPlannedBolt(options.root, options.bolt);
+  const run = activeRun(await readRunState(options.root, bolt.intent), bolt.id);
+  if (run === undefined || run.backend !== "orca") {
+    throw new RunRefusedError(`bolt ${bolt.id} has no prepared Orca run`);
+  }
+  if (run.status !== "starting" || run.handle !== null) {
+    throw new RunRefusedError(`bolt ${bolt.id} has already been dispatched`);
+  }
+  const files = runFiles(options.root, bolt.id);
+  if (
+    run.notes.includes(PROFILE_NOT_ENFORCED_NOTE) ||
+    !existsSync(files.brief) ||
+    !existsSync(files.profile)
+  ) {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} has no prepared two-step Orca launch; run aidlc-run start --resume first`,
+    );
+  }
+  const registered = await registeredWorktrees(
+    options.root,
+    resolvePorts(deps.scheduler),
+  );
+  if (run.worktree === null || !registered.has(resolve(run.worktree))) {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} has no registered prepared worktree`,
+    );
+  }
+  const launch = buildOrcaLaunch({
+    binary: resolveOrcaBinary(options.env, deps.platform ?? process.platform),
+    root: options.root,
+    bolt: bolt.id,
+    worktree: run.worktree,
+    brief: files.brief,
+    profile: files.profile,
+    model: run.model,
+    effort: run.effort,
+  });
+  const result = await runOrcaLaunch(
+    { ...launch, argv: [...launch.argv, "--json"] },
+    deps.exec ?? defaultExec,
+  );
+  if (result.dispatch === undefined || !isValidHandle(result.dispatch)) {
+    throw new RunRefusedError(
+      `Orca terminal ${result.terminal} received the task without a usable dispatch id; inspect the terminal before retrying`,
+    );
+  }
+  await setHandle(options.root, bolt.intent, bolt.id, result.dispatch, {
+    now: () => new Date((deps.now ?? isoSeconds)()),
+  });
+  return {
+    result: { result },
+    text: `bolt ${bolt.id}: terminal ${result.terminal}, dispatch ${result.dispatch}`,
   };
 }
 
@@ -752,14 +823,15 @@ async function registeredWorktrees(
  * EN: `aidlc-run start <bolt> --resume`: continues the latest run of the bolt in its recorded worktree and branch with
  * EN: `resumeRun` (the previous open run is closed as failed). Refuses (exit 3) a bolt without a run, an integrated
  * EN: bolt and a recorded worktree that is not registered in `git worktree list`. No admission, no new worktree and no
- * EN: `aidlc-git bolt start`; an isolated worktree without `node_modules` gets `npm ci` (a worktree with installed
- * EN: dependencies gets no new install) and the brief and the profile are rewritten for the recorded worktree.
+ * EN: `aidlc-git bolt start`; an isolated worktree without a finished install (no install marker, also when an
+ * EN: interrupted `npm ci` left part of `node_modules`) gets `npm ci` (a worktree whose install finished gets no new
+ * EN: install) and the brief and the profile are rewritten for the recorded worktree.
  * RU: `aidlc-run start <bolt> --resume`: продолжает последний запуск болта в записанных worktree и ветке через
  * RU: `resumeRun` (предыдущий открытый запуск закрывается как failed). Отказ (код 3) для болта без запуска,
  * RU: интегрированного болта и записанного worktree, не зарегистрированного в `git worktree list`. Без допуска, нового
- * RU: worktree и `aidlc-git bolt start`; изолированный worktree без `node_modules` получает `npm ci` (worktree с
- * RU: установленными зависимостями новой установки не получает), а задание и профиль переписываются для записанного
- * RU: worktree.
+ * RU: worktree и `aidlc-git bolt start`; изолированный worktree без завершенной установки (нет маркера установки, в том
+ * RU: числе когда прерванный `npm ci` оставил часть `node_modules`) получает `npm ci` (worktree с завершенной установкой
+ * RU: новой установки не получает), а задание и профиль переписываются для записанного worktree.
  */
 async function runResume(
   options: StartOptions,

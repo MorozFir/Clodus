@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-4695f352ccc7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/launch.ts:229-234", "note": "any non-zero exit or unsatisfied wait throws a refusal built from waitTimeoutMessage(handle) plus only the exit text; waited.stderr is never read" },
+    { "ref": "integrations/specsmd/src/run/launch-wait.ts:23-25", "note": "the message states that terminal wait timed out after 300000 ms, regardless of how the wait actually ended" },
+    { "ref": "integrations/specsmd/src/run/launch.ts:262-267", "note": "the argv step refusal carries only the exit text; started.stderr is dropped" },
+    { "ref": "integrations/specsmd/src/shared/exec.ts:19-27", "note": "ExecResult carries stderr, so the Orca error text is available but unused" },
+    { "ref": "memory-bank/standards/coding-standards.md:125-126", "note": "standard asks to wrap failures with context; the Orca error cause is discarded instead" },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/readiness-timeout-reported.md:22", "note": "AC-1 concerns a real timeout; it does not require labeling other wait failures as a 300000 ms timeout" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a fast non-timeout failure of terminal wait (for example exit 1 with an Orca terminal_not_found error on stderr) is reported as a 300000 ms timeout with the Orca error lost. launch.ts:230-233 builds the refusal from waitTimeoutMessage, which asserts a timeout after 300000 ms, adds only the exit code, and never reads waited.stderr; the argv step at launch.ts:263-266 likewise drops started.stderr although ExecResult carries it. The test plan requires the timeout text to be contained, not that the Orca cause be discarded, so the result is a misleading diagnosis contrary to the wrap-with-context standard, and the reported low severity fits."
+}

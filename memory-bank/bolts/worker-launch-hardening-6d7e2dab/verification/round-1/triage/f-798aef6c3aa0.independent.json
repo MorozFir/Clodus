@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-798aef6c3aa0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/profile.ts:133-135", "note": "completionCommand interpolates resolve(root, COMPLETE_SCRIPT) unquoted; same text at reviewed tree 8a922fa0 line 134" },
+    { "ref": "integrations/specsmd/src/run/brief.ts:121", "note": "the brief tells the worker to run the unquoted completionCommand, so a root with a space splits into several node arguments" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:286", "note": "the allow rule is built from the same unquoted text" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:580-584", "note": "allow match is a raw text prefix, so a quoted form node '<root>/...' does not match the unquoted rule" },
+    { "ref": "integrations/specsmd/src/run/launch.ts:55-56", "note": "shellQuote exists and is used for root in workerEnvironment (line 74), but not in completionCommand" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a coordinator root containing whitespace yields a completion command that can both run correctly and match the allow rule. completionCommand (profile.ts:134) emits the root path unquoted into both the brief (brief.ts:121) and the allow rule (profile.ts:286), no code in profile.ts validates the root, and the hook matches allow rules by raw text prefix (worker-profile.ts:580-584), so the unquoted form is split by the shell and a quoted form is denied. At base_commit the brief named a relative script path that did not depend on the root, so the bolt introduced this, and low severity fits the rare trigger."
+}

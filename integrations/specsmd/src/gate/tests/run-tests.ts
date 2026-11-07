@@ -8,6 +8,7 @@ import { exec } from "../../shared/exec.js";
 import { ConfigError, expandCommand } from "./config.js";
 import { parseGoTestJson } from "./parse-go-test-json.js";
 import { parseVitestJson } from "./parse-vitest-json.js";
+import { gateChildEnv } from "./run-step.js";
 import type { ParsedTestReport } from "./test-report.js";
 import {
   loadRunLimits,
@@ -41,8 +42,9 @@ export interface TestRunOptions {
  * RU: Запускает команду без оболочки. Команда с `{out}` читается из этого файла, иначе из stdout.
  * RU: Команда, которую не удалось запустить, - ошибка конфигурации (код 5); тайм-аут или нечитаемый отчет - результат.
  * EN: The run takes a slot of the shared test-run lock and a vitest command carries `--maxWorkers` of `execution.yaml`.
+ * EN: The command runs without the worker and client session variables of the gate process (`gateChildEnv`).
  * RU: Запуск занимает слот общей блокировки тестовых запусков, а команда vitest получает `--maxWorkers` из
- * RU: `execution.yaml`.
+ * RU: `execution.yaml`. Команда выполняется без переменных рабочего и сеанса клиента процесса ворот (`gateChildEnv`).
  */
 export async function runTestCommand(
   options: TestRunOptions,
@@ -80,7 +82,7 @@ async function runUnlocked(
     try {
       result = await exec(argv, {
         cwd: options.cwd,
-        env,
+        env: gateChildEnv(env),
         ...(options.timeoutMs === undefined
           ? {}
           : { timeoutMs: options.timeoutMs }),

@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-21a0bf9dc40e",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:116-118", "note": "complete-check on success prints next: `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`, the relative form." },
+    { "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:572-574", "note": "The Complete step tells the runner to run `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>` after complete-check." },
+    { "ref": "integrations/specsmd/src/run/profile.ts:133-135", "note": "completionCommand returns `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`, an absolute path." },
+    { "ref": "integrations/specsmd/src/run/profile.ts:269-290", "note": "The only node rule in allowRules is bashRule(completionCommand(root, bolt)); PLAIN_COMMANDS (line 112) and the verification prefixes (npm/npx in memory-bank/verification.yaml:61-70) contain no node rule, so the relative form falls to dontAsk." },
+    { "ref": "integrations/specsmd/src/run/brief.ts:121", "note": "Only the brief names the absolute completionCommand." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the relative completion command printed by complete-check and named by the bolt-type definition is still allowed by the worker profile. allowRules (profile.ts:286) now allows only `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` via completionCommand (profile.ts:133-135), while commands-output.ts:117 and the bolt-type step at lines 573-574 still name `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`, and no other allow rule matches `node`; at base_commit ab436398 the profile allowed exactly that relative form, so the mismatch is introduced by this bolt. A worker following the printed next hint is denied under dontAsk on its first attempt, while the brief gives the correct command, so the low severity fits."
+}

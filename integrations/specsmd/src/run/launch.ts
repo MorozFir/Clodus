@@ -1,10 +1,16 @@
 // EN: The only Orca launch builder: the two-step launch `terminal create` + `orchestration worker-start --terminal`,
-// EN: with the readiness wait `terminal wait --for tui-idle` between the two steps.
+// EN: with the readiness wait `terminal wait --for tui-idle` between the two steps, and the runner of these steps.
 // RU: Единственный построитель запуска Orca: двухшаговый запуск `terminal create` + `orchestration worker-start --terminal`
-// RU: с ожиданием готовности `terminal wait --for tui-idle` между двумя шагами.
+// RU: с ожиданием готовности `terminal wait --for tui-idle` между двумя шагами, и исполнитель этих шагов.
 import { MODEL_ID_PATTERN } from "../models/config/check.js";
-import { WAIT_TIMEOUT_MS } from "./launch-wait.js";
-import { RunConfigError } from "./types.js";
+import { formatError } from "../shared/errors.js";
+import type { ExecResult } from "../shared/exec.js";
+import {
+  WAIT_COMMAND_TIMEOUT_MS,
+  WAIT_TIMEOUT_MS,
+  waitTimeoutMessage,
+} from "./launch-wait.js";
+import { RunConfigError, RunRefusedError, type RunExec } from "./types.js";
 
 // EN: Placeholder of the terminal handle printed by `prepare`.
 // RU: Заполнитель дескриптора терминала, который печатает `prepare`.
@@ -127,6 +133,7 @@ export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
       "tui-idle",
       "--timeout-ms",
       String(WAIT_TIMEOUT_MS),
+      "--json",
     ],
     argv: [
       input.binary,
@@ -139,6 +146,137 @@ export function buildOrcaLaunch(input: OrcaLaunchInput): OrcaLaunch {
       "--spec",
       input.brief,
     ],
+  };
+}
+
+// EN: Fields of the `terminal create --json` output the runner reads.
+// RU: Поля вывода `terminal create --json`, которые читает исполнитель.
+interface TerminalCreated {
+  readonly result?: { readonly terminal?: { readonly handle?: unknown } };
+}
+
+// EN: Fields of the `terminal wait --json` output the runner reads.
+// RU: Поля вывода `terminal wait --json`, которые читает исполнитель.
+interface TerminalWaited {
+  readonly result?: { readonly wait?: { readonly satisfied?: unknown } };
+}
+
+// EN: Parsed JSON of a process output, `undefined` when the output is not JSON.
+// RU: Разобранный JSON вывода процесса, `undefined`, если вывод не JSON.
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    // EN: Not a JSON document. RU: Не документ JSON.
+    return undefined;
+  }
+}
+
+// EN: How a step ended, for a message: `exited <n>`, or `was stopped by a signal` when it has no exit code.
+// RU: Как завершился шаг, для сообщения: `exited <n>` или `was stopped by a signal`, если кода выхода нет.
+function exitText(result: ExecResult): string {
+  return result.status === null
+    ? "was stopped by a signal"
+    : `exited ${String(result.status)}`;
+}
+
+// EN: The launch array with every `{terminal}` replaced by the handle.
+// RU: Массив запуска, в котором каждый `{terminal}` заменен дескриптором.
+const withTerminal = (argv: readonly string[], handle: string): string[] =>
+  argv.map((word) => word.replaceAll(TERMINAL_PLACEHOLDER, handle));
+
+// EN: Runs `prepare` and returns the terminal handle it printed (`result.terminal.handle` of `terminal create --json`);
+// EN: a non-zero exit, or a handle that is missing, empty or starts with a dash, is a refusal naming the step.
+// RU: Выполняет `prepare` и возвращает напечатанный им дескриптор терминала (`result.terminal.handle` из
+// RU: `terminal create --json`); ненулевой код или отсутствующий, пустой или начинающийся с дефиса дескриптор - отказ
+// RU: с именем шага.
+async function createTerminal(
+  launch: OrcaLaunch,
+  exec: RunExec,
+): Promise<string> {
+  const created = await exec(launch.prepare);
+  const output = parseJson(created.stdout) as TerminalCreated | undefined;
+  const handle = output?.result?.terminal?.handle;
+  if (
+    created.status !== 0 ||
+    typeof handle !== "string" ||
+    handle === "" ||
+    handle.startsWith("-")
+  ) {
+    throw new RunRefusedError(
+      `Orca launch step prepare (terminal create) ${exitText(created)} without a terminal handle at result.terminal.handle; the task was not sent`,
+    );
+  }
+  return handle;
+}
+
+// EN: Runs the readiness wait for `handle`; any outcome other than a satisfied wait (a process failure, a non-zero
+// EN: exit, `result.wait.satisfied` other than `true`) is a refusal with the timeout message of the terminal.
+// RU: Выполняет ожидание готовности для `handle`; любой исход, кроме выполненного ожидания (сбой процесса, ненулевой
+// RU: код, `result.wait.satisfied`, отличное от `true`), - отказ с сообщением о тайм-ауте терминала.
+async function waitReady(
+  launch: OrcaLaunch,
+  exec: RunExec,
+  handle: string,
+): Promise<void> {
+  const waited = await exec(withTerminal(launch.wait, handle), {
+    timeoutMs: WAIT_COMMAND_TIMEOUT_MS,
+  }).catch((error: unknown) => {
+    throw new RunRefusedError(
+      `${waitTimeoutMessage(handle)} (the wait process did not complete: ${formatError(error)})`,
+      { cause: error },
+    );
+  });
+  const output = parseJson(waited.stdout) as TerminalWaited | undefined;
+  if (waited.status !== 0 || output?.result?.wait?.satisfied !== true) {
+    throw new RunRefusedError(
+      `${waitTimeoutMessage(handle)} (terminal wait ${exitText(waited)} without a satisfied tui-idle condition)`,
+    );
+  }
+}
+
+/**
+ * EN: Runs an Orca launch through `exec` in the order `prepare`, `wait`, `argv`. The handle `prepare` prints
+ * EN: (`result.terminal.handle` of `terminal create --json`) replaces `{terminal}` in `wait` and `argv`. The wait runs
+ * EN: with a process timeout of `WAIT_COMMAND_TIMEOUT_MS`, above the `WAIT_TIMEOUT_MS` Orca waits, so the process is
+ * EN: never killed before Orca answers. A wait that exits non-zero, reports `result.wait.satisfied` other than `true`,
+ * EN: or is stopped by the process runner is a `RunRefusedError` (exit 3) whose message contains
+ * EN: `waitTimeoutMessage(<handle>)`; `argv` is not run then. A `prepare` or `argv` step that exits non-zero, and a
+ * EN: `prepare` without a usable handle, is a `RunRefusedError` naming the step; an error of the process runner on these
+ * EN: two steps is passed on unchanged. Resolves with the handle after `argv` exited 0 and an optional dispatch
+ * EN: identifier when JSON output contains a usable `result.dispatchId`.
+ * RU: Выполняет запуск Orca через `exec` в порядке `prepare`, `wait`, `argv`. Дескриптор, напечатанный `prepare`
+ * RU: (`result.terminal.handle` из `terminal create --json`), заменяет `{terminal}` в `wait` и `argv`. Ожидание
+ * RU: выполняется с тайм-аутом процесса `WAIT_COMMAND_TIMEOUT_MS`, большим `WAIT_TIMEOUT_MS`, который ждет Orca,
+ * RU: поэтому процесс никогда не прерывается раньше ответа Orca. Ожидание, завершившееся ненулевым кодом, сообщившее
+ * RU: `result.wait.satisfied`, отличное от `true`, или остановленное запуском процессов, - `RunRefusedError` (код 3),
+ * RU: сообщение которого содержит `waitTimeoutMessage(<handle>)`; `argv` тогда не выполняется. Шаг `prepare` или
+ * RU: `argv`, завершившийся ненулевым кодом, и `prepare` без пригодного дескриптора - `RunRefusedError` с именем шага;
+ * RU: ошибка запуска процессов на этих двух шагах передается без изменений. Разрешается дескриптором после того, как
+ * RU: `argv` завершился с кодом 0, и необязательным идентификатором отправки, если JSON содержит пригодный `result.dispatchId`.
+ */
+export async function runOrcaLaunch(
+  launch: OrcaLaunch,
+  exec: RunExec,
+): Promise<{ readonly terminal: string; readonly dispatch?: string }> {
+  const handle = await createTerminal(launch, exec);
+  await waitReady(launch, exec, handle);
+  const started = await exec(withTerminal(launch.argv, handle));
+  if (started.status !== 0) {
+    throw new RunRefusedError(
+      `Orca launch step argv (orchestration worker-start) for terminal ${handle} ${exitText(started)}`,
+    );
+  }
+  const output = parseJson(started.stdout) as
+    { readonly result?: { readonly dispatchId?: unknown } } | undefined;
+  const dispatch = output?.result?.dispatchId;
+  return {
+    terminal: handle,
+    ...(typeof dispatch === "string" &&
+    dispatch !== "" &&
+    !dispatch.startsWith("-")
+      ? { dispatch }
+      : {}),
   };
 }
 

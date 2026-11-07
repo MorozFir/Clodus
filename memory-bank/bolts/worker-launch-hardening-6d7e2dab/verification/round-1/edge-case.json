@@ -1,0 +1,216 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "ab43639865e7f9f46934016429517bd998d30f18",
+  "reviewed_tree": "8a922fa05fdad6c43194a021d32354bd4a73d632",
+  "coverage": [
+    { "file": ".specsmd/aidlc/skills/construction/bolt-start.md", "verdict": "reviewed", "note": "600000 ms command timeout is above the 300000 ms --timeout-ms of launch.wait (launch-wait.ts:8) and equals the maximum Bash tool timeout; no gap." },
+    { "file": "integrations/specsmd/src/gate/tests/run-step-clean-env.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role, call sites compile under the green gate." },
+    { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "verdict": "reviewed", "note": "gateChildEnv: exec deletes keys with undefined values (shared/exec.ts), slot marker kept; every path of runStep now passes the cleaned env. Open questions on unlisted client variables are in unknowns." },
+    { "file": "integrations/specsmd/src/gate/tests/run-tests.ts", "verdict": "reviewed", "note": "runTestCommand passes gateChildEnv(slot env); remaining gate exec calls (lock.ts, commands-gates.ts, worktree.ts) run git only." },
+    { "file": "integrations/specsmd/src/models/cli/launcher.test.ts", "verdict": "reviewed", "note": "executable-bit check 0o111; no edge-case gap." },
+    { "file": "integrations/specsmd/src/run/brief.ts", "verdict": "reviewed", "note": "brief names completionCommand(root, bolt); the unquoted root path is reported on profile.ts completionCommand." },
+    { "file": "integrations/specsmd/src/run/launch-wait-run.test.ts", "verdict": "reviewed", "note": "read for the Orca output fixtures; the fake exec answers the wait with JSON whatever the flags (lines 137-162), which hides the --json mismatch reported on launch.ts waitReady." },
+    { "file": "integrations/specsmd/src/run/launch-wait.ts", "verdict": "reviewed", "note": "constant only; message text used by the wait refusal finding." },
+    { "file": "integrations/specsmd/src/run/launch.ts", "verdict": "reviewed", "note": "runOrcaLaunch has no production caller (grep: only launch-wait-run.test.ts), which lowers the severity of its findings until it is wired." },
+    { "file": "integrations/specsmd/src/run/profile-completion-path.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/run/profile.ts", "verdict": "reviewed", "note": "relative completion rule removed on purpose (completion-rule-absolute-path#AC-2); bolt-complete.cjs resolves memory-bank from cwd and fs-extra/js-yaml from the root node_modules (root package.json lists both), so the root script works from a worktree." },
+    { "file": "integrations/specsmd/src/run/start-install-marker.test.ts", "verdict": "skipped", "note": "test file; test quality belongs to the functional role." },
+    { "file": "integrations/specsmd/src/run/start-install.ts", "verdict": "reviewed", "note": "marker removed before npm ci and written after exit 0; interrupted and failed installs leave no marker. A lockfile changed after a finished install is not reinstalled on resume: allowed by resume-detects-partial-install#AC-2 and worker-worktree-dependencies#AC-3 ('Given a finished install, When --resume runs, Then no new install starts'). Marker fs errors propagate with the path in the message (start.ts:704 wraps them after the git step)." },
+    { "file": "integrations/specsmd/src/run/start.ts", "verdict": "reviewed", "note": "docstring only; resume path at start.ts:803-808 uses dependenciesInstalled unchanged." },
+    { "file": "integrations/specsmd/src/shared/launchers.test.ts", "verdict": "reviewed", "note": "umask helpers restore the previous umask in finally; no edge-case gap." },
+    { "file": "third_party/specsmd/UPSTREAM.yaml", "verdict": "reviewed", "note": "new patch base_sha256 equals the result_sha256 of the previous bolt-start.md patch; the hash values themselves were not recomputed (see unknowns)." },
+    { "file": "third_party/specsmd/patches/worker-launch-wait-timeout.patch", "verdict": "reviewed", "note": "hunk matches the skill diff." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "readiness-timeout-reported#AC-1",
+      "title": "Readiness wait parses JSON but launch.wait never asks Orca for --json",
+      "claim": "waitReady accepts a wait only when stdout parses as JSON with result.wait.satisfied === true, but the wait argv built by buildOrcaLaunch has no --json flag, so a real Orca that prints JSON only on request makes every successful readiness wait a refusal reported as a timeout.",
+      "trigger": "runOrcaLaunch(buildOrcaLaunch(input), exec) against a real Orca: terminal wait --terminal <handle> --for tui-idle --timeout-ms 300000 (no --json) exits 0 when the agent is idle and prints non-JSON text; parseJson returns undefined, output?.result?.wait?.satisfied !== true holds, and the launch is refused with 'did not become ready ... timed out after 300000 ms' although the agent is ready; argv is never run.",
+      "impact": "Every launch through the production runner would fail at once with a false readiness timeout, so no worker could be started through it. Today runOrcaLaunch has no production caller and the coordinator runs launch.wait by hand (exit code only), so the harm is limited to the runner that readiness-timeout-reported#AC-1 calls the production path; it becomes high once the runner is wired into aidlc-run start. It is lower only if Orca prints JSON for terminal wait without --json.",
+      "location": {
+        "file": "integrations/specsmd/src/run/launch.ts",
+        "line_start": 229,
+        "line_end": 234,
+        "symbol": "waitReady",
+        "snippet": "if (waited.status !== 0 || output?.result?.wait?.satisfied !== true) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/launch.ts:126-136", "role": "source", "note": "wait array: binary, terminal, wait, --terminal, {terminal}, --for, tui-idle, --timeout-ms, 300000; no --json." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:124", "role": "source", "note": "prepare passes \"--json\" explicitly, so JSON output is opt-in per call." },
+        { "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:379-397", "role": "spec", "note": "the other caller of terminal wait --for tui-idle passes \"--json\" before reading result.wait.satisfied." },
+        { "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:137-162", "role": "test", "note": "the fake exec returns READY JSON for the wait whatever the argv flags, so the missing --json is not observed." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:229", "role": "missing-guard", "note": "Guard: request JSON in the wait step, e.g. in buildOrcaLaunch wait: [..., \"--timeout-ms\", String(WAIT_TIMEOUT_MS), \"--json\"], or decide readiness from waited.status === 0 alone when the output is not JSON." }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "readiness-timeout-reported#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a ready terminal gets worker-start when Orca prints JSON only for --json\", async () => {\n  const launch = buildOrcaLaunch(INPUT);\n  const exec: RunExec = (argv) => {\n    const json = argv.includes(\"--json\");\n    if (argv[1] === \"terminal\" && argv[2] === \"create\") return Promise.resolve(result(argv, 0, CREATED));\n    if (argv[1] === \"terminal\" && argv[2] === \"wait\")\n      return Promise.resolve(result(argv, 0, json ? READY : `terminal ${TERMINAL}: tui-idle\\n`));\n    return Promise.resolve(result(argv, 0, \"{}\"));\n  };\n  await expect(runOrcaLaunch(launch, exec)).resolves.toEqual({ terminal: TERMINAL });\n});"
+      },
+      "recommendation": "Make the wait step and its reader agree on the output format: have launch.wait request JSON (and keep the skill reading the exit code), or base readiness on the exit status when the output is not JSON; make the test fake answer JSON only when --json is present.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Every wait failure is reported as a 300000 ms timeout, Orca error dropped",
+      "claim": "Any non-zero exit or unsatisfied result of terminal wait is reported with waitTimeoutMessage ('timed out after 300000 ms') and stderr is discarded, masking these hidden error types: unknown or closed terminal handle, Orca runtime not reachable, an option an older Orca does not support, and any Orca error code other than timeout; the argv step (line 265) drops stderr the same way.",
+      "trigger": "terminal wait exits 1 within a second with stderr {\"ok\":false,\"error\":{\"code\":\"terminal_not_found\",...}} because the terminal closed right after creation; runOrcaLaunch refuses with 'did not become ready: terminal wait --for tui-idle timed out after 300000 ms ... (terminal wait exited 1 without a satisfied tui-idle condition)'.",
+      "impact": "The coordinator and the human are told the agent timed out after five minutes when the wait failed for another reason, and the Orca error that names the cause is lost, so diagnosis needs a manual rerun. Misleading message only; no wrong state. Raised if the runner is wired and the message drives an automatic retry policy.",
+      "location": {
+        "file": "integrations/specsmd/src/run/launch.ts",
+        "line_start": 231,
+        "line_end": 233,
+        "symbol": "waitReady",
+        "snippet": "`${waitTimeoutMessage(handle)} (terminal wait ${exitText(waited)} without a satisfied tui-idle condition)`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/launch-wait.ts:24", "role": "sink", "note": "message states 'timed out after 300000 ms' unconditionally." },
+        { "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:394-395", "role": "spec", "note": "the bridge separates errorCode === \"timeout\" (busy) from other wait failures (unknown)." },
+        { "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:149", "role": "test", "note": "Orca reports its error as JSON on stderr with an error code; waitReady never reads stderr." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:263-266", "role": "sink", "note": "argv refusal names only the exit code; Orca stderr is dropped." },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "\"Wrap with context\"." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:230", "role": "missing-guard", "note": "Guard: append the first stderr line, e.g. const line = waited.stderr.split(\"\\n\").find((l) => l.trim() !== \"\") ?? \"\"; and use the timeout wording only when the Orca error code is timeout or the result is unsatisfied." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "readiness-timeout-reported#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a wait that fails without a timeout keeps the Orca error\", async () => {\n  const exec: RunExec = (argv) =>\n    argv[2] === \"create\" ? Promise.resolve(result(argv, 0, CREATED))\n    : Promise.resolve(result(argv, 1, \"\", '{\"ok\":false,\"error\":{\"code\":\"terminal_not_found\",\"message\":\"no terminal\"}}\\n'));\n  const error = await runOrcaLaunch(buildOrcaLaunch(INPUT), exec).catch((e: unknown) => e);\n  expect((error as Error).message).toContain(\"terminal_not_found\");\n});"
+      },
+      "recommendation": "Keep the Orca error text (first stderr line or error.code) in the refusal of the wait and argv steps, and state a timeout only when Orca reported one.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Created terminal is orphaned and unnamed when prepare prints no usable handle",
+      "claim": "When terminal create exits 0 (the terminal and its agent are already running) but stdout does not parse to result.terminal.handle, createTerminal refuses without the output and without closing the terminal, so the created terminal is left running and the message gives no way to find it.",
+      "trigger": "terminal create --json exits 0 and prints a non-JSON line before the JSON document (for example a CLI update notice) or a result whose handle sits under another key; parseJson returns undefined and the refusal reads 'prepare (terminal create) exited 0 without a terminal handle'.",
+      "impact": "A worker agent keeps running in an untracked terminal with the bolt title, and the human must find and close it by hand; a retry creates a second terminal for the same worktree. Limited because runOrcaLaunch is not wired yet and the condition needs an Orca output change.",
+      "location": {
+        "file": "integrations/specsmd/src/run/launch.ts",
+        "line_start": 199,
+        "line_end": 207,
+        "symbol": "createTerminal",
+        "snippet": "`Orca launch step prepare (terminal create) ${exitText(created)} without a terminal handle at result.terminal.handle; the task was not sent`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/launch.ts:196-198", "role": "source", "note": "stdout parsed whole; a parse failure becomes a missing handle." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:205-207", "role": "missing-guard", "note": "Guard: when created.status === 0 include the first stdout line in the message, e.g. `...; terminal create output: ${firstLine(created.stdout)}`, so the created terminal can be found and closed." }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a prepare that exits 0 without a parsable handle reports its output\", async () => {\n  const exec: RunExec = (argv) => Promise.resolve(result(argv, 0, `notice: update available\\n${CREATED}`));\n  const error = await runOrcaLaunch(buildOrcaLaunch(INPUT), exec).catch((e: unknown) => e);\n  expect((error as Error).message).toContain(\"notice: update available\");\n});"
+      },
+      "recommendation": "On a prepare that exited 0 without a usable handle, report the output of terminal create (or close the terminal) so a running terminal is never left unnamed.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "completion-rule-absolute-path#AC-2",
+      "title": "complete-check hint and bolt type still name the now-denied relative command",
+      "claim": "The profile now allows only the absolute completion command, but aidlc-gate complete-check prints next: node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt> and the bolt-type definition tells the worker to run that relative form, which dontAsk denies.",
+      "trigger": "A worker of a tdd-verified-construction-bolt runs aidlc-gate complete-check --bolt <id> (exit 0), then runs the printed next command node .specsmd/aidlc/scripts/bolt-complete.cjs <id> as stage 5 of the bolt type says; the profile has no allow rule for it and the call is denied.",
+      "impact": "The worker's final completion step fails on its first attempt and turns into an escalation to the coordinator instead of completing; the brief names the right command, so a worker that follows the brief is unaffected. Raised to medium if the worker context at stage 5 holds the hint and the bolt type but not the brief line.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 286,
+        "line_end": 286,
+        "symbol": "allowRules",
+        "snippet": "bashRule(completionCommand(input.root, input.bolt)),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:117", "role": "sink", "note": "`node .specsmd/aidlc/scripts/bolt-complete.cjs ${ctx.bolt}` printed as next." },
+        { "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:573-574", "role": "spec", "note": "stage 5 instructs the relative command after complete-check." },
+        { "ref": "integrations/specsmd/src/run/brief.ts:121", "role": "source", "note": "only the brief names completionCommand(root, bolt)." },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:117", "role": "missing-guard", "note": "Guard: print the command the worker profile allows, e.g. completionCommand(ctx.root, ctx.bolt) from run/profile.ts, for the next hint." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "completion-rule-absolute-path#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"the complete-check next hint is allowed by the worker profile\", async () => {\n  const profile = await buildPermissionProfile({ root, bolt, intent, unit, type, worktree, ownedPaths: [] });\n  const next = (await completeCheck(ctx)).next; // exit 0 case\n  expect(profile.permissions.allow.some((rule) => matchesBashRule(rule, next))).toBe(true);\n});"
+      },
+      "recommendation": "Have every place that tells a worker how to complete (complete-check next hint, bolt-type stage 5 text) name the same absolute command the profile allows.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "shell-quoting",
+      "rule": null,
+      "title": "Completion command unquoted: a root path with a space cannot complete",
+      "claim": "completionCommand interpolates the absolute root path without quoting, so for a root containing whitespace the brief command splits into several node arguments and a quoted form matches no allow rule, while the replaced relative command worked for any root.",
+      "trigger": "Coordinator root /home/u/My Projects/app: the brief says run node /home/u/My Projects/app/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>; the shell passes /home/u/My to node (Cannot find module), and node '/home/u/My Projects/app/...' <bolt> does not match Bash(node /home/u/My Projects/app/...:*).",
+      "impact": "Workers of a project checked out under a path with a space cannot complete their bolt record at all. Rare on Linux, more common on macOS home folders; the existing cd and launcher-by-root rules share the weakness, but launchers keep relative forms that still work.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 133,
+        "line_end": 135,
+        "symbol": "completionCommand",
+        "snippet": "return `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/brief.ts:121", "role": "sink", "note": "brief prints the same unquoted string for the worker to run." },
+        { "ref": "integrations/specsmd/src/run/profile.ts:236-243", "role": "spec", "note": "launcher rules keep relative forms that do not depend on the root path." },
+        { "ref": "integrations/specsmd/src/run/launch.ts:55-56", "role": "spec", "note": "shellQuote already exists for paths in the worker command." },
+        { "ref": "integrations/specsmd/src/run/profile.ts:134", "role": "missing-guard", "note": "Guard: quote the path identically in rule and brief, e.g. `node ${shellQuote(resolve(root, COMPLETE_SCRIPT))} ${bolt}`, or refuse a root with whitespace with a RunConfigError at start." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "completion-rule-absolute-path#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"the completion command is one shell word per argument for a root with a space\", () => {\n  const command = completionCommand(\"/home/u/My Projects/app\", \"core-x-1a2b3c4d\");\n  expect(shellSplit(command)).toEqual([\"node\", \"/home/u/My Projects/app/.specsmd/aidlc/scripts/bolt-complete.cjs\", \"core-x-1a2b3c4d\"]);\n});"
+      },
+      "recommendation": "Make the brief command and the allow rule the same quoted string, or reject roots that cannot be named unquoted before the run files are written.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the Orca CLI print JSON for terminal wait without --json (for example when stdout is not a TTY)? If it does, the call-contract-mismatch finding on launch.ts waitReady does not hold.",
+      "why_unresolved": "Every other Orca call in the code passes --json explicitly, but the Orca binary and its documentation could not be run or read with the read-only allowlist."
+    },
+    {
+      "question": "Which variables does a worker terminal set beyond the worker markers, CLAUDECODE and CLAUDE_CODE_* (for example CLAUDE_PROJECT_DIR, ORCA_TERMINAL_HANDLE of the worker terminal), and do tests read them from process.env? hook/worktree.ts:60 defaults projectDir to process.env.CLAUDE_PROJECT_DIR and orca-binary.ts:115-120 probes the terminal named by ORCA_TERMINAL_HANDLE for a live dispatch, which would differ between a worker terminal and the coordinator (green-gate-clean-environment#AC-2).",
+      "why_unresolved": "The environment of a worker terminal could not be inspected (env probes are not on the allowlist), and the run-step-clean-env test was not analysed in detail."
+    },
+    {
+      "question": "Security overlap: gateChildEnv (run-step.ts:77-84) removes AIDLC_ROLE, AIDLC_BOLT and AIDLC_COORDINATOR_ROOT from every process the gate starts, so a human-only command (aidlc-gate checkpoint/accept, aidlc-run finish) spawned by test code during aidlc-gate green inside a worker is no longer refused by the tool-level role check that coding-standards.md:138-139 relies on. Test code could already unset the variables itself; whether this widens the boundary is for the security role.",
+      "why_unresolved": "Exploitability analysis belongs to the security role (aidlc-security-checklist)."
+    },
+    {
+      "question": "Are the base_sha256 and result_sha256 values of the worker-launch-wait-timeout entry in third_party/specsmd/UPSTREAM.yaml the hashes of bolt-start.md before and after the patch?",
+      "why_unresolved": "sha256 tools are not on the read-only allowlist; the green gate passed, which includes the vendored aidlc-sync verify test if it is in scope."
+    }
+  ]
+}

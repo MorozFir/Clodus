@@ -2,11 +2,11 @@
 id: completion-rule-absolute-path
 unit: worker-launch
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-11-06T18:39:51Z
+created: 2026-11-06T18:39:51.000Z
 assigned_bolt: worker-launch-hardening-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: completion-rule-absolute-path

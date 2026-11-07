@@ -7,6 +7,13 @@
 // RU: агенту, который запускается или обновляется, требуется до нескольких минут.
 export const WAIT_TIMEOUT_MS = 300_000;
 
+// EN: Milliseconds the process running `terminal wait` may take before the runner kills it: above `WAIT_TIMEOUT_MS`, so
+// EN: Orca always reports its own timeout first; the skill `bolt-start.md` names the same command timeout.
+// RU: Миллисекунды, которые может занять процесс `terminal wait`, прежде чем исполнитель его прервет: больше
+// RU: `WAIT_TIMEOUT_MS`, поэтому Orca всегда первым сообщает о своем тайм-ауте; навык `bolt-start.md` называет тот же
+// RU: тайм-аут команды.
+export const WAIT_COMMAND_TIMEOUT_MS = 600_000;
+
 /**
  * EN: Message of a launch whose readiness wait (`terminal wait --for tui-idle`) timed out; it names the terminal, the
  * EN: timeout and that the task was not sent.
