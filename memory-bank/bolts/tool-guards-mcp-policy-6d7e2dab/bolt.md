@@ -3,16 +3,19 @@ id: tool-guards-mcp-policy-6d7e2dab
 unit: tool-guards
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - mcp-policy-file
   - mcp-write-denied
   - mcp-guard-fails-closed
 created: 2026-11-06T15:43:38Z
-started: null
+started: 2026-11-07T18:24:37Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T18:24:37Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
