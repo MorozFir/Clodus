@@ -14,6 +14,7 @@ import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
 import { checkGit, type GitContext } from "./git-rules.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
+import { checkMcpControl } from "./mcp-controls.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
   parseCommandLine,
@@ -2372,6 +2373,46 @@ function checkWrites(
   return ALLOW;
 }
 
+// EN: Reuse parsed write targets and directory tracking before any active-bolt shortcut.
+// RU: Повторно используем разобранные цели записи и отслеживание каталога до сокращенной проверки активных болтов.
+function checkControlWrites(
+  parsed: ParsedCommandLine,
+  ctx: BashContext,
+): Decision {
+  let cwd: string | null = ctx.cwd;
+  const cache: Directories = { list: undefined };
+  for (const command of parsed.commands) {
+    const writes = writesOf(command);
+    if (writes.treeWide !== null) {
+      return deny(
+        `${writes.treeWide} can replace protected MCP controls; tree-wide writes are denied`,
+      );
+    }
+    for (const target of writes.targets) {
+      const bases =
+        cwd === null && !isAbsolute(target.path)
+          ? directoriesOf(ctx, cache)?.map(
+              (directory) => `${ctx.root}/${directory}`,
+            )
+          : [cwd ?? "/"];
+      if (bases === undefined)
+        return deny(
+          "the working directory is unknown and the work tree is too large to check protected controls",
+        );
+      for (const base of bases) {
+        for (const path of candidates(base, target.path)) {
+          const control = checkMcpControl(ctx.root, base, path);
+          if (control.kind === "deny") return control;
+        }
+      }
+    }
+    const name = command.words[0];
+    if (name === "cd" || name === "pushd" || name === "popd")
+      cwd = nextDirectory(cwd, command.words);
+  }
+  return ALLOW;
+}
+
 // ---------------------------------------------------------------------------
 // EN: Read-only allowlist.  RU: Список разрешенных команд только для чтения.
 // ---------------------------------------------------------------------------
@@ -2620,14 +2661,16 @@ export async function checkBash(
     return localSettings;
   }
   const parsed = parseCommandLine(command);
+  const controls = checkControlWrites(parsed, ctx);
+  if (controls.kind === "deny") return controls;
   // EN: The worker guard and the raise guard run before the "no active bolt" return: a worker work tree may hold no bolt.
   // RU: Защита рабочих и защита от повышения уровня выполняются до возврата "нет активного болта": в дереве рабочего может не быть болта.
   const decisions = await decisionGuard(command, parsed, ctx);
   if (decisions.kind === "deny") {
     return decisions;
   }
-  // EN: With no active bolt only the git rules apply.
-  // RU: Без активного болта действуют только правила git.
+  // EN: Control checks also apply without active bolts; the remaining checks here are the git rules.
+  // RU: Проверки файлов управления действуют и без активных болтов; далее остаются правила git.
   if (ctx.views.length === 0) {
     return checkGit(command, gitContext(ctx));
   }

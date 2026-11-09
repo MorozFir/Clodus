@@ -524,10 +524,15 @@ describe("git rules without an active bolt (git-guards wiring)", () => {
       "ls -la",
       "rm -rf src",
       "git status",
-      "git stash",
       "aidlc-git integrate --bolt some-bolt-87d7fac1",
     ]) {
       expect(await decide(bashTool(root, command))).toBe("allow");
+    }
+    const stash = await preToolUse(bashTool(root, "git stash"), makeEnv());
+    expect(stash.kind).toBe("deny");
+    if (stash.kind === "deny") {
+      expect(stash.reason).toMatch(/protected/i);
+      expect(stash.reason).toMatch(/control|policy/i);
     }
   });
 

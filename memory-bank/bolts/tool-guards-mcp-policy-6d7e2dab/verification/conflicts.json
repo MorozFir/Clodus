@@ -80,6 +80,26 @@
       },
       "status": "resolved",
       "test": "integrations/specsmd/src/hook/bash-rules.test.ts::no active bolt (AC-5) and unrelated commands > allows everything when no view is active"
+    },
+    {
+      "created": "2026-11-09T13:25:26Z",
+      "id": "c-daa2cca761b5",
+      "reason": "Green-1-1 reproduces a stale unconditional no-bolt allowance: this locked command list includes git stash and requires allow. The approved MCP control contract requires tree-wide stash mutations to deny before the no-active-bolt shortcut because they can replace policy or hook controls; unrelated listed commands must retain their normal behavior.",
+      "ref": "mcp-write-denied#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-11-09T13:26:30Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/hook/pre-tool-use.test.ts"
+        ],
+        "level": "assisted",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/pre-tool-use.test.ts::git rules without an active bolt (git-guards wiring) > protected-branch-guard AC-4 regression: commands that are not git rules stay allowed without a bolt"
     }
   ],
   "schema": "aidlc-conflicts/v1"

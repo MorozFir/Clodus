@@ -4,12 +4,14 @@ import { checkBash, checkDecisions } from "./bash-rules.js";
 import { discoverActive } from "./active.js";
 import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
+import { checkMcpControl } from "./mcp-controls.js";
+import { patchTargets } from "./mcp-patch.js";
 import {
   MCP_POLICY_PATH,
   loadMcpPolicy,
   matchesMcpPattern,
 } from "./mcp-policy.js";
-import { checkWritePath, type Caller } from "./path-rules.js";
+import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
   ALLOW,
   WRITE_TOOLS,
@@ -55,6 +57,60 @@ export async function preToolUse(
   env: HookEnv,
 ): Promise<HookDecision> {
   const toolName = input.toolName;
+  if (toolName === "Bash" && input.cwd === undefined) {
+    return preToolUse({ ...input, cwd: process.cwd() }, env);
+  }
+  if (toolName === "apply_patch") {
+    try {
+      const targets = patchTargets(input.toolInput["command"]);
+      const cwd = input.cwd ?? process.cwd();
+      const root = findWorktreeRoot(cwd);
+      for (const target of targets) {
+        const decision = await preToolUse(
+          {
+            ...input,
+            cwd,
+            toolName: "Write",
+            toolInput: { file_path: target.path },
+          },
+          env,
+        );
+        if (decision.kind !== "allow") return decision;
+        if (root !== null && target.removal) {
+          const rel = relativeToRoot(root, cwd, target.path);
+          if (rel !== null) {
+            for (const view of discoverActive(root, env.stderr)) {
+              const removal = checkRemovalPath(view, rel, {
+                agentId: input.agentId,
+                role: roleOfAgentType(input.agentType),
+              });
+              if (removal.kind === "deny") return removal;
+            }
+          }
+        }
+      }
+      return ALLOW;
+    } catch (error) {
+      return deny(
+        `cannot evaluate native patch: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  if (toolName !== undefined && WRITE_TOOLS.includes(toolName)) {
+    try {
+      const cwd = input.cwd ?? process.cwd();
+      const root = findWorktreeRoot(cwd);
+      const path = targetPath(input);
+      if (root !== null && path !== undefined) {
+        const control = checkMcpControl(root, cwd, path);
+        if (control.kind === "deny") return control;
+      }
+    } catch (error) {
+      return deny(
+        `cannot evaluate control write: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
   if (toolName?.startsWith("mcp__")) {
     // EN: Keep root discovery, policy loading and evaluation inside the same fail-closed boundary.
     // RU: Поиск корня, загрузка политики и проверка находятся внутри одной границы с запретом при ошибке.
@@ -139,12 +195,10 @@ async function workerDecision(
 }
 
 /**
- * EN: Allows or denies a write tool call or a Bash command. With no active verified bolt write tools are always allowed and
- * EN: a Bash command is checked by the git rules only; an internal error with an active bolt denies write tools and allows
- * EN: everything else.
- * RU: Разрешает или запрещает вызов инструмента записи либо команду Bash. Без активного проверяемого болта инструменты записи
- * RU: всегда разрешены, а команда Bash проверяется только правилами git; внутренняя ошибка при активном болте запрещает
- * RU: инструменты записи и разрешает остальное.
+ * EN: Apply bolt-specific write rules after unconditional control protection. Without active bolts unrelated writes remain
+ * EN: allowed and Bash still applies the control and git rules. Internal bolt-rule errors deny native writes.
+ * RU: Применяем правила записи болта после безусловной защиты файлов управления. Без активных болтов посторонние записи
+ * RU: разрешены, а Bash сохраняет правила управления и git. Внутренние ошибки правил болта запрещают нативную запись.
  */
 async function baseDecision(
   input: HookInput,
@@ -218,8 +272,8 @@ async function baseDecision(
     }
   }
   const views = discoverActive(root, env.stderr);
-  // EN: Without an active bolt only the Bash guard runs (git rules); write tools are not guarded.
-  // RU: Без активного болта работает только защита Bash (правила git); инструменты записи не охраняются.
+  // EN: Control writes were already checked; without an active bolt unrelated native writes are allowed.
+  // RU: Файлы управления уже проверены; без активного болта посторонние нативные записи разрешены.
   if (views.length === 0 && !isBash) {
     return ALLOW;
   }
