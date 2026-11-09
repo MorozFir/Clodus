@@ -2,11 +2,11 @@
 id: mcp-policy-file
 unit: tool-guards
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-11-06T15:43:38Z
+created: 2026-11-06T15:43:38.000Z
 assigned_bolt: tool-guards-mcp-policy-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: mcp-policy-file

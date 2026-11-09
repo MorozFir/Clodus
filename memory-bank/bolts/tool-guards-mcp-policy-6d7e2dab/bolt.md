@@ -3,28 +3,31 @@ id: tool-guards-mcp-policy-6d7e2dab
 unit: tool-guards
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - mcp-policy-file
   - mcp-write-denied
   - mcp-guard-fails-closed
-created: 2026-11-06T15:43:38Z
-started: 2026-11-07T18:24:37Z
-completed: null
-current_stage: report
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-07T18:24:37.000Z
+completed: "2026-11-09T15:12:13Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-07T18:24:37Z
+    completed: 2026-11-07T18:24:37.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-11-07T18:32:02Z
+    completed: 2026-11-07T18:32:02.000Z
     artifact: vc-02-test-plan.md
   - name: implement
     completed: 2026-11-07T19:44:41.958Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-11-07T19:52:30Z
+    completed: 2026-11-07T19:52:30.000Z
     artifact: review-findings.md
+  - name: report
+    completed: 2026-11-09T15:12:06.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab

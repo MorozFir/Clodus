@@ -1,6 +1,6 @@
 # Verification report
 
-Status: final green and migrated runtime criterion executed; final human CP-C and completion are pending.
+Status: final green and migrated runtime criterion executed; human CP-C approved at 2026-11-09T15:11:32Z; completion checks are authorized.
 
 ## Current result
 
@@ -42,14 +42,14 @@ Client router diagnostics and the final client report confirm all three rejectio
 
 The logging-only wrapper changes the hook command hash and forwards original stdin to the exact canonical repository command; canonical launcher/runtime bytes and command/stdout/stderr/status are unchanged. Both canonical and instrumented hashes are disclosed in the reviewed artifact. The duplicated client notice about one-shot hook-trust bypass is retained as a notice, not misreported as a test failure.
 
-## Manual criteria for CP-C
+## Human-accepted manual criteria
 
 - `mcp-write-denied#AC-3` and `#AC-4`: retained initially passing selected evidence (exit 0, two passed, 2.12 s) and final full-green confirmation. Manual classification at red was procedural, not a waiver.
-- `mcp-write-denied#AC-5`: migrated Codex criterion has actual runtime evidence described above and is ready for human verification. The original Claude `--dangerously-skip-permissions` flag was not tested. The authored traceability block retains its pre-execution pending wording; the current execution result is the separate runtime evidence, and the supported report still correctly classifies this criterion as manual for CP-C.
+- `mcp-write-denied#AC-5`: migrated Codex criterion has actual runtime evidence described above and was accepted by the human at final CP-C. The original Claude `--dangerously-skip-permissions` flag was not tested. The authored traceability block retains its pre-execution pending wording; the current execution result is the separate runtime evidence, and the supported report still correctly classifies this criterion as manual for CP-C.
 
 ## Resources
 
-Every heavy command used the prescribed outer memory guard, supported shared test lock where applicable, disk TMPDIR and at most two test workers. Expanded red peaked at 733 MiB; amendment locks peaked at no more than 750 MiB. Static/green runs peaked at 1920 MiB overall, with minimum sampled available 10441 MiB. Final green peaked at 1834 MiB, minimum sampled available 10584 MiB. Runtime acceptance peaked at 246 MiB, minimum sampled available 12228 MiB. There were no resource aborts. Dirty `memory-bank/execution.yaml` remains preserved outside this bolt's commits.
+Every heavy command used the prescribed outer memory guard, supported shared test lock where applicable, disk TMPDIR and at most two test workers. Expanded red peaked at 733 MiB; amendment locks peaked at no more than 750 MiB. Static/green runs peaked at 1920 MiB overall, with minimum sampled available 10441 MiB. Final green peaked at 1834 MiB, minimum sampled available 10584 MiB. Runtime acceptance peaked at 246 MiB, minimum sampled available 12228 MiB. There were no resource aborts. The coordinator subsequently committed the existing resource-only `memory-bank/execution.yaml` limits, already identical to the topic configuration; no resource change was discarded.
 
 ## Residual limitations
 
@@ -59,4 +59,4 @@ Project documentation synchronization remains assigned to the dependent document
 
 ## Final checkpoint
 
-The report and sanitized runtime evidence are ready for coordinator/human CP-C. All three HIGH findings are FIXED; no new review is requested. Report approval must be recorded by the coordinator with the actual human decision. Report stage completion, complete-check, bolt-complete, complete-stage commit and integration remain unexecuted until that decision; none is inferred here.
+The human explicitly approved final completion and integration. The coordinator recorded report checkpoint `--approved-by morozfir` at 2026-11-09T15:11:32Z; the supported state records `decided_by: human`. This acceptance covers the retained initially passing evidence for AC-3/AC-4, actual migrated Codex runtime evidence for AC-5 and the documented bounded protection/trust limitations. All three HIGH findings are FIXED. The report stage was recorded at 2026-11-09T15:12:06Z; the authorized completion protocol follows. Integration and its guarded full suite remain coordinator actions; no push or MR is authorized.
