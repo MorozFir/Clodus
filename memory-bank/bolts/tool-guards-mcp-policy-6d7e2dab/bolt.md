@@ -25,6 +25,8 @@ enables_bolts:
   - tool-guards-config-protection-6d7e2dab
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-controls-no-active-bolt.json
+  - integrations/specsmd/testdata/verification-gates-hooks/contract/pre-bash-no-active-bolt.json
   - integrations/specsmd/src/hook/bash-rules.test.ts
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/bin/aidlc-hook
