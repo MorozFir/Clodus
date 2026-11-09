@@ -3,29 +3,29 @@ id: cost-visibility-reporting-6d7e2dab
 unit: cost-visibility
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bolt-cost-warning
   - cache-metrics-report
-created: 2026-11-06T15:43:38Z
-started: 2026-11-07T18:25:15Z
-completed: null
-current_stage: report
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-07T18:25:15.000Z
+completed: "2026-11-09T12:32:18Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-07T18:32:09Z
+    completed: 2026-11-07T18:32:09.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-11-07T19:19:19Z
+    completed: 2026-11-07T19:19:19.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-11-07T20:36:22Z
+    completed: 2026-11-07T20:36:22.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-11-07T20:41:32Z
+    completed: 2026-11-07T20:41:32.000Z
     artifact: review-findings.md
   - name: report
-    completed: 2026-11-09T12:32:12Z
+    completed: 2026-11-09T12:32:12.000Z
     artifact: vc-04-verification-report.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
