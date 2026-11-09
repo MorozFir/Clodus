@@ -1293,7 +1293,7 @@ describe("finish warning clean-worktree boundary", () => {
       unknown_count: 1,
       warning: true,
       delivery: "unknown",
-      ts: expect.any(String),
+      ts: expect.any(String) as unknown,
     });
     expect(Object.keys(warning as Record<string, unknown>).sort()).toEqual(
       [
@@ -1402,7 +1402,7 @@ describe("finish warning branch persistence boundary", () => {
       known_total_usd: 21,
       threshold_usd: 20,
       warning: true,
-      ts: expect.any(String),
+      ts: expect.any(String) as unknown,
     });
     expect([0, 1]).toContain(retained["unknown_count"]);
     expect(["sent", "unknown", "undelivered"]).toContain(retained["delivery"]);

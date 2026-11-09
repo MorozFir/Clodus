@@ -7,14 +7,14 @@
 - **Bolt:** `cost-visibility-reporting-6d7e2dab`
 - **Rounds:** 1
 - **Last decision:** done (single-round)
-- **Open load-bearing:** 1
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 3 |
-| FIXED | 0 |
+| OPEN | 0 |
+| FIXED | 1 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 2 |
 
 | Severity | Count |
 |---|---|
@@ -32,17 +32,7 @@
 
 ## Open load-bearing
 
-### f-4205902beade
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.98
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/finish.ts:217 (finishRun)`
-- **Title:** Crossing event leaves finish integration with an untracked file
-- **Spec:** `bolt-cost-warning#AC-5`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
@@ -50,33 +40,21 @@ none
 
 ## Open advisory
 
-### f-0125236cc333
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.92
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/models/runs/transcript.ts:135 (readTranscriptUsage)`
-- **Title:** Partial transcript TTL metadata becomes a complete aggregate
-- **Spec:** `cache-metrics-report#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9f3d49c49130
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.98
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/run/cost/warning.test.ts:151 (registers status and prints warning unknown cost and notional disclosure without writes)`
-- **Title:** Status test accepts no-warning output above threshold
-- **Spec:** `bolt-cost-warning#AC-2`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Fixed
 
-none
+### f-4205902beade
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.98
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/finish.ts:217 (finishRun)`
+- **Title:** Crossing event leaves finish integration with an untracked file
+- **Spec:** `bolt-cost-warning#AC-5`
+- **Tests:** `integrations/specsmd/src/run/finish.test.ts::finish warning branch persistence boundary > integrates a completed bolt with an existing committed crossing event and retains one durable event`, `integrations/specsmd/src/run/finish.test.ts::finish warning clean-worktree boundary > integrates a completed isolated bolt after a new crossing and commits only warning metadata`
+- **Resolution:** fixed by gate in round 1
 
 ## Refuted
 
@@ -84,7 +62,29 @@ none
 
 ## Accepted/Deferred
 
-none
+### f-0125236cc333
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.92
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/models/runs/transcript.ts:135 (readTranscriptUsage)`
+- **Title:** Partial transcript TTL metadata becomes a complete aggregate
+- **Spec:** `cache-metrics-report#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by morozfir in round 1: Developer explicitly approved cost-only CP-C option: fix HIGH and defer medium/low; incomplete TTL transcript normalization remains documented estimate limitation pending follow-up. (follow-up: Preserve incomplete TTL knowledge end-to-end when only one TTL member is known and aggregate is absent; do not fabricate complete aggregate, known remainder or rate. Add partial-TTL transcript round-trip and reporting regressions.)
+
+### f-9f3d49c49130
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.98
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/run/cost/warning.test.ts:151 (registers status and prints warning unknown cost and notional disclosure without writes)`
+- **Title:** Status test accepts no-warning output above threshold
+- **Spec:** `bolt-cost-warning#AC-2`
+- **Tests:** none
+- **Resolution:** deferred by morozfir in round 1: Developer explicitly approved cost-only CP-C option: fix HIGH and defer medium/low; current status keyword oracle does not prove warning truth value. (follow-up: Strengthen status test to assert above/below threshold human text and parsed JSON warning boolean; ensure inverted boolean and no-warning output cannot pass the warning case.)
 
 ## Pre-existing
 

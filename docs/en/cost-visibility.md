@@ -65,3 +65,9 @@ Sources: [official usage types](https://raw.githubusercontent.com/anthropics/ant
 For an Orca run, the warning uses supported `orchestration send --type status` messaging to the owning run's coordinator. The recipient comes from the bolt's recorded dispatch context; an unrelated active session is never a fallback. This is a coordinator message, with no desktop-toast guarantee.
 
 Missing ownership or transport failure leaves the durable warning available in status and reports an unknown or undelivered notification state. Notification failure does not invalidate recorded usage or stop the bolt. Logical event idempotence does not imply exactly-once remote delivery. Inspect status and the event when reconciling an interrupted delivery; do not interpret a missing acknowledgement as proof that no remote message arrived.
+
+During completion, validated warning metadata is committed explicitly before the real clean-worktree integration guard. If the incoming bolt branch already contains a committed warning snapshot, its validated Git blob is retained on the topic branch to avoid an add/add metadata conflict. Only the warning path is included in that persistence step; no ignore or trust exemptions are introduced.
+
+## Known limitation
+
+When a captured transcript contains only one TTL member and omits the aggregate creation count, current normalization can infer a complete count and display a definite hit rate or unknown-TTL remainder. Direct record ingestion preserves incomplete knowledge; complete splits and explicit aggregate counts are unaffected. Follow-up `f-0125236cc333` tracks preservation of unknown values throughout transcript capture and reporting, with dedicated regression coverage.
