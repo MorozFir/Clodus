@@ -2,14 +2,18 @@
 stage: test
 bolt: commit-scans-secrets-6d7e2dab
 created: 2026-11-07T19:00:33Z
-status: draft
+status: approved
 ---
 
 # Test Plan - commit scans
 
 ## Summary
 
-Test authoring is complete; execution evidence and CP-B remain pending. Two acceptance TypeScript files contain 20 cases, including four bounded property tests; one Go file contains three cases, including the external-input parity oracle; a separate infrastructure file contains twelve adapter cases. Shared fixtures contain all thirteen existing rule families, harmless negatives, case handling and the mixed-value predicate. One selected baseline ran through the actual adapter: command status 1, duration 128322 ms, all 33 then-authored case IDs observed (20 failed: 17 TypeScript and three Go; 13 passed: ten infrastructure cases, two unchanged-secret cases, and the intentional-sample regression). The current two added infrastructure regressions and diagnostic/counter corrections have not executed. No red-gate, coverage, or stability pass is claimed.
+Test authoring is complete and CP-B was recorded by coordinator recommendation at 2026-11-09T15:38:12Z. Current authored total is 35 identities: 20 TypeScript acceptance cases, three Go cases and twelve infrastructure cases. Four bounded acceptance generators remain executable. The catalog contains thirteen existing rule families and the shared fixtures contain eighteen cases.
+
+Supported red `red-0-1.json` passed at 2026-11-09T15:34:18.555Z: all eighteen unique planned identities (fifteen TypeScript, three Go) failed for accepted reasons, six `not-implemented` and twelve `assertion`; underlying selected command exit status was 1, with no gate problems or failing tests. The linked set excludes two additional failing staged-blob regressions and three established passing acceptance cases. Supported lock completed at epoch 1 with 706 files, name sources runner 518 / scan 188 and no warnings. No coverage, stability or green pass is claimed.
+
+The distinct historical selected baseline remains immutable: command status 1, duration 128322 ms, all 33 then-authored identities observed, twenty failed (seventeen TypeScript and three Go) and thirteen passed (ten infrastructure, two unchanged-secret cases and the intentional-sample regression). The two later infrastructure regressions were not selected by red and remain pending full-suite execution.
 
 Real git tests install a temporary executable hook calling the existing built `runGitHook`; they assert commit outcome and history as well as diagnostics. A build is a prerequisite. Source companion tests import `runGitHook` directly for substantive TypeScript coverage; subprocess behavior alone cannot produce source coverage. PATH contains only linked git/node and an optional deterministic fake executable. Fake binaries prove wrapper control flow, not real gitleaks behavior.
 
@@ -87,11 +91,11 @@ extensions: {}
 
 ## Pending Verification and Manual Evidence
 
-The actual baseline is recorded below. AC-3 has the coordinator procedural manual-for-red classification because both executable cases passed on the baseline, and the passing intentional-sample case remains a supplemental locked executable regression. No test is claimed red-gate approved. Before any test invocation, use the existing `withTestRunLock` from `integrations/specsmd/dist/run/scheduler/test-lock.js`, the shared git common directory and project limits (`max_parallel_runs: 1`, `max_workers: 6`). Do not add another lock implementation or invoke the broad suite during test authoring.
+All test commands use the existing shared `withTestRunLock`; supported gate commands acquire it directly and the mixed adapter must not reacquire it. Recovery limits are `max_parallel_runs: 1`, `max_workers: 2`, disk TMPDIR and the mandatory outer memory guard. Command-local `AIDLC_GATE_COMMAND_TIMEOUT_MS=1800000` is authorized without modifying the frozen snapshot or thresholds.
 
-Before CP-B: review the actual baseline and prepared report-only corrections; do not rerun while the execution window is released to another task. The next authorized gate run must preserve all raw evidence. The supported snapshot now includes mixed-language command routing, catalog data locking and both declared stubs. Do not make passing tests fail artificially.
+AC-3 has the procedural manual-for-red classification because its two executable baseline cases already passed. They remain unchanged mandatory green regressions with CP-C acknowledgment; the intentional-sample case is also supplemental executable coverage. No passing behavior was made to fail artificially.
 
-Before CP-C: supplement fake executables with an isolated official/build-from-tag gitleaks v8.24.2 run, recording provenance, native `git --pre-commit --redact --staged` invocation, staged additions, removal-only and unchanged-secret behavior, sanitized diagnostics and cwd/environment configuration behavior. No real binary evidence currently exists.
+Before CP-C, supplement fake executables with isolated official/build-from-tag gitleaks v8.24.2 evidence: provenance, native `git --pre-commit --redact --staged`, staged additions, removal-only and unchanged-secret cases, sanitized diagnostics and cwd/environment configuration behavior. Real binary evidence remains pending; fake binaries prove wrapper control flow only.
 
 ## Extensions
 
@@ -127,12 +131,19 @@ Static authoring validation completed: build, typecheck, focused lint and target
 
 The untouched report `infrastructure-evidence/selected-baseline.json` and exact originals `.vitest.json`, `.go.jsonl`, `.go-list.txt`, associated stderr and adapter stdout/stderr preserve the one actual baseline. All 33 authored IDs were observed: 20 failed and 13 passed. Across all selected/skipped suite records, the merged report actually contains 6091 assertions: 20 failed, 13 passed and 6058 skipped. Its original top-level counters incorrectly retain the TypeScript-only 6088 assertions and 17 failures. Do not rewrite that evidence. The coordinator retains the derived summary/hashes separately.
 
-Prepared adapter correction recomputes counters only from actual merged assertion/suite records, retains the subprocess failure state, and retains original raw TypeScript reporting separately. New regression `mixed report adapter > recomputes merged counters from actual assertions and retains command failure` is unexecuted.
+Prepared adapter correction recomputes counters only from actual merged assertion/suite records, retains the subprocess failure state, and retains original raw TypeScript reporting separately. The supplemental regression `mixed report adapter > recomputes merged counters from actual assertions and retains command failure` remains pending full-suite execution, outside the selected red set.
 
-Prepared property diagnostic correction adds `includeErrorInReport: true` to all four existing bounded generators, retaining their original assertions, seeds, run counts and shrinking. This preserves the actual underlying assertion message alongside counterexamples so a genuine assertion does not become a falsely classified panic. Original baseline shrink counterexamples remain untouched in the raw reports. New regression `mixed report adapter > preserves the actual assertion cause in a bounded property failure report` is unexecuted. No acceptance failure was manufactured.
+Prepared property diagnostic correction adds `includeErrorInReport: true` to all four existing bounded generators, retaining their original assertions, seeds, run counts and shrinking. This preserves the actual underlying assertion message alongside counterexamples so a genuine assertion does not become a falsely classified panic. Original baseline shrink counterexamples remain untouched in the raw reports. The supplemental regression `mixed report adapter > preserves the actual assertion cause in a bounded property failure report` remains pending full-suite execution, outside the selected red set. No acceptance failure was manufactured.
 
 The machine `properties` list intentionally omits the passing unchanged-secret property because `plannedTests` in `integrations/specsmd/src/gate/tests/traceability.ts` includes properties in the red set. Its exact ID, generator, actual pass and mandatory green obligation remain recorded above and its source is unchanged apart from richer failure reporting. Three properties remain machine-listed for red and all four remain executable.
 
-No test, list, red gate or Go command was run for these prepared corrections. They require coordinator diff review before the next authorized gate execution.
+The corrections were reviewed before supported recovery red and lock. Their selected acceptance failures now have genuine accepted classifications; the two supplemental infrastructure regressions still require full-suite execution.
 
 The AC-3 red classification is a coordinator procedural record based on existing executable baseline evidence. It is not a human waiver, a CP-C approval, or a claim of newly implemented behavior. Both original passing tests remain mandatory green regressions and CP-C must acknowledge their provenance.
+
+## Recovery Red and Lock Evidence
+
+- Red stdout/stderr: `infrastructure-evidence/recovery-red-1-1.stdout.txt` and `.stderr.txt`; guard exit 0, peak 740 MiB, minimum sampled available 11424 MiB, no memory abort.
+- Lock stdout/stderr: `infrastructure-evidence/recovery-lock-1.stdout.txt` and `.stderr.txt`; guard exit 0, peak 737 MiB, minimum sampled available 11419 MiB, no memory abort.
+- Gate report: `verification/gates/red-0-1.json`; immutable test hashes: `verification/test-lock.json`, epoch 1.
+- Historical raw baseline reports, seeds, counterexamples and archive remain unchanged. No resource abort is classified as assertion evidence.
