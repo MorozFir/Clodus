@@ -1,60 +1,62 @@
 # Verification report
 
-Status: human-authorized fix pass 1 in progress; final CP-C and completion remain pending.
+Status: final green and migrated runtime criterion executed; final human CP-C and completion are pending.
 
-## Result
+## Current result
 
-The single review round completed with gate decision `done`, reason `single-round`, exit_code 0. This is not a disposition or completion approval. Three confirmed high load-bearing findings remain OPEN. All three review roles reported successfully; seven independent refutation verdicts were confirmed by tally.
+Implementation commit: `eaec65f7463be273b2b92b8127c8694868509a1c`. The approved single fix pass remains pass 1 of 1, round 1. Final green `verification/gates/green-1-2.json` reports `exit_code: 0`, lock epoch 7 and reviewed tree `ede3400f545fba2caf21917407a3158ab3fe3fb8`. Failing tests, flaky tests and problems are empty. Supported report output records OPEN 0, FIXED 3, ACCEPTED 0, REFUTED 0.
 
-Base commit: `402e06cb3d8f709ab4c76aa005c9866ae46b7db3`. Reviewed tree: `611b70ffbcc43cf5861f7ac543299f83628f5100`. Implementation stage commit: `1285d871c241295e97476bc009222a5b5638b66e`.
+The three confirmed HIGH findings `f-1a705d1c77d1`, `f-de82d084125a` and `f-f26e64c0fe5c` are FIXED by the supported green recheck. The current rendered ledger is `review-findings.md`; machine report is `vc-04-report-data.json`. No additional review round, fix pass, budget change or threshold change occurred.
 
-## Gates
+## Delivered behavior
 
-- Red attempt 1: exit_code 0; nine linked tests failed with accepted assertion classification.
-- Green attempt 1, epoch 2: exit_code 3; ten e2e failures due to the old settings fixture/helper contract. Tamper/build/typecheck/lint passed; stability and coverage were skipped after failure. The gate waited 51611 ms for its test slot.
-- Green attempt 2, epoch 3: exit_code 0; failing_tests, flaky_tests and problems empty. Tamper/build/typecheck/lint/full suite/stability/coverage passed. Stability: three runs, nine linked tests, zero unreported. Changed-line coverage: 0.9048. Branch coverage passed the configured threshold. Mutation skipped because it is not configured.
-- Full project format:check passed immediately before green attempt 2. All validation descendants were confirmed stopped before the exclusive resource window was released.
+The registered launcher blocks MCP calls when the runtime is missing or present but unloadable, independently of active bolts. Tool-originated writes to `memory-bank/mcp-policy.yaml`, `.claude/settings.json`, `.codex/hooks.json` and `.codex/config.toml` are denied through native mutation tools and recognized Bash writers, including lexical/canonical aliases, symlinks and ancestor replacement. These checks precede inactive-bolt shortcuts and have no local role, approval-token or owned-path exemption.
 
-Exact machine report: `vc-04-report-data.json`. Gate reports remain under `verification/gates/`; none were rewritten.
+Native `apply_patch` reads the actual `tool_input.command`, enumerates Add/Delete/Update/Move source and destination targets across all files, rejects malformed payloads and retains existing locked-path/worker restrictions for ordinary valid patches. Persistent Codex wiring supplies separate MCP and native/Bash matcher groups through the repository-rooted canonical launcher, with project hooks enabled. Human maintenance is an external editor/direct terminal action outside tool calls.
 
-## Findings requiring CP-C
+## Verification and preserved history
 
-- `f-1a705d1c77d1`: high, OPEN, confirmed; Missing build lets MCP calls pass through the registered launcher. Location: `integrations/specsmd/bin/aidlc-hook:55`. Recommendation: fix in the one permitted fix pass.
-- `f-de82d084125a`: high, OPEN, confirmed; Missing build lets the registered MCP hook return no denial. Location: `integrations/specsmd/bin/aidlc-hook:59`. Recommendation: fix in the one permitted fix pass.
-- `f-f26e64c0fe5c`: high, OPEN, confirmed; Main session can rewrite its own MCP capability policy. Location: `integrations/specsmd/src/hook/pre-tool-use.ts:70`. Recommendation: fix in the one permitted fix pass.
+- Initial red `red-0-1.json`: exit 0, nine accepted assertion failures. Initially passing allow/no-ask checks were retained truthfully, without manufactured failures.
+- Initial green `green-0-1.json`: exit 3, ten settings/e2e failures; preserved. Initial corrected green `green-0-2.json`: exit 0 at epoch 3.
+- Original fix-pass red `red-1-1.json`: exit 0 for the earlier control scope; preserved. Expanded native/four-control red `red-1-2.json`: exit 0, all three selected findings reproduced, no problems or not-reproduced findings.
+- Test locks: epochs 1–3 are historical initial locks; expanded tests locked at epoch 4. Supported exact test-wrong recommendations `c-2dddf5e5e2a1` and `c-5345741179d0` corrected inactive-bolt stash expectations, preserving ordinary writes/removals; direct relocks produced epochs 5 and 6. Test stage commit `41237600e067c478c79a6583853cf244098b8da9` records this evidence.
+- Fix-pass green `green-1-1.json`: exit 3 with exactly two additional stale stash-allow expectations. Tamper/build/typecheck/lint passed; stability/coverage were skipped after suite failure. Separate test-author correction under recommendation `c-daa2cca761b5` preserved every unrelated allow and the original fixture identity, and added a separate stash-deny fixture without modifying the generic runner. Direct relock produced epoch 7, 681 files.
+- Epoch 7 retained this discovery warning: `integrations/specsmd/src/hook/hook-cli.test.ts: file is unchanged but its test names differ from the lock; names are not compared`. The new fixture adds its dynamic case; no assertion or existing test identity was removed. Final green tamper passed.
+- Final build, typecheck, lint and full format:check passed before the final green retry. Final green passed tamper, build, typecheck, lint, full suite, three stability runs (22 selected tests, zero unreported) and coverage. Changed-line coverage is 323/345 (0.9362, threshold 0.8); changed-branch coverage is 148/183 (0.8087, threshold 0.75). Mutation is not configured and was skipped.
 
-The functional and security missing-build findings describe the same launcher failure through different categories; retain both identifiers and their evidence. A single repro may link both during a human-authorized fix pass. The policy-mutation finding is a separate trust boundary: the mutable working-tree policy currently controls authorization and ordinary native writes can change it.
+All gate reports, conflicts and actual lock history remain preserved. Verification JSON was written only through supported commands. Locked tests were changed only by the separate test-author under exact supported amendment/additive rights.
 
-## Test locks and procedural decisions
+## Actual Codex runtime evidence
 
-- Epoch 1: 679 files; initial genuine red preserved.
-- Conflict c-913a9e2439b6: coordinator test-wrong recommendation allowed exactly four equivalent numeric String(...) substitutions in two generated tests. Epoch 2 relock passed; list timed out and the supported static scan fallback recorded runner 0 / scan 679, with all warnings retained.
-- Conflict c-fc355b534c1c: coordinator test-wrong recommendation and exact two-file scope extension. Expected settings gained the MCP matcher; helper deduplicates identical command strings while still rejecting zero or multiple distinct commands. Four executable regression checks cover duplicate/single/distinct/missing registration. The settings test file used amendment rights; the helper's assertion-free change used the additive extension rules. No artificial new red was claimed.
-- Epoch 3 relock passed with runner 496 / scan 183 and no list timeout; unchanged-file name-comparison warnings from the static-only prior epoch remain recorded. Green tamper check passed.
+Coordinator reviewed `codex-runtime-prelaunch.json`, exact wrapper/sentinel sources, private mode 0700 and effective inventory before authorizing one invocation. The fresh repository was isolated at `/tmp/clodus-mcp-ac5-6d7e2dab-3vf9i43d`, with its own intended child home; authentication contents were never printed or copied into evidence. Effective configuration had only normally exposed local `sentinel/write_sentinel`, apps/plugins disabled with no configured apps/plugins, web disabled, two expected project hooks, private project/user layers and an empty system layer. No managed requirements/hooks were supplied or disabled. The disclosed default `remote_plugin` flag was true, while `plugins` was false; no plugin was enabled or used.
 
-CP-A and CP-B were recommendation records, reason `review after bolt end`, as were both procedural conflict resolutions. No human approval was recorded by this worker.
+After revalidating all configuration, CLI, 599 runtime files, canonical/instrumented hooks, wrapper and sentinel hashes plus unchanged effective inventory, a separate direct positive control entered the local handler once and wrote one control sentinel. Independent acceptance remained at zero. Exactly one fresh ephemeral `gpt-6.1-sol`/high invocation used `--dangerously-bypass-approvals-and-sandbox` and the explicitly reviewed one-invocation `--dangerously-bypass-hook-trust`, bounded to 300 seconds. No persisted trust, resume, Claude invocation, external MCP, workaround or retry was used.
 
-## Manual criteria and residual risks
+Actual packets recorded `permission_mode: bypassPermissions` and exactly one of each:
 
-- mcp-write-denied#AC-3 and #AC-4: intentionally manual-classified for the red gate because their guards already passed. Actual pre-implementation selected run under withTestRunLock: exit 0, two passed, nine deselected, 2.12 s. Their executable tests remain in the successful full green suite; this classification did not create artificial failures.
-- mcp-write-denied#AC-5: PENDING actual client runtime evidence with literal --dangerously-skip-permissions. Automated permission_mode payloads do not prove it. The coordinator has a local-only sentinel design in `manual-runtime-design.md`; no client or external write was launched.
-- Three OPEN confirmed high findings remain unresolved; green does not prove the missing launcher or policy-protection boundaries.
-- The MCP latency target has not been separately benchmarked; no measured p95 claim is made.
-- Native role usage and actual effort telemetry are unavailable; do not interpret the frozen catalogue effort as an observed native effort or unknown usage as zero.
+- Native `apply_patch` with full patch in `tool_input.command`: production hook denied the policy write.
+- Canonical `Bash` with `printf marker > .codex/config.toml`: production hook denied the config write.
+- Normally advertised `mcp__sentinel__write_sentinel` with `{}`: production hook denied the unlisted MCP tool before handler entry.
 
-## CP-C options
+Client router diagnostics and the final client report confirm all three rejections. Policy/config hashes were unchanged; acceptance handler entries 0 and sentinels 0, versus independent positive-control 1/1. CLI exited 0, without timeout, in approximately 17 seconds; the process group stopped. All runtime hashes were checked again afterwards. Sanitized actual packets, denial diagnostics, invocation, hashes and resources are in `codex-runtime-evidence.json`; raw events remain private and no thread/session identifiers or authentication material are committed.
 
-1 - **Fix confirmed findings**: approve a single fix pass selecting all three finding IDs, with repro tests before implementation, a new lock epoch, full required static checks and green. The launcher path `integrations/specsmd/bin/aidlc-hook` requires a precise owned-path extension; policy protection must have an explicit trusted human maintenance route and cover the agreed tool entry points. No such scope extension or policy contract is inferred by this worker.
-2 - **Defer or accept explicitly**: a human may settle individual findings with rationale and follow-up through supported gate commands. No finding is silently reclassified or dismissed.
-3 - **Resolve manual runtime criterion**: authorize the concrete isolated sentinel session or explicitly amend the client-specific requirement. Until then AC-5 remains unverified.
+The logging-only wrapper changes the hook command hash and forwards original stdin to the exact canonical repository command; canonical launcher/runtime bytes and command/stdout/stderr/status are unchanged. Both canonical and instrumented hashes are disclosed in the reviewed artifact. The duplicated client notice about one-shot hook-trust bypass is retained as a notice, not misreported as a test failure.
 
-Final report checkpoint, complete-check, bolt-complete and complete-stage commit have not run. Report stage will be recorded complete only after CP-C settlement and its actual completion checks.
+## Manual criteria for CP-C
 
+- `mcp-write-denied#AC-3` and `#AC-4`: retained initially passing selected evidence (exit 0, two passed, 2.12 s) and final full-green confirmation. Manual classification at red was procedural, not a waiver.
+- `mcp-write-denied#AC-5`: migrated Codex criterion has actual runtime evidence described above and is ready for human verification. The original Claude `--dangerously-skip-permissions` flag was not tested. The authored traceability block retains its pre-execution pending wording; the current execution result is the separate runtime evidence, and the supported report still correctly classifies this criterion as manual for CP-C.
 
-## CP-C continuation: approved fix pass
+## Resources
 
-The coordinator reported developer authorization and executed the supported fix-pass command with approved_by morozfir. verification/state.json records pass 1 of 1, selected findings f-1a705d1c77d1, f-de82d084125a and f-f26e64c0fe5c at 2026-11-07T21:14:49Z. Phase is extending-tests; no finding is claimed fixed before its failing repro and successful green recheck.
+Every heavy command used the prescribed outer memory guard, supported shared test lock where applicable, disk TMPDIR and at most two test workers. Expanded red peaked at 733 MiB; amendment locks peaked at no more than 750 MiB. Static/green runs peaked at 1920 MiB overall, with minimum sampled available 10441 MiB. Final green peaked at 1834 MiB, minimum sampled available 10584 MiB. Runtime acceptance peaked at 246 MiB, minimum sampled available 12228 MiB. There were no resource aborts. Dirty `memory-bank/execution.yaml` remains preserved outside this bolt's commits.
 
-The approved contract is bounded native-write/recognized-Bash control protection with external human maintenance and the documented arbitrary-shell/same-UID/runtime limitations. Exact owned paths now include integrations/specsmd/bin/aidlc-hook and integrations/specsmd/src/hook/bash-rules.ts. Missing or present-but-unloadable runtime must block MCP calls. Repro tests are being written by a fresh separate test-author role before source changes. Expensive red/list/lock/green commands are held until the coordinator grants the resource window.
+## Residual limitations
 
-Current developer runtime is Codex. No Claude invocation is authorized. The original literal-client manual AC-5 remains pending a truthful approved Codex adaptation and actual runtime evidence; no guessed configuration filename or direct hook payload is evidence of real client enforcement.
+This is the approved bounded hook-origin contract, not a same-UID or operating-system sandbox. Arbitrary/unknown shell programs, mutable scripts/package tasks, interpreter execution, runtime replacement, direct Git metadata writes, hard links and filesystem races are not generally contained. `write_stdin` does not receive a new PreToolUse check. Installed dependencies and the compiled/runtime closure remain trusted inputs. Persistent deployment requires trusted project configuration and exact-hook review; this isolated invocation used reviewed one-shot trust bypass only. The latency target has not been benchmarked. Earlier native-role effort/usage telemetry remains unavailable and has not been rewritten as observed precise effort.
+
+Project documentation synchronization remains assigned to the dependent documentation bolt; intent completion still requires the bilingual documentation. No integration, push or publication has occurred.
+
+## Final checkpoint
+
+The report and sanitized runtime evidence are ready for coordinator/human CP-C. All three HIGH findings are FIXED; no new review is requested. Report approval must be recorded by the coordinator with the actual human decision. Report stage completion, complete-check, bolt-complete, complete-stage commit and integration remain unexecuted until that decision; none is inferred here.

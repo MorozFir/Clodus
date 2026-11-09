@@ -7,12 +7,12 @@
 - **Bolt:** `tool-guards-mcp-policy-6d7e2dab`
 - **Rounds:** 1
 - **Last decision:** done (single-round)
-- **Open load-bearing:** 3
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 3 |
-| FIXED | 0 |
+| OPEN | 0 |
+| FIXED | 3 |
 | REFUTED | 0 |
 | ACCEPTED | 0 |
 
@@ -32,41 +32,7 @@
 
 ## Open load-bearing
 
-### f-1a705d1c77d1
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.98
-- **Roles:** functional
-- **Location:** `integrations/specsmd/bin/aidlc-hook:55`
-- **Title:** Missing build lets MCP calls pass through the registered launcher
-- **Spec:** `mcp-write-denied#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-de82d084125a
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.98
-- **Roles:** security
-- **Location:** `integrations/specsmd/bin/aidlc-hook:59`
-- **Title:** Missing build lets the registered MCP hook return no denial
-- **Spec:** `mcp-guard-fails-closed#AC-2`
-- **Tests:** none
-- **Resolution:** none
-
-### f-f26e64c0fe5c
-
-- **Status:** OPEN
-- **Severity:** high -> high
-- **Confidence:** 0.98
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/hook/pre-tool-use.ts:70 (preToolUse)`
-- **Title:** Main session can rewrite its own MCP capability policy
-- **Spec:** `mcp-write-denied#AC-1`
-- **Tests:** none
-- **Resolution:** none
+none
 
 ## Needs decision
 
@@ -78,7 +44,41 @@ none
 
 ## Fixed
 
-none
+### f-1a705d1c77d1
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.98
+- **Roles:** functional
+- **Location:** `integrations/specsmd/bin/aidlc-hook:55`
+- **Title:** Missing build lets MCP calls pass through the registered launcher
+- **Spec:** `mcp-write-denied#AC-1`
+- **Tests:** `integrations/specsmd/test/e2e/settings.test.ts::MCP launcher failure boundary > blocks MCP at the actual registered command when dist is missing`
+- **Resolution:** fixed by gate in round 1
+
+### f-de82d084125a
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.98
+- **Roles:** security
+- **Location:** `integrations/specsmd/bin/aidlc-hook:59`
+- **Title:** Missing build lets the registered MCP hook return no denial
+- **Spec:** `mcp-guard-fails-closed#AC-2`
+- **Tests:** `integrations/specsmd/test/e2e/settings.test.ts::MCP launcher failure boundary > blocks MCP at the actual registered command when dist is missing`, `integrations/specsmd/test/e2e/settings.test.ts::MCP launcher failure boundary > blocks MCP at the actual registered command when the present runtime cannot load`
+- **Resolution:** fixed by gate in round 1
+
+### f-f26e64c0fe5c
+
+- **Status:** FIXED
+- **Severity:** high -> high
+- **Confidence:** 0.98
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/hook/pre-tool-use.ts:70 (preToolUse)`
+- **Title:** Main session can rewrite its own MCP capability policy
+- **Spec:** `mcp-write-denied#AC-1`
+- **Tests:** `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies controls even when the worker owns both paths`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies lexical canonical and symlink control aliases`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies missing malformed and incomplete native patch payloads`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies native control writes across callers modes and bolt presence`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies native patch control operations across callers modes and bolt presence`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies native patches with protected later files and path aliases`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > denies recognized Bash control writers and ancestor replacement`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > does not accept local approval role or command tokens as exemptions`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > prevents a policy self grant before the requested write can run`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > registers persistent MCP wiring in a separate anchored matcher group`, `integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts::MCP controls > retains ordinary patch writes and existing locked path guards`
+- **Resolution:** fixed by gate in round 1
 
 ## Refuted
 
