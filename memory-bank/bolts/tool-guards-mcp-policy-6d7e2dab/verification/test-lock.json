@@ -5229,11 +5229,42 @@
         "integrations/specsmd/test/e2e/verification-config.test.ts",
         "integrations/specsmd/test/model-selection-wiring.test.ts"
       ]
+    },
+    {
+      "epoch": 4,
+      "files": [
+        "integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts",
+        "integrations/specsmd/test/e2e/settings.test.ts"
+      ],
+      "findings": [
+        "f-1a705d1c77d1",
+        "f-de82d084125a",
+        "f-f26e64c0fe5c"
+      ],
+      "kind": "extension"
+    },
+    {
+      "approved_by": "recommendation",
+      "conflict": "c-2dddf5e5e2a1",
+      "epoch": 5,
+      "files": [
+        "integrations/specsmd/src/hook/pre-tool-use.test.ts"
+      ],
+      "kind": "amendment"
+    },
+    {
+      "approved_by": "recommendation",
+      "conflict": "c-5345741179d0",
+      "epoch": 6,
+      "files": [
+        "integrations/specsmd/src/hook/bash-rules.test.ts"
+      ],
+      "kind": "amendment"
     }
   ],
   "bolt": "tool-guards-mcp-policy-6d7e2dab",
-  "created": "2026-11-07T19:22:00.678Z",
-  "epoch": 3,
+  "created": "2026-11-09T13:06:05.279Z",
+  "epoch": 6,
   "files": {
     "integrations/specsmd/src/autonomy/autonomy-level-invalid.test.ts": {
       "assertions": 8,
@@ -10652,9 +10683,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/hook/bash-rules.test.ts": {
-      "assertions": 95,
+      "assertions": 98,
       "names_source": "runner",
-      "sha256": "90db4811643bbca2074e5170f476e57109bf6c06effb86c12f12a071a0754e8c",
+      "sha256": "dce1591cefc78b9d5601df27a60982c952b7d7791fe918c4bad85ec20428c80f",
       "skip_markers": 0,
       "tests": [
         "cd with options and with a target that is not static (cd-tracking-unknown-cwd) > allows a relative write to a name that is not guarded anywhere",
@@ -10723,9 +10754,10 @@
         "managed verification files > denies rm -rf memory-bank/bolts/demo-bolt/verification in every phase",
         "managed verification files > denies rm memory-bank/bolts/demo-bolt/verification/findings.json in every phase",
         "managed verification files > denies sed -i s/a/b/ memory-bank/bolts/demo-bolt/verification/test-lock.json in every phase",
-        "no active bolt (AC-5) and unrelated commands > allows everything when no view is active",
         "no active bolt (AC-5) and unrelated commands > allows interpreter one-liners, which are not detected (documented limit)",
+        "no active bolt (AC-5) and unrelated commands > allows unrelated file removal when no view is active",
         "no active bolt (AC-5) and unrelated commands > applies the most restrictive of several active bolts",
+        "no active bolt (AC-5) and unrelated commands > denies tree-wide control replacement when no view is active",
         "no active bolt (AC-5) and unrelated commands > does not deny a path outside the work tree",
         "no active bolt (AC-5) and unrelated commands > follows a symlink into the tests",
         "no active bolt (AC-5) and unrelated commands > resolves relative operands against the input cwd",
@@ -12001,6 +12033,27 @@
       ],
       "unresolved_titles": 0
     },
+    "integrations/specsmd/src/hook/pre-tool-use-mcp-controls.test.ts": {
+      "assertions": 18,
+      "names_source": "runner",
+      "sha256": "22acb5c0278c2a3aeeba1b2774ca1e186f60c9693a58872abae2c740c54d9bf2",
+      "skip_markers": 0,
+      "tests": [
+        "MCP controls > denies controls even when the worker owns both paths",
+        "MCP controls > denies lexical canonical and symlink control aliases",
+        "MCP controls > denies missing malformed and incomplete native patch payloads",
+        "MCP controls > denies native control writes across callers modes and bolt presence",
+        "MCP controls > denies native patch control operations across callers modes and bolt presence",
+        "MCP controls > denies native patches with protected later files and path aliases",
+        "MCP controls > denies recognized Bash control writers and ancestor replacement",
+        "MCP controls > does not accept local approval role or command tokens as exemptions",
+        "MCP controls > prevents a policy self grant before the requested write can run",
+        "MCP controls > registers persistent MCP wiring in a separate anchored matcher group",
+        "MCP controls > retains ordinary patch writes and existing locked path guards",
+        "MCP controls > retains unrelated writes reads and developer supplied policy consumption"
+      ],
+      "unresolved_titles": 0
+    },
     "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts": {
       "assertions": 27,
       "names_source": "runner",
@@ -12022,9 +12075,9 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/src/hook/pre-tool-use.test.ts": {
-      "assertions": 81,
+      "assertions": 83,
       "names_source": "runner",
-      "sha256": "78151c6227e3adddd5ba1350c964bdeb647a93adefb6d61b1b1971ba231642f3",
+      "sha256": "46d2bc8cffc0d10adaf32852815e735e30e092d7b747ff410dc4148d446d72c5",
       "skip_markers": 0,
       "tests": [
         "Bash with an active bolt > denies a write-like command against a test and allows ordinary work (AC-3, AC-5)",
@@ -12048,8 +12101,8 @@
         "git rules without an active bolt (git-guards wiring) > protected-branch-guard AC-4 regression: commands that are not git rules stay allowed without a bolt",
         "git rules without an active bolt (git-guards wiring) > protected-branch-guard AC-4 regression: write tools stay allowed without a bolt on a protected branch",
         "local settings guard without an active bolt > local settings add is denied without an active bolt",
-        "no active bolt (AC-1, design 9.1.7) > allows everything when the bolt is complete or aborted",
         "no active bolt (AC-1, design 9.1.7) > allows tools that are not guarded and ignores missing arguments",
+        "no active bolt (AC-1, design 9.1.7) > allows unrelated writes and denies control replacement when the bolt is complete or aborted",
         "no active bolt (AC-1, design 9.1.7) > allows when cwd is missing or not inside a work tree",
         "no active bolt (AC-1, design 9.1.7) > allows writes and commands in a repository without bolts",
         "path canonicalization > allows a path outside the work tree even if it looks like a test",
@@ -15645,11 +15698,13 @@
       "unresolved_titles": 0
     },
     "integrations/specsmd/test/e2e/settings.test.ts": {
-      "assertions": 18,
+      "assertions": 23,
       "names_source": "runner",
-      "sha256": "4969078e74f6b2394c407fce7c478f752f256d78483884868a77cda40a953043",
+      "sha256": "298338e947f822b3b11c4e58c78d9efa9b5255ef963e94768f244e29ccda12a3",
       "skip_markers": 0,
       "tests": [
+        "MCP launcher failure boundary > blocks MCP at the actual registered command when dist is missing",
+        "MCP launcher failure boundary > blocks MCP at the actual registered command when the present runtime cannot load",
         "hook command lines > are inert without an active verified bolt: no output, no denial, for every entry (AC-2)",
         "hook command lines > deny the edit of a locked test in phase implementing with the documented JSON, from any session directory (AC-3)",
         "hook command lines > fail closed when dist/ is not built: write tools are denied while a bolt is active, everything else is allowed",

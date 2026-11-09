@@ -481,9 +481,25 @@ describe("read-only roles (AC-4)", () => {
 });
 
 describe("no active bolt (AC-5) and unrelated commands", () => {
-  it("allows everything when no view is active", async () => {
+  it("denies tree-wide control replacement when no view is active", async () => {
     const root = realpathSync(tempRoot());
     const result = await checkBash("rm -rf src/x.test.ts; git stash", {
+      root,
+      cwd: root,
+      views: [],
+      caller: MAIN,
+      warn: () => undefined,
+    });
+    expect(result.kind).toBe("deny");
+    if (result.kind === "deny") {
+      expect(result.reason).toMatch(/protected/i);
+      expect(result.reason).toMatch(/control|policy/i);
+    }
+  });
+
+  it("allows unrelated file removal when no view is active", async () => {
+    const root = realpathSync(tempRoot());
+    const result = await checkBash("rm -rf src/x.test.ts", {
       root,
       cwd: root,
       views: [],

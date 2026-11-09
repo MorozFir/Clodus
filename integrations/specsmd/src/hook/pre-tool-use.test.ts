@@ -38,12 +38,17 @@ describe("no active bolt (AC-1, design 9.1.7)", () => {
     expect(await decide(bashTool(root, "rm -rf src"))).toBe("allow");
   });
 
-  it("allows everything when the bolt is complete or aborted", async () => {
+  it("allows unrelated writes and denies control replacement when the bolt is complete or aborted", async () => {
     for (const phase of ["complete", "aborted"] as const) {
       const root = makeHookRepo({ [BOLT]: { phase } });
       expect(await decide(writeTool(root, "src/x.test.ts"))).toBe("allow");
       expect(await decide(writeTool(root, `${V}/state.json`))).toBe("allow");
-      expect(await decide(bashTool(root, "git stash"))).toBe("allow");
+      const stash = await preToolUse(bashTool(root, "git stash"), makeEnv());
+      expect(stash.kind).toBe("deny");
+      if (stash.kind === "deny") {
+        expect(stash.reason).toMatch(/protected/i);
+        expect(stash.reason).toMatch(/control|policy/i);
+      }
     }
   });
 

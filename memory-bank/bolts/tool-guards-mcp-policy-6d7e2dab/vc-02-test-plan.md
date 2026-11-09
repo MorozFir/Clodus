@@ -139,3 +139,11 @@ The persistent wiring regression now requires a native matcher covering both ver
 ## Recorded first fix red
 
 verification/gates/red-1-1.json passed with exit_code 0, problems empty, all three selected findings linked and not_reproduced empty. Its eight unique linked repros failed with accepted assertion classification (the shared missing-build test is recorded against both related findings). That run predates the explicit persistent wiring/native-patch scope extension. Additional cases remain unexecuted and require a new findings red before lock; no earlier gate report is overwritten.
+
+## Completed-bolt stash regression amendment
+
+Coordinator resolved conflict `c-2dddf5e5e2a1` as `test-wrong` by recommendation. Only the completed/aborted-bolt test in `pre-tool-use.test.ts` is amended: unrelated source/test and historical verification writes retain their existing allow assertions, while recognized tree-wide `git stash` must deny with a protected-control reason. The title now names that distinction. No implementation, other test, traceability mapping or genuine red evidence is changed. The supported direct lock consumes the exact-file amendment; no new red run is requested for this procedural correction.
+
+## Inactive-view Bash regression amendment
+
+Coordinator resolved conflict `c-5345741179d0` as `test-wrong` by recommendation. Only the inactive-view allowance in `bash-rules.test.ts` is corrected: the existing combined `rm -rf src/x.test.ts; git stash` case now requires denial with a protected-control reason, and a separate regression preserves allowance for the unrelated `rm` operation alone. All other assertions, earlier corrected tests and production files remain untouched. The existing genuine red evidence is retained; this procedural correction proceeds directly through the supported amendment lock without a new red run.
