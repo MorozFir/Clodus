@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "finding": "f-f26e64c0fe5c",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:81-87",
+      "note": "An unmarked main-session write goes directly to baseDecision without the worker profile."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:220-240",
+      "note": "With no active bolt a Write is allowed before path checks; otherwise only bolt path rules constrain it."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:97-129",
+      "note": "There is no permanent policy-file protection for the main session; production restrictions apply only in test-authoring phases."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/mcp-policy.ts:70-89",
+      "note": "The loader reads the current workspace policy on each call and validates shape, without authenticating changes."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-78",
+      "note": "A matching policy entry returns ALLOW; error handling does not reject a structurally valid self-grant."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-policy-file.md:16-23",
+      "note": "The policy is a reviewed read-only list whose shipped entries exclude research_save_report."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a main-session policy edit can pass the write guards and become authority for the next MCP call. With no active bolt the write is explicitly allowed, while the subsequent loader accepts any nonempty string entry in a structurally valid policy and the MCP branch allows an exact match. Schema validation and fail-closed error handling do not defend against this valid self-grant, and temporary production-path restrictions during test-authoring do not cover the no-bolt trigger."
+}

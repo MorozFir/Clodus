@@ -1,0 +1,63 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "611b70ffbcc43cf5861f7ac543299f83628f5100",
+  "coverage": [
+    {
+      "file": ".claude/settings.json",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/mcp-policy.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/mcp-policy.schema.json",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/test/e2e/harness.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    },
+    {
+      "file": "integrations/specsmd/test/e2e/settings.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed file and caller/callee contracts statically. Traced policy validation, wildcard boundaries, empty allowlist, error mapping and command deduplication where applicable. No independent functional boundary defect identified. MCP denial without an active bolt is intentional under mcp-write-denied#AC-1."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does the installed host deny the isolated write tool under --dangerously-skip-permissions (mcp-write-denied#AC-5)?",
+      "why_unresolved": "vc-02-test-plan.md records this manual real-client criterion as pending. This static review did not invoke a client or count the passing hermetic gate as live evidence."
+    },
+    {
+      "question": "Security/acceptance review: should the missing-build launcher fallback deny MCP calls after the new matcher routes them there?",
+      "why_unresolved": "integrations/specsmd/bin/aidlc-hook:45-65 permits calls when dist/bin/aidlc-hook.js is absent unless an active bolt and a built-in write tool match the fallback; mcp__ names produce no decision. This authorization/fail-closed issue was referred to the coordinator for security and functional review rather than duplicated as an edge-case finding."
+    }
+  ]
+}

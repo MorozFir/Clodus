@@ -235,10 +235,14 @@ export function settingsCommand(event: string, entry: string): string {
       { matcher?: string; hooks: { type: string; command: string }[] }[]
     >;
   };
-  const commands = (settings.hooks?.[event] ?? [])
-    .flatMap((group) => group.hooks)
-    .map((hook) => hook.command)
-    .filter((command) => command.endsWith(` ${entry}`));
+  const commands = [
+    ...new Set(
+      (settings.hooks?.[event] ?? [])
+        .flatMap((group) => group.hooks)
+        .map((hook) => hook.command)
+        .filter((command) => command.endsWith(` ${entry}`)),
+    ),
+  ];
   const [command] = commands;
   if (command === undefined || commands.length !== 1) {
     throw new Error(
