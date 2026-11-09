@@ -2,7 +2,7 @@
 stage: report
 bolt: cost-visibility-reporting-6d7e2dab
 created: 2026-11-07T20:42:28Z
-updated: 2026-11-09T12:07:24Z
+updated: 2026-11-09T12:32:12Z
 ---
 
 # Verification Report - Cost visibility
@@ -13,7 +13,7 @@ updated: 2026-11-09T12:07:24Z
 2. Latest passing green: green-1-3, exit_code 0, reviewed_tree 9c937c84d4f105ac1a211ba4d97f865c01352e43, lock epoch 4, phase reporting. Failing tests [], flaky tests [], problems [].
 3. One review round, reason single-round; fix_passes_used 1 of 1; budget_history []. No additional review round or budget change.
 4. Findings: OPEN 0, FIXED 1, REFUTED 0, ACCEPTED 2. Both ACCEPTED findings have human resolution kind deferred, with durable follow-up text. No open load-bearing finding, decision or disposition remains.
-5. Final report checkpoint CP-C is null. Completion is pending the human decision, complete-check and the completion script; no completion approval is inferred from fix-pass authorization.
+5. Final report checkpoint CP-C was approved by morozfir at 2026-11-09T12:31:34Z, decided_by human. The coordinator confirmed the explicit developer decision to complete and integrate; completion is controlled by complete-check, the completion script and the stage complete commit.
 
 ## Round 1
 
@@ -74,5 +74,9 @@ Full finding claims, severities, votes and dispositions remain in the generated 
 
 ## CP-C options
 
-1 - **Approve completion (recommended)**: review the fixed HIGH, both previously deferred follow-ups, all recommendation records and the passing green evidence. The coordinator records the human report checkpoint, then the worker runs complete-check, the authorized bolt-complete.cjs command and the stage complete commit. Final approval has not yet been recorded.
+1 - **Approve completion (recommended)**: review the fixed HIGH, both previously deferred follow-ups, all recommendation records and the passing green evidence. The coordinator records the human report checkpoint, then the worker runs complete-check, the authorized bolt-complete.cjs command and the stage complete commit. Final approval is recorded at 2026-11-09T12:31:34Z by morozfir.
 2 - **Request report correction**: the coordinator records a human report rejection with a concrete reason; the report is revised while phase remains reporting. No new review round, fix pass or budget is available or inferred.
+
+## Final checkpoint
+
+The developer explicitly approved completion and integration. The coordinator recorded the report checkpoint with approved_by morozfir, at 2026-11-09T12:31:34Z, decided_by human. The report stage was finalized at 2026-11-09T12:32:12Z, artifact vc-04-verification-report.md. Both deferred follow-ups and all gate/resource evidence remain retained. Integration is assigned to the coordinator; no push or MR is authorized.
