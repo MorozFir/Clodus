@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "cost-visibility-reporting-6d7e2dab",
+  "round": 1,
+  "finding": "f-4205902beade",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:210-229",
+      "note": "Finish evaluates and persists the warning in root before invoking integration."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/cost/warning.ts:153-185",
+      "note": "A first threshold crossing creates cost-warning.json and retains it after delivery."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:325-343",
+      "note": "Default integration commits only the model-run path and coordinator events before invoking the integration command."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/commit-events.ts:100-132",
+      "note": "Coordinator-event persistence stages and commits only events.jsonl."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:51-73",
+      "note": "Status includes all untracked files without a path filter when called by assertClean."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:138-153",
+      "note": "Any status entry causes refusal."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:932",
+      "note": "Ordinary new integration checks topic cleanliness before merging."
+    },
+    {
+      "ref": ".gitignore:1-13",
+      "note": "Warning metadata is not ignored by repository policy."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/cost-visibility/stories/bolt-cost-warning.md:26",
+      "note": "AC-5 requires crossing reports not to stop a bolt."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on a first threshold crossing during finish from the topic worktree for an isolated bolt. Warning evaluation creates cost-warning.json before default integration, whose restricted commits leave that file untracked and whose real topic cleanliness guard refuses the merge. This blocks completion on the stated normal threshold-crossing path and violates AC-5, so the reported high severity is supported."
+}

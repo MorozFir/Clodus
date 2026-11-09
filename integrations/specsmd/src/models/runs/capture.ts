@@ -1,3 +1,4 @@
+import { evaluateCapturedCost } from "../../run/cost/warning.js";
 // EN: Usage capture of a finished `aidlc-*` subagent for the stop hook (decision D7).
 // RU: Захват расхода завершенного субагента `aidlc-*` для хука остановки (решение D7).
 import { readFile } from "node:fs/promises";
@@ -36,6 +37,7 @@ export interface CaptureOptions {
   readonly transcriptPath?: string;
   readonly outcome: Outcome;
   readonly now: () => string;
+  readonly env?: NodeJS.ProcessEnv;
 }
 
 // EN: Assignment and prices of the stage; a configuration or resolution error leaves unresolved fields and no prices.
@@ -166,5 +168,10 @@ export async function captureSubagentUsage(
       ),
     );
   }
+  await evaluateCapturedCost({
+    root: options.root,
+    bolt: options.bolt,
+    env: options.env ?? process.env,
+  });
   return record;
 }

@@ -10,7 +10,12 @@ export function cacheFigures(usage: RunUsage): {
 } {
   const cached: CachedUsage = usage;
   return {
-    creation: cached.cache_creation_input_tokens ?? null,
+    creation:
+      cached.cache_creation_input_tokens ??
+      (cached.cache_creation?.ephemeral_5m_input_tokens != null &&
+      cached.cache_creation.ephemeral_1h_input_tokens != null
+        ? cacheWrites(usage).total
+        : null),
     read: cached.cache_read_input_tokens ?? null,
   };
 }
@@ -21,7 +26,9 @@ export function cacheFigures(usage: RunUsage): {
  */
 export function totalInputTokens(usage: RunUsage): number {
   const cache = cacheFigures(usage);
-  return (usage.input_tokens ?? 0) + (cache.creation ?? 0) + (cache.read ?? 0);
+  return (
+    (usage.input_tokens ?? 0) + cacheWrites(usage).total + (cache.read ?? 0)
+  );
 }
 
 /**
@@ -33,4 +40,19 @@ export function modelsMatch(assigned: string, observed: string): boolean {
     assigned === observed ||
     (!assigned.includes("-") && observed.split("-").includes(assigned))
   );
+}
+
+// EN: Known TTL writes and the remaining writes whose TTL is unknown.
+// RU: Записи с известным TTL и остальные записи с неизвестным TTL.
+export function cacheWrites(usage: RunUsage): {
+  five: number;
+  hour: number;
+  unknown: number;
+  total: number;
+} {
+  const cached: CachedUsage = usage;
+  const five = cached.cache_creation?.ephemeral_5m_input_tokens ?? 0;
+  const hour = cached.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+  const total = cached.cache_creation_input_tokens ?? five + hour;
+  return { five, hour, unknown: total - five - hour, total };
 }

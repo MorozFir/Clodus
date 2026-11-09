@@ -30,6 +30,8 @@ interface Counts {
   readonly output: number;
   readonly creation: number | null;
   readonly read: number | null;
+  readonly five: number | null;
+  readonly hour: number | null;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -111,10 +113,30 @@ export async function readTranscriptUsage(
     }
     const creation = usage["cache_creation_input_tokens"];
     const read = usage["cache_read_input_tokens"];
+    const ttl = usage["cache_creation"];
+    const five = isRecord(ttl) ? ttl["ephemeral_5m_input_tokens"] : undefined;
+    const hour = isRecord(ttl) ? ttl["ephemeral_1h_input_tokens"] : undefined;
+    const knownSplit = (isCount(five) ? five : 0) + (isCount(hour) ? hour : 0);
+    const validSplit =
+      (!isRecord(ttl) ||
+        Object.keys(ttl).every((key) =>
+          ["ephemeral_5m_input_tokens", "ephemeral_1h_input_tokens"].includes(
+            key,
+          ),
+        )) &&
+      (five == null || isCount(five)) &&
+      (hour == null || isCount(hour)) &&
+      (!isCount(creation) || knownSplit <= creation);
     const counts: Counts = {
+      five: validSplit && isCount(five) ? five : null,
+      hour: validSplit && isCount(hour) ? hour : null,
       input,
       output,
-      creation: isCount(creation) ? creation : null,
+      creation: isCount(creation)
+        ? creation
+        : validSplit && (isCount(five) || isCount(hour))
+          ? knownSplit
+          : null,
       read: isCount(read) ? read : null,
     };
     if (named) {
@@ -150,11 +172,21 @@ export async function readTranscriptUsage(
   }
   const creation = sum(all, (item) => item.creation);
   const read = sum(all, (item) => item.read);
+  const five = sum(all, (item) => item.five);
+  const hour = sum(all, (item) => item.hour);
   return {
     usage: {
       input_tokens: all.reduce((total, item) => total + item.input, 0),
       output_tokens: all.reduce((total, item) => total + item.output, 0),
       ...(creation === null ? {} : { cache_creation_input_tokens: creation }),
+      ...(five === null && hour === null
+        ? {}
+        : {
+            cache_creation: {
+              ...(five === null ? {} : { ephemeral_5m_input_tokens: five }),
+              ...(hour === null ? {} : { ephemeral_1h_input_tokens: hour }),
+            },
+          }),
       ...(read === null ? {} : { cache_read_input_tokens: read }),
     },
     models,

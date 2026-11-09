@@ -3,15 +3,30 @@ id: cost-visibility-reporting-6d7e2dab
 unit: cost-visibility
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - bolt-cost-warning
   - cache-metrics-report
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-07T18:25:15.000Z
+completed: "2026-11-09T12:32:18Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-11-07T18:32:09.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-11-07T19:19:19.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-11-07T20:36:22.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-11-07T20:41:32.000Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-11-09T12:32:12.000Z
+    artifact: vc-04-verification-report.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -57,7 +72,9 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/run/cost/warning.ts
+    - integrations/specsmd/src/run/status.ts
 models:
   complexity:
     level: low
@@ -67,6 +84,12 @@ models:
     rationale: score 6 (2+1+1+2) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/cost-visibility-reporting-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-cost-visibility-reporting-6d7e2dab
+  base_commit: 402e06cb3d8f709ab4c76aa005c9866ae46b7db3
 ---
 
 # Bolt: cost-visibility-reporting-6d7e2dab

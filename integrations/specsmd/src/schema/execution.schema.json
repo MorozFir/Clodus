@@ -6,27 +6,55 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "schema": { "const": "aidlc-execution/v1" },
+    "schema": {
+      "const": "aidlc-execution/v1"
+    },
     "backend": {
       "type": "string",
       "enum": ["auto", "orca", "subagent", "session"],
       "default": "auto"
     },
-    "max_parallel_bolts": { "type": "integer", "minimum": 1, "default": 5 },
-    "verifiers_per_bolt": { "type": "integer", "minimum": 1, "default": 3 },
-    "max_parallel_refuters": { "type": "integer", "minimum": 1, "default": 4 },
-    "min_free_memory_mb": { "type": "integer", "minimum": 0, "default": 1024 },
+    "max_parallel_bolts": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 5
+    },
+    "verifiers_per_bolt": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 3
+    },
+    "max_parallel_refuters": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 4
+    },
+    "min_free_memory_mb": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 1024
+    },
     "tests": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "max_parallel_runs": { "type": "integer", "minimum": 1, "default": 1 },
-        "max_workers": { "type": "integer", "minimum": 1, "default": 2 }
+        "max_parallel_runs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "max_workers": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        }
       }
     },
     "orca_required": {
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
           "additionalProperties": {
@@ -39,7 +67,24 @@
         }
       ]
     },
-    "accept_coordinator_prompts": { "type": "boolean", "default": false },
-    "subagent_resume": { "type": "boolean", "default": true }
+    "accept_coordinator_prompts": {
+      "type": "boolean",
+      "default": false
+    },
+    "subagent_resume": {
+      "type": "boolean",
+      "default": true
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "warn_usd_per_bolt": {
+          "type": "number",
+          "minimum": 0,
+          "default": 20
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,114 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "cost-visibility-reporting-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "f8e69f47f63936b81b056d8b622d1bd85c30f903",
+  "coverage": [
+    {
+      "file": "docs/en/cost-visibility.md",
+      "verdict": "no-sink",
+      "note": "Human-readable documentation only (documentation-files exclusion)."
+    },
+    {
+      "file": "docs/ru/cost-visibility.md",
+      "verdict": "no-sink",
+      "note": "Human-readable documentation only (documentation-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/models/report/cache-visibility.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; no production import or CI-secret configuration (test-only-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/models/report/report.ts",
+      "verdict": "no-sink",
+      "note": "TTL counters flow through validated run metadata into numeric pricing and text/JSON reports; no new sensitive fields or executable content. Non-security arithmetic validation is excluded."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/capture.ts",
+      "verdict": "no-sink",
+      "note": "Post-persistence warning call receives the existing bolt context; only validated numeric totals and identifier metadata reach notification arguments."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/commands.ts",
+      "verdict": "no-sink",
+      "note": "Existing target parsing and record validation precede the new warning call; intent-only records do not invoke it."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/log.ts",
+      "verdict": "no-sink",
+      "note": "Nested TTL keys are explicitly allowlisted as numeric counts, shape validation and secret-key rejection remain in place before serialization and append."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/transcript.ts",
+      "verdict": "no-sink",
+      "note": "Only safe nonnegative numeric TTL fields are extracted from transcript objects; no message text is newly persisted or transmitted."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/types.ts",
+      "verdict": "no-sink",
+      "note": "Type-only extension with optional numeric TTL members; no runtime sink."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/usage.ts",
+      "verdict": "no-sink",
+      "note": "Pure numeric cache accounting; no security-relevant sink (non-security-input-validation exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/cli.ts",
+      "verdict": "no-sink",
+      "note": "Registers read-only status; existing worker restrictions for mutating commands remain unchanged."
+    },
+    {
+      "file": "integrations/specsmd/src/run/cost/warning.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; no production import or CI-secret configuration (test-only-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/cost/warning.ts",
+      "verdict": "no-sink",
+      "note": "Traced directory/identifier checks, atomic event writes and lock helper, validated run records, stored scheduler dispatch and bounded shell-free notification argv. Payload is numeric metadata plus validated bolt id (G10); trusted binary environment follows G3. No demonstrated path escape or secret disclosure."
+    },
+    {
+      "file": "integrations/specsmd/src/run/execution-config.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; no production import or CI-secret configuration (test-only-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/execution-config.ts",
+      "verdict": "no-sink",
+      "note": "New repository setting controls an informational warning threshold only; finite nonnegative validation and unknown-key rejection remain. Does not widen execution capabilities."
+    },
+    {
+      "file": "integrations/specsmd/src/run/finish.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; no production import or CI-secret configuration (test-only-files exclusion)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/finish.ts",
+      "verdict": "no-sink",
+      "note": "Warning evaluation follows durable capture and existing worker refusal, then continues existing integration. No removed authorization check."
+    },
+    {
+      "file": "integrations/specsmd/src/run/status.ts",
+      "verdict": "no-sink",
+      "note": "Read-only enumeration and validated bolt lookup produce numeric warning summaries; no notification or event write path."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/execution.schema.json",
+      "verdict": "no-sink",
+      "note": "Declarative finite-domain cost configuration extension, without executable or permission-changing values."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/model-run.schema.json",
+      "verdict": "no-sink",
+      "note": "Additional numeric TTL fields reject unknown nested properties; no prompt or credential fields introduced."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

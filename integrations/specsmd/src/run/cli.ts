@@ -26,6 +26,7 @@ import {
   runSchedulerCommand,
 } from "./scheduler/commands.js";
 import { runPreparedLaunch, runStart } from "./start.js";
+import { statusCommand } from "./status.js";
 import { BACKENDS, type Backend, type Env, type RunDeps } from "./types.js";
 
 interface RawResult {
@@ -306,6 +307,7 @@ export function createRunCli(deps: RunDeps = {}): CliSpec {
       "Bolt runner: start a bolt on a worker, end its run, route questions and autonomy decisions",
     resultSchema: "aidlc-run-result/v1",
     commands: [
+      statusCommand,
       startSpec(deps),
       {
         name: "launch",

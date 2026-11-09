@@ -23,6 +23,7 @@ const DEFAULTS = {
   orca_required: {},
   accept_coordinator_prompts: false,
   subagent_resume: true,
+  cost: { warn_usd_per_bolt: 20 },
 };
 
 function rootWith(body: string | null): string {
@@ -89,6 +90,8 @@ describe("loadExecutionConfig", () => {
       "  core-b-1a2b3c4d: [survive-restart, visible-terminal]",
       "accept_coordinator_prompts: true",
       "subagent_resume: false",
+      "cost:",
+      "  warn_usd_per_bolt: 1.25",
       "",
     ].join("\n");
     let loaded: unknown = null;
@@ -112,6 +115,7 @@ describe("loadExecutionConfig", () => {
       },
       accept_coordinator_prompts: true,
       subagent_resume: false,
+      cost: { warn_usd_per_bolt: 1.25 },
     });
   });
 
