@@ -18,6 +18,11 @@ requires_bolts:
 enables_bolts:
   - commit-scans-secrets-6d7e2dab
 owned_paths:
+  - integrations/specsmd/src/hook/types.ts
+  - integrations/specsmd/src/autonomy/rules.ts
+  - integrations/specsmd/src/shared/fs-atomic.test.ts
+  - integrations/specsmd/src/shared/fs-atomic.ts
+  - integrations/specsmd/src/gate/loop/phases.ts
   - integrations/specsmd/src/gate/loop/commands-coverage-extension*.ts
   - integrations/specsmd/src/gate/loop/coverage-extension*.ts
   - integrations/specsmd/src/gate/loop/commands-gates.ts
