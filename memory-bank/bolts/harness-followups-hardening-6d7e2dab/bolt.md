@@ -31,6 +31,7 @@ requires_bolts:
   - integration-suite-hardening-6d7e2dab
   - worker-launch-hardening-6d7e2dab
 enables_bolts:
+  - harness-followups-coverage-test-extension-6d7e2dab
   - harness-followups-boundary-fixes-6d7e2dab
   - approval-binding-digest-6d7e2dab
   - commit-scans-content-6d7e2dab

@@ -3,7 +3,7 @@ id: commit-scans-secrets-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: blocked
 stories:
   - shared-secret-rules
   - staged-secret-refused
@@ -14,6 +14,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts:
+  - harness-followups-coverage-test-extension-6d7e2dab
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
   - integration-suite-discover-stability-6d7e2dab
@@ -24,6 +25,7 @@ enables_bolts:
   - commit-scans-content-6d7e2dab
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - integrations/specsmd/src/hook/git-rules-bolt-branches.test.ts
   - integrations/specsmd/src/hook/git-hook*.ts
   - integrations/specsmd/src/hook/scans/**
   - integrations/specsmd/githooks/**

@@ -16,3 +16,7 @@ harness-followups-hardening-6d7e2dab: complete. harness-followups-boundary-fixes
 |-----------|-------|--------|----------|--------|
 | 2026-11-07T14:47:14Z | branch-created | bolt/harness-followups-hardening-6d7e2dab | /home/morozfir/orca/workspaces/Clodus/bolt-harness-followups-hardening-6d7e2dab | cf5685f93784b70889c6d6e4a525281e843023a4 |
 | 2026-11-07T17:00:49Z | branch-created | bolt/harness-followups-boundary-fixes-6d7e2dab | /home/morozfir/orca/workspaces/Clodus/bolt-harness-followups-boundary-fixes-6d7e2dab | 87a1be07ee880ed633114c4bf7c77b3c5f5698bc |
+
+## 2026-11-10T18:13:52.571Z — Coverage extension prerequisite
+
+Appended harness-followups-coverage-test-extension-6d7e2dab after the developer approved continuation of the concrete proposal. The scanner execution ended failed on its unchanged coverage gate; its incomplete loop, epoch 5, worktree and all evidence are preserved. A fresh audited admission probe is required for legacy failure reports lacking production binding; only new test files may be added, prior locked bytes and all budgets/thresholds remain unchanged. Execution is sequential under the memory guard.

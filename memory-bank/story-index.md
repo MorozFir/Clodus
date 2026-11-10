@@ -465,3 +465,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [ ] **fix-pass-accepts-high.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): any confirmed high or critical finding eligible for the fix pass
 - [ ] **model-runs-merge-without-conflict.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): run records merged without a conflict
 - [ ] **discover-reserved-ids.md** ✅ GENERATED (integration-suite, bolt `integration-suite-discover-stability-6d7e2dab`): model discovery behaves the same for every candidate id
+
+### harness-guards-6d7e2dab / harness-followups
+
+- [ ] **coverage-test-extension.md** ✅ GENERATED (harness-followups, bolt `harness-followups-coverage-test-extension-6d7e2dab`): supported additive supplemental tests after a proven current coverage-only green failure - Must - Draft, created 2026-11-10T18:07:18Z. Path: `memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/coverage-test-extension.md`.

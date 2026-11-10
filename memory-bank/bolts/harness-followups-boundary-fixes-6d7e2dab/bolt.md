@@ -29,6 +29,7 @@ stages_completed:
 requires_bolts:
   - harness-followups-hardening-6d7e2dab
 enables_bolts:
+  - harness-followups-coverage-test-extension-6d7e2dab
   - approval-binding-digest-6d7e2dab
   - commit-scans-content-6d7e2dab
   - commit-scans-secrets-6d7e2dab

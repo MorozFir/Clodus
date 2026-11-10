@@ -35,6 +35,7 @@ requires_bolts:
   - worker-launch-hardening-6d7e2dab
   - worker-launch-fixes-6d7e2dab
 enables_bolts:
+  - harness-followups-coverage-test-extension-6d7e2dab
   - guards-docs-sync-6d7e2dab
 owned_paths:
   - docs/ru/approval-binding.md
