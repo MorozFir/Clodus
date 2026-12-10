@@ -3,15 +3,18 @@ id: commit-scans-content-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - invisible-unicode-refused
   - personal-path-refused
 created: 2026-11-06T15:43:38Z
-started: null
+started: 2026-12-10T20:39:58Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-12-10T20:40:03Z
+    artifact: vc-01-plan.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -29,7 +32,9 @@ complexity:
   max_dependencies: 1
   testing_scope: 1
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/hook/scans/unicode.ts
+    - integrations/specsmd/src/hook/scans/personal-paths.ts
 models:
   complexity:
     level: medium
@@ -39,7 +44,14 @@ models:
       - security
     rationale: score 4 (1+1+1+1), risk security -> low+1
     override_reason: null
-  pin: null
+  pin:
+    model: sonnet
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/commit-scans-content-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-commit-scans-content-6d7e2dab
+  base_commit: ef2a406dc9db7fa3aa80a094034cf9c381be1eed
 ---
 
 # Bolt: commit-scans-content-6d7e2dab
