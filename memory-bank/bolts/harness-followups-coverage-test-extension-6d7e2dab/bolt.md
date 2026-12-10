@@ -18,6 +18,18 @@ requires_bolts:
 enables_bolts:
   - commit-scans-secrets-6d7e2dab
 owned_paths:
+  - integrations/specsmd/src/gate/loop/coverage-extension-inputs.ts
+  - integrations/specsmd/src/gate/loop/gate-cli.test.ts
+  - integrations/specsmd/src/hook/bash-rules-autonomy.test.ts
+  - integrations/specsmd/src/gate/tests/test-run-limits.ts
+  - integrations/specsmd/src/gate/tests/test-run-limits.test.ts
+  - integrations/specsmd/src/run/scheduler/test-lock.ts
+  - integrations/specsmd/src/run/scheduler/test-lock.test.ts
+  - integrations/specsmd/src/gate/tests/go-subtests.ts
+  - integrations/specsmd/src/gate/tests/list-tests.ts
+  - integrations/specsmd/src/gate/tests/gate-report.ts
+  - integrations/specsmd/src/gate/tests/run-tests.ts
+  - integrations/specsmd/src/gate/tests/run-step.ts
   - integrations/specsmd/src/hook/types.ts
   - integrations/specsmd/src/autonomy/rules.ts
   - integrations/specsmd/src/shared/fs-atomic.test.ts
@@ -125,3 +137,29 @@ The approved resource strategy is one executing task: finish the scanner's faile
 After integration, invoke `node <upgraded-coordinator-root>/integrations/specsmd/dist/bin/aidlc-gate.js <implemented-command-and-flags>` with cwd set to the existing scanner worktree. The absolute dist entrypoint is necessary because a launcher resolves tools from cwd. This is an invocation shape for a future command, not an assertion it already exists. Verify command compatibility in fixtures first; do not merge toolkit changes into the scanner bolt, hand-edit verification JSON, abort/re-init, or manufacture red evidence.
 
 Once compatibility is proven and the command accepts the real evidence, a separate sequential role adds only bounded specification-derived supplemental files for invalid catalog, malformed exclusion, sanitized execution failure and multi-match predicates. Preserve original generators/oracles and real gitleaks evidence. Supported lock returns implementing; the existing remaining green attempt runs unchanged under the memory guard, two workers, disk TMPDIR, 1800000 ms command timeout and shared test-run lock. All heavy diagnostics, including admission probes and fixture commands, obey these resource controls. Human CP-C remains required. Scanner tests and source changes are outside this infrastructure bolt's owned paths.
+
+## Diagnostic runner interfaces
+
+The reviewed probe requires the actual expanded child argv, allocated output roots and retained diagnostic receipts, plus explicit per-invocation child environment overrides for private Go/npm caches. Exact additional implementation paths are gate/tests/run-step.ts and gate/tests/run-tests.ts. These are additive diagnostic interfaces: ordinary calls must retain their execution, cleanup, environment filtering, shared-slot markers, worker bounds, reporting and timeout semantics. Do not mutate process.env or publish private environment values; slot/role filtering cannot be bypassed by a caller override. Retention is explicit, bounded, run-owned and disabled by default. Existing public feature tests and final review must verify the measured child invocation and evidence rather than a reconstructed or guessed command.
+
+For pending supplemental locks, `gate/tests/list-tests.ts` and `gate/tests/go-subtests.ts` forward the optional diagnostic context to the existing listing and selected-test runners. The lock verifies actual child argv, environment provenance and retained outputs before accepting discovery results. Missing or rejected diagnostic evidence cannot authorize the supplemental lock. Ordinary discovery, including its parsing, fallback and timeout behavior, is unchanged.
+
+Test-run slot acquisition follows the shared cooperative mutex protocol. The scheduler forwards a recovery notification only for a proven-dead versioned owner that the current acquisition actually replaced. Gate logging and results use that notification, not the read-only candidate scan. The three affected takeover fixtures obtain versioned owner records through real child acquisition and exit; existing legacy/unknown refusal, live-owner protection, and ordinary slot limits remain in force.
+
+## Optional failed-green binding validation
+
+The exact gate/tests/gate-report.ts validator is included to validate the optional versioned input_binding metadata specified by the existing provenance design. All v1 required fields and absent-field semantics remain unchanged. Explicit malformed/partial binding must refuse, never silently downgrade to an unbound legacy report. A validated reference/digest is not by itself a current input proof: receipt identity, scoped fingerprint and current evidence validation remain mandatory. No report outcome, attempt or coverage threshold changes.
+
+## Command registry test alignment
+
+The three independent fixture matrices may be registered as 22 sequential parameterized cases (9 input mutations, 10 additive-test refusals, 3 rollback positions) in the existing CLI test file. This supersedes the coordinator-only freeze of those three aggregate names/counts: all scenario bodies, assertions, order, seeds and numeric per-case watchdogs remain. Summed local watchdog allowance changes from 600 to 4920 seconds; the unchanged 1800000 ms full-command limit still governs execution. Product selection, configuration, gate attempts, thresholds and review budgets remain unchanged. Use the supported file-scoped conflict amendment; prior red/CP-B/reports remain historical. Remove the slower co-measurement implementation with the reviewed reversible three-file patch while retaining independently fresh measurements and the bounded four-lane pool.
+
+The public contract fixture uses independent private copies of the complete dependency and package trees plus the Node executable, with verified internal symlink rebasing and fresh stable measurements at each new review. System ELF runtime files remain explicit separately bound external inputs. Approved contracts remain frozen during probe/reuse/lock; intentional drift tests mutate the bound private inputs. No cache/output exclusions, changed admission rules, timeout increases or retrospective evidence changes are permitted by fixture isolation.
+
+The two existing exact command-list tests cover the public CLI registry and the human-only hook registry. Update their independent expected lists to include `coverage-extension`, preserving the result schema, classification and worker-denial checks.
+
+## Reviewed input-contract interface
+
+The coverage-extension command requires paired --input-contract <regular JSON> and --input-contract-sha256 <canonical SHA-256> for fresh probes and evidence reuse. Contract schema aidlc-coverage-input-contract/v1 binds the reviewed profile/config, argv and placeholders, resolved executable/interpreter/package/adapter/config/plugin content identities and imported consumer graph, external roots and content manifests, permitted output behavior, environment selectors and explicit behavioral assumptions. Human scope approval binds exactly that digest in the canonical decision; a matching immutable gate-owned copy is retained at verification/coverage-contracts/<digest>.json. Filename, basename, syntax or an audited:true flag grants no authority. Unknown, unlisted, unresolved or changed consumers/config/plugins/roots refuse. A receipt records identity verification of the reviewed assumptions, not automatic proof of all possible JavaScript reads or an OS sandbox.
+
+Environment contract authors specify names/selectors and permitted assumptions: absent variables, safe fixed public values, canonical path/root constraints and explicitly reviewed private inheritance. Unknown or contradictory selectors refuse; private inheritance cannot authorize an unbound configuration/executable/path input. The gate privately commits the complete actual effective environment using its existing HMAC key for baseline/reuse comparisons. Neither the artifact author nor public reports receive that key or secret values. A changed complete environment requires fresh reviewed admission rather than silently refreshing the commitment. The expected contract digest is retained from human presentation; it is not recomputed as approval of whatever mutable file exists at execution.

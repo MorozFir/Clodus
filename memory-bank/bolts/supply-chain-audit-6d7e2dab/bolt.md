@@ -21,6 +21,7 @@ requires_bolts:
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
+  - .claude/THIRD_PARTY_NOTICES.md
   - Makefile
   - .claude/skills/aidlc-mcp-dependency-review/**
   - deploy/compose.yaml

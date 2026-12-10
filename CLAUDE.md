@@ -93,3 +93,13 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
 ## 7. Bolt type selection
 
 - Units that produce source code set `default_bolt_type: tdd-verified-construction-bolt` in `unit-brief.md` (bolts may override `type` in `bolt.md`); documentation-only and spike work keep the upstream types (`simple-construction-bolt`, `spike-bolt`).
+
+## 8. Development validation cadence
+
+- Follow `memory-bank/policies/test-execution.md` in every session, worktree and delegated task. Include its path and the applicable validation plan in worker handoffs; a restart or handoff does not require repeating checks.
+- Complete one coherent change batch before validation. During implementation use the smallest relevant static check or targeted test; do not run the full suite, rebuild everything or rehash the whole repository after each edit.
+- Reuse passing results for unchanged declared inputs, tools, configuration and execution context, with evidence references. A changed namespace or dependency can invalidate reuse; never relabel historical evidence as a fresh run.
+- Group independent static diagnostics into one batch. Fix all known in-scope defects before the next runtime attempt. Repeat only invalidated or failed checks, unless new evidence justifies broader coverage.
+- Run the required full suite at its final verification or integration boundary after the batch is ready. Preserve genuine TDD red, green, stability, coverage, lock integrity and checkpoint requirements; this cadence does not bypass gates or reset attempts.
+- Documentation and instruction-only changes normally need diff, consistency and link checks, not runtime tests. Reversible low-impact changes do not require new tests that merely mirror the edit.
+- Record exact commands, selection, results, reused evidence and remaining unrun checks. Keep file, fixture, case, assertion and filtered-row counts distinct. Retain original failures and primary errors even when diagnostics or cleanup also fail.
