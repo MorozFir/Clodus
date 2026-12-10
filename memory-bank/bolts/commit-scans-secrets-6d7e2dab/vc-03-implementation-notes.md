@@ -28,7 +28,8 @@ created: 2026-12-10T17:15:00Z
 - A path that itself holds a secret shape is not printed.
 - gitleaks gets a configuration with the default rules and the reviewed exclusions through `GITLEAKS_CONFIG_TOML`;
   `GITLEAKS_CONFIG` is removed and inline allow comments are ignored. Its output is never forwarded.
-- The notice about an unavailable gitleaks is printed for every commit that has staged files.
+- The notice about an unavailable gitleaks is printed for every commit that adds or modifies staged files; a
+  deletion-only commit is not scanned.
 
 ## Known limits
 

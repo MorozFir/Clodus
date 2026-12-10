@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "round": 1,
+  "finding": "f-e66b38bc5074",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:138-147", "note": "the allow-list is read from the index entry, so a version staged in the same commit takes effect" },
+    { "ref": "integrations/specsmd/src/hook/scans/exclusions.ts:16-26", "note": "any repository-relative path without empty, '.' or '..' components is accepted, including a top-level directory" },
+    { "ref": "integrations/specsmd/src/hook/scans/exclusions.ts:68-70", "note": "an entry excludes the whole subtree" },
+    { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:178-181", "note": "excluded files are not scanned by the built-in rules" },
+    { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:193-198", "note": "the refusal message points to the allow-list, and the same exclusions are passed to gitleaks" },
+    { "ref": "integrations/specsmd/src/hook/git-hook.ts:323-334", "note": "pre-commit runs only the local-settings and branch rules besides this scan, none of which checks an allow-list change" },
+    { "ref": "integrations/specsmd/src/hook/path-rules.ts:97-129", "note": "the session write guard does not protect memory-bank/secret-scan-allow.yaml" },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:94", "note": "exclusions are meant to come through a reviewed allow-list file" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an allow-list entry staged together with a secret takes effect without review and may cover a source tree. The hook reads the allow-list from the index, accepts any directory subtree and skips matching files in both scanners, and neither pre-commit nor the session write guard checks a change to that file. The claim therefore holds and the required review of the allow-list is not enforced before the secret enters local history, while the need for a deliberate, diff-visible edit keeps the level at medium."
+}

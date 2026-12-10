@@ -1,0 +1,1196 @@
+{
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "06e9de7af198fb96183294a95dab058d5d1cb4a530f1cef5023beba5bc903ec8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "64bb6c53f469",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T17:44:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-06e9de7af198",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-refusal",
+        "claim": "A staged diff larger than the 64 MiB subprocess buffer makes the scan throw, and the commit is refused although it holds no secret.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "per-file diff buffered whole",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:87",
+            "role": "sink"
+          }
+        ],
+        "impact": "Developers cannot commit large assets; the only way out is an allow-list entry for the path. The same buffer and the 10 s git timeout apply to binary files because the diff is forced to text.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 87,
+          "line_start": 87,
+          "snippet": "const patch = await output(git, [",
+          "symbol": "addedBlocks"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Scan large diffs as a stream or in bounded pieces, so that size alone does not refuse a commit.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "yes 'harmless line' | head -c 73400320 > big.txt && git add big.txt && git commit -m 'chore: add data'"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "A large harmless staged file refuses the commit",
+        "trigger": "Stage a text or binary file of about 70 MiB on a topic branch and commit (probe: exit 1, 'output exceeded 67108864 bytes')."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-06e9de7af198.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "40ab08d4b990ec18d44b5f6c295f637fe8e710cc20526a3cb4d6f2af7cabe762",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "82d80bfe0acd",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T17:44:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-40ab08d4b990",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (committed .gitleaks.toml or .gitleaksignore), or a session that writes an untracked .gitleaks.toml into the work tree",
+          "gain": "the optional gitleaks scan reports clean for every staged secret shape outside the 13 built-in rules, with no notice to the committer"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "The hook passes its controlled gitleaks configuration through GITLEAKS_CONFIG_TOML, which the pinned gitleaks 8.24.2 does not read, so gitleaks loads .gitleaks.toml and .gitleaksignore from the work tree and a repository or session can silently turn the optional scan into a clean result.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "gitleaks runs with cwd = repository top, so source \".\" and gitleaks-ignore-path \".\" resolve to the work tree",
+            "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:75",
+            "role": "source"
+          },
+          {
+            "note": "exit status 0 under the repository configuration is taken as \"clean\"",
+            "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:85",
+            "role": "sink"
+          },
+          {
+            "note": "no --config <temp file> and no --gitleaks-ignore-path override in the argv; the env var at line 79 is not honored by 8.24.2",
+            "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:64-73",
+            "role": "missing-guard"
+          },
+          {
+            "note": "pinned version 8.24.2",
+            "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:8",
+            "role": "rule"
+          },
+          {
+            "note": "security surface: bound and control repository/environment configuration so it cannot silently suppress the optional scan",
+            "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-01-plan.md:60",
+            "role": "spec"
+          },
+          {
+            "note": "real-binary check: repository .gitleaks.toml silenced the scan; excluded path refused",
+            "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-03-implementation-notes.md:38-47",
+            "role": "test"
+          }
+        ],
+        "impact": "The developer gets no signal that the optional scanner was neutralized; secrets of the ~150 gitleaks-only shapes reach history. The built-in rules still run and still refuse their 13 shapes, which keeps this at medium; it would be high if gitleaks were the only control for a shape class the project relies on. Side effect of the same defect: the reviewed exclusions never reach gitleaks, so commits touching internal/research/secretsamples are refused when gitleaks is installed. The implementer's real-binary check confirms both (vc-03-implementation-notes.md:38-47).",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/gitleaks.ts",
+          "line_end": 79,
+          "line_start": 79,
+          "snippet": "GITLEAKS_CONFIG_TOML: configuration(exclusions),",
+          "symbol": "runGitleaks"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Write the controlled configuration to a private temporary file and pass it with --config, and point --gitleaks-ignore-path at an empty location (or otherwise neutralize .gitleaksignore), so that only the reviewed configuration and exclusions decide; add an integration check against the real pinned binary.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "git init r && cd r && printf '[allowlist]\\npaths = [\".*\"]\\n' > .gitleaks.toml && printf 'k = \"glpat-aB1_aB1_aB1_aB1_aB1_\"\\n' > a.txt && git add a.txt && GITLEAKS_CONFIG_TOML=\"$(printf '[extend]\\nuseDefault = true\\n')\" gitleaks git --pre-commit --redact --staged --no-banner --ignore-gitleaks-allow; echo $?   # 8.24.2 prints 0 (repository config used); expected 1"
+        },
+        "rule": "CWE-15",
+        "severity": "medium",
+        "spec_ref": "gitleaks-optional#AC-1",
+        "title": "Pinned gitleaks ignores the hook config; repository .gitleaks.toml applies",
+        "trigger": "gitleaks 8.24.2 is on PATH. The work tree holds a .gitleaks.toml (committed by the repository author or written untracked by a session) with `[allowlist]` `paths = ['''.*''']`, or a rule set without useDefault. A file with a secret shape that only the gitleaks default rules know (not one of the 13 built-in ids) is staged and `git commit` runs. runGitleaks starts `gitleaks git --pre-commit --redact --staged --no-banner --ignore-gitleaks-allow` with GITLEAKS_CONFIG_TOML set; 8.24.2 initConfig (cmd/root.go:105-160 of the v8.24.2 module) only consults --config, GITLEAKS_CONFIG and (source)/.gitleaks.toml, so it reads the repository file, exits 0, runGitleaks returns \"clean\" and no notice is printed. Expected: the reviewed default+exclusions configuration applies regardless of repository files. GITLEAKS_CONFIG_TOML support first appears in later versions (present in the cached v8.30.1 cmd/root.go:156). A .gitleaksignore in the work tree likewise suppresses gitleaks findings by fingerprint."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-40ab08d4b990.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "54b0056ee90b5fc354c5e1518a45c8d6a4a8bf3c51f4df7c72bbcbe57d839c8d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4ae7358bb34e",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-54b0056ee90b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "performance",
+        "claim": "Several catalog patterns take quadratic time in the JavaScript matcher on one long added line, and the hook has no bound on the matching time.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "unbounded synchronous matching",
+            "ref": "integrations/specsmd/src/hook/scans/secret-rules.ts:136",
+            "role": "sink"
+          }
+        ],
+        "impact": "git commit appears to hang on crafted or minified content; ordinary source is not affected.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/secret-rules.ts",
+          "line_end": 136,
+          "line_start": 136,
+          "snippet": "for (const match of text.matchAll(expression(rule))) {",
+          "symbol": "findSecrets"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the matched length or the matching time per added block.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Backtracking matcher is quadratic on long token runs",
+        "trigger": "An added line of repeated '-eyJ' or 'token': measured 8.1 s at 160k characters and 4.7 s at 200k characters; the time grows fourfold when the length doubles."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "688077b6b9289f1b30d5ce57eaf95d6847d656a545174f2c53fac9e691b52c13",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e5d32417821b",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-688077b6b928",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "staged-secrets.ts, secret-rules.ts and exclusions.ts throw plain Error, while the error-handling rule asks for typed Error classes with cause.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Pattern: return errors (Go); typed `Error` classes with `cause` (TS).",
+            "ref": "memory-bank/standards/coding-standards.md:123",
+            "role": "rule"
+          },
+          {
+            "note": "plain Error",
+            "ref": "integrations/specsmd/src/hook/scans/secret-rules.ts:109",
+            "role": "sink"
+          },
+          {
+            "note": "plain Error",
+            "ref": "integrations/specsmd/src/hook/scans/exclusions.ts:35",
+            "role": "sink"
+          }
+        ],
+        "impact": "Callers cannot tell the failure kinds apart; behavior is unaffected because pre-commit refuses on any error. Plain Error also exists in some older modules of the package.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 51,
+          "line_start": 51,
+          "snippet": "throw new Error(\"the staged changes cannot be read (git failed)\");",
+          "symbol": "output"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Raise the typed errors of the package for these failures.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "New TypeScript scan modules throw untyped Error without cause",
+        "trigger": "Any catalog, exclusion or index read failure in pre-commit raises a plain Error."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "6f12cebeede3bdcb826a07c5b1be318dcf79dc82f45a9c6043ca50bd6ec2a084",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c4c9b32daa03",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-6f12cebeede3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-refusal",
+        "claim": "A staged path with bytes that are not UTF-8 makes the scan throw, even when the content is harmless and the path should be allowed.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "fail-closed branch",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:77",
+            "role": "sink"
+          }
+        ],
+        "impact": "Repositories with legacy file names cannot commit changes to them; the failure is explicit.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 77,
+          "line_start": 77,
+          "snippet": "throw new Error(\"a staged path is not valid UTF-8\");",
+          "symbol": "stagedFiles"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pass paths to git as bytes, or scan such files through their blob ids.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "A staged file name that is not UTF-8 refuses every commit",
+        "trigger": "Stage a file named 'caf' followed by byte 0xE9 (probe: exit 1, 'a staged path is not valid UTF-8')."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "6f8c16c94e873ab4a57376f369ee804e7f1bfccb6db3a4efc3c4756b59eb08bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "23bd13b9ce0f",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-6f8c16c94e87",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "self-blocking-fixture",
+        "claim": "The new fixture file contains literal values that match the new rules, and the repository allow-list excludes only internal/research/secretsamples.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the only excluded path is internal/research/secretsamples",
+            "ref": "memory-bank/secret-scan-allow.yaml:3",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The new pre-commit rule refuses the toolkit's own test data until the path is added to the allow-list.",
+        "location": {
+          "file": "internal/research/guard/testdata/shared-secret-fixtures.json",
+          "line_end": 3,
+          "line_start": 3,
+          "snippet": "\"text\": \"AKIAA1A1A1A1A1A1A1A1\",",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Record the fixture path as a reviewed sample path, or assemble the values so that no literal shape is stored.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "staged-secret-refused#AC-4",
+        "title": "Shared fixtures hold literal secret shapes outside the allow-list",
+        "trigger": "Add or edit a fixture line in shared-secret-fixtures.json, or bring the file in through a manually resolved merge, and commit with the hooks installed."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "b0a2c287fc260ac30ee13922106d86c8aff1387352b0d44e6a329de3f332fea5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ed6a6dd4b8bf",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-b0a2c287fc26",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "A staged UTF-16 file keeps NUL bytes between characters, so no rule matches and the commit is accepted without a message about the unscanned content.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "forced text diff keeps raw bytes",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:92",
+            "role": "sink"
+          }
+        ],
+        "impact": "A secret saved by a Windows tool in UTF-16 reaches history.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 92,
+          "line_start": 92,
+          "snippet": "\"--text\",",
+          "symbol": "addedBlocks"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decode UTF-16 blobs before matching, or report them as not scanned.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "staged-secret-refused#AC-1",
+        "title": "UTF-16 text is not matched and not reported",
+        "trigger": "Stage a UTF-16LE file that holds an AWS access key id (probe: exit 0, no finding)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "d04ebc316bdeb8bf8006b3eb0c0f6fef1854960ec14533405a2a1ac90840f541",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bdfd89755a3c",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-d04ebc316bde",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "Both line-number assertions use a new file whose single hunk starts at line 1, so reporting the position inside the added block instead of the file line would still pass.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "config/sample.txt is a new file",
+            "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:92",
+            "role": "test"
+          },
+          {
+            "note": "source.txt is also a new file",
+            "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:290",
+            "role": "test"
+          },
+          {
+            "note": "line is computed from the hunk start, which is correct today",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:120",
+            "role": "sink"
+          }
+        ],
+        "impact": "A regression of the line part of AC-1 on modified files, the common case, would not be noticed.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts",
+          "line_end": 97,
+          "line_start": 97,
+          "snippet": "expect(result.stderr).toMatch(/sample\\.txt[^\\n]*\\b2\\b/);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Observe the reported line for a secret added in the middle of an already committed file.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "staged-secret-refused#AC-1",
+        "severity": "low",
+        "spec_ref": "staged-secret-refused#AC-1",
+        "title": "Line number is asserted only for newly added files",
+        "trigger": "blockFindings changed to drop block.start and report the offset within the added block plus one, then a secret added at line 40 of an existing file."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "d4ecb78b7fe58c81021abbcf668158c42062be6bcab36292f790e839d5236a02",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "23437dac4249",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-d4ecb78b7fe5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a model session that wants a refused value committed",
+          "gain": "a secret committed and queued for push without any scan"
+        },
+        "category": "capability-escalation",
+        "claim": "The content scan is attached only to the pre-commit hook, while sibling commands that create commits from new content (git am, which runs pre-applypatch, and plumbing such as commit-tree) and pre-push perform no equivalent scan.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "`am` is a commit-producing subcommand available to sessions",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2757",
+            "role": "source"
+          },
+          {
+            "note": "only pre-commit runs scanStagedSecrets; prePush has no content scan",
+            "ref": "integrations/specsmd/src/hook/git-hook.ts:464-466",
+            "role": "sink"
+          },
+          {
+            "note": "hooks directory holds only commit-msg, pre-commit and pre-push; no pre-applypatch or pre-merge-commit equivalent",
+            "ref": "integrations/specsmd/githooks/pre-commit:16",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The new control can be sidestepped without --no-verify, which the Bash guard otherwise blocks. Limited to deliberate evasion and push is human-only, hence low; it would rise if pushes or integrations became automatic.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-hook.ts",
+          "line_end": 44,
+          "line_start": 44,
+          "snippet": "const HOOK_NAMES = [\"commit-msg\", \"pre-commit\", \"pre-push\"] as const;",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Scan the outgoing commit range in pre-push with the same rules (it covers every local commit path), or add the scan to pre-applypatch and guard plumbing commit creation for sessions.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-284",
+        "severity": "low",
+        "spec_ref": "staged-secret-refused#AC-1",
+        "title": "Secret scan exists only in pre-commit; git am and other commit paths skip it",
+        "trigger": "A session writes a mail-format patch that adds `token=\"ghp_aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1\"` to a file and runs `git am x.patch` on the topic branch. git am does not invoke pre-commit, the repository installs no pre-applypatch hook and pre-push does not scan content, so the commit is created and later pushed without any secret check. Expected: every path that creates or publishes commits applies the same scan."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "ddd9b0df7c57d284c36f3843bb4396aa82b6be57f55a79793517ca60458836ae",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "181c0a36685d",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-ddd9b0df7c57",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "Every case with the pinned fake version makes it exit 1, so treating a clean exit as a refusal would pass the suite.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "the other pinned case also exits 1",
+            "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:330",
+            "role": "test"
+          },
+          {
+            "note": "the clean branch is not observed by any case",
+            "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:85",
+            "role": "sink"
+          }
+        ],
+        "impact": "A regression that blocks all commits of developers with gitleaks installed would not be noticed.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts",
+          "line_end": 151,
+          "line_start": 151,
+          "snippet": "const log = optionalBinary(bin, \"8.24.2\", 1, raw);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a case in which the pinned binary exits 0 on a harmless staged change and the commit is accepted.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "gitleaks-optional#AC-1",
+        "severity": "low",
+        "spec_ref": "gitleaks-optional#AC-1",
+        "title": "No test commits with a pinned gitleaks that reports no finding",
+        "trigger": "runGitleaks changed to return \"refused\" for every pinned run; no test fails, and every commit with the pinned binary is refused."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "e66b38bc5074141784553d83e086ec614778ff33043ac43781e45d4f16a4f9cf",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1cd0f8dd393d",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T17:44:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e66b38bc5074",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a model session steered by retrieved or repository content (or simply unblocking itself after a refusal)",
+          "gain": "a staged secret is committed with the secret scan skipped for the whole chosen directory"
+        },
+        "category": "capability-escalation",
+        "claim": "Exclusions are read from the index of the commit being scanned and accept any directory, so the commit that holds a secret can add its own exclusion entry and pass the hook, which the refusal message itself suggests.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "exclusion file taken from the index entry of the commit under scan",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:136-147",
+            "role": "source"
+          },
+          {
+            "note": "excluded files are skipped entirely",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:179",
+            "role": "sink"
+          },
+          {
+            "note": "only syntax is checked; any directory such as `integrations` or `internal` is accepted, with any non-empty reason",
+            "ref": "integrations/specsmd/src/hook/scans/exclusions.ts:16-26",
+            "role": "missing-guard"
+          },
+          {
+            "note": "refusal message tells the committer to record a path in the allow-list",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:193",
+            "role": "source"
+          },
+          {
+            "note": "hook bypass (--no-verify) is treated as a guarded capability for sessions",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2752-2759",
+            "role": "rule"
+          }
+        ],
+        "impact": "A secret reaches local history although the hook exists to keep it out (story staged-secret-refused). The project treats git hooks as capability gates the session must not bypass (git-rules.ts refuses --no-verify and core.hooksPath changes), yet one YAML write defeats this one, and the hook's own message steers a blocked agent towards it. The allow-list change is visible in the commit diff and push is human-only, which keeps this at medium; it would be lower if writes to the allow-list file were guarded for sessions.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 181,
+          "line_start": 179,
+          "snippet": "if (isExcluded(file.path, exclusions)) {",
+          "symbol": "scanStagedSecrets"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide how an exclusion becomes reviewed: for example take exclusions from HEAD rather than the index and refuse a commit that both changes the allow-list and adds findings, restrict entries to declared sample locations, and/or guard session writes to memory-bank/secret-scan-allow.yaml; reword the refusal message so it does not direct the committer to self-exclude.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// in a temp repo with the hook: stage src/x.ts with `const t = \"ghp_aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1\";` -> preCommit code 1; then stage memory-bank/secret-scan-allow.yaml with schema secret-scan-allow/v1 and paths: [{path: src, reason: x}] in the same index -> preCommit code 0 (expected: still 1, or refusal of the allow-list change)"
+        },
+        "rule": "CWE-284",
+        "severity": "medium",
+        "spec_ref": "staged-secret-refused#AC-4",
+        "title": "Refused commit can whitelist its own secret via the staged allow-list",
+        "trigger": "A session stages integrations/specsmd/src/x.ts with an added `ghp_...` token; `git commit` is refused with `integrations/specsmd/src/x.ts:3: github-token` and `... or record a reviewed sample path in memory-bank/secret-scan-allow.yaml`. The session appends `- path: integrations\\n    reason: sample values` to memory-bank/secret-scan-allow.yaml, stages it and commits again. readExclusions reads the new blob from the index, parseExclusions accepts the top-level directory, isExcluded skips the file and the commit is accepted without any notice. Expected: an exclusion takes effect only after it was reviewed, and cannot cover arbitrary source trees."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e66b38bc5074.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "f19dabc76d2a95fa0b906a34a2b5a69724a4eed0ec1b9f42039ed5ab1feef816",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5d40774e6bcb",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-f19dabc76d2a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of the repository being committed (file names)",
+          "gain": "secret-shaped path disclosed in hook output and transcripts"
+        },
+        "category": "secret-exposure",
+        "claim": "When a per-file git diff of the scan times out, the error message built from the full argv, including a path that holds a secret shape, is printed unredacted, bypassing the path withholding of shown().",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "staged path placed into the git argv",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:99-100",
+            "role": "source"
+          },
+          {
+            "note": "timeout message joins the whole argv",
+            "ref": "integrations/specsmd/src/shared/errors.ts:88",
+            "role": "source"
+          },
+          {
+            "note": "error message written to stderr unfiltered",
+            "ref": "integrations/specsmd/src/hook/git-hook.ts:341",
+            "role": "sink"
+          },
+          {
+            "note": "path withholding applied to finding lines only",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:152-157",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The secret-shaped path lands in terminal output and session transcripts or logs. Needs a timeout on a specific file name, so low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-hook.ts",
+          "line_end": 341,
+          "line_start": 341,
+          "snippet": "`the staged changes cannot be scanned, the commit is refused: ${error instanceof Error ? error.message : String(error)}`,",
+          "symbol": "preCommit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Print a fixed message for scan failures (or map ExecError to a message without argv) so no staged path or value reaches stderr unfiltered.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-200",
+        "severity": "low",
+        "spec_ref": "staged-secret-refused#AC-2",
+        "title": "Git timeout error prints a staged path that the scan would withhold",
+        "trigger": "A staged file whose name contains a secret shape (for example `config/ghp_aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1.json`) is large or the disk is slow, so `git diff --cached ... -- <path>` exceeds GIT_TIMEOUT_MS (10 s). exec rejects with ExecTimeoutError whose message is `command timed out after 10000 ms: git --literal-pathspecs diff ... -- <path>`; preCommit prints it to stderr. Expected: the path is withheld exactly as in finding lines."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "f3ff36721925d02af818fd62a85f78e38785546dd52627913bdc2086c82d5f65",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c74d934b732f",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-f3ff36721925",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The notes say the notice is printed for every commit that has staged files, but deleted paths are filtered out and the scan returns before the notice when nothing else is staged.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "--diff-filter=d drops deletions from the file list",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:64",
+            "role": "source"
+          },
+          {
+            "note": "claim: notice for every commit that has staged files",
+            "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-03-implementation-notes.md:31",
+            "role": "spec"
+          }
+        ],
+        "impact": "Such a commit gives no notice that gitleaks is unavailable; nothing is added, so no secret can pass. AC-2 holds for every commit with content to scan.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 173,
+          "line_start": 172,
+          "snippet": "if (files.length === 0) {",
+          "symbol": "scanStagedSecrets"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the notice and the claim agree: either report the unavailable scanner for deletion-only commits too or state that it appears only when there is content to scan.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "gitleaks-optional#AC-2",
+        "severity": "low",
+        "spec_ref": "gitleaks-optional#AC-2",
+        "title": "No unavailable-gitleaks notice for a commit that only deletes files",
+        "trigger": "gitleaks absent from PATH, git rm of a tracked file on a topic branch, git commit."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "f43f32ee44e633650683915ea56b9f1cf1ab0a9da6c6ed48db2529477517b087",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "82d80bfe0acd",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T17:44:42Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-f43f32ee44e6",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The reviewed exclusions are passed to gitleaks only through GITLEAKS_CONFIG_TOML, which the pinned 8.24.2 does not read, so with gitleaks installed an allow-listed path is still scanned and refused (staged-secret-refused#AC-4); for the same cause the repository .gitleaks.toml is used and can silence the optional scan (affects gitleaks-optional#AC-1).",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "no --config argument; GITLEAKS_CONFIG is removed, so v8.24.2 cmd/root.go initConfig (lines 105-155 in the Go module cache) falls back to <repo>/.gitleaks.toml or the default rules; GITLEAKS_CONFIG_TOML occurs nowhere in v8.24.2 and first-class support is present in the cached v8.30.1",
+            "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:62-81",
+            "role": "sink"
+          },
+          {
+            "note": "AC-4: a path in the allow-list file is excluded",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/staged-secret-refused.md:25",
+            "role": "spec"
+          },
+          {
+            "note": "the fake gitleaks records only argv, and no exclusion case puts a gitleaks binary on PATH",
+            "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:70",
+            "role": "test"
+          },
+          {
+            "note": "the author's run of a real v8.24.2 binary reports the excluded path refused and the repository .gitleaks.toml silencing the scan; consistent with the code trace",
+            "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-03-implementation-notes.md:47",
+            "role": "test"
+          }
+        ],
+        "impact": "Developers who install the optional scanner cannot commit reviewed intentional samples, because the built-in rules skip the path while gitleaks refuses it; a repository .gitleaks.toml without rules or with a broad allowlist also disables the optional scan without any message.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/gitleaks.ts",
+          "line_end": 79,
+          "line_start": 79,
+          "snippet": "GITLEAKS_CONFIG_TOML: configuration(exclusions),",
+          "symbol": "runGitleaks"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Give the pinned binary the controlled configuration through a source that 8.24.2 reads, so that reviewed exclusions apply and the repository configuration is not consulted, and cover both with a test that observes the configuration the binary receives.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"excludes a reviewed path from the pinned scanner too\", () => {\n  const repo = project({ \"memory-bank/secret-scan-allow.yaml\": exclusion(\"samples/allowed\") });\n  const bin = isolatedPath();\n  // fake that reads only the configuration sources of gitleaks 8.24.2\n  writeFiles(bin, { gitleaks: `#!${process.execPath}\\nconst fs=require('node:fs'); const a=process.argv.slice(2); if(a[0]==='version'){console.log('8.24.2');process.exit(0);} const i=a.indexOf('--config'); const f=i>=0?a[i+1]:process.env.GITLEAKS_CONFIG||(fs.existsSync('.gitleaks.toml')?'.gitleaks.toml':undefined); process.exit(f&&fs.readFileSync(f,'utf8').includes('samples/allowed')?0:1);\\n` });\n  makeExecutable(join(bin, \"gitleaks\"));\n  stage(repo, { \"samples/allowed/x.txt\": `${secret(\"A1B2C3D4E5F6G7H8\")}\\n` });\n  const result = commit(repo, bin);\n  expect(result.status, result.stderr).toBe(0);\n});"
+        },
+        "rule": "staged-secret-refused#AC-4",
+        "severity": "high",
+        "spec_ref": "staged-secret-refused#AC-4",
+        "title": "Pinned gitleaks ignores the exclusion file, so allow-listed paths are refused",
+        "trigger": "gitleaks 8.24.2 on PATH, memory-bank/secret-scan-allow.yaml lists samples/allowed, a file under samples/allowed with a token that the default gitleaks rules detect (for example a high-entropy ghp_ token) is staged and committed."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f43f32ee44e6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "f7c40f48be6770bbfc877e7dd61d1ce0c183c546dfecfea4da48d9c3cca7e567",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7078cdc8807c",
+      "history": [
+        {
+          "at": "2026-12-10T17:43:43Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-f7c40f48be67",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The added-rule tests exercise only the loader on a modified copy, so DefaultRules could return to a hardcoded list with the same content and every test would still pass.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "DefaultRules is compared only through the decisions on the existing fixtures",
+            "ref": "internal/research/guard/catalog_test.go:39",
+            "role": "test"
+          },
+          {
+            "note": "production rules come from the embedded catalog today",
+            "ref": "internal/research/guard/secrets.go:40",
+            "role": "sink"
+          }
+        ],
+        "impact": "The Go outbound guard could drift from the shared catalog without a failing test; the code reads the catalog today.",
+        "location": {
+          "file": "internal/research/guard/catalog_test.go",
+          "line_end": 58,
+          "line_start": 58,
+          "snippet": "rules, err := guard.LoadRules(updated)",
+          "symbol": "TestSharedCatalog_AddedRule"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert that the ids and patterns of DefaultRules equal those of the rules loaded from the catalog file.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "shared-secret-rules#AC-2",
+        "severity": "low",
+        "spec_ref": "shared-secret-rules#AC-2",
+        "title": "Added-rule tests do not observe the production Go rule set",
+        "trigger": "DefaultRules replaced by an inline copy of the thirteen rules, then a rule appended to secret-rules.json without a fixture."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

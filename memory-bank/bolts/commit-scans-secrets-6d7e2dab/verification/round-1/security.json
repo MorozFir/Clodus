@@ -1,0 +1,322 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "c024cc75beb76a5b88336dfbbec9ea590b72c5ab",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files); fake gitleaks binaries hide the 8.24.2 config behavior reported in gitleaks.ts"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "candidate",
+      "note": "scan runs only in pre-commit (sibling commit paths unscanned); timeout error message prints unredacted staged path"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/exclusions.ts",
+      "verdict": "candidate",
+      "note": "syntax-only path check, any directory accepted; used by the same-commit allow-list finding in staged-secrets.ts"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/gitleaks.ts",
+      "verdict": "candidate",
+      "note": "configuration passed through GITLEAKS_CONFIG_TOML, which gitleaks 8.24.2 does not read; repository .gitleaks.toml and .gitleaksignore apply. argv arrays, output withheld, env GITLEAKS_CONFIG removed (precedent G3 for PATH)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/mixed-test-harness.js",
+      "verdict": "no-sink",
+      "note": "gate test harness under test_globs; argv arrays without shell, --regex only reaches vitest argv and RegExp (regex-dos excluded)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/mixed-test-helpers.js",
+      "verdict": "no-sink",
+      "note": "report conversion helpers of the gate harness; no untrusted input reaches a sink"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/secret-rules.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/secret-rules.ts",
+      "verdict": "no-sink",
+      "note": "catalog read from the toolkit build, not the committed index; \\s and . rewritten to RE2 meaning; backtracking on long lines is regex-dos (excluded); iu-mode \\b differential for U+017F/U+212A is negligible"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+      "verdict": "candidate",
+      "note": "allow-list read from the index of the commit under scan, so the refused commit can widen its own exclusions; diff read with --no-ext-diff, --no-textconv, --text, --literal-pathspecs, fail closed on git errors"
+    },
+    {
+      "file": "internal/research/guard/catalog.go",
+      "verdict": "no-sink",
+      "note": "loads the embedded catalog only; strict decoding"
+    },
+    {
+      "file": "internal/research/guard/catalog_test.go",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "internal/research/guard/secret-rules.json",
+      "verdict": "no-sink",
+      "note": "rule data; patterns and flags equal the removed inline Go rules, no control regression of the outbound guard"
+    },
+    {
+      "file": "internal/research/guard/secrets.go",
+      "verdict": "no-sink",
+      "note": "DefaultRules now loads the embedded catalog; rule set unchanged (go 1.27 accepts (?<name>))"
+    },
+    {
+      "file": "internal/research/guard/testdata/shared-secret-fixtures.json",
+      "verdict": "no-sink",
+      "note": "synthetic secret shapes for tests (exclusion test-only-files)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-15",
+      "title": "Pinned gitleaks ignores the hook config; repository .gitleaks.toml applies",
+      "claim": "The hook passes its controlled gitleaks configuration through GITLEAKS_CONFIG_TOML, which the pinned gitleaks 8.24.2 does not read, so gitleaks loads .gitleaks.toml and .gitleaksignore from the work tree and a repository or session can silently turn the optional scan into a clean result.",
+      "trigger": "gitleaks 8.24.2 is on PATH. The work tree holds a .gitleaks.toml (committed by the repository author or written untracked by a session) with `[allowlist]` `paths = ['''.*''']`, or a rule set without useDefault. A file with a secret shape that only the gitleaks default rules know (not one of the 13 built-in ids) is staged and `git commit` runs. runGitleaks starts `gitleaks git --pre-commit --redact --staged --no-banner --ignore-gitleaks-allow` with GITLEAKS_CONFIG_TOML set; 8.24.2 initConfig (cmd/root.go:105-160 of the v8.24.2 module) only consults --config, GITLEAKS_CONFIG and (source)/.gitleaks.toml, so it reads the repository file, exits 0, runGitleaks returns \"clean\" and no notice is printed. Expected: the reviewed default+exclusions configuration applies regardless of repository files. GITLEAKS_CONFIG_TOML support first appears in later versions (present in the cached v8.30.1 cmd/root.go:156). A .gitleaksignore in the work tree likewise suppresses gitleaks findings by fingerprint.",
+      "impact": "The developer gets no signal that the optional scanner was neutralized; secrets of the ~150 gitleaks-only shapes reach history. The built-in rules still run and still refuse their 13 shapes, which keeps this at medium; it would be high if gitleaks were the only control for a shape class the project relies on. Side effect of the same defect: the reviewed exclusions never reach gitleaks, so commits touching internal/research/secretsamples are refused when gitleaks is installed. The implementer's real-binary check confirms both (vc-03-implementation-notes.md:38-47).",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/gitleaks.ts",
+        "line_start": 79,
+        "line_end": 79,
+        "symbol": "runGitleaks",
+        "snippet": "GITLEAKS_CONFIG_TOML: configuration(exclusions),"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:75",
+          "role": "source",
+          "note": "gitleaks runs with cwd = repository top, so source \".\" and gitleaks-ignore-path \".\" resolve to the work tree"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:85",
+          "role": "sink",
+          "note": "exit status 0 under the repository configuration is taken as \"clean\""
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:64-73",
+          "role": "missing-guard",
+          "note": "no --config <temp file> and no --gitleaks-ignore-path override in the argv; the env var at line 79 is not honored by 8.24.2"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:8",
+          "role": "rule",
+          "note": "pinned version 8.24.2"
+        },
+        {
+          "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-01-plan.md:60",
+          "role": "spec",
+          "note": "security surface: bound and control repository/environment configuration so it cannot silently suppress the optional scan"
+        },
+        {
+          "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-03-implementation-notes.md:38-47",
+          "role": "test",
+          "note": "real-binary check: repository .gitleaks.toml silenced the scan; excluded path refused"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "gitleaks-optional#AC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "git init r && cd r && printf '[allowlist]\\npaths = [\".*\"]\\n' > .gitleaks.toml && printf 'k = \"glpat-aB1_aB1_aB1_aB1_aB1_\"\\n' > a.txt && git add a.txt && GITLEAKS_CONFIG_TOML=\"$(printf '[extend]\\nuseDefault = true\\n')\" gitleaks git --pre-commit --redact --staged --no-banner --ignore-gitleaks-allow; echo $?   # 8.24.2 prints 0 (repository config used); expected 1"
+      },
+      "recommendation": "Write the controlled configuration to a private temporary file and pass it with --config, and point --gitleaks-ignore-path at an empty location (or otherwise neutralize .gitleaksignore), so that only the reviewed configuration and exclusions decide; add an integration check against the real pinned binary.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository (committed .gitleaks.toml or .gitleaksignore), or a session that writes an untracked .gitleaks.toml into the work tree",
+        "gain": "the optional gitleaks scan reports clean for every staged secret shape outside the 13 built-in rules, with no notice to the committer"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Refused commit can whitelist its own secret via the staged allow-list",
+      "claim": "Exclusions are read from the index of the commit being scanned and accept any directory, so the commit that holds a secret can add its own exclusion entry and pass the hook, which the refusal message itself suggests.",
+      "trigger": "A session stages integrations/specsmd/src/x.ts with an added `ghp_...` token; `git commit` is refused with `integrations/specsmd/src/x.ts:3: github-token` and `... or record a reviewed sample path in memory-bank/secret-scan-allow.yaml`. The session appends `- path: integrations\\n    reason: sample values` to memory-bank/secret-scan-allow.yaml, stages it and commits again. readExclusions reads the new blob from the index, parseExclusions accepts the top-level directory, isExcluded skips the file and the commit is accepted without any notice. Expected: an exclusion takes effect only after it was reviewed, and cannot cover arbitrary source trees.",
+      "impact": "A secret reaches local history although the hook exists to keep it out (story staged-secret-refused). The project treats git hooks as capability gates the session must not bypass (git-rules.ts refuses --no-verify and core.hooksPath changes), yet one YAML write defeats this one, and the hook's own message steers a blocked agent towards it. The allow-list change is visible in the commit diff and push is human-only, which keeps this at medium; it would be lower if writes to the allow-list file were guarded for sessions.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 179,
+        "line_end": 181,
+        "symbol": "scanStagedSecrets",
+        "snippet": "if (isExcluded(file.path, exclusions)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:136-147",
+          "role": "source",
+          "note": "exclusion file taken from the index entry of the commit under scan"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:179",
+          "role": "sink",
+          "note": "excluded files are skipped entirely"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/exclusions.ts:16-26",
+          "role": "missing-guard",
+          "note": "only syntax is checked; any directory such as `integrations` or `internal` is accepted, with any non-empty reason"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:193",
+          "role": "source",
+          "note": "refusal message tells the committer to record a path in the allow-list"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:2752-2759",
+          "role": "rule",
+          "note": "hook bypass (--no-verify) is treated as a guarded capability for sessions"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// in a temp repo with the hook: stage src/x.ts with `const t = \"ghp_aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1\";` -> preCommit code 1; then stage memory-bank/secret-scan-allow.yaml with schema secret-scan-allow/v1 and paths: [{path: src, reason: x}] in the same index -> preCommit code 0 (expected: still 1, or refusal of the allow-list change)"
+      },
+      "recommendation": "Decide how an exclusion becomes reviewed: for example take exclusions from HEAD rather than the index and refuse a commit that both changes the allow-list and adds findings, restrict entries to declared sample locations, and/or guard session writes to memory-bank/secret-scan-allow.yaml; reword the refusal message so it does not direct the committer to self-exclude.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "a model session steered by retrieved or repository content (or simply unblocking itself after a refusal)",
+        "gain": "a staged secret is committed with the secret scan skipped for the whole chosen directory"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Secret scan exists only in pre-commit; git am and other commit paths skip it",
+      "claim": "The content scan is attached only to the pre-commit hook, while sibling commands that create commits from new content (git am, which runs pre-applypatch, and plumbing such as commit-tree) and pre-push perform no equivalent scan.",
+      "trigger": "A session writes a mail-format patch that adds `token=\"ghp_aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1\"` to a file and runs `git am x.patch` on the topic branch. git am does not invoke pre-commit, the repository installs no pre-applypatch hook and pre-push does not scan content, so the commit is created and later pushed without any secret check. Expected: every path that creates or publishes commits applies the same scan.",
+      "impact": "The new control can be sidestepped without --no-verify, which the Bash guard otherwise blocks. Limited to deliberate evasion and push is human-only, hence low; it would rise if pushes or integrations became automatic.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 44,
+        "line_end": 44,
+        "symbol": null,
+        "snippet": "const HOOK_NAMES = [\"commit-msg\", \"pre-commit\", \"pre-push\"] as const;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:2757",
+          "role": "source",
+          "note": "`am` is a commit-producing subcommand available to sessions"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:464-466",
+          "role": "sink",
+          "note": "only pre-commit runs scanStagedSecrets; prePush has no content scan"
+        },
+        {
+          "ref": "integrations/specsmd/githooks/pre-commit:16",
+          "role": "missing-guard",
+          "note": "hooks directory holds only commit-msg, pre-commit and pre-push; no pre-applypatch or pre-merge-commit equivalent"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Scan the outgoing commit range in pre-push with the same rules (it covers every local commit path), or add the scan to pre-applypatch and guard plumbing commit creation for sessions.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "a model session that wants a refused value committed",
+        "gain": "a secret committed and queued for push without any scan"
+      }
+    },
+    {
+      "category": "secret-exposure",
+      "rule": "CWE-200",
+      "title": "Git timeout error prints a staged path that the scan would withhold",
+      "claim": "When a per-file git diff of the scan times out, the error message built from the full argv, including a path that holds a secret shape, is printed unredacted, bypassing the path withholding of shown().",
+      "trigger": "A staged file whose name contains a secret shape (for example `config/ghp_aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1aB1.json`) is large or the disk is slow, so `git diff --cached ... -- <path>` exceeds GIT_TIMEOUT_MS (10 s). exec rejects with ExecTimeoutError whose message is `command timed out after 10000 ms: git --literal-pathspecs diff ... -- <path>`; preCommit prints it to stderr. Expected: the path is withheld exactly as in finding lines.",
+      "impact": "The secret-shaped path lands in terminal output and session transcripts or logs. Needs a timeout on a specific file name, so low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook.ts",
+        "line_start": 341,
+        "line_end": 341,
+        "symbol": "preCommit",
+        "snippet": "`the staged changes cannot be scanned, the commit is refused: ${error instanceof Error ? error.message : String(error)}`,"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:99-100",
+          "role": "source",
+          "note": "staged path placed into the git argv"
+        },
+        {
+          "ref": "integrations/specsmd/src/shared/errors.ts:88",
+          "role": "source",
+          "note": "timeout message joins the whole argv"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-hook.ts:341",
+          "role": "sink",
+          "note": "error message written to stderr unfiltered"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:152-157",
+          "role": "missing-guard",
+          "note": "path withholding applied to finding lines only"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-2",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Print a fixed message for scan failures (or map ExecError to a message without argv) so no staged path or value reaches stderr unfiltered.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "content of the repository being committed (file names)",
+        "gain": "secret-shaped path disclosed in hook output and transcripts"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the work tree of the toolkit itself in the threat model? The catalog (staged-secrets.ts:14-18) is read from the work tree, not the index, and the hook runs work-tree dist code (githooks/pre-commit:9), so an unstaged edit of internal/research/guard/secret-rules.json neuters the built-in rules without appearing in the commit.",
+      "why_unresolved": "Hook code from the work tree predates this bolt; whether sessions are prevented from editing guard sources is defined outside the changed files."
+    },
+    {
+      "question": "Does memory-bank/secret-scan-allow.yaml belong to the reviewed tree?",
+      "why_unresolved": "The file exists at HEAD 1896fb59 (added by the implement record commit) but is not in the diff base_commit..reviewed_tree; its single entry (internal/research/secretsamples) was read and is narrow."
+    }
+  ]
+}

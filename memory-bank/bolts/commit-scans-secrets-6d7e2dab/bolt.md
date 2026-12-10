@@ -11,7 +11,7 @@ stories:
 created: 2026-11-06T15:43:38Z
 started: 2026-11-07T18:17:29Z
 completed: null
-current_stage: verify
+current_stage: report
 stages_completed:
   - name: plan
     completed: 2026-11-07T21:19:18Z
@@ -22,6 +22,9 @@ stages_completed:
   - name: implement
     completed: 2026-12-10T17:29:51Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-12-10T17:45:10Z
+    artifact: review-findings.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -100,8 +103,9 @@ models:
     risk:
       - security
     rationale: score 8 (2+2+2+2), risk security -> medium+1
-    override_reason: null
-  pin: null
+    override_reason: Codex Sol models are unavailable and the developer chose Claude workers
+  pin:
+    model: sonnet
 git:
   schema: aidlc-git-state/v2
   provider: orca
