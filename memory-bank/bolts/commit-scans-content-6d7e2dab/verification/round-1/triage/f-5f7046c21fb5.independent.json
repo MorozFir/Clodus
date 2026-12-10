@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "finding": "f-5f7046c21fb5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:10-11",
+      "note": "the lookbehind rejects /Users/ preceded by a letter (/c/Users, /mnt/c/Users); the drive form matches Users case-sensitively, flags are gu without i"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:43-49",
+      "note": "a line with no HOME_PATH match returns false"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:184-190",
+      "note": "hasPersonalPath is the only check of the personal-path rule on added lines of scoped paths"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:137-139",
+      "note": "FR-12 refuses personal absolute paths in public files and lists /Users/<name> and C:\\Users\\<name>"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether /c/Users/<name>, /mnt/c/Users/<name> or c:\\users\\<name> in an added line of a scoped file matches the only personal path pattern. In HOME_PATH the letter c before /Users fails the lookbehind, the drive form needs a colon after the letter and the exact case Users, and no other check follows. These lines are therefore accepted and a real user name can be committed, against FR-12's refusal of personal absolute paths (the lowercase drive path is the listed Windows form), which fits the reported low severity."
+}

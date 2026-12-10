@@ -1,0 +1,140 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "ef2a406dc9db7fa3aa80a094034cf9c381be1eed",
+  "reviewed_tree": "af0ef1bd061dc1248fe1426728db31cf88b677ea",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-hook-content.test.ts", "verdict": "reviewed", "note": "all 17 mapped tests read; not rerun, green-0-1.json covers the same tree" },
+    { "file": "integrations/specsmd/src/hook/git-hook.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/personal-paths.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/unicode.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "invisible-unicode-refused#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/unicode.ts:13-14",
+        "integrations/specsmd/src/hook/scans/unicode.ts:30-34",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:253-256",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:105-122",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:154-161"
+      ]
+    },
+    {
+      "ref": "invisible-unicode-refused#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/unicode.ts:13-14",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:179-193",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:205-225"
+      ]
+    },
+    {
+      "ref": "invisible-unicode-refused#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/unicode.ts:20-24",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:229-251",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:253-267"
+      ]
+    },
+    {
+      "ref": "personal-path-refused#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/personal-paths.ts:11-12",
+        "integrations/specsmd/src/hook/scans/personal-paths.ts:29-36",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:185-189",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:277-293",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:322-333"
+      ]
+    },
+    {
+      "ref": "personal-path-refused#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/personal-paths.ts:13-24",
+        "integrations/specsmd/src/hook/scans/personal-paths.ts:45",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:375-403"
+      ]
+    },
+    {
+      "ref": "personal-path-refused#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/personal-paths.ts:30-32",
+        "integrations/specsmd/src/hook/git-hook-content.test.ts:407-435"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "personal-path-refused#AC-1",
+      "title": "Home paths glued to a preceding letter or flag are accepted",
+      "claim": "The code reads `/home/<name>` and `/Users/<name>` as paths only when not preceded by a letter, digit, `_`, `.` or `-`, so a personal path attached to a flag or a mount prefix passes, while the criterion text can also be read as covering every such occurrence.",
+      "trigger": "Staged added line in scripts/a.sh: `cc -I/home/alice/include`, `docker run -v/home/alice:/data`, or `cd /mnt/c/Users/alice` in docs/a.md.",
+      "impact": "A user name reaches a public file although the commit hook ran; the reading was fixed in vc-01-plan.md to let URL paths pass.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+        "line_start": 12,
+        "line_end": 12,
+        "symbol": null,
+        "snippet": "(?<![\\p{L}\\p{N}_.-])\\/(?:home|Users)\\/)"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:12", "role": "missing-guard", "note": "negative lookbehind rejects any preceding letter or hyphen" },
+        { "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:45", "role": "spec", "note": "fixed interpretation chosen at planning" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "personal-path-refused#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(hasPersonalPath(\"cc -I/home/alice/include\")).toBe(true);\nexpect(hasPersonalPath(\"cd /mnt/c/Users/alice\")).toBe(true);"
+      },
+      "recommendation": "Bolt owner to confirm whether flag-attached and mount-prefixed forms must be refused while URL paths still pass.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "invisible-unicode-refused#AC-1",
+      "title": "No test that the secret allow-list leaves the new rules active",
+      "claim": "The plan states the secret allow-list covers the secret rule only, but no test stages a hidden character or personal path in an allow-listed file.",
+      "trigger": "A regression restoring the former `if (isExcluded(file.path, exclusions)) continue;` for the whole file keeps all content tests and secret exclusion tests passing.",
+      "impact": "An allow-listed sample path in a scoped location would silently accept hidden characters and personal paths; the current code is correct.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 172,
+        "line_end": 172,
+        "symbol": "contentRules",
+        "snippet": "covers: (path) => !isExcluded(path, exclusions),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-hook-content.test.ts:104-436", "role": "test", "note": "no fixture writes memory-bank/secret-scan-allow.yaml" },
+        { "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:47", "role": "spec", "note": "allow-list covers the secret rule only" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "invisible-unicode-refused#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const repo = project();\nstage(repo, {\n  \"memory-bank/secret-scan-allow.yaml\": \"schema: secret-scan-allow/v1\\npaths:\\n  - path: agents/a.md\\n    reason: reviewed synthetic fixture\\n\",\n  \"agents/a.md\": \"x\\u200By\\n\",\n});\nconst result = await sourceHook(repo);\nexpect(result.stderr).toContain(\"git hook [unicode]: agents/a.md:1: U+200B\");"
+      },
+      "recommendation": "Cover that an allow-listed path is still checked by the invisible character and personal path rules.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": []
+}

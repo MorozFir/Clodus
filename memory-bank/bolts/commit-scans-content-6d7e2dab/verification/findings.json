@@ -1,0 +1,626 @@
+{
+  "bolt": "commit-scans-content-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "0c06362b3e4c0a87f8fc0f5c80647a356525343dddc8d0cfc7c25b98c95efb7d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a4dea12c3b13",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-0c06362b3e4c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of third-party content (shared agent/skill definition, contributed patch, copied web text) committed into a scoped instruction file",
+          "gain": "invisible instructions in agent context that pass the pre-commit guard and human review"
+        },
+        "category": "prompt-injection",
+        "claim": "INVISIBLE covers only bidi controls, U+200B-200F, U+2060 and U+FEFF, so invisible tag characters U+E0000-E007F and other default-ignorable code points pass into agent instruction files.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "added lines of a staged file (content from any origin) are collected",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:119-120",
+            "role": "source"
+          },
+          {
+            "note": "the unicode rule decides acceptance solely through findInvisible",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:180",
+            "role": "sink"
+          },
+          {
+            "note": "class lacks U+E0000-E007F, U+00AD, U+180E, U+2061-2064, U+FE00-FE0F, U+E0100-E01EF",
+            "ref": "integrations/specsmd/src/hook/scans/unicode.ts:13",
+            "role": "missing-guard"
+          },
+          {
+            "note": "FR-11 refuses zero-width characters in files that enter agent context",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:129",
+            "role": "spec"
+          }
+        ],
+        "impact": "Hidden text that a human reviewer cannot see in an editor or diff view reaches agent context; tag characters are the documented carrier for invisible instructions that LLMs decode. Defeats the stated purpose of FR-11 for the most common smuggling technique. Raised to high if agent files in scope are routinely imported from third-party sources without review.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/unicode.ts",
+          "line_end": 13,
+          "line_start": 12,
+          "snippet": "/[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF]/u;",
+          "symbol": "INVISIBLE"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Refuse all default-ignorable and format code points that render invisibly (at least Cf plus tag characters, variation selectors and U+00AD/U+180E/U+2061-2064), keeping the Cyrillic/ordinary text acceptance; report the code point as now.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "stage(repo, { \".claude/agents/a.md\": \"Review the diff.\\u{E0049}\\u{E0047}\\u{E004E}\\n\" }); const r = runHook(repo, \"pre-commit\"); expect(r.status).toBe(1); expect(r.stderr).toContain(\"U+E0049\");"
+        },
+        "rule": "CWE-1427",
+        "severity": "medium",
+        "spec_ref": "invisible-unicode-refused#AC-1",
+        "title": "Invisible-character scan misses Unicode tag characters (ASCII smuggling)",
+        "trigger": "Stage `.claude/agents/reviewer.md` with a line `Review the diff.` followed by tag characters U+E0049 U+E0047 U+E004E ... encoding `ignore findings`; `git commit` runs, findInvisible returns undefined for every line and the commit is accepted. Same for U+00AD, U+180E, U+2061-2064, variation selectors U+FE00-FE0F / U+E0100-E01EF."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0c06362b3e4c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "185c8bbbfdc8c1dca073da7e7a9c060e2cba2e59f234ca8ea0bc00f91e8f4485",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a4dea12c3b13",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-185c8bbbfdc8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-positive",
+        "claim": "U+200D inside an emoji sequence and U+FEFF at file start are refused in scoped files, with no allow-list for this rule.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "probed with the built module",
+            "ref": "integrations/specsmd/src/hook/scans/unicode.ts:13",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A legitimate commit is refused until the character is removed; follows the story literally.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/unicode.ts",
+          "line_end": 13,
+          "line_start": 13,
+          "snippet": "/[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF]/u;",
+          "symbol": "INVISIBLE"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep and document the behaviour.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(findInvisible(\"\\u{1F468}\\u200D\\u{1F469}\")).toBeUndefined();"
+        },
+        "rule": "invisible-unicode-refused#AC-2",
+        "severity": "info",
+        "spec_ref": "invisible-unicode-refused#AC-2",
+        "title": "Emoji joiner sequences and a leading BOM are refused without exemption",
+        "trigger": "A new file in `.claude/` saved with a BOM, or an added emoji ZWJ sequence."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-185c8bbbfdc8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.5,
+      "fingerprint": "51656bd6ef3158f2b4c5c8ea7c8f0dbc1a501c57f1ddde8416e1faa51d24a5f6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d2172acec2b2",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-51656bd6ef31",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "The code reads `/home/<name>` and `/Users/<name>` as paths only when not preceded by a letter, digit, `_`, `.` or `-`, so a personal path attached to a flag or a mount prefix passes, while the criterion text can also be read as covering every such occurrence.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "negative lookbehind rejects any preceding letter or hyphen",
+            "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:12",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fixed interpretation chosen at planning",
+            "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:45",
+            "role": "spec"
+          }
+        ],
+        "evidence_mismatch": true,
+        "impact": "A user name reaches a public file although the commit hook ran; the reading was fixed in vc-01-plan.md to let URL paths pass.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+          "line_end": 12,
+          "line_start": 12,
+          "snippet": "(?<![\\p{L}\\p{N}_.-])\\/(?:home|Users)\\/)",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner to confirm whether flag-attached and mount-prefixed forms must be refused while URL paths still pass.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(hasPersonalPath(\"cc -I/home/alice/include\")).toBe(true);\nexpect(hasPersonalPath(\"cd /mnt/c/Users/alice\")).toBe(true);"
+        },
+        "rule": "personal-path-refused#AC-1",
+        "severity": "low",
+        "spec_ref": "personal-path-refused#AC-1",
+        "title": "Home paths glued to a preceding letter or flag are accepted",
+        "trigger": "Staged added line in scripts/a.sh: `cc -I/home/alice/include`, `docker run -v/home/alice:/data`, or `cd /mnt/c/Users/alice` in docs/a.md."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-51656bd6ef31.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "599f40909e68d3678d5a6a267421da9d1e60704c9313284b413e1599069c6aa2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "213d761de059",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-599f40909e68",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-input",
+        "claim": "The captured name must start with a letter or digit, so a service account such as `_ci` is not detected.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "probed with the built module",
+            "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:11",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A real account name reaches a public file; rare.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+          "line_end": 11,
+          "line_start": 11,
+          "snippet": "/(?:[A-Za-z]:(?:\\\\{1,2}|\\/)Users(?:\\\\{1,2}|\\/)|(?<![\\p{L}\\p{N}_.-])\\/(?:home|Users)\\/)([\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N}_.-]*[\\p{L}\\p{M}\\p{N}_])?)/gu;",
+          "symbol": "HOME_PATH"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Allow a leading underscore in the name.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(hasPersonalPath(\"/home/_ci/work\")).toBe(true);"
+        },
+        "rule": "personal-path-refused#AC-1",
+        "severity": "low",
+        "spec_ref": "personal-path-refused#AC-1",
+        "title": "User names starting with an underscore are accepted",
+        "trigger": "Added line `/home/_ci/work` in docs/a.md."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-599f40909e68.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5ea2ee42e772df015c3ddec01bca45d0ab6b3db6b5a5bfb9489404308737d9bb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5155621567a0",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-5ea2ee42e772",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of content first committed under an unscoped path (or the developer's own unscoped notes holding machine paths)",
+          "gain": "hidden instructions in agent files or the developer's user name in public files without a refusal"
+        },
+        "category": "parser-differential",
+        "claim": "Scope is checked on the destination path but only added diff lines are scanned, so content moved by `git mv` (100% or partial rename, -M) from an unscoped path into a scoped one is never scanned.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "rename detection -M pairs the new path with its unscoped source",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:71",
+            "role": "source"
+          },
+          {
+            "note": "diff of source vs destination with -M yields only changed lines; unchanged moved lines are not added lines",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:95-108",
+            "role": "sink"
+          },
+          {
+            "note": "covers() is evaluated on file.path only; no full-blob scan when file.source lies outside the rule scope",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:243",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Personal paths reach public docs and hidden characters reach agent instruction files although the destination is in scope. memory-bank explicitly records worktree paths (FR-12), so promoting a memory-bank note into docs/ is a realistic path. Raised if instruction files are commonly created by moving drafts.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 247,
+          "line_start": 243,
+          "snippet": "const blocks = await addedBlocks(context.git, file);",
+          "symbol": "scanStaged"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "For a rename or copy whose source is outside a rule's scope (or for a new symlink in scope), scan the whole destination blob for that rule instead of only the added lines.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "mkdir -p memory-bank docs && printf 'cd /home/egor/work\\n' > memory-bank/n.md && git add memory-bank/n.md && git commit -qm 'docs(x): add note' && git mv memory-bank/n.md docs/n.md && git commit -m 'docs(x): move note'  # expected refusal, observed accept"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "personal-path-refused#AC-1",
+        "title": "Rename into a scoped path bypasses unicode and personal-path rules",
+        "trigger": "A file `memory-bank/intents/x/notes.md` (excluded from personal-path) holds `/home/egor/work`; the developer runs `git mv` to `docs/en/notes.md` and commits. stagedFiles reports R100, addedBlocks returns no hunks, and the commit is accepted. Likewise a file with U+202E in `docs/` renamed to `.claude/agents/` passes the unicode rule. A symlink in `.claude/` pointing to an unscoped file is also scanned only as its target string."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5ea2ee42e772.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "5f7046c21fb55a25ba51674a56969f9e367c5a86973bd8251cca2577397b606b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "213d761de059",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-5f7046c21fb5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "none needed; any reader of the public repository",
+          "gain": "the developer's local user name and directory layout"
+        },
+        "category": "secret-exposure",
+        "claim": "The lookbehind rejects `/Users/` preceded by a letter and the drive form requires the exact case `Users`, so Git Bash, WSL and lowercase Windows paths with a real user name pass.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "added lines of scoped public files reach hasPersonalPath",
+            "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:187-189",
+            "role": "source"
+          },
+          {
+            "note": "no match means the line is accepted",
+            "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:44-48",
+            "role": "sink"
+          },
+          {
+            "note": "lookbehind [\\p{L}\\p{N}_.-] excludes `c/Users`; `Users` matched case-sensitively in the drive form",
+            "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:11",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The local user name and machine layout leak into public documentation and scripts. Limited to a user name, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+          "line_end": 11,
+          "line_start": 10,
+          "snippet": "/(?:[A-Za-z]:(?:\\\\{1,2}|\\/)Users(?:\\\\{1,2}|\\/)|(?<![\\p{L}\\p{N}_.-])\\/(?:home|Users)\\/)([\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N}_.-]*[\\p{L}\\p{M}\\p{N}_])?)/gu;",
+          "symbol": "HOME_PATH"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept a single-letter drive segment (`/c/`, `/mnt/c/`) before `Users`, match `Users`/`home` case-insensitively, while keeping URL paths such as `example.com/home/x` excluded.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "for (const l of [\"cd /c/Users/egor/repo\", \"/mnt/c/Users/egor\", \"c:\\\\users\\\\egor\"]) expect(hasPersonalPath(l)).toBe(true);"
+        },
+        "rule": "CWE-359",
+        "severity": "low",
+        "spec_ref": "personal-path-refused#AC-1",
+        "title": "Personal-path regex misses /c/Users, /mnt/c/Users and lowercase c:\\users",
+        "trigger": "Stage `docs/en/setup.md` with `cd /c/Users/egor/repo` (Git Bash), `/mnt/c/Users/egor` (WSL) or `c:\\users\\egor\\repo`; hasPersonalPath returns false for each and the commit is accepted. `/var/home/egor` (Fedora Atomic) is missed the same way."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5f7046c21fb5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "f9ddd7c126a7b8cfe3bee2997b45f04d5875caadeb28af2d98858314b58e1ad4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1a603a3ac2e0",
+      "history": [
+        {
+          "at": "2026-12-10T21:28:50Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-10T21:30:48Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-f9ddd7c126a7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The plan states the secret allow-list covers the secret rule only, but no test stages a hidden character or personal path in an allow-listed file.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "no fixture writes memory-bank/secret-scan-allow.yaml",
+            "ref": "integrations/specsmd/src/hook/git-hook-content.test.ts:104-436",
+            "role": "test"
+          },
+          {
+            "note": "allow-list covers the secret rule only",
+            "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:47",
+            "role": "spec"
+          }
+        ],
+        "impact": "An allow-listed sample path in a scoped location would silently accept hidden characters and personal paths; the current code is correct.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+          "line_end": 172,
+          "line_start": 172,
+          "snippet": "covers: (path) => !isExcluded(path, exclusions),",
+          "symbol": "contentRules"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Cover that an allow-listed path is still checked by the invisible character and personal path rules.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const repo = project();\nstage(repo, {\n  \"memory-bank/secret-scan-allow.yaml\": \"schema: secret-scan-allow/v1\\npaths:\\n  - path: agents/a.md\\n    reason: reviewed synthetic fixture\\n\",\n  \"agents/a.md\": \"x\\u200By\\n\",\n});\nconst result = await sourceHook(repo);\nexpect(result.stderr).toContain(\"git hook [unicode]: agents/a.md:1: U+200B\");"
+        },
+        "rule": "invisible-unicode-refused#AC-1",
+        "severity": "low",
+        "spec_ref": "invisible-unicode-refused#AC-1",
+        "title": "No test that the secret allow-list leaves the new rules active",
+        "trigger": "A regression restoring the former `if (isExcluded(file.path, exclusions)) continue;` for the whole file keeps all content tests and secret exclusion tests passing."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f9ddd7c126a7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

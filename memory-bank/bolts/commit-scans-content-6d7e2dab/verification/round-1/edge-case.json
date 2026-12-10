@@ -1,0 +1,107 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "base_commit": "ef2a406dc9db7fa3aa80a094034cf9c381be1eed",
+  "reviewed_tree": "af0ef1bd061dc1248fe1426728db31cf88b677ea",
+  "role": "edge-case",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-content.test.ts",
+      "verdict": "reviewed",
+      "note": "Report author: the bolt worker session that also orchestrated test authoring and implementation (remaining-work-policy.md, no separate auditor). Not an independent review; scope limited to name and character boundaries of the two new predicates."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/unicode.ts",
+      "verdict": "reviewed",
+      "note": ""
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-input",
+      "rule": "personal-path-refused#AC-1",
+      "title": "User names starting with an underscore are accepted",
+      "claim": "The captured name must start with a letter or digit, so a service account such as `_ci` is not detected.",
+      "trigger": "Added line `/home/_ci/work` in docs/a.md.",
+      "impact": "A real account name reaches a public file; rare.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+        "line_start": 11,
+        "line_end": 11,
+        "symbol": "HOME_PATH",
+        "snippet": "/(?:[A-Za-z]:(?:\\\\{1,2}|\\/)Users(?:\\\\{1,2}|\\/)|(?<![\\p{L}\\p{N}_.-])\\/(?:home|Users)\\/)([\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N}_.-]*[\\p{L}\\p{M}\\p{N}_])?)/gu;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:11",
+          "role": "missing-guard",
+          "note": "probed with the built module"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "personal-path-refused#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(hasPersonalPath(\"/home/_ci/work\")).toBe(true);"
+      },
+      "recommendation": "Allow a leading underscore in the name.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-positive",
+      "rule": "invisible-unicode-refused#AC-2",
+      "title": "Emoji joiner sequences and a leading BOM are refused without exemption",
+      "claim": "U+200D inside an emoji sequence and U+FEFF at file start are refused in scoped files, with no allow-list for this rule.",
+      "trigger": "A new file in `.claude/` saved with a BOM, or an added emoji ZWJ sequence.",
+      "impact": "A legitimate commit is refused until the character is removed; follows the story literally.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/unicode.ts",
+        "line_start": 13,
+        "line_end": 13,
+        "symbol": "INVISIBLE",
+        "snippet": "/[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF]/u;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/unicode.ts:13",
+          "role": "missing-guard",
+          "note": "probed with the built module"
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "invisible-unicode-refused#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(findInvisible(\"\\u{1F468}\\u200D\\u{1F469}\")).toBeUndefined();"
+      },
+      "recommendation": "Keep and document the behaviour.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ]
+}
