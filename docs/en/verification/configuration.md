@@ -145,6 +145,9 @@ what the tests prove, so they are written only in the test phases and are hashed
 | `blocking.min_confidence` | `0.7` | Minimum confidence of such a finding |
 | `checkpoints.implement` | `auto` | `human`: the first green pass enters `awaiting-human` and waits for `resume` |
 
+This repository sets `changed_line_coverage` and `changed_branch_coverage` to `0.2` in `memory-bank/verification.yaml`;
+the value applies to bolts initialized after the change, because `aidlc-gate init` snapshots the thresholds.
+
 Answers of the inception review that shaped these defaults: mutation testing is advisory; `max_fix_attempts` 2 (the
 round limits of that answer were replaced by the single review round); hidden holdout tests are off; stage 3 is
 validated automatically on a green gate. `aidlc-gate init` writes `loop.rule_version: 2` into the snapshot of a new
