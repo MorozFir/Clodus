@@ -97,14 +97,14 @@ describe("mixed report adapter", () => {
   });
 
   it("preserves the actual assertion cause in a bounded property failure report", () => {
-    expect(() =>
+    expect(() => {
       fc.assert(
         fc.property(fc.constant(1), (value) => {
           assert.equal(value, 2, "synthetic assertion cause");
         }),
         { numRuns: 1, seed: 6246, includeErrorInReport: true },
-      ),
-    ).toThrow(/AssertionError/);
+      );
+    }).toThrow(/AssertionError/);
   });
 
   it("tags ordinary Go failures without relabeling genuine panic or timeout output", () => {
