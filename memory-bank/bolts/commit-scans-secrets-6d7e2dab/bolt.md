@@ -3,27 +3,27 @@ id: commit-scans-secrets-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - shared-secret-rules
   - staged-secret-refused
   - gitleaks-optional
-created: 2026-11-06T15:43:38Z
-started: 2026-11-07T18:17:29Z
-completed: null
-current_stage: report
+created: 2026-11-06T15:43:38.000Z
+started: 2026-11-07T18:17:29.000Z
+completed: "2026-12-10T20:00:51Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-11-07T21:19:18Z
+    completed: 2026-11-07T21:19:18.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-11-09T15:38:12Z
+    completed: 2026-11-09T15:38:12.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-12-10T17:29:51Z
+    completed: 2026-12-10T17:29:51.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-12-10T17:45:10Z
+    completed: 2026-12-10T17:45:10.000Z
     artifact: review-findings.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
@@ -73,27 +73,27 @@ verification:
           - node
           - integrations/specsmd/src/hook/scans/mixed-test-harness.js
           - list
-          - --out
+          - "--out"
           - "{out}"
         test:
           - node
           - integrations/specsmd/src/hook/scans/mixed-test-harness.js
           - test
-          - --out
+          - "--out"
           - "{out}"
         test_selected:
           - node
           - integrations/specsmd/src/hook/scans/mixed-test-harness.js
           - selected
-          - --out
+          - "--out"
           - "{out}"
-          - --regex
+          - "--regex"
           - "{regex}"
         coverage:
           - node
           - integrations/specsmd/src/hook/scans/mixed-test-harness.js
           - coverage
-          - --dir
+          - "--dir"
           - "{dir}"
 models:
   complexity:
