@@ -3,11 +3,15 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EXCLUSIONS_PATH, isExcluded, parseExclusions } from "./exclusions.js";
 import { GITLEAKS_VERSION, runGitleaks } from "./gitleaks.js";
+import { hasPersonalPath, isPersonalPathScoped } from "./personal-paths.js";
 import { findSecrets, loadSecretRules } from "./secret-rules.js";
 import type { SecretRule } from "./secret-rules.js";
+import { findInvisible, isUnicodeScoped } from "./unicode.js";
 
-// EN: Secret scan of the added lines of the staged changes (`pre-commit`). Matched values are never printed.
-// RU: Поиск секретов в добавленных строках индексированных изменений (`pre-commit`). Совпавшие значения не выводятся.
+// EN: Scan of the added lines of the staged changes (`pre-commit`): secrets, invisible characters and personal paths.
+// EN: Matched values are never printed.
+// RU: Проверка добавленных строк индексированных изменений (`pre-commit`): секреты, невидимые символы и личные пути.
+// RU: Совпавшие значения не выводятся.
 
 // EN: Repository of this package; `src` and `dist` lie at the same depth.
 // RU: Репозиторий этого пакета; `src` и `dist` лежат на одной глубине.
@@ -24,6 +28,10 @@ const CONTROL_CHARACTERS = /\p{Cc}/u;
 export type GitRunner = (
   args: readonly string[],
 ) => Promise<{ readonly status: number | null; readonly stdout: string }>;
+
+export type ScanRule = "secret" | "unicode" | "personal-path";
+
+export type ScanReport = (rule: ScanRule, text: string) => void;
 
 export interface ScanContext {
   readonly top: string;
@@ -133,6 +141,59 @@ function blockFindings(
   return [...found].sort(([left], [right]) => left - right);
 }
 
+// EN: Line number and finding text for every added line that `check` reports.
+// RU: Номер строки и текст находки для каждой добавленной строки, о которой сообщает `check`.
+function lineFindings(
+  block: Block,
+  check: (line: string) => string | undefined,
+): [number, string][] {
+  return block.lines.flatMap((text, at): [number, string][] => {
+    const found = check(text);
+    return found === undefined ? [] : [[block.start + at, found]];
+  });
+}
+
+interface ContentRule {
+  readonly rule: ScanRule;
+  readonly covers: (path: string) => boolean;
+  readonly find: (block: Block) => [number, string][];
+  readonly summary: (count: number) => string;
+}
+
+// EN: The allow-list applies to the secret rule only.
+// RU: Список исключений действует только для правила секретов.
+function contentRules(
+  secrets: readonly SecretRule[],
+  exclusions: readonly string[],
+): ContentRule[] {
+  return [
+    {
+      rule: "secret",
+      covers: (path) => !isExcluded(path, exclusions),
+      find: (block) => blockFindings(block, secrets),
+      summary: (count) =>
+        `${String(count)} secret finding(s), the commit is refused; remove the value, or record a reviewed sample path in ${EXCLUSIONS_PATH}`,
+    },
+    {
+      rule: "unicode",
+      covers: isUnicodeScoped,
+      find: (block) => lineFindings(block, findInvisible),
+      summary: (count) =>
+        `${String(count)} line(s) with invisible characters, the commit is refused; remove the characters`,
+    },
+    {
+      rule: "personal-path",
+      covers: isPersonalPathScoped,
+      find: (block) =>
+        lineFindings(block, (text) =>
+          hasPersonalPath(text) ? "personal path" : undefined,
+        ),
+      summary: (count) =>
+        `${String(count)} line(s) with a personal path, the commit is refused; replace the user name with a placeholder`,
+    },
+  ];
+}
+
 async function readExclusions(git: GitRunner): Promise<readonly string[]> {
   const entry = await output(git, [
     "ls-files",
@@ -157,51 +218,63 @@ function shown(path: string, rules: readonly SecretRule[]): string {
 }
 
 /**
- * EN: Scans the staged changes with the shared rules and, when the pinned version is installed, with `gitleaks`.
- * EN: Writes message lines through `report` and returns whether the commit is refused. Throws when the catalog, the
- * EN: exclusions or the index cannot be read; the caller must refuse the commit then.
- * RU: Проверяет индексированные изменения общими правилами и, если установлена закрепленная версия, `gitleaks`.
- * RU: Пишет строки сообщений через `report` и возвращает, отклоняется ли коммит. Бросает ошибку, если нельзя прочитать
- * RU: каталог, исключения или индекс; тогда вызывающий обязан отклонить коммит.
+ * EN: Scans the staged changes with the secret, invisible character and personal path rules and, for secrets, with
+ * EN: `gitleaks` when the pinned version is installed. Writes message lines through `report` and returns whether the
+ * EN: commit is refused. Throws when the catalog, the exclusions or the index cannot be read; the caller must refuse
+ * EN: the commit then.
+ * RU: Проверяет индексированные изменения правилами секретов, невидимых символов и личных путей, а на секреты также
+ * RU: `gitleaks`, если установлена закрепленная версия. Пишет строки сообщений через `report` и возвращает,
+ * RU: отклоняется ли коммит. Бросает ошибку, если нельзя прочитать каталог, исключения или индекс; тогда вызывающий
+ * RU: обязан отклонить коммит.
  */
-export async function scanStagedSecrets(
+export async function scanStaged(
   context: ScanContext,
-  report: (text: string) => void,
+  report: ScanReport,
 ): Promise<boolean> {
   const files = await stagedFiles(context.git);
   if (files.length === 0) {
     return false;
   }
-  const rules = loadSecretRules(await readFile(CATALOG, "utf8"));
+  const secrets = loadSecretRules(await readFile(CATALOG, "utf8"));
   const exclusions = await readExclusions(context.git);
-  let findings = 0;
+  const rules = contentRules(secrets, exclusions);
+  const counts = new Map<ScanRule, number>();
   for (const file of files) {
-    if (isExcluded(file.path, exclusions)) {
+    const covering = rules.filter(({ covers }) => covers(file.path));
+    if (covering.length === 0) {
       continue;
     }
-    for (const block of await addedBlocks(context.git, file)) {
-      for (const [line, rule] of blockFindings(block, rules)) {
-        findings += 1;
-        if (findings <= MAX_REPORTED) {
-          report(`${shown(file.path, rules)}:${String(line)}: ${rule}`);
+    const blocks = await addedBlocks(context.git, file);
+    for (const { rule, find } of covering) {
+      for (const [line, found] of blocks.flatMap(find)) {
+        const count = (counts.get(rule) ?? 0) + 1;
+        counts.set(rule, count);
+        if (count <= MAX_REPORTED) {
+          report(
+            rule,
+            `${shown(file.path, secrets)}:${String(line)}: ${found}`,
+          );
         }
       }
     }
   }
-  if (findings > 0) {
-    report(
-      `${String(findings)} secret finding(s), the commit is refused; remove the value, or record a reviewed sample path in ${EXCLUSIONS_PATH}`,
-    );
+  for (const { rule, summary } of rules) {
+    const count = counts.get(rule);
+    if (count !== undefined) {
+      report(rule, summary(count));
+    }
   }
   const external = await runGitleaks(context.top, context.env, exclusions);
   if (external === "unavailable") {
     report(
+      "secret",
       `gitleaks ${GITLEAKS_VERSION} is not available (absent or another version), only the built-in rules ran`,
     );
   } else if (external === "refused") {
     report(
+      "secret",
       "gitleaks reported a finding or failed, the commit is refused; its output is withheld",
     );
   }
-  return findings > 0 || external === "refused";
+  return counts.size > 0 || external === "refused";
 }
