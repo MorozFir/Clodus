@@ -6,6 +6,21 @@ created: 2026-12-10T17:45:10Z
 
 # Verification Report - commit scans
 
+## Fix pass 1 (current state; supersedes the pre-fix values below)
+
+- Approved by morozfir at CP-C: fix `f-f43f32ee44e6`; accept the two info findings; defer `f-40ab08d4b990`,
+  `f-e66b38bc5074` and the low findings with follow-up.
+- Red (`gates/red-1-1.json`) and lock epoch 5 passed. Green (`gates/green-1-1.json`) passed: reviewed tree
+  f6f5af2a6dc561aa18332ce8f04b365637525bf4, changed-line coverage 0.839, changed-branch coverage 0.7391, no failing
+  or flaky tests.
+- `f-f43f32ee44e6`: FIXED. The configuration is passed with `--config` from a temporary file.
+- Real gitleaks 8.24.2 check repeated with all nine cases as intended, including excluded path and a repository
+  allow-all `.gitleaks.toml`.
+- `f-40ab08d4b990`: the `.gitleaks.toml` part is resolved. The `.gitleaksignore` part is not: 8.24.2 always loads
+  `<source>/.gitleaksignore`. The built-in rules are not affected.
+- Test author and implementer of the fix pass: separate `sonnet` subagents.
+- Report checkpoint: pending.
+
 ## Summary
 
 - **Bolt**: commit-scans-secrets-6d7e2dab

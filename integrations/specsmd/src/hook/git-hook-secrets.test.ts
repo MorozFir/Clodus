@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, realpathSync, symlinkSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
@@ -348,6 +348,170 @@ describe("staged secret source hook", () => {
       expect(
         result.stderr.split("\n").filter((line) => /gitleaks/i.test(line)),
       ).toHaveLength(1);
+    },
+  );
+});
+
+// EN: Content that no built-in rule matches, so only the optional scanner can refuse it.
+// RU: Содержимое, не совпадающее со встроенными правилами: отклонить его может только необязательный сканер.
+const EXTERNAL_ONLY = "token-known-only-to-the-external-scanner\n";
+
+interface ReceivedConfiguration {
+  readonly args: string[];
+  readonly from: "flag" | "env" | "repository" | "default";
+  readonly path: string | null;
+  readonly text: string;
+  readonly allowed: string[];
+}
+
+// EN: Fake of the pinned binary. It selects its configuration as gitleaks 8.24.2 does (`--config`, then
+// EN: GITLEAKS_CONFIG, then the repository `.gitleaks.toml`, else the defaults), records what it read while running,
+// EN: and reports a finding unless every staged path matches an allow-listed path pattern of that configuration.
+// RU: Подмена закрепленной версии. Выбирает конфигурацию как gitleaks 8.24.2 (`--config`, затем GITLEAKS_CONFIG,
+// RU: затем `.gitleaks.toml` репозитория, иначе правила по умолчанию), записывает прочитанное во время работы и
+// RU: сообщает о находке, если не каждый индексированный путь подходит под разрешенный шаблон этой конфигурации.
+const CONFIGURED_SCANNER = String.raw`
+const fs = require("node:fs");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const args = process.argv.slice(2);
+if (args[0] === "version") {
+  console.log("8.24.2");
+  process.exit(0);
+}
+let flag;
+args.forEach((arg, at) => {
+  if (arg === "--config" || arg === "-c") flag = args[at + 1];
+  else if (arg.startsWith("--config=")) flag = arg.slice("--config=".length);
+});
+let from = "default";
+let file = null;
+if (flag !== undefined) {
+  from = "flag";
+  file = flag;
+} else if (process.env.GITLEAKS_CONFIG) {
+  from = "env";
+  file = process.env.GITLEAKS_CONFIG;
+} else if (fs.existsSync(".gitleaks.toml")) {
+  from = "repository";
+  file = ".gitleaks.toml";
+}
+const text = file === null ? "" : fs.readFileSync(file, "utf8");
+const allowed = [];
+const list = /\bpaths\s*=\s*\[/g;
+const item = /(?:\s|,|#[^\n]*\n)*(?:'''([\s\S]*?)'''|'([^'\n]*)'|("(?:[^"\\\n]|\\.)*"))/y;
+while (list.exec(text) !== null) {
+  item.lastIndex = list.lastIndex;
+  for (let found = item.exec(text); found !== null; found = item.exec(text)) {
+    allowed.push(found[1] ?? found[2] ?? JSON.parse(found[3]));
+  }
+}
+fs.writeFileSync(
+  path.join(__dirname, "configuration.json"),
+  JSON.stringify({ args, from, path: file === null ? null : fs.realpathSync(file), text, allowed }),
+);
+const staged = execFileSync("git", ["diff", "--cached", "--name-only", "-z"], { encoding: "utf8" })
+  .split("\0")
+  .filter(Boolean);
+const clean = staged.every((name) => allowed.some((pattern) => new RegExp(pattern).test(name)));
+process.exit(clean ? 0 : 1);
+`;
+
+function configuredScanner(bin: string): () => ReceivedConfiguration {
+  writeFiles(bin, {
+    gitleaks: `#!${process.execPath}\n${CONFIGURED_SCANNER}`,
+  });
+  makeExecutable(join(bin, "gitleaks"));
+  return () =>
+    JSON.parse(
+      readFileSync(join(bin, "configuration.json"), "utf8"),
+    ) as ReceivedConfiguration;
+}
+
+describe("pinned scanner configuration", () => {
+  it("applies the reviewed exclusions to the pinned scanner and keeps the neighbor path refused", () => {
+    for (const target of [
+      "samples/allowed/fixture.txt",
+      "samples/allowed-neighbor/fixture.txt",
+    ]) {
+      const repo = project({
+        "memory-bank/secret-scan-allow.yaml": exclusion("samples/allowed"),
+      });
+      const bin = isolatedPath();
+      configuredScanner(bin);
+      const before = gitSync(repo, "rev-parse", "HEAD");
+      stage(repo, { [target]: EXTERNAL_ONLY });
+
+      const result = commit(repo, bin);
+
+      expect(result.error).toBeUndefined();
+      const excluded = target === "samples/allowed/fixture.txt";
+      expect(result.status, `${target}: ${result.stderr}`).toBe(
+        excluded ? 0 : 1,
+      );
+      expect(gitSync(repo, "rev-parse", "HEAD") === before).toBe(!excluded);
+    }
+  });
+
+  it.each(["committed", "untracked"])(
+    "refuses a scanner finding despite an allow-all repository configuration that is %s",
+    (state) => {
+      const silencing = "[allowlist]\npaths = ['''.*''']\n";
+      const repo = project(
+        state === "committed" ? { ".gitleaks.toml": silencing } : {},
+      );
+      stage(repo, { "source.txt": EXTERNAL_ONLY });
+      // EN: Written after staging, so the file stays outside the index.
+      // RU: Записывается после индексации, поэтому файл не попадает в индекс.
+      if (state === "untracked") {
+        writeFiles(repo, { ".gitleaks.toml": silencing });
+      }
+      const bin = isolatedPath();
+      const received = configuredScanner(bin);
+      const before = gitSync(repo, "rev-parse", "HEAD");
+
+      const result = commit(repo, bin);
+
+      expect(result.error).toBeUndefined();
+      expect(result.status, result.stderr).toBe(1);
+      expect(result.stderr).toContain("gitleaks reported");
+      expect(received().from).toBe("flag");
+      expect(gitSync(repo, "rev-parse", "HEAD")).toBe(before);
+    },
+  );
+
+  it.each([
+    ["accepted", "samples/allowed/fixture.txt", 0],
+    ["refused", "source.txt", 1],
+  ] as const)(
+    "passes a temporary configuration outside the repository and removes it when the scan is %s",
+    async (outcome, target, code) => {
+      const repo = project({
+        "memory-bank/secret-scan-allow.yaml": exclusion("samples/allowed"),
+      });
+      const bin = isolatedPath();
+      const received = configuredScanner(bin);
+      stage(repo, { [target]: EXTERNAL_ONLY });
+
+      const result = await sourceHook(repo, bin);
+
+      const seen = received();
+      expect(seen.args.slice(0, 4)).toEqual([
+        "git",
+        "--pre-commit",
+        "--redact",
+        "--staged",
+      ]);
+      expect(seen.from).toBe("flag");
+      expect(seen.text).toMatch(/useDefault\s*=\s*true/);
+      const allows = (path: string): boolean =>
+        seen.allowed.some((pattern) => new RegExp(pattern).test(path));
+      expect(allows("samples/allowed/fixture.txt")).toBe(true);
+      expect(allows("samples/allowed-neighbor/fixture.txt")).toBe(false);
+      const file = seen.path ?? "";
+      expect(relative(realpathSync(repo), file).split(sep)[0]).toBe("..");
+      expect(existsSync(file)).toBe(false);
+      expect(result.code, `${outcome}: ${result.stderr}`).toBe(code);
     },
   );
 });

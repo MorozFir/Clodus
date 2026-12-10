@@ -79,7 +79,15 @@ properties:
   - { ref: "shared-secret-rules#AC-1", test: "integrations/specsmd/src/hook/scans/secret-rules.test.ts::shared secret catalog > property: bounded shared fixture variants retain identical first rule ids" }
   - { ref: "staged-secret-refused#AC-2", test: "integrations/specsmd/src/hook/git-hook-secrets.test.ts::staged secret commit > property: bounded known secret values never enter refusal diagnostics" }
   - { ref: "staged-secret-refused#AC-4", test: "integrations/specsmd/src/hook/git-hook-secrets.test.ts::secret path exclusions > property: only the literal excluded directory subtree is permitted" }
-extensions: {}
+extensions:
+  "f-f43f32ee44e6":
+    tests:
+      - "integrations/specsmd/src/hook/git-hook-secrets.test.ts::pinned scanner configuration > applies the reviewed exclusions to the pinned scanner and keeps the neighbor path refused"
+      - "integrations/specsmd/src/hook/git-hook-secrets.test.ts::pinned scanner configuration > refuses a scanner finding despite an allow-all repository configuration that is committed"
+      - "integrations/specsmd/src/hook/git-hook-secrets.test.ts::pinned scanner configuration > refuses a scanner finding despite an allow-all repository configuration that is untracked"
+      - "integrations/specsmd/src/hook/git-hook-secrets.test.ts::pinned scanner configuration > passes a temporary configuration outside the repository and removes it when the scan is accepted"
+      - "integrations/specsmd/src/hook/git-hook-secrets.test.ts::pinned scanner configuration > passes a temporary configuration outside the repository and removes it when the scan is refused"
+    epoch: 5
 ```
 
 ## Properties
@@ -99,7 +107,7 @@ Before CP-C, supplement fake executables with isolated official/build-from-tag g
 
 ## Extensions
 
-None.
+- `f-f43f32ee44e6` (epoch 5): Pinned gitleaks ignores the exclusion file, so allow-listed paths are refused - `integrations/specsmd/src/hook/git-hook-secrets.test.ts::pinned scanner configuration > applies the reviewed exclusions to the pinned scanner and keeps the neighbor path refused`; `...::pinned scanner configuration > refuses a scanner finding despite an allow-all repository configuration that is committed` and `... that is untracked` (behaviour of `f-40ab08d4b990`); `...::pinned scanner configuration > passes a temporary configuration outside the repository and removes it when the scan is accepted` and `... is refused`. The fake binary models the configuration precedence of 8.24.2 only; it does not model `.gitleaksignore`, which has no linked test.
 
 ## Mixed Harness Draft
 
