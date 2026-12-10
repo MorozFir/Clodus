@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {withTestRunLock} from './integrations/specsmd/dist/run/scheduler/test-lock.js';
+import {loadExecutionLimits} from './integrations/specsmd/dist/run/scheduler/limits.js';
+import {goReport,coverProfileLcov,validateVitest} from './integrations/specsmd/src/hook/scans/mixed-test-helpers.js';
+const {limits}=await loadExecutionLimits(process.cwd());
+const common=execFileSync('git',['rev-parse','--git-common-dir'],{encoding:'utf8'}).trim();
+await withTestRunLock(common,{maxParallelRuns:limits.tests.max_parallel_runs},async()=>{
+ let checks=0; const check=fn=>{fn();checks++;};
+ const ev=(...items)=>items.map(item=>JSON.stringify(item)).join('\n');
+ const files=new Map([['TestFixture','internal/research/guard/fixture_test.go']]);
+ check(()=>assert.throws(()=>goReport('',files),/package terminal/));
+ check(()=>assert.throws(()=>goReport('{',files)));
+ check(()=>assert.throws(()=>goReport(ev({Action:'run',Test:'TestFixture'},{Action:'pass'}),files),/missing terminal/));
+ check(()=>assert.throws(()=>goReport(ev({Action:'pass',Test:'Unknown'},{Action:'pass'}),files),/mapping/));
+ check(()=>assert.equal(goReport(ev({Action:'skip',Test:'TestFixture/dynamic'},{Action:'pass'}),files)[0].assertionResults[0].status,'skipped'));
+ check(()=>assert.equal(goReport(ev({Action:'fail'},{Action:'output',Output:'error'}),files,/nomatch/)[0].status,'failed'));
+ check(()=>assert.equal(goReport(ev({Action:'fail',Test:'TestFixture'},{Action:'fail'}),files)[0].assertionResults[0].status,'failed'));
+ check(()=>assert.throws(()=>validateVitest({}),/invalid/));
+ check(()=>assert.throws(()=>validateVitest({success:true,testResults:[{name:'a',status:'passed'}]}),/invalid/));
+ check(()=>assert.equal(validateVitest({success:true,testResults:[{name:'a',status:'passed',assertionResults:[{title:'b',status:'failed'}]}]}),true));
+ check(()=>assert.equal(validateVitest({success:true,testResults:[{name:'a',status:'passed',assertionResults:[{title:'b',status:'passed'}]}]}),false));
+ const valid='mode: atomic\nexample/internal/research/guard/a.go:3.1,5.2 2 4\nexample/internal/research/guard/a.go:5.3,6.1 1 0\n';
+ check(()=>assert.equal(coverProfileLcov(valid,'example'),'SF:internal/research/guard/a.go\nDA:3,4\nDA:4,4\nDA:5,4\nDA:6,0\nend_of_record\n'));
+ for(const bad of ['mode: invalid\n','mode: atomic\n','mode: atomic\ninvalid\n','mode: atomic\nexample/internal/research/guard/a.go:5.1,3.1 1 1\n','mode: atomic\nexample/internal/research/guard/a.go:1.1,2.1 1 999999999999999999999\n','mode: atomic\nexample/other/a.go:1.1,2.1 1 1\n']) check(()=>assert.throws(()=>coverProfileLcov(bad,'example')));
+ console.log(JSON.stringify({checks,passed:checks,lock:'withTestRunLock',maxParallelRuns:limits.tests.max_parallel_runs,scope:'synthetic report and coverage fixtures; no test suite execution'}));
+});

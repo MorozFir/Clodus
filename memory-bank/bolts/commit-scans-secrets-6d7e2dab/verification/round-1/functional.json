@@ -1,0 +1,323 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "c024cc75beb76a5b88336dfbbec9ea590b72c5ab",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts", "verdict": "reviewed", "note": "two assertions now allow exactly one leading gitleaks notice; the remaining stderr must still be empty" },
+    { "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/git-hook.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/exclusions.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/gitleaks.ts", "verdict": "reviewed", "note": "checked against the gitleaks v8.24.2 source in the Go module cache" },
+    { "file": "integrations/specsmd/src/hook/scans/mixed-test-harness.js", "verdict": "reviewed", "note": "test infrastructure approved by the plan amendment" },
+    { "file": "integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/mixed-test-helpers.js", "verdict": "reviewed", "note": "test infrastructure approved by the plan amendment" },
+    { "file": "integrations/specsmd/src/hook/scans/secret-rules.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/secret-rules.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/catalog.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/catalog_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/secret-rules.json", "verdict": "reviewed", "note": "thirteen rules, same order and patterns as the removed inline list" },
+    { "file": "internal/research/guard/secrets.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/testdata/shared-secret-fixtures.json", "verdict": "reviewed", "note": "eighteen cases cover all thirteen rule ids" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "shared-secret-rules#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/secret-rules.ts:130",
+        "internal/research/guard/secrets.go:39",
+        "integrations/specsmd/src/hook/scans/secret-rules.test.ts:94",
+        "internal/research/guard/catalog_test.go:28"
+      ]
+    },
+    {
+      "ref": "shared-secret-rules#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "internal/research/guard/secrets.go:40",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:175",
+        "integrations/specsmd/src/hook/scans/secret-rules.test.ts:104",
+        "internal/research/guard/catalog_test.go:45"
+      ]
+    },
+    {
+      "ref": "staged-secret-refused#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:120",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:186",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:88",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:283"
+      ]
+    },
+    {
+      "ref": "staged-secret-refused#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:152",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:186",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:103"
+      ]
+    },
+    {
+      "ref": "staged-secret-refused#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-02-test-plan.md:124",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:120",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:119",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:304"
+      ]
+    },
+    {
+      "ref": "staged-secret-refused#AC-4",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/exclusions.ts:59",
+        "integrations/specsmd/src/hook/scans/gitleaks.ts:79",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:213",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:249"
+      ]
+    },
+    {
+      "ref": "gitleaks-optional#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:196",
+        "integrations/specsmd/src/hook/scans/gitleaks.ts:70",
+        "integrations/specsmd/src/hook/scans/gitleaks.ts:85",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:146"
+      ]
+    },
+    {
+      "ref": "gitleaks-optional#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/scans/gitleaks.ts:61",
+        "integrations/specsmd/src/hook/scans/staged-secrets.ts:197",
+        "integrations/specsmd/src/hook/git-hook-secrets.test.ts:170"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "staged-secret-refused#AC-4",
+      "title": "Pinned gitleaks ignores the exclusion file, so allow-listed paths are refused",
+      "claim": "The reviewed exclusions are passed to gitleaks only through GITLEAKS_CONFIG_TOML, which the pinned 8.24.2 does not read, so with gitleaks installed an allow-listed path is still scanned and refused (staged-secret-refused#AC-4); for the same cause the repository .gitleaks.toml is used and can silence the optional scan (affects gitleaks-optional#AC-1).",
+      "trigger": "gitleaks 8.24.2 on PATH, memory-bank/secret-scan-allow.yaml lists samples/allowed, a file under samples/allowed with a token that the default gitleaks rules detect (for example a high-entropy ghp_ token) is staged and committed.",
+      "impact": "Developers who install the optional scanner cannot commit reviewed intentional samples, because the built-in rules skip the path while gitleaks refuses it; a repository .gitleaks.toml without rules or with a broad allowlist also disables the optional scan without any message.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/gitleaks.ts",
+        "line_start": 79,
+        "line_end": 79,
+        "symbol": "runGitleaks",
+        "snippet": "GITLEAKS_CONFIG_TOML: configuration(exclusions),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:62-81", "role": "sink", "note": "no --config argument; GITLEAKS_CONFIG is removed, so v8.24.2 cmd/root.go initConfig (lines 105-155 in the Go module cache) falls back to <repo>/.gitleaks.toml or the default rules; GITLEAKS_CONFIG_TOML occurs nowhere in v8.24.2 and first-class support is present in the cached v8.30.1" },
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/staged-secret-refused.md:25", "role": "spec", "note": "AC-4: a path in the allow-list file is excluded" },
+        { "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:70", "role": "test", "note": "the fake gitleaks records only argv, and no exclusion case puts a gitleaks binary on PATH" },
+        { "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-03-implementation-notes.md:47", "role": "test", "note": "the author's run of a real v8.24.2 binary reports the excluded path refused and the repository .gitleaks.toml silencing the scan; consistent with the code trace" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"excludes a reviewed path from the pinned scanner too\", () => {\n  const repo = project({ \"memory-bank/secret-scan-allow.yaml\": exclusion(\"samples/allowed\") });\n  const bin = isolatedPath();\n  // fake that reads only the configuration sources of gitleaks 8.24.2\n  writeFiles(bin, { gitleaks: `#!${process.execPath}\\nconst fs=require('node:fs'); const a=process.argv.slice(2); if(a[0]==='version'){console.log('8.24.2');process.exit(0);} const i=a.indexOf('--config'); const f=i>=0?a[i+1]:process.env.GITLEAKS_CONFIG||(fs.existsSync('.gitleaks.toml')?'.gitleaks.toml':undefined); process.exit(f&&fs.readFileSync(f,'utf8').includes('samples/allowed')?0:1);\\n` });\n  makeExecutable(join(bin, \"gitleaks\"));\n  stage(repo, { \"samples/allowed/x.txt\": `${secret(\"A1B2C3D4E5F6G7H8\")}\\n` });\n  const result = commit(repo, bin);\n  expect(result.status, result.stderr).toBe(0);\n});"
+      },
+      "recommendation": "Give the pinned binary the controlled configuration through a source that 8.24.2 reads, so that reviewed exclusions apply and the repository configuration is not consulted, and cover both with a test that observes the configuration the binary receives.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "staged-secret-refused#AC-1",
+      "title": "Line number is asserted only for newly added files",
+      "claim": "Both line-number assertions use a new file whose single hunk starts at line 1, so reporting the position inside the added block instead of the file line would still pass.",
+      "trigger": "blockFindings changed to drop block.start and report the offset within the added block plus one, then a secret added at line 40 of an existing file.",
+      "impact": "A regression of the line part of AC-1 on modified files, the common case, would not be noticed.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts",
+        "line_start": 97,
+        "line_end": 97,
+        "symbol": null,
+        "snippet": "expect(result.stderr).toMatch(/sample\\.txt[^\\n]*\\b2\\b/);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:92", "role": "test", "note": "config/sample.txt is a new file" },
+        { "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:290", "role": "test", "note": "source.txt is also a new file" },
+        { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:120", "role": "sink", "note": "line is computed from the hunk start, which is correct today" }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Observe the reported line for a secret added in the middle of an already committed file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "shared-secret-rules#AC-2",
+      "title": "Added-rule tests do not observe the production Go rule set",
+      "claim": "The added-rule tests exercise only the loader on a modified copy, so DefaultRules could return to a hardcoded list with the same content and every test would still pass.",
+      "trigger": "DefaultRules replaced by an inline copy of the thirteen rules, then a rule appended to secret-rules.json without a fixture.",
+      "impact": "The Go outbound guard could drift from the shared catalog without a failing test; the code reads the catalog today.",
+      "location": {
+        "file": "internal/research/guard/catalog_test.go",
+        "line_start": 58,
+        "line_end": 58,
+        "symbol": "TestSharedCatalog_AddedRule",
+        "snippet": "rules, err := guard.LoadRules(updated)"
+      },
+      "evidence": [
+        { "ref": "internal/research/guard/catalog_test.go:39", "role": "test", "note": "DefaultRules is compared only through the decisions on the existing fixtures" },
+        { "ref": "internal/research/guard/secrets.go:40", "role": "sink", "note": "production rules come from the embedded catalog today" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "shared-secret-rules#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Assert that the ids and patterns of DefaultRules equal those of the rules loaded from the catalog file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "gitleaks-optional#AC-1",
+      "title": "No test commits with a pinned gitleaks that reports no finding",
+      "claim": "Every case with the pinned fake version makes it exit 1, so treating a clean exit as a refusal would pass the suite.",
+      "trigger": "runGitleaks changed to return \"refused\" for every pinned run; no test fails, and every commit with the pinned binary is refused.",
+      "impact": "A regression that blocks all commits of developers with gitleaks installed would not be noticed.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts",
+        "line_start": 151,
+        "line_end": 151,
+        "symbol": null,
+        "snippet": "const log = optionalBinary(bin, \"8.24.2\", 1, raw);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:330", "role": "test", "note": "the other pinned case also exits 1" },
+        { "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:85", "role": "sink", "note": "the clean branch is not observed by any case" }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "gitleaks-optional#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Add a case in which the pinned binary exits 0 on a harmless staged change and the commit is accepted.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": "gitleaks-optional#AC-2",
+      "title": "No unavailable-gitleaks notice for a commit that only deletes files",
+      "claim": "The notes say the notice is printed for every commit that has staged files, but deleted paths are filtered out and the scan returns before the notice when nothing else is staged.",
+      "trigger": "gitleaks absent from PATH, git rm of a tracked file on a topic branch, git commit.",
+      "impact": "Such a commit gives no notice that gitleaks is unavailable; nothing is added, so no secret can pass. AC-2 holds for every commit with content to scan.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 172,
+        "line_end": 173,
+        "symbol": "scanStagedSecrets",
+        "snippet": "if (files.length === 0) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:64", "role": "source", "note": "--diff-filter=d drops deletions from the file list" },
+        { "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-03-implementation-notes.md:31", "role": "spec", "note": "claim: notice for every commit that has staged files" }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "gitleaks-optional#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Make the notice and the claim agree: either report the unavailable scanner for deletion-only commits too or state that it appears only when there is content to scan.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "New TypeScript scan modules throw untyped Error without cause",
+      "claim": "staged-secrets.ts, secret-rules.ts and exclusions.ts throw plain Error, while the error-handling rule asks for typed Error classes with cause.",
+      "trigger": "Any catalog, exclusion or index read failure in pre-commit raises a plain Error.",
+      "impact": "Callers cannot tell the failure kinds apart; behavior is unaffected because pre-commit refuses on any error. Plain Error also exists in some older modules of the package.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 51,
+        "line_end": 51,
+        "symbol": "output",
+        "snippet": "throw new Error(\"the staged changes cannot be read (git failed)\");"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:123", "role": "rule", "note": "Pattern: return errors (Go); typed `Error` classes with `cause` (TS)." },
+        { "ref": "integrations/specsmd/src/hook/scans/secret-rules.ts:109", "role": "sink", "note": "plain Error" },
+        { "ref": "integrations/specsmd/src/hook/scans/exclusions.ts:35", "role": "sink", "note": "plain Error" }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Raise the typed errors of the package for these failures.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "self-blocking-fixture",
+      "rule": null,
+      "title": "Shared fixtures hold literal secret shapes outside the allow-list",
+      "claim": "The new fixture file contains literal values that match the new rules, and the repository allow-list excludes only internal/research/secretsamples.",
+      "trigger": "Add or edit a fixture line in shared-secret-fixtures.json, or bring the file in through a manually resolved merge, and commit with the hooks installed.",
+      "impact": "The new pre-commit rule refuses the toolkit's own test data until the path is added to the allow-list.",
+      "location": {
+        "file": "internal/research/guard/testdata/shared-secret-fixtures.json",
+        "line_start": 3,
+        "line_end": 3,
+        "symbol": null,
+        "snippet": "\"text\": \"AKIAA1A1A1A1A1A1A1A1\","
+      },
+      "evidence": [
+        { "ref": "memory-bank/secret-scan-allow.yaml:3", "role": "missing-guard", "note": "the only excluded path is internal/research/secretsamples" }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Record the fixture path as a reviewed sample path, or assemble the values so that no literal shape is stored.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does a .gitleaksignore file of the committed repository suppress findings of the optional scan in a way the design forbids?",
+      "why_unresolved": "gitleaks 8.24.2 loads it from the source directory (cmd/root.go) and gitleaks.ts does not redirect it; whether this counts as silent suppression is a security judgment outside the functional criteria."
+    },
+    {
+      "question": "Can the refusal message echo file content or a secret-shaped path through an error text (integrations/specsmd/src/hook/git-hook.ts, catch in preCommit)?",
+      "why_unresolved": "YAML parse errors of the exclusion file may quote source lines, and ExecTimeoutError includes the git argv with staged paths; no run was made to confirm either."
+    },
+    {
+      "question": "Do the Go and TypeScript scanners agree outside the shared fixtures?",
+      "why_unresolved": "secret-rules.ts rewrites \\s and . but not \\S, and \\b with the i flag differs for U+017F and U+212A; AC-1 is limited to the shared fixture set, so this was not raised as a criterion failure."
+    },
+    {
+      "question": "Does the real pinned binary behave as the fake in the acceptance tests for AC-1 of gitleaks-optional?",
+      "why_unresolved": "No gitleaks binary was run in this review; the flags were checked against the v8.24.2 source, and the real-binary result is only reported by the implementation notes. The bolt owner has to accept that evidence at CP-C."
+    }
+  ]
+}

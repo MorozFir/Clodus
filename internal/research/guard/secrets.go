@@ -30,38 +30,16 @@ func mixedValue(value string) bool {
 	return letter && digit
 }
 
-// EN: assignmentName matches a variable name that holds a secret keyword (with any prefix and suffix), then the
-// EN: separator `=` or `:`.
-// RU: assignmentName совпадает с именем переменной, содержащим ключевое слово секрета (с любым префиксом и суффиксом),
-// RU: затем с разделителем `=` или `:`.
-const assignmentName = `(?i)(?:api[_-]?key|secret|token|passwd|password)\w*["']?[ \t]*[:=][ \t]*`
-
-// EN: DefaultRules returns the gitleaks-style rule set. Specific rules come first, the generic assignment rules last, so
-// EN: that the most precise id is reported.
-// RU: DefaultRules возвращает набор правил в стиле gitleaks. Специфичные правила идут первыми, общие правила присваивания
-// RU: последними, чтобы сообщался самый точный id.
+// EN: DefaultRules returns the gitleaks-style rule set of the shared catalog secret-rules.json. Specific rules come first,
+// EN: the generic assignment rules last, so that the most precise id is reported. It panics when the embedded catalog is
+// EN: invalid, which is a build defect.
+// RU: DefaultRules возвращает набор правил в стиле gitleaks из общего каталога secret-rules.json. Специфичные правила
+// RU: идут первыми, общие правила присваивания последними, чтобы сообщался самый точный id. Паникует, если встроенный
+// RU: каталог некорректен, что является дефектом сборки.
 func DefaultRules() []Rule {
-	specs := []struct {
-		id, pattern string
-		accept      func(string) bool
-	}{
-		{"aws-access-key-id", `\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b`, nil},
-		{"aws-secret-access-key", `(?i)aws_?secret_?(?:access_)?key["']?\s*[:=]\s*["']?[A-Za-z0-9/+=]{40}`, nil},
-		{"github-token", `\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})`, nil},
-		{"gitlab-token", `\bglpat-[A-Za-z0-9_-]{20,}`, nil},
-		{"slack-token", `\bxox[abprs]-[A-Za-z0-9-]{10,}`, nil},
-		{"google-api-key", `\bAIza[0-9A-Za-z_-]{35}`, nil},
-		{"stripe-key", `\b[sr]k_(?:live|test)_[0-9A-Za-z]{20,}`, nil},
-		{"jwt", `\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{10,}`, nil},
-		{"private-key", `-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----`, nil},
-		{"bearer-token", `(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{20,}`, nil},
-		{"url-credentials", `\b[A-Za-z][A-Za-z0-9+.-]*://[^\s/:@]+:(?P<secret>[^\s/@]+)@[^\s/]+`, nil},
-		{"generic-secret-assignment", assignmentName + `["'](?P<secret>[^"'\s]{20,})["']`, nil},
-		{"generic-secret-unquoted", assignmentName + `(?P<secret>[A-Za-z0-9_+/=.~-]{20,})`, mixedValue},
-	}
-	rules := make([]Rule, 0, len(specs))
-	for _, s := range specs {
-		rules = append(rules, Rule{ID: s.id, Pattern: regexp.MustCompile(s.pattern), Accept: s.accept})
+	rules, err := LoadRules(defaultCatalog)
+	if err != nil {
+		panic(err)
 	}
 	return rules
 }

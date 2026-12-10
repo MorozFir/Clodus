@@ -86,6 +86,11 @@ function makeProjectWithCommittedPersonal(): string {
   return repo;
 }
 
+// EN: The single notice of an accepted commit when the pinned optional scanner is not installed.
+// RU: Единственное уведомление принятого коммита, когда закрепленный необязательный сканер не установлен.
+const SCANNER_NOTICE =
+  /^git hook \[secret\]: gitleaks [^\n]*is not available[^\n]*\n/;
+
 // ---------------------------------------------------------------------------
 // EN: AC-1, AC-2, AC-3, AC-4, AC-5 through the hook.
 // RU: AC-1, AC-2, AC-3, AC-4, AC-5 через хук.
@@ -189,7 +194,7 @@ describe("pre-commit local-settings rule", () => {
     }
     const accepted = await preCommit(repo);
     expect(accepted.code, accepted.err).toBe(0);
-    expect(accepted.err).toBe("");
+    expect(accepted.err.replace(SCANNER_NOTICE, "")).toBe("");
     gitSync(repo, "checkout", "-q", "-b", "wip");
     const rejected = await preCommit(repo);
     expect(rejected.code).toBe(1);
@@ -206,7 +211,7 @@ describe("pre-commit local-settings rule", () => {
     stage(repo, VARIANT);
     const result = await preCommit(repo);
     expect(result.code, result.err).toBe(0);
-    expect(result.err).toBe("");
+    expect(result.err.replace(SCANNER_NOTICE, "")).toBe("");
   });
 
   it("leaves the branch rules to decide when no staged path matches", async () => {

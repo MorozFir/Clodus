@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "round": 1,
+  "finding": "f-40ab08d4b990",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:64-80",
+      "note": "argv has no --config or --gitleaks-ignore-path, cwd is the repository top, GITLEAKS_CONFIG is removed and the controlled configuration is passed only in GITLEAKS_CONFIG_TOML"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:85",
+      "note": "exit status 0 is returned as clean"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/zricethezav/gitleaks/v8@v8.24.2/cmd/root.go:116-159",
+      "note": "initConfig of the pinned version reads --config, then GITLEAKS_CONFIG, then (source)/.gitleaks.toml; GITLEAKS_CONFIG_TOML is not read"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/zricethezav/gitleaks/v8@v8.24.2/cmd/root.go:239-255",
+      "note": ".gitleaksignore is loaded from the default ignore path '.' and from the source directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:196-206",
+      "note": "a clean result adds no notice and no refusal, so only the built-in rules decide"
+    },
+    {
+      "ref": "memory-bank/bolts/commit-scans-secrets-6d7e2dab/vc-01-plan.md:60",
+      "note": "the plan requires that repository or environment configuration cannot silently suppress the optional scan"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether gitleaks 8.24.2 reads GITLEAKS_CONFIG_TOML, which is the only channel the hook uses for its controlled configuration. The pinned version's initConfig has no such branch and falls back to the work tree's .gitleaks.toml, and its Detector also loads .gitleaksignore from the same directory. A repository or work-tree file can therefore make the optional scan exit 0 with no notice, contrary to the plan's configuration control requirement, while the built-in rules still run, which fits the reported medium severity."
+}
