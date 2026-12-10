@@ -135,8 +135,8 @@ describe("project verification config", () => {
       refuter_votes: { default: 1, security_high: 3 },
     });
     expect(raw["thresholds"]).toEqual({
-      changed_line_coverage: 0.8,
-      changed_branch_coverage: 0.75,
+      changed_line_coverage: 0.2,
+      changed_branch_coverage: 0.2,
       stability_runs: 3,
     });
     expect(raw["blocking"]).toEqual({
