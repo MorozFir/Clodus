@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-2379aa648fab",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:68-79",
+      "note": "Only output redirect targets and tee operands count as written words"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:177-188",
+      "note": "The Bash path checks only those words, so sed -i, cp, mv and rm targets are never examined"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:181-194",
+      "note": "An unprofiled marked Bash call then passes only the base rules and the marker guard"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:414-446",
+      "note": "A session bolt is reported as integrated without any check configuration refusal"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/check-config-protected.md:21",
+      "note": "AC-1 requires that a write be denied and does not limit the way of writing"
+    },
+    {
+      "ref": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/vc-01-plan.md:58",
+      "note": "The plan declares the narrower limit and names integrate as the enforcement point"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the hook examines Bash writes to check configuration other than redirects and tee. writtenWords collects only those two forms, the other rules on the unprofiled path add no check configuration test, and integrateSession returns without the refusal, while a profiled worker is further limited only by its own allow rules. The behavior is therefore as stated: AC-1 does not narrow the word writes, the plan alone declares the limit, and the bolt owner has to accept that reading or require more."
+}

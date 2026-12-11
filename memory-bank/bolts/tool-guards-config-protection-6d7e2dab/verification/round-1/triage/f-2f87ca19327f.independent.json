@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-2f87ca19327f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:1043-1045",
+      "note": "bolt and root of the config guard come from the bound worker context, else from the environment"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:136-146",
+      "note": "owned_paths is read from boltRoot only for a check configuration target"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules-config.test.ts:25",
+      "note": "the marker of the check configuration tests is AIDLC_ROLE=worker only"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/test-helpers.ts:344-349",
+      "note": "orcaVars sets AIDLC_BOLT and AIDLC_COORDINATOR_ROOT; its users in worker-profile and worker-marker tests write no check configuration file"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules-config.test.ts:135-143",
+      "note": "the owned write of AC-2 is asserted for a run without a bolt binding"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any hook test observes that a bound run's check configuration write is judged by owned_paths of the coordinator root. The configuration tests set no bolt variables, and the tests that do set AIDLC_BOLT and AIDLC_COORDINATOR_ROOT write no linter or tsconfig file, so no test found reaches that root selection. The gap is real although the opening clause is overstated (other hook tests do pass both variables), and low fits because the owned write of AC-2 is itself asserted."
+}

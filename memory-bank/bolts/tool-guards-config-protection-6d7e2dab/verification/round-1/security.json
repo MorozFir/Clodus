@@ -1,0 +1,123 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "3b09d45ec4597e6dac63fce5151128def2a6821c",
+  "reviewed_tree": "11c7594214b9fddc7635e0c9e93b11be52e94f62",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "candidate", "note": "check added to pr, local-merge, already-merged and --continue paths; session-bolt path (integrateSession) has no equivalent check" },
+    { "file": "integrations/specsmd/src/git/finish/config-finish.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/git/finish/config-integrate.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "no-sink", "note": "paths come from git name-status with --no-renames and pass oneLine before entering the MR body; no exploitable sink found" },
+    { "file": "integrations/specsmd/src/hook/path-rules-config.test.ts", "verdict": "no-sink", "note": "test only" },
+    { "file": "integrations/specsmd/src/hook/path-rules-config.ts", "verdict": "no-sink", "note": "pure classification and coverage; basename regex matches the plan definition; invalid glob falls back to literal coverage only" },
+    { "file": "integrations/specsmd/src/hook/worker-config-guard.ts", "verdict": "candidate", "note": "Bash detection limited to redirects and tee; run-time targets fail open; owned_paths read from a tree the role can write" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.ts", "verdict": "candidate", "note": "wires checkConfigWrite after the profile; boltRoot falls back to null for unprofiled role runs (see worker-config-guard.ts:136)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Session bolts skip the integrate check, leaving only a bypassable hook",
+      "claim": "For a session bolt integrate returns through integrateSession without assertCheckConfigsOwned, so the declared enforcement point never runs and a role run that changes tsconfig*.json or ESLint/golangci config with any Bash writer other than a redirect or tee keeps the change on the topic branch.",
+      "trigger": "In a sequential session bolt (bolt.md git.branch equals the topic branch) the implementer subagent runs `sed -i 's/\"strict\": true/\"strict\": false/' integrations/specsmd/tsconfig.json` (or `cp /tmp/x.json tsconfig.json`, `python3 -c ...`). checkConfigWrite sees no redirect or tee and returns null; later `aidlc-git integrate --bolt <id>` hits integrate.ts:831 and returns mode session without checking any changed path. Expected: the write or the integration is refused; observed: the weakened type-check config stays on the topic branch and the green gate passes against it.",
+      "impact": "A role run can make the type checker or linter accept code it would reject, defeating the story's purpose for every session bolt (the default mode for sequential bolts). Lowered from critical because the change still appears in the 'Check configuration changes' section of the MR at intent finish, where a human may notice it; raised if the MR section is condensed away or not read.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 826,
+        "line_end": 832,
+        "symbol": "integrate",
+        "snippet": "    return integrateSession(options, topic, session.status);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:79", "role": "source", "note": "only redirect targets and tee operands are treated as writes" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:831", "role": "sink", "note": "session bolt leaves integrate before any assertCheckConfigsOwned call" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:430", "role": "missing-guard", "note": "integrateSession checks status and active loop only; no check of config changes made by the bolt on the topic branch" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:1010", "role": "missing-guard", "note": "sibling local-merge path has the guard the session path lacks" },
+        { "ref": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/vc-01-plan.md:58", "role": "spec", "note": "plan relies on integrate as the enforcement point for Bash writes the hook misses" },
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/check-config-protected.md:22", "role": "spec", "note": "AC-1: a worker or role run write outside owned_paths is denied" }
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "check-config-protected#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// marked role run (agentId set), AIDLC_BOLT=<bolt>, owned_paths: []\nconst decision = await checkWorkerCall({ toolName: 'Bash', cwd: root, agentId: 'a1', toolInput: { command: \"sed -i 's/true/false/' tsconfig.json\" } }, env);\nexpect(decision.decision?.kind).toBe('deny'); // observed: null\n// and: integrate of a complete session bolt whose topic commits changed tsconfig.json outside owned_paths must exit 3; observed: mode 'session', exit 0"
+      },
+      "recommendation": "Give the session-bolt path an equivalent check (for example the bolt's commits on the topic branch since its start, against owned_paths of the record before the bolt), or make the hook detect every writer the test-lock guard already recognizes so that session bolts are protected at write time.",
+      "needs_decision": false,
+      "attack": { "attacker": "the model in a role run of a session bolt (implementer or test author subagent)", "gain": "weakened type-check or lint configuration that lets failing code pass the green gate" }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Config guard misses writers the sibling test-lock guard detects",
+      "claim": "writtenWords treats only redirects and tee operands as writes, and drops redirect targets known only at run time, while the sibling bash-rules writesOf recognizes sed -i, perl -i, cp, mv, ln, install, rsync, dd, truncate, git checkout/restore/apply, and the worker profile denies run-time targets.",
+      "trigger": "A marked role run executes `F=tsconfig.json; echo '{}' > $F` (writeTarget returns a problem for `$F`, the word itself is not check configuration, line 184 continues and the call is allowed) or `cp /tmp/loose.json tsconfig.json`, `sed -i ... .eslintrc.json`, `git checkout other -- eslint.config.js`. Expected deny per AC-1; observed null decision.",
+      "impact": "AC-1 holds only for the two Bash forms the guard parses; any other Bash writer changes check configuration at write time. For isolated bolts the integrate check still refuses later, which limits this to medium; for session bolts it combines with the integrate gap above.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-config-guard.ts",
+        "line_start": 71,
+        "line_end": 80,
+        "symbol": "writtenWords",
+        "snippet": "  return [...redirected, ...teeOperands(command.words)];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:71-80", "role": "sink", "note": "allow decision computed from redirects and tee only" },
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:180-184", "role": "missing-guard", "note": "unresolvable target (run-time `$`/backtick word) is skipped unless the literal word names check config: fail open" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:773-774", "role": "source", "note": "run-time target words yield a problem, which the profile treats as deny but the config guard ignores" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2114-2135", "role": "missing-guard", "note": "existing sibling write detector (sed -i, perl -i, rm, mv, cp, git ...) not reused by the config guard" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "check-config-protected#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "for (const command of [\"F=tsconfig.json; echo '{}' > $F\", 'cp /tmp/x.json tsconfig.json', \"sed -i 's/a/b/' .eslintrc.json\"]) {\n  const r = await checkWorkerCall({ toolName: 'Bash', cwd: root, agentId: 'a1', toolInput: { command } }, env);\n  expect(r.decision?.kind).toBe('deny'); // observed: null\n}"
+      },
+      "recommendation": "Derive written targets with the same detector the test-lock rules use (including tree-wide writers) and deny when a target that may be check configuration cannot be resolved, matching the fail-closed behavior of the worker profile.",
+      "needs_decision": false,
+      "attack": { "attacker": "the model in a worker or role run", "gain": "change of linter or type-check settings at write time despite the guard" }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Hook reads owned_paths from bolt.md the role run can edit",
+      "claim": "Without a worker binding or AIDLC_COORDINATOR_ROOT, the guard reads owned_paths from memory-bank/bolts/<bolt>/bolt.md in the same work tree the role writes to, and the write rules do not protect bolt.md for worker roles, so the role can grant itself ownership before writing the config.",
+      "trigger": "A role subagent (agentId set, AIDLC_BOLT set, no AIDLC_COORDINATOR_ROOT) first edits memory-bank/bolts/<bolt>/bolt.md to add `owned_paths: [tsconfig.json]`, then writes tsconfig.json with the Write tool; pathProblem reads the edited record from root = tree and allows the write.",
+      "impact": "Bypasses the hook for native writes too. For isolated bolts integrate reads the record from the topic commit and still refuses; in session bolts the edited record is on the topic branch itself, so no later check catches it except the MR listing. Medium; raised if session bolts are the normal mode for the affected intents.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-config-guard.ts",
+        "line_start": 136,
+        "line_end": 144,
+        "symbol": "pathProblem",
+        "snippet": "    const root = context.boltRoot ?? tree;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:1044-1045", "role": "source", "note": "boltRoot is null for unprofiled role runs without AIDLC_COORDINATOR_ROOT" },
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:105", "role": "sink", "note": "owned_paths taken from bolt.md under the writable root" },
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:136", "role": "missing-guard", "note": "falls back to the written file's own work tree" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:107-111", "role": "missing-guard", "note": "only read-only roles are restricted; implementer and test author may write bolt.md" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "check-config-protected#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Read owned_paths from a source the role cannot change during the run (the committed record at the bolt's base or the coordinator's record), or deny role-run writes to the bolt record's owned_paths.",
+      "needs_decision": false,
+      "attack": { "attacker": "the model in a role run", "gain": "self-granted ownership of check configuration, then an allowed write" }
+    }
+  ],
+  "unknowns": [
+    { "question": "Do role subagents of session bolts run without AIDLC_COORDINATOR_ROOT, and is bolt.md protected by any rule outside path-rules.ts?", "why_unresolved": "launcher environment of role subagents was not traced; decides whether the third finding is reachable" },
+    { "question": "Does the green gate or test lock already detect changes of tsconfig*.json and ESLint config in session bolts?", "why_unresolved": "gate code outside the diff was not traced; would lower the first finding" }
+  ]
+}
