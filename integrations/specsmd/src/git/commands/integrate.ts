@@ -12,6 +12,8 @@ import {
   exitCodeOf,
   formatError,
 } from "../../shared/errors.js";
+import { FrontmatterDocument } from "../../shared/frontmatter.js";
+import { uncoveredCheckConfigs } from "../../hook/path-rules-config.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
 import { isWorkerRole, workerRoleText } from "../../gate/loop/worker-role.js";
 import { RefusalError } from "../errors.js";
@@ -162,6 +164,61 @@ async function headOf(run: GitRun, directory: string): Promise<string> {
     );
   }
   return head;
+}
+
+// EN: `owned_paths` of the bolt as committed at `ref` of the topic worktree, never as the work tree or the index holds
+// EN: them: a merge in progress already carries the record of the bolt branch. No readable list owns nothing.
+// RU: `owned_paths` болта из коммита `ref` worktree topic, а не из рабочего дерева или индекса: незавершенное слияние уже
+// RU: содержит запись из ветки болта. Без читаемого списка болт не владеет ничем.
+async function ownedPathsAt(
+  run: GitRun,
+  topic: ResolvedTopic,
+  bolt: string,
+  ref: string,
+): Promise<string[]> {
+  const file = `memory-bank/bolts/${bolt}/bolt.md`;
+  const shown = await run(["show", `${ref}:${file}`], { cwd: topic.worktree });
+  if (shown.status !== 0) {
+    return [];
+  }
+  let owned: unknown;
+  try {
+    owned = FrontmatterDocument.parse(Buffer.from(shown.stdout, "utf8"), {
+      file,
+    }).get("owned_paths");
+  } catch (error) {
+    throw new RefusalError(
+      `cannot read owned_paths of ${file} at ${ref}: ${formatError(error)}; nothing committed or removed`,
+      { cause: error },
+    );
+  }
+  return Array.isArray(owned)
+    ? owned.filter((entry): entry is string => typeof entry === "string")
+    : [];
+}
+
+// EN: Refuses (exit 3) changes of check configuration that `owned_paths` of the bolt at `ref` does not cover.
+// RU: Отказывает (код 3) при изменениях конфигурации проверок, не покрытых `owned_paths` болта в `ref`.
+async function assertCheckConfigsOwned(
+  run: GitRun,
+  topic: ResolvedTopic,
+  bolt: string,
+  changes: readonly Change[],
+  ref = "HEAD",
+): Promise<void> {
+  const paths = changes.map((change) => change.path);
+  if (uncoveredCheckConfigs(paths, []).length === 0) {
+    return;
+  }
+  const uncovered = uncoveredCheckConfigs(
+    paths,
+    await ownedPathsAt(run, topic, bolt, ref),
+  );
+  if (uncovered.length > 0) {
+    throw new RefusalError(
+      `bolt ${bolt} changes check configuration outside its owned_paths: ${uncovered.map(oneLine).join(", ")}; revert the change or list the path in owned_paths of the bolt on ${topic.topic}; nothing committed or removed`,
+    );
+  }
 }
 
 type MergeOutcome =
@@ -702,6 +759,7 @@ async function continueMerge(
     await assertClean(run, work.worktree, "work worktree");
   }
   const changes = await stagedChanges(run, cwd, []);
+  await assertCheckConfigsOwned(run, topic, options.target.id, changes);
   const message = assertGeneratedMergeRequest(
     renderIntegrationMessage({
       ...common,
@@ -846,6 +904,7 @@ async function integrate(
         `nothing to integrate: branch ${work.branch} has no changes against ${topic.topic}`,
       );
     }
+    await assertCheckConfigsOwned(run, topic, options.target.id, changes);
     assertGeneratedMergeRequest(
       renderIntegrationMessage({
         ...common,
@@ -882,6 +941,13 @@ async function integrate(
     const preMerge = (
       await run(["rev-parse", `${merged}^1`], { cwd: topic.worktree })
     ).stdout.trim();
+    await assertCheckConfigsOwned(
+      run,
+      topic,
+      options.target.id,
+      await branchChanges(run, topic.worktree, preMerge, merged),
+      preMerge,
+    );
     const suiteStep = await mergeSuite(topic, preMerge, step);
     if (step.skipReason === undefined) {
       await assertDispatchUnchanged(run, topic.worktree, preMerge, tip);
@@ -941,6 +1007,7 @@ async function integrate(
       `nothing to integrate: branch ${work.branch} has no changes against ${topic.topic}`,
     );
   }
+  await assertCheckConfigsOwned(run, topic, options.target.id, changes);
   const message = assertGeneratedMergeRequest(
     renderIntegrationMessage({
       ...common,
