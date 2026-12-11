@@ -43,7 +43,7 @@ created: 2026-12-11T12:55:00Z
 - `f-c0e5bd2e91b9` medium, security: the hook misses writers that the test-lock guard detects.
 - `f-78fce6f9e0e3` medium, security: the hook reads `owned_paths` from a `bolt.md` the role run can edit.
 - `f-2f87ca19327f` low: the guard of a bound worker run is untested.
-- `f-8fe411d2362b` low: see `review-findings.md`.
+- `f-8fe411d2362b` low: Refusal in the --continue, pr and already-merged paths is untested.
 
 ### FIXED
 
