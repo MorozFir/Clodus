@@ -18,9 +18,11 @@ x-logging: &logging
 
 services:
   searxng:
-    # EN: the image is pinned to a version tag, never to `latest`, so a rerun of setup starts the same software.
-    # RU: образ зафиксирован на теге версии, а не на `latest`, поэтому повторный запуск setup поднимает то же ПО.
-    image: searxng/searxng:2026.10.15-b00212a83
+    # EN: the image is pinned by the digest of the multi-platform index, so a moved tag cannot change what a rerun of
+    # EN: setup starts; the tag only names the version. Update the tag and the digest together.
+    # RU: образ зафиксирован по digest мультиплатформенного индекса, поэтому перемещенный тег не изменит то, что поднимет
+    # RU: повторный запуск setup; тег лишь называет версию. Тег и digest обновляются вместе.
+    image: searxng/searxng:2026.10.15-b00212a83@sha256:ad273460b12390ab1ad9c6ea630dafed39045ab0b9096a85ca31f5246517c670
     profiles:
       - searxng
     restart: unless-stopped

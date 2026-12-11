@@ -3,16 +3,25 @@ id: supply-chain-audit-6d7e2dab
 unit: supply-chain
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - dependency-audit-target
   - mcp-dependency-review-skill
   - compose-digest-pin
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-11T10:42:03.000Z
+completed: "2026-12-11T10:43:13Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-12-11T10:43:12.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-11T10:43:12.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-11T10:43:13Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -40,7 +49,14 @@ models:
     risk: []
     rationale: score 5 (1+1+2+1) -> low
     override_reason: null
-  pin: null
+  pin:
+    model: sonnet
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/supply-chain-audit-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-supply-chain-audit-6d7e2dab
+  base_commit: 5ade41ad700080de70cd3be882281a98cf1f9497
 ---
 
 # Bolt: supply-chain-audit-6d7e2dab
