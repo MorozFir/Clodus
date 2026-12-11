@@ -3,7 +3,7 @@ id: harness-followups-coverage-test-extension-6d7e2dab
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: blocked
 stories:
   - coverage-test-extension
 created: 2026-11-10T18:07:18Z
