@@ -3,26 +3,26 @@ id: commit-scans-content-6d7e2dab
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - invisible-unicode-refused
   - personal-path-refused
-created: 2026-11-06T15:43:38Z
-started: 2026-12-10T20:39:58Z
-completed: null
-current_stage: report
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-10T20:39:58.000Z
+completed: "2026-12-11T10:34:04Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-12-10T20:40:03Z
+    completed: 2026-12-10T20:40:03.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-12-10T20:48:13Z
+    completed: 2026-12-10T20:48:13.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-12-10T21:26:00Z
+    completed: 2026-12-10T21:26:00.000Z
     artifact: vc-03-implementation-notes.md
   - name: verify
-    completed: 2026-12-10T21:31:06Z
+    completed: 2026-12-10T21:31:06.000Z
     artifact: review-findings.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab

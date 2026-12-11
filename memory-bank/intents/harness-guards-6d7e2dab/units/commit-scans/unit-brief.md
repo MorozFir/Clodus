@@ -2,11 +2,11 @@
 unit: commit-scans
 intent: harness-guards-6d7e2dab
 phase: inception
-status: draft
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-11-06T15:43:38Z
-updated: 2026-11-06T15:43:38Z
+created: 2026-11-06T15:43:38.000Z
+updated: 2026-11-06T15:43:38.000Z
 ---
 
 # Unit Brief: commit-scans
