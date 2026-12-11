@@ -8,7 +8,7 @@ import {
 } from "../git/rules/commit-message.js";
 import { EXPECTED_NAMES, loadConfig } from "./git-rules.js";
 import { LOCAL_SETTINGS_PATH } from "./local-settings-rule.js";
-import { scanStagedSecrets } from "./scans/staged-secrets.js";
+import { scanStaged } from "./scans/staged-secrets.js";
 
 // EN: Repository git hooks (FR-17): `commit-msg`, `pre-commit` and `pre-push` rules behind `aidlc-hook git-hook <name>`.
 // EN: The rules are the ones of the Bash guard (`validateCommitMessage`, `classifyBranchName`, `protected_branches`).
@@ -18,6 +18,10 @@ import { scanStagedSecrets } from "./scans/staged-secrets.js";
 // RU: `pre-commit` также отклоняет коммит, индекс которого содержит файл личных настроек моделей (правило `local-settings`).
 // EN: `pre-commit` also refuses a commit whose added staged lines hold a secret (rule `secret`, `scans/`).
 // RU: `pre-commit` также отклоняет коммит, добавленные в индекс строки которого содержат секрет (правило `secret`, `scans/`).
+// EN: The same scan refuses invisible characters in instruction files (`unicode`) and personal paths in public files
+// EN: (`personal-path`).
+// RU: Тот же проход отклоняет невидимые символы в файлах инструкций (`unicode`) и личные пути в публичных файлах
+// RU: (`personal-path`).
 
 /**
  * EN: Environment of one hook run: working directory, environment, standard input and standard error.
@@ -36,7 +40,9 @@ type RuleId =
   | "force-push"
   | "commit-message"
   | "local-settings"
-  | "secret";
+  | "secret"
+  | "unicode"
+  | "personal-path";
 
 const EXIT_ACCEPTED = 0;
 const EXIT_REFUSED = 1;
@@ -325,16 +331,16 @@ async function preCommit(
     return checked;
   }
   try {
-    const refused = await scanStagedSecrets(
+    const refused = await scanStaged(
       { top, env: io.env, git },
-      (text) => {
-        io.stderr(line("secret", text));
+      (rule, text) => {
+        io.stderr(line(rule, text));
       },
     );
     return refused ? EXIT_REFUSED : EXIT_ACCEPTED;
   } catch (error) {
-    // EN: Fail closed: changes that were not scanned cannot be shown free of secrets.
-    // RU: Fail-closed: непроверенные изменения нельзя признать свободными от секретов.
+    // EN: Fail closed: changes that were not scanned cannot be shown free of findings.
+    // RU: Fail-closed: непроверенные изменения нельзя признать свободными от находок.
     io.stderr(
       line(
         "secret",

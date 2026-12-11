@@ -2,11 +2,11 @@
 id: personal-path-refused
 unit: commit-scans
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: should
-created: 2026-11-06T15:43:38Z
+created: 2026-11-06T15:43:38.000Z
 assigned_bolt: commit-scans-content-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: personal-path-refused

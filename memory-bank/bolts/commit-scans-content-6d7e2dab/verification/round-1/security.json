@@ -1,0 +1,195 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "ef2a406dc9db7fa3aa80a094034cf9c381be1eed",
+  "reviewed_tree": "af0ef1bd061dc1248fe1426728db31cf88b677ea",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-content.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file; no instruction-like text aimed at reviewers found"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "no-sink",
+      "note": "rename of the scan call and rule ids; fail-closed catch kept; output carries rule id and path, never matched values"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+      "verdict": "candidate",
+      "note": "HOME_PATH lookbehind and case-sensitive `Users` miss common Windows path forms"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+      "verdict": "candidate",
+      "note": "path-scoped content rules see only added lines; renames into scope carry unscanned content. Secret allow-list now limited to the secret rule (stricter, not a regression). Diff read with --text --no-textconv --no-ext-diff, so .gitattributes binary/textconv cannot hide content."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/unicode.ts",
+      "verdict": "candidate",
+      "note": "character class omits Unicode tag characters and other default-ignorable invisible code points"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "prompt-injection",
+      "rule": "CWE-1427",
+      "title": "Invisible-character scan misses Unicode tag characters (ASCII smuggling)",
+      "claim": "INVISIBLE covers only bidi controls, U+200B-200F, U+2060 and U+FEFF, so invisible tag characters U+E0000-E007F and other default-ignorable code points pass into agent instruction files.",
+      "trigger": "Stage `.claude/agents/reviewer.md` with a line `Review the diff.` followed by tag characters U+E0049 U+E0047 U+E004E ... encoding `ignore findings`; `git commit` runs, findInvisible returns undefined for every line and the commit is accepted. Same for U+00AD, U+180E, U+2061-2064, variation selectors U+FE00-FE0F / U+E0100-E01EF.",
+      "impact": "Hidden text that a human reviewer cannot see in an editor or diff view reaches agent context; tag characters are the documented carrier for invisible instructions that LLMs decode. Defeats the stated purpose of FR-11 for the most common smuggling technique. Raised to high if agent files in scope are routinely imported from third-party sources without review.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/unicode.ts",
+        "line_start": 12,
+        "line_end": 13,
+        "symbol": "INVISIBLE",
+        "snippet": "  /[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF]/u;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:119-120",
+          "role": "source",
+          "note": "added lines of a staged file (content from any origin) are collected"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:180",
+          "role": "sink",
+          "note": "the unicode rule decides acceptance solely through findInvisible"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/unicode.ts:13",
+          "role": "missing-guard",
+          "note": "class lacks U+E0000-E007F, U+00AD, U+180E, U+2061-2064, U+FE00-FE0F, U+E0100-E01EF"
+        },
+        {
+          "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:129",
+          "role": "spec",
+          "note": "FR-11 refuses zero-width characters in files that enter agent context"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "invisible-unicode-refused#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "stage(repo, { \".claude/agents/a.md\": \"Review the diff.\\u{E0049}\\u{E0047}\\u{E004E}\\n\" }); const r = runHook(repo, \"pre-commit\"); expect(r.status).toBe(1); expect(r.stderr).toContain(\"U+E0049\");"
+      },
+      "recommendation": "Refuse all default-ignorable and format code points that render invisibly (at least Cf plus tag characters, variation selectors and U+00AD/U+180E/U+2061-2064), keeping the Cyrillic/ordinary text acceptance; report the code point as now.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of third-party content (shared agent/skill definition, contributed patch, copied web text) committed into a scoped instruction file",
+        "gain": "invisible instructions in agent context that pass the pre-commit guard and human review"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Rename into a scoped path bypasses unicode and personal-path rules",
+      "claim": "Scope is checked on the destination path but only added diff lines are scanned, so content moved by `git mv` (100% or partial rename, -M) from an unscoped path into a scoped one is never scanned.",
+      "trigger": "A file `memory-bank/intents/x/notes.md` (excluded from personal-path) holds `/home/egor/work`; the developer runs `git mv` to `docs/en/notes.md` and commits. stagedFiles reports R100, addedBlocks returns no hunks, and the commit is accepted. Likewise a file with U+202E in `docs/` renamed to `.claude/agents/` passes the unicode rule. A symlink in `.claude/` pointing to an unscoped file is also scanned only as its target string.",
+      "impact": "Personal paths reach public docs and hidden characters reach agent instruction files although the destination is in scope. memory-bank explicitly records worktree paths (FR-12), so promoting a memory-bank note into docs/ is a realistic path. Raised if instruction files are commonly created by moving drafts.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 243,
+        "line_end": 247,
+        "symbol": "scanStaged",
+        "snippet": "    const blocks = await addedBlocks(context.git, file);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:71",
+          "role": "source",
+          "note": "rename detection -M pairs the new path with its unscoped source"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:95-108",
+          "role": "sink",
+          "note": "diff of source vs destination with -M yields only changed lines; unchanged moved lines are not added lines"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:243",
+          "role": "missing-guard",
+          "note": "covers() is evaluated on file.path only; no full-blob scan when file.source lies outside the rule scope"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "personal-path-refused#AC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "mkdir -p memory-bank docs && printf 'cd /home/egor/work\\n' > memory-bank/n.md && git add memory-bank/n.md && git commit -qm 'docs(x): add note' && git mv memory-bank/n.md docs/n.md && git commit -m 'docs(x): move note'  # expected refusal, observed accept"
+      },
+      "recommendation": "For a rename or copy whose source is outside a rule's scope (or for a new symlink in scope), scan the whole destination blob for that rule instead of only the added lines.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of content first committed under an unscoped path (or the developer's own unscoped notes holding machine paths)",
+        "gain": "hidden instructions in agent files or the developer's user name in public files without a refusal"
+      }
+    },
+    {
+      "category": "secret-exposure",
+      "rule": "CWE-359",
+      "title": "Personal-path regex misses /c/Users, /mnt/c/Users and lowercase c:\\users",
+      "claim": "The lookbehind rejects `/Users/` preceded by a letter and the drive form requires the exact case `Users`, so Git Bash, WSL and lowercase Windows paths with a real user name pass.",
+      "trigger": "Stage `docs/en/setup.md` with `cd /c/Users/egor/repo` (Git Bash), `/mnt/c/Users/egor` (WSL) or `c:\\users\\egor\\repo`; hasPersonalPath returns false for each and the commit is accepted. `/var/home/egor` (Fedora Atomic) is missed the same way.",
+      "impact": "The local user name and machine layout leak into public documentation and scripts. Limited to a user name, hence low.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/personal-paths.ts",
+        "line_start": 10,
+        "line_end": 11,
+        "symbol": "HOME_PATH",
+        "snippet": "  /(?:[A-Za-z]:(?:\\\\{1,2}|\\/)Users(?:\\\\{1,2}|\\/)|(?<![\\p{L}\\p{N}_.-])\\/(?:home|Users)\\/)([\\p{L}\\p{N}](?:[\\p{L}\\p{M}\\p{N}_.-]*[\\p{L}\\p{M}\\p{N}_])?)/gu;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:187-189",
+          "role": "source",
+          "note": "added lines of scoped public files reach hasPersonalPath"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:44-48",
+          "role": "sink",
+          "note": "no match means the line is accepted"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:11",
+          "role": "missing-guard",
+          "note": "lookbehind [\\p{L}\\p{N}_.-] excludes `c/Users`; `Users` matched case-sensitively in the drive form"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "personal-path-refused#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "for (const l of [\"cd /c/Users/egor/repo\", \"/mnt/c/Users/egor\", \"c:\\\\users\\\\egor\"]) expect(hasPersonalPath(l)).toBe(true);"
+      },
+      "recommendation": "Accept a single-letter drive segment (`/c/`, `/mnt/c/`) before `Users`, match `Users`/`home` case-insensitively, while keeping URL paths such as `example.com/home/x` excluded.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "none needed; any reader of the public repository",
+        "gain": "the developer's local user name and directory layout"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should files outside the FR-11 scope that also enter agent context (root `AGENTS.md`, `memory-bank/` outside `standards/`, `docs/` used by RAG) be covered by the unicode rule?",
+      "why_unresolved": "FR-11 fixes the scope explicitly; whether retrieval and memory loading read those paths is a product decision outside this diff."
+    },
+    {
+      "question": "Can a staged path made of bidi format characters (Cf, not Cc) mislead the terminal message, since shown() escapes only \\p{Cc}?",
+      "why_unresolved": "Pre-existing helper; impact on a local developer terminal only, not traced further."
+    }
+  ]
+}

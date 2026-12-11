@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "finding": "f-0c06362b3e4c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/scans/unicode.ts:12-13", "note": "the class holds only U+061C, U+200B-200F, U+202A-202E, U+2060, U+2066-2069 and U+FEFF" },
+    { "ref": "integrations/specsmd/src/hook/scans/unicode.ts:30-32", "note": "a line with no match of that class yields undefined" },
+    { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:177-180", "note": "the unicode rule has no check other than findInvisible" },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:129", "note": "FR-11 refuses zero-width characters in files that enter agent context" },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/invisible-unicode-refused.md:17", "note": "the purpose is that text a human cannot see does not steer an agent" },
+    { "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:42", "note": "the plan narrows the requirement to the list the code implements" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether invisible characters such as the tag block U+E0000-E007F or U+2061-2064, added to a scoped file, are refused by pre-commit. The unicode rule relies only on a character class that omits them, so such a line produces no finding and the unicode rule lets the commit through. These are zero-width, unseen characters that FR-11 and the story purpose cover, and the narrower list in the plan does not change the requirement."
+}

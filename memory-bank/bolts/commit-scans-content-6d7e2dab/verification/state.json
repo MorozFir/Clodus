@@ -1,0 +1,331 @@
+{
+  "abort": null,
+  "attempts": {},
+  "base_commit": "ef2a406dc9db7fa3aa80a094034cf9c381be1eed",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "recommendation",
+      "at": "2026-12-10T20:39:59Z",
+      "decided_by": "coordinator",
+      "level": "assisted",
+      "reason": "review after bolt end",
+      "rule": "single-review.recommendation"
+    },
+    "report": {
+      "approved_by": "morozfir",
+      "at": "2026-12-11T10:33:55Z",
+      "decided_by": "human",
+      "level": "assisted",
+      "rule": "human"
+    },
+    "tests": {
+      "approved_by": "recommendation",
+      "at": "2026-12-10T20:48:13Z",
+      "decided_by": "coordinator",
+      "level": "assisted",
+      "reason": "review after bolt end",
+      "rule": "single-review.recommendation"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_fix_attempts": 2,
+      "max_fix_passes": 1,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 1,
+      "max_red_attempts": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      },
+      "rule_version": 2
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/specsmd/src/hook/scans/unicode.ts",
+      "integrations/specsmd/src/hook/scans/personal-paths.ts"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.2,
+      "changed_line_coverage": 0.2,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-12-10T20:39:59Z",
+  "escalation": null,
+  "fix_passes_used": 0,
+  "history": [
+    {
+      "at": "2026-12-10T20:39:59Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-12-10T20:39:59Z",
+      "detail": "plan approved by recommendation (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-12-10T20:39:59Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-12-10T20:46:24Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-12-10T20:48:13Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-12-10T20:48:13Z",
+      "detail": "tests approved by recommendation (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-12-10T20:48:13Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-12-10T21:25:54Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-12-10T21:28:50Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-12-10T21:30:48Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-12-10T21:30:48Z",
+      "detail": "done: single-round",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-12-11T10:33:53Z",
+      "detail": "f-0c06362b3e4c deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:53Z",
+      "detail": "f-5ea2ee42e772 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:54Z",
+      "detail": "f-51656bd6ef31 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:54Z",
+      "detail": "f-5f7046c21fb5 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:54Z",
+      "detail": "f-f9ddd7c126a7 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:54Z",
+      "detail": "f-599f40909e68 accepted by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:54Z",
+      "detail": "f-185c8bbbfdc8 accepted by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-11T10:33:55Z",
+      "detail": "report approved by morozfir",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-12-11T10:34:02Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-12-10T21:25:54.275Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/commit-scans-content-6d7e2dab/verification/gates/green-0-1.json",
+    "reviewed_tree": "af0ef1bd061dc1248fe1426728db31cf88b677ea",
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 1,
+    "created": "2026-12-10T20:46:24.813Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/commit-scans-content-6d7e2dab/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-12-10T20:46:24.813Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/commit-scans-content-6d7e2dab/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 1,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 1,
+  "round_stats": [
+    {
+      "decision": "done",
+      "load_bearing": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [],
+  "updated": "2026-12-11T10:34:02Z"
+}

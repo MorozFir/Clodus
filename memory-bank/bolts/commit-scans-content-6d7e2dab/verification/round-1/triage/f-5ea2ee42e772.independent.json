@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "finding": "f-5ea2ee42e772",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:95-109",
+      "note": "the diff runs with -M over the source and destination paths, so a rename is compared with its source"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:112-120",
+      "note": "only '+' lines after a hunk header are collected; a pure rename has no hunk"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:243-249",
+      "note": "scope is chosen by the destination path and the rules see only the added blocks, with no whole-blob scan when the source is out of scope"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:30-36",
+      "note": "memory-bank/ is out of scope while docs/ is in scope"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/personal-path-refused.md:22",
+      "note": "AC-1 requires refusal of a home path added in a scoped path"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether content moved by a rename from an out-of-scope path into a scoped one reaches the content rules. The scan diffs source against destination with -M and collects only added hunk lines, so unchanged moved lines are never checked, and a pure rename (observed on an existing R100 commit) yields no hunks at all. The content is new to the scoped path that AC-1 protects, so the 'added lines' wording of the spec does not make a home path or hidden character newly placed there acceptable."
+}
