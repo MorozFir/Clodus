@@ -149,9 +149,11 @@ listed under "Not used as text".
 - License: `MIT` (root `LICENSE` at the pinned commit)
 - Copyright: Copyright (c) 2026 Affaan Mustafa
 - License source: https://github.com/affaan-m/ECC/blob/b38be6a7f6350964d59328b52f0624e1d1d552d1/LICENSE
-- Planned use: development workflow and skill material across the adoption program. This entry records provenance;
-  no ECC skill text is adapted by this notice update. Record each adapted upstream path and local destination in the
-  inventory before committing an adaptation, and include the required header.
+- Upstream paths: `skills/mcp-dependency-review/SKILL.md` (adapted to
+  `.claude/skills/aidlc-mcp-dependency-review/SKILL.md`)
+- Planned use: development workflow and skill material across the adoption program. Record each adapted upstream path
+  and local destination in the inventory before committing an adaptation, and include the required header.
+- Modification: the skill is shortened, rewritten for this repository and extended to compose `build` contexts.
 - Community skills: **not adaptable until their upstream license is read** at the pinned source revision.
   The ECC root MIT license does not establish the license of separately sourced `community` material. For each such
   skill, first record its upstream repository, exact commit, applicable license, copyright and required notices;
@@ -190,6 +192,7 @@ from them. They contribute ideas only, written in own words.
 | `.claude/skills/aidlc-edge-case-taxonomy/references/boundary-classes.md` | 5 | verifier-agents-functional-edge | adapted |
 | `.claude/skills/aidlc-edge-case-taxonomy/references/do-not-report.md` | 4 | verifier-agents-functional-edge | adapted |
 | `.claude/skills/aidlc-edge-case-taxonomy/references/silent-failures.md` | 3 | verifier-agents-functional-edge | adapted |
+| `.claude/skills/aidlc-mcp-dependency-review/SKILL.md` | 8 | supply-chain-audit | adapted |
 
 A `partial` row names the sources of a skill as a whole; only its files listed as `adapted` adapt text, the others are
 original. Each file listed as `adapted` carries the header described under "Header of adapted files" (source, license, "Modified: yes");
@@ -322,6 +325,34 @@ SOFTWARE.
 ```
 
 Applies to source 7.
+
+### MIT License - ECC
+
+```text
+MIT License
+
+Copyright (c) 2026 Affaan Mustafa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Applies to source 8.
 
 ### Apache License 2.0 - claude-plugins-official plugins
 
