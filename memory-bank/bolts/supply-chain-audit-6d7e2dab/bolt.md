@@ -3,21 +3,21 @@ id: supply-chain-audit-6d7e2dab
 unit: supply-chain
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - dependency-audit-target
   - mcp-dependency-review-skill
   - compose-digest-pin
-created: 2026-11-06T15:43:38Z
-started: 2026-12-11T10:42:03Z
-completed: null
-current_stage: test
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-11T10:42:03.000Z
+completed: "2026-12-11T10:43:13Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-12-11T10:43:12Z
+    completed: 2026-12-11T10:43:12.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-12-11T10:43:12Z
+    completed: 2026-12-11T10:43:12.000Z
     artifact: implementation-walkthrough.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
