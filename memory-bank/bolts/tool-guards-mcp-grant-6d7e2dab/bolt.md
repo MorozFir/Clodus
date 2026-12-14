@@ -3,12 +3,12 @@ id: tool-guards-mcp-grant-6d7e2dab
 unit: tool-guards
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - mcp-one-shot-grant
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-14T19:30:00.000Z
+completed: "2026-12-14T19:39:28Z"
 current_stage: null
 stages_completed: []
 requires_bolts:
