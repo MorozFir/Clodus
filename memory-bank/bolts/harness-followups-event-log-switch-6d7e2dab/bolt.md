@@ -30,6 +30,12 @@ owned_paths:
   - docs/ru/**
 requires_units: []
 blocks: true
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/harness-followups-event-log-switch-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-harness-followups-event-log-switch-6d7e2dab
+  base_commit: 3c60ebadb6e9190562f8985c5f1087b30f44b759
 ---
 
 # Bolt: harness-followups-event-log-switch-6d7e2dab

@@ -2,6 +2,7 @@
 // EN: first, appended under the exclusive lock `events.jsonl.lock`. Errors propagate to the caller.
 // RU: Запись журнала событий намерения `memory-bank/intents/<intent>/events.jsonl`: один JSON-объект на строку,
 // RU: `"v":1` первым, дозапись под эксклюзивной блокировкой `events.jsonl.lock`. Ошибки передаются вызывающему.
+import { auditLogEnabled } from "../shared/audit-log.js";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import { withLock, type LockOptions } from "../shared/fs-atomic.js";
@@ -96,5 +97,8 @@ export async function appendEvent(
   record: EventRecord,
   options: LockOptions = {},
 ): Promise<void> {
+  if (!(await auditLogEnabled(root))) {
+    return;
+  }
   await withEventLock(root, intent, (append) => append(record), options);
 }

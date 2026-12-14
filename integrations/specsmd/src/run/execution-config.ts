@@ -34,6 +34,7 @@ export interface ExecutionConfig {
   readonly orca_required: Readonly<Record<string, readonly OrcaRequirement[]>>;
   readonly accept_coordinator_prompts: boolean;
   readonly subagent_resume: boolean;
+  readonly audit_log: "on" | "off";
 }
 
 // EN: Values of a backend setting.
@@ -101,6 +102,14 @@ const KEYS: readonly {
   { key: "tests.max_workers", fallback: 2, read: integerAtLeast(1) },
   { key: "accept_coordinator_prompts", fallback: false, read: booleanValue },
   { key: "subagent_resume", fallback: true, read: booleanValue },
+  {
+    key: "audit_log",
+    fallback: "on",
+    read: (value) =>
+      value === "on" || value === "off"
+        ? { value }
+        : { problem: "must be on or off" },
+  },
 ];
 
 const SECTIONS = ["tests", "cost"] as const;
@@ -217,6 +226,7 @@ function parseExecution(path: string, raw: unknown): ExecutionSettings {
     orca_required: readOrcaRequired(path, document["orca_required"]),
     accept_coordinator_prompts: values["accept_coordinator_prompts"] as boolean,
     subagent_resume: values["subagent_resume"] as boolean,
+    audit_log: values["audit_log"] as "on" | "off",
   };
   return { config, given: explicit };
 }

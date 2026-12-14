@@ -34,6 +34,7 @@ code `5` and names the file and the key.
 | `tests.max_workers` | integer, at least 1 | `2` | Worker count passed to one test run |
 | `orca_required` | mapping bolt id -> list, or `null` | `{}` | Requirements that only an Orca worker meets; values `visible-terminal`, `survive-restart`; a listed bolt starts on `orca` or is refused |
 | `accept_coordinator_prompts` | boolean | `false` | `true` allows `subagent` workers while the coordinator is in the permission mode `acceptEdits` or `auto`, where they may prompt |
+| `audit_log` | `on` or `off` | `on` | `off` stops the per-action audit records: coordinator events other than question state (decisions, escalations, autonomy changes) are not appended to `events.jsonl`, and run records are not appended to `model-runs.jsonl`. Open questions keep working from `events.jsonl`; metrics and staleness checks report missing data instead of failing |
 | `subagent_resume` | boolean | `true` | `true` lets the coordinator continue a `subagent` worker with the answer to its question; `false` delivers the answer through the handoff file to a new run |
 
 ```yaml

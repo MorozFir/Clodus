@@ -4,6 +4,7 @@
 // RU: Изменения уровня автономности (autonomy-level-setting AC-3, AC-4, AC-6, EC-4): ключ намерения `autonomy:` в
 // RU: `requirements.md` со строкой `autonomy-change` в `events.jsonl` и `default_level` файла `memory-bank/autonomy.yaml`
 // RU: с записью в его `history`. Установка действующего уровня ничего не пишет.
+import { auditLogEnabled } from "../shared/audit-log.js";
 import { isDeepStrictEqual } from "node:util";
 import { join } from "node:path";
 import { Document, isSeq } from "yaml";
@@ -198,7 +199,8 @@ export async function setIntentLevel(
       return change;
     }
     const bytes = withAutonomyKey(document, request.to);
-    await append({
+    const logged = await auditLogEnabled(root);
+    const record = {
       type: "autonomy-change",
       intent,
       scope: "intent",
@@ -207,7 +209,10 @@ export async function setIntentLevel(
       set_by: request.setBy,
       reason: request.reason,
       at: request.at,
-    });
+    };
+    if (logged) {
+      await append(record);
+    }
     await writeAtomic(requirements.path, bytes);
     return change;
   });
