@@ -3,12 +3,12 @@ id: harness-followups-event-log-switch-6d7e2dab
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - event-log-switch
-created: 2026-12-14T20:30:00Z
+created: 2026-12-14T20:30:00.000Z
 started: null
-completed: null
+completed: "2026-12-14T19:38:33Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
