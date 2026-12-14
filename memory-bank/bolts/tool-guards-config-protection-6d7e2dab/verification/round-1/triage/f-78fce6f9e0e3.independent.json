@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-78fce6f9e0e3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:136-139", "note": "without boltRoot the record root is the written file's work tree and the bolts are the active ones of that tree" },
+    { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:105", "note": "owned_paths is read from the work-tree bolt.md" },
+    { "ref": "integrations/specsmd/src/hook/path-rules.ts:107-129", "note": "a caller that is not a read-only role may write bolt.md: it is neither a test nor a production file" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:450-488", "note": "a role subagent outside any subagent run worktree gets no worker context, hence no profile" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:1042-1045", "note": "bolt and boltRoot are null without a worker context and without the environment markers" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:425-429", "note": "AIDLC_BOLT without AIDLC_COORDINATOR_ROOT is denied, so the trigger holds with both unset" },
+    { "ref": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/vc-03-implementation-notes.md:67", "note": "the implementation notes state that this record may have been edited by a run" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an unprofiled role run can edit the bolt.md from which the guard takes owned_paths. With no worker context or markers the guard reads that record from the written file's own work tree, and the write rules allow an implementer or test author to edit it (the stated trigger with AIDLC_BOLT set alone is denied, but the same sequence with both variables unset goes through). Such a role can therefore add tsconfig.json to owned_paths and then write it, which defeats the intent of check-config-protected AC-1."
+}

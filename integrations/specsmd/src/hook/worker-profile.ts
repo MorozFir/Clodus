@@ -21,6 +21,7 @@ import {
   type HookInput,
 } from "./types.js";
 import { BOLT_WORKER_AGENT_TYPE, WORKER_MARKERS } from "./worker-markers.js";
+import { checkConfigWrite } from "./worker-config-guard.js";
 import { readFormProblem } from "./worker-read-forms.js";
 import { findWorktreeRoot } from "./worktree.js";
 
@@ -1010,11 +1011,13 @@ export async function checkWorkerProfile(
  * EN: Worker checks of a worker-marked Bash or write call, before the other rules: the worker binding, then the marker
  * EN: guard and the profile, whose denials name the action and the profile and are escalated. `profiled` is false when
  * EN: the call has no bolt binding (a role run or a worker role of the coordinator session); the caller then applies
- * EN: `markerDenial` after its own rules.
+ * EN: `markerDenial` after its own rules. A call the profile does not deny, profiled or not, then passes the guard of
+ * EN: check configuration.
  * RU: Проверки рабочего для вызова Bash или записи с маркером рабочего, до остальных правил: привязка рабочего, затем
  * RU: защита маркера и профиль, запреты которых называют действие и профиль и эскалируются. `profiled` равно false, если
  * RU: у вызова нет привязки к болту (запуск роли или роль рабочего в сессии координатора); тогда вызывающий применяет
- * RU: `markerDenial` после собственных правил.
+ * RU: `markerDenial` после собственных правил. Вызов, не запрещенный профилем (с профилем или без), затем проходит
+ * RU: защиту конфигурации проверок.
  */
 export async function checkWorkerCall(
   input: HookInput,
@@ -1029,11 +1032,19 @@ export async function checkWorkerCall(
     }
     throw error;
   }
-  if (worker === null) {
-    return { decision: null, profiled: false };
+  const profiled = worker !== null;
+  const denied =
+    worker === null ? null : await checkWorkerProfile(input, worker, env);
+  if (denied !== null) {
+    return { decision: denied, profiled };
   }
-  return {
-    decision: await checkWorkerProfile(input, worker, env),
-    profiled: true,
-  };
+  const home = homeOf(env.vars);
+  const decision = await checkConfigWrite(input, {
+    bolt: worker?.bolt ?? nonEmpty(env.vars["AIDLC_BOLT"]),
+    boltRoot:
+      worker?.coordinatorRoot ?? nonEmpty(env.vars["AIDLC_COORDINATOR_ROOT"]),
+    resolveTarget: (word, directory) => writeTarget(word, directory, home),
+    warn: env.stderr,
+  });
+  return { decision, profiled };
 }

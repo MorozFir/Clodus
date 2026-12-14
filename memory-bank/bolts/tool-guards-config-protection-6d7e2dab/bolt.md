@@ -3,14 +3,26 @@ id: tool-guards-config-protection-6d7e2dab
 unit: tool-guards
 intent: harness-guards-6d7e2dab
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - check-config-protected
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-11T11:20:00.000Z
+completed: "2026-12-14T19:33:40Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-12-11T11:20:00.000Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-12-11T11:40:00.000Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-12-11T12:20:00.000Z
+    artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-12-11T12:50:00.000Z
+    artifact: review-findings.md
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -31,7 +43,8 @@ complexity:
   max_dependencies: 1
   testing_scope: 2
 verification:
-  stub_files: []
+  stub_files:
+    - integrations/specsmd/src/hook/path-rules-config.ts
 models:
   complexity:
     level: medium
@@ -40,8 +53,15 @@ models:
     risk:
       - security
     rationale: score 6 (2+1+1+2), risk security -> low+1
-    override_reason: null
-  pin: null
+    override_reason: Codex Sol models are unavailable and the developer chose Claude workers
+  pin:
+    model: sonnet
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/tool-guards-config-protection-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-tool-guards-config-protection-6d7e2dab
+  base_commit: 3b09d45ec4597e6dac63fce5151128def2a6821c
 ---
 
 # Bolt: tool-guards-config-protection-6d7e2dab
