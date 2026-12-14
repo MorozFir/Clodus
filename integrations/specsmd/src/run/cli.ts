@@ -25,6 +25,7 @@ import {
   SCHEDULER_COMMANDS,
   runSchedulerCommand,
 } from "./scheduler/commands.js";
+import { runMcpCommand } from "./mcp/grant.js";
 import { runPreparedLaunch, runStart } from "./start.js";
 import { statusCommand } from "./status.js";
 import { BACKENDS, type Backend, type Env, type RunDeps } from "./types.js";
@@ -92,6 +93,13 @@ const RAW_COMMANDS: readonly RawCommand[] = [
       const io = autonomyIo(root, env, deps);
       return runAutonomyCommand(args, io);
     },
+  },
+  {
+    name: "mcp",
+    summary:
+      "Allow one denied MCP call (mcp grant --tool <name>), a human command",
+    run: (args, root, env, deps) =>
+      Promise.resolve(runMcpCommand(args, { root, now: isoNow(deps), env })),
   },
   {
     name: "decide-allowed",
