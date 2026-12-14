@@ -2,7 +2,7 @@
 id: tool-guards-mcp-grant-6d7e2dab
 unit: tool-guards
 intent: harness-guards-6d7e2dab
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - mcp-one-shot-grant
@@ -22,6 +22,7 @@ owned_paths:
   - integrations/specsmd/src/run/mcp/**
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/src/bin/aidlc-run.ts
+  - integrations/specsmd/src/git/**
   - .gitignore
 requires_units: []
 blocks: true
@@ -66,3 +67,5 @@ Let a human allow one denied call. Requirements are in `memory-bank/intents/harn
 ## Dependencies
 
 - tool-guards-mcp-policy-6d7e2dab
+
+Coordinator note 2026-12-14: process simplified by the developer (simple-construction-bolt). Also fix deferred finding f-b7b176bf63c4 of tool-guards-config-protection-6d7e2dab: aidlc-git integrate returns for session bolts before the check-config refusal; run the refusal first.

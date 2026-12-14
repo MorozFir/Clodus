@@ -22,6 +22,7 @@ requires_bolts:
   - tool-guards-mcp-grant-6d7e2dab
   - integration-suite-run-6d7e2dab
   - tool-guards-config-protection-6d7e2dab
+  - harness-followups-event-log-switch-6d7e2dab
   - commit-scans-secrets-6d7e2dab
   - commit-scans-content-6d7e2dab
   - cost-visibility-reporting-6d7e2dab
