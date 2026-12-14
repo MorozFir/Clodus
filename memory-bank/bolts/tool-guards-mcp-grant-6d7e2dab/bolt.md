@@ -45,6 +45,12 @@ models:
     rationale: score 8 (2+2+2+2), risk public-interface, security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/tool-guards-mcp-grant-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-tool-guards-mcp-grant-6d7e2dab
+  base_commit: 3c60ebadb6e9190562f8985c5f1087b30f44b759
 ---
 
 # Bolt: tool-guards-mcp-grant-6d7e2dab

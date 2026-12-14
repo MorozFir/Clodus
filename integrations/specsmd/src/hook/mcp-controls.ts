@@ -4,6 +4,7 @@ import { ALLOW, deny, type Decision } from "./types.js";
 
 const CONTROLS = [
   "memory-bank/mcp-policy.yaml",
+  ".clodus/mcp-grants.json",
   ".claude/settings.json",
   ".codex/hooks.json",
   ".codex/config.toml",
