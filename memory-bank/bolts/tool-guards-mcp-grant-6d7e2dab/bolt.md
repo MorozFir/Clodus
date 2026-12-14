@@ -22,7 +22,8 @@ owned_paths:
   - integrations/specsmd/src/run/mcp/**
   - integrations/specsmd/src/hook/bash-rules.ts
   - integrations/specsmd/src/bin/aidlc-run.ts
-  - integrations/specsmd/src/git/**
+  - integrations/specsmd/src/git/finish/**
+  - integrations/specsmd/src/git/commands/integrate*.ts
   - .gitignore
 requires_units: []
 blocks: true

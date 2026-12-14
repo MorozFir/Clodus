@@ -15,8 +15,16 @@ requires_bolts: []
 enables_bolts:
   - guards-docs-sync-6d7e2dab
 owned_paths:
-  - integrations/specsmd/src/**
-  - integrations/specsmd/test/**
+  - integrations/specsmd/src/run/execution-config*.ts
+  - integrations/specsmd/src/run/finish*.ts
+  - integrations/specsmd/src/run/integration*.ts
+  - integrations/specsmd/src/run/questions/**
+  - integrations/specsmd/src/autonomy/**
+  - integrations/specsmd/src/metrics/**
+  - integrations/specsmd/src/models/**
+  - integrations/specsmd/src/hook/worker-profile*.ts
+  - integrations/specsmd/src/gate/loop/**
+  - integrations/specsmd/src/git/commands/finish*.ts
   - memory-bank/execution.yaml
   - docs/en/**
   - docs/ru/**
