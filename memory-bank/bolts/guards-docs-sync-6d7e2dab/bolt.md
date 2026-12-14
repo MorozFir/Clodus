@@ -3,14 +3,17 @@ id: guards-docs-sync-6d7e2dab
 unit: guards-docs
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - guards-documentation
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-14T20:00:00.000Z
+completed: "2026-12-14T19:44:29Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
+  - test
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
