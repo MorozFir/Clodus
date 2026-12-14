@@ -42,8 +42,18 @@ next command, guard check or hook run, without code changes.
 | `name_max_length` | positive integer | `120` | Maximum length of branch names; longer names are refused with the id to shorten, never truncated |
 | `commit` | mapping | see 3.2 | Commit and MR/PR text rules |
 | `merge_request` | mapping | see 3.4 | Size limits of the generated MR/PR body |
+| `suite` | mapping | see below | Project suite of `aidlc-git integrate` and `intent finish` |
 
 Branch names (`target_branch`, `base_branch`, `protected_branches`, `remote`) must match `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
+
+`suite` keys:
+
+| Key | Type | Default | Effect |
+|-----|------|---------|--------|
+| `suite.commands` | list of argument arrays | `[[make, check], [npm, run, check]]` | Commands run in order, without a shell, in the topic worktree after each `integrate` merge and before `intent finish`; the run stops at the first failure. `make check` also tests the separate module `bench/search`. Each command runs under the shared test-run lock with `timeouts.command_ms` of `memory-bank/verification.yaml` (`AIDLC_GATE_COMMAND_TIMEOUT_MS` overrides it) |
+| `suite.trusted_ignored_paths` | list of paths | none | Ignored untracked paths (for example `node_modules/`) that do not make the topic worktree count as changed; tracked modifications are never trusted |
+
+`make audit` is not part of the suite, because it needs network access ([Harness guards](../guards.md), section 3).
 
 ### 3.2 commit
 

@@ -2,11 +2,11 @@
 id: guards-documentation
 unit: guards-docs
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-11-06T15:43:38Z
+created: 2026-11-06T15:43:38.000Z
 assigned_bolt: guards-docs-sync-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: guards-documentation

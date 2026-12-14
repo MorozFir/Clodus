@@ -144,6 +144,12 @@ Parallel execution:
 - [Process metrics](docs/en/metrics/guide.md): `aidlc-metrics intent`, `range`, `report`, metric list, question
   latency, baseline report.
 
+Guards:
+
+- [Harness guards](docs/en/guards.md): index of the guards, `make audit`, pinned image, dependency review, accepted limits.
+- [Cost visibility](docs/en/cost-visibility.md): per-bolt cost warning, cache accounting.
+- [Approval binding](docs/en/approval-binding.md): approvals and answers bound to the SHA-256 of the reviewed file.
+
 ## Git workflow
 
 Every git operation of the AI-DLC lifecycle runs through the `aidlc-git` command and stays within the Gitflow rules of the

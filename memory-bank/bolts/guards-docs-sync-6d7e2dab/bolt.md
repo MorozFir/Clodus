@@ -3,14 +3,17 @@ id: guards-docs-sync-6d7e2dab
 unit: guards-docs
 intent: harness-guards-6d7e2dab
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - guards-documentation
-created: 2026-11-06T15:43:38Z
-started: null
-completed: null
+created: 2026-11-06T15:43:38.000Z
+started: 2026-12-14T20:00:00.000Z
+completed: "2026-12-14T19:44:29Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
+  - test
 requires_bolts:
   - harness-followups-boundary-fixes-6d7e2dab
   - harness-followups-hardening-6d7e2dab
@@ -51,6 +54,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/guards-docs-sync-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-guards-docs-sync-6d7e2dab
+  base_commit: 86f45f48aa4510c432a47e44f9ded1f2dd6f0f31
 ---
 
 # Bolt: guards-docs-sync-6d7e2dab
