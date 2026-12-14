@@ -51,6 +51,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/guards-docs-sync-6d7e2dab
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-guards-docs-sync-6d7e2dab
+  base_commit: 86f45f48aa4510c432a47e44f9ded1f2dd6f0f31
 ---
 
 # Bolt: guards-docs-sync-6d7e2dab

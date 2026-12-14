@@ -57,12 +57,33 @@ the hook works in every linked worktree. When the package is not built, the hook
 | Hook | Check | Refusal rule |
 |------|-------|--------------|
 | `commit-msg` | The message file passes the `commit:` rules, with the cleanup mode that git applies (comment lines, scissors line) | `commit-message` |
-| `pre-commit` | The checked-out branch is not protected and its name is a topic, release, hotfix or bolt branch name; a detached `HEAD` (rebase, bisect) is accepted | `protected-branch`, `branch-name` |
+| `pre-commit` | The checked-out branch is not protected and its name is a topic, release, hotfix or bolt branch name; a detached `HEAD` (rebase, bisect) is accepted. The added lines of the staged diff pass the commit scans of section 4.1 | `protected-branch`, `branch-name`, `secret`, `unicode`, `personal-path` |
 | `pre-push` | For each updated branch ref: deleting a protected branch, pushing to a protected branch or to a branch with an invalid name, and every update that is not a fast-forward (the remote commit must be present locally and an ancestor of the pushed commit) | `protected-branch`, `branch-name`, `force-push` |
 
 Refusals are printed as `git hook [<rule>]: <reason>` on stderr. A hook exits `0` when it accepts, `1` when it refuses or
 fails (an invalid `git.yaml`, a missing repository, an evaluation error) and `2` on a usage error. Tags and other refs are
 not checked by `pre-push`. The hooks never install themselves: nothing is installed by `npm ci`, the build or a skill.
+
+### 4.1 Commit scans
+
+`pre-commit` scans the added lines of the staged diff. Every refusal prints `git hook [<rule>]: <reason>`, then one line
+`<file>:<line>: <finding>` per match. A matched value is never printed, and a path that itself has the shape of a secret is
+printed as `(path withheld)`. A scan that cannot read the rule catalog, the allow-list or the index refuses the commit.
+
+| Rule | Checked | Scope | Printed |
+|------|---------|-------|---------|
+| `secret` | Rule set of `internal/research/guard/secret-rules.json`, shared by the Go guard and the TypeScript hook; a shared fixture test keeps both in step | Every staged path except the reviewed allow-list | file, line, rule id |
+| `unicode` | Bidirectional controls and zero-width characters (U+061C, U+200B to U+200F, U+202A to U+202E, U+2060, U+2066 to U+2069, U+FEFF); Cyrillic and other ordinary text pass | `.claude/`, `.codex/`, `.specsmd/`, `agents/`, `memory-bank/standards/`, files named `CLAUDE.md` | file, line, code point `U+XXXX` |
+| `personal-path` | `/home/<name>`, `/Users/<name>`, `C:\Users\<name>`; placeholders such as `<name>`, `$USER`, `user` pass | `docs/`, `README*.md`, `.claude/`, `agents/`, `deploy/`, `scripts/`; `memory-bank/` is not scanned because it records worktree paths | file, line |
+
+Reviewed sample paths are excluded from the `secret` rule only, through `memory-bank/secret-scan-allow.yaml` (schema
+`secret-scan-allow/v1`, a list `paths` of entries with `path` and a non-empty `reason`). A path is a literal
+repository-relative file or directory without `.`, `..` or empty components; the file is read from the index, and a
+malformed file refuses the commit.
+
+When `gitleaks` of the pinned version 8.24.2 is on `PATH`, it scans the same staged changes with its default rules and the
+allow-list paths; its output is withheld, because it may quote a secret. A finding or a failure of it refuses the commit.
+When it is absent or of another version, the hook prints one notice and the built-in rules alone decide.
 
 ## 5. Installation and removal
 
