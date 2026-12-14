@@ -6,6 +6,7 @@ import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkMcpControl } from "./mcp-controls.js";
 import { patchTargets } from "./mcp-patch.js";
+import { consumeMcpGrant, grantCommand } from "./mcp-grant.js";
 import {
   MCP_POLICY_PATH,
   loadMcpPolicy,
@@ -122,11 +123,20 @@ export async function preToolUse(
         );
       }
       const patterns = loadMcpPolicy(root);
-      return patterns.some((pattern) => matchesMcpPattern(toolName, pattern))
-        ? ALLOW
-        : deny(
-            `${toolName}: not listed in ${MCP_POLICY_PATH}; MCP write is denied`,
-          );
+      if (patterns.some((pattern) => matchesMcpPattern(toolName, pattern))) {
+        return ALLOW;
+      }
+      // EN: A one-shot grant applies only to the main session: never to a worker or a subagent.
+      // RU: Одноразовое разрешение действует только в основной сессии: не для рабочего и не для субагента.
+      if (
+        !isWorkerMarked(input, env.vars ?? {}) &&
+        consumeMcpGrant(root, toolName, env.now())
+      ) {
+        return ALLOW;
+      }
+      return deny(
+        `${toolName}: not listed in ${MCP_POLICY_PATH}; MCP write is denied; to allow this one call, a human runs in the terminal: !${grantCommand(toolName)}`,
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return deny(

@@ -415,6 +415,7 @@ async function integrateSession(
   options: Options,
   topic: ResolvedTopic,
   status: string | undefined,
+  baseCommit: string | undefined,
 ): Promise<CommandOutcome> {
   const id = options.target.id;
   if (options.resume) {
@@ -428,6 +429,17 @@ async function integrateSession(
     );
   }
   await assertNoActiveLoop(topic, options, "nothing changed");
+  // EN: Topic commits since `base_commit` are judged against `owned_paths` of the record at `base_commit`.
+  // RU: Коммиты topic после `base_commit` проверяются по `owned_paths` записи в `base_commit`.
+  if (baseCommit !== undefined && baseCommit !== "") {
+    await assertCheckConfigsOwned(
+      defaultGitRun,
+      topic,
+      id,
+      await branchChanges(defaultGitRun, topic.worktree, baseCommit, "HEAD"),
+      baseCommit,
+    );
+  }
   const text = `bolt ${id} is a complete session bolt on ${topic.topic}: its work is on the topic branch, no merge is needed`;
   return {
     result: {
@@ -828,7 +840,13 @@ async function integrate(
     session?.intent === options.intent &&
     session.git?.["branch"] === topic.topic
   ) {
-    return integrateSession(options, topic, session.status);
+    const base = session.git["base_commit"];
+    return integrateSession(
+      options,
+      topic,
+      session.status,
+      typeof base === "string" ? base : undefined,
+    );
   }
   const resolved = await resolveWorkBranch(
     environment,

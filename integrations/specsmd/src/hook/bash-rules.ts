@@ -252,7 +252,7 @@ const SOURCE_WORDS = new Set(["source", "."]);
 const APPROVAL_OPTION = /^--(?:approved-by|decided-by)(?:=|$)/;
 // EN: `aidlc-run` commands that answer or route a question; only the coordinator session runs them.
 // RU: Команды `aidlc-run`, отвечающие на вопрос или распределяющие его; их выполняет только сессия координатора.
-const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox"]);
+const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox", "mcp"]);
 /**
  * EN: Options of a command that runs the command given in its arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`,
  * EN: `node <script>`), as words or as a command string (`script -qc "<line>"`, `su -c "<line>"`, `ssh host "<line>"`).
@@ -1552,6 +1552,26 @@ function levelRoots(cwd: string | null, ctx: DecisionContext): string[] | null {
   return roots;
 }
 
+// EN: Deny reason for `aidlc-run mcp ...` (or a command word known only at run time) from any agent: a grant is a human
+// EN: decision, so the developer runs it from the terminal with the `!` prefix.
+// RU: Причина запрета для `aidlc-run mcp ...` (или слова команды, известного только при запуске) от любого агента:
+// RU: разрешение - решение человека, поэтому разработчик запускает его в терминале с префиксом `!`.
+function grantProblem(invocation: Invocation): string | null {
+  const { args } = invocation;
+  const words = commandWordPositions(args).map(
+    (position) => args[position] ?? "",
+  );
+  if (words.includes("mcp")) {
+    return fromTerminal("aidlc-run mcp grant allows one denied MCP call");
+  }
+  if (words.some((word) => EXPANDING.test(word))) {
+    return fromTerminal(
+      "aidlc-run with a command word known only at run time may grant an MCP call",
+    );
+  }
+  return null;
+}
+
 // EN: Raise guard for one `aidlc-run` invocation, run for every caller.
 // RU: Защита от повышения уровня для одного вызова `aidlc-run`, выполняется для любого вызывающего.
 async function levelProblem(
@@ -1559,6 +1579,10 @@ async function levelProblem(
   cwd: string | null,
   ctx: DecisionContext,
 ): Promise<string | null> {
+  const granted = grantProblem(invocation);
+  if (granted !== null) {
+    return granted;
+  }
   const args = levelSetArguments(invocation);
   if (args === null || typeof args === "string") {
     return args;
