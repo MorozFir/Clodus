@@ -23,6 +23,7 @@ const DEFAULTS = {
   orca_required: {},
   accept_coordinator_prompts: false,
   subagent_resume: true,
+  audit_log: "on",
   cost: { warn_usd_per_bolt: 20 },
 };
 
@@ -115,6 +116,7 @@ describe("loadExecutionConfig", () => {
       },
       accept_coordinator_prompts: true,
       subagent_resume: false,
+      audit_log: "on",
       cost: { warn_usd_per_bolt: 1.25 },
     });
   });

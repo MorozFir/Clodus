@@ -1,5 +1,6 @@
 // EN: Append-only log of run records: validation, serialization, single-write append and reading.
 // RU: Журнал записей запусков только на добавление: проверка, сериализация, добавление одной записью и чтение.
+import { auditLogEnabledFor } from "../../shared/audit-log.js";
 import { constants } from "node:fs";
 import { lstat, open, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -309,6 +310,9 @@ export async function appendRunRecord(
   const checked = validateRunRecord(candidate);
   if (!checked.ok) {
     throw new ModelConfigError(file, checked.issues);
+  }
+  if (!(await auditLogEnabledFor(file))) {
+    return checked.value;
   }
   const line = Buffer.from(serializeRunRecord(checked.value), "utf8");
   if (line.length > MAX_LINE_BYTES) {

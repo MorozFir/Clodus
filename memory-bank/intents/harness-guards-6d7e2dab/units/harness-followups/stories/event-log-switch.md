@@ -2,11 +2,11 @@
 id: event-log-switch
 unit: harness-followups
 intent: harness-guards-6d7e2dab
-status: draft
+status: complete
 priority: must
-created: 2026-12-14T20:30:00Z
+created: 2026-12-14T20:30:00.000Z
 assigned_bolt: harness-followups-event-log-switch-6d7e2dab
-implemented: false
+implemented: true
 ---
 
 # Story: event-log-switch
