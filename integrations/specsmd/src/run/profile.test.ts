@@ -303,6 +303,74 @@ async function directRules(
   return { ...profile.permissions, root };
 }
 
+describe("worker profile: edit-only path rules", () => {
+  it("edit-only-path-rules#AC-1 allow and deny of a generated profile contain no Write( entry", async () => {
+    // EN: Arrange: a directly built profile and a profile written by a started run.
+    // RU: Подготовка: напрямую построенный профиль и профиль, записанный запущенным запуском.
+    const direct = await directRules();
+    const fixture = makeRunFixture();
+    const result = await startBolt(fixture, B.simple, "orca");
+    const started = readProfile(result["permission_profile"]);
+
+    // EN: Act and assert: every allow and deny list has no `Write(...)` path rule.
+    // RU: Действие и проверка: ни в одном списке allow и deny нет правила пути `Write(...)`.
+    for (const rules of [direct, started]) {
+      for (const rule of [...rules.allow, ...rules.deny]) {
+        expect(rule.startsWith("Write("), rule).toBe(false);
+      }
+      expect(
+        [...rules.allow, ...rules.deny].filter((rule) =>
+          rule.startsWith("Write("),
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it("edit-only-path-rules#AC-2 every allow and deny path pattern keeps its Edit( rule", async () => {
+    // EN: Arrange: the guarded path patterns of the worktree and of the coordinator root.
+    // RU: Подготовка: защищённые шаблоны путей worktree и корня координатора.
+    const rules = await directRules();
+    const worktree = join(rules.root, "wt");
+    const boltDir = `${worktree}/memory-bank/bolts/${DIRECT_BOLT}`;
+    const unitDir = `memory-bank/intents/${INTENT}/units/demo-unit`;
+    const verificationDir = `memory-bank/bolts/${DIRECT_BOLT}/verification`;
+    const gateFiles = [
+      "state.json",
+      "findings.json",
+      "test-lock.json",
+      "conflicts.json",
+      "gates/**",
+    ];
+    const allowPatterns = [
+      boltDir,
+      `${boltDir}/**`,
+      `${worktree}/src/**`,
+      `${worktree}/${unitDir}`,
+      `${worktree}/${unitDir}/**`,
+    ];
+    const denyPatterns = [
+      ...new Set(
+        [worktree, rules.root].flatMap((base) => [
+          ...gateFiles.map((file) => `${base}/${verificationDir}/${file}`),
+          `${base}/.claude/**`,
+          `${base}/memory-bank/intents/${INTENT}/run-state.json`,
+        ]),
+      ),
+    ];
+
+    // EN: Act and assert: every old Write path pattern is present as its Edit rule.
+    // RU: Действие и проверка: каждый прежний шаблон пути Write присутствует как правило Edit.
+    for (const pattern of allowPatterns) {
+      expect(rules.allow, pattern).toContain(`Edit(/${pattern})`);
+      expect(rules.allow, pattern).not.toContain(`Write(/${pattern})`);
+    }
+    for (const pattern of denyPatterns) {
+      expect(rules.deny, pattern).toContain(`Edit(/${pattern})`);
+      expect(rules.deny, pattern).not.toContain(`Write(/${pattern})`);
+    }
+  });
+});
+
 // EN: The completion command of the brief: `node` with the absolute completion script of the coordinator root.
 // RU: Команда завершения из задания: `node` с абсолютным скриптом завершения корня координатора.
 const completeCommand = (root: string, bolt: string): string =>
