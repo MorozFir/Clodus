@@ -1,8 +1,8 @@
 ---
 intent: autonomous-publish-3bf017c1
 created: 2026-12-15T16:52:10Z
-completed: null
-status: in-progress
+completed: 2026-12-15T17:05:29Z
+status: complete
 ---
 
 # Inception Log: autonomous-publish-3bf017c1
@@ -41,9 +41,31 @@ status: in-progress
 | 2026-12-15T16:52:10Z | Merge condition: local suite green on the topic tip and CI checks of the MR/PR green | Developer choice at intent creation | Yes |
 | 2026-12-15T16:52:10Z | Intent autonomy level: `autonomous` (raise pending, run by the developer from the terminal) | Developer choice at intent creation | Yes |
 
-| 2026-12-15 | Worker-role refusal of `aidlc-git` placed in bolt `publish-merge-command-3bf017c1`; `autonomous-guard-rules-3bf017c1` requires it | Tool-level enforcement point integrated before the text guard; no `owned_paths` overlap | Pending CP3 |
+| 2026-12-15 | Worker-role refusal of `aidlc-git` placed in bolt `publish-merge-command-3bf017c1`; `autonomous-guard-rules-3bf017c1` requires it | Tool-level enforcement point integrated before the text guard; no `owned_paths` overlap | Yes (CP3) |
+
+| 2026-12-15 | Code bolts keep `tdd-verified-construction-bolt` (CLAUDE.md section 7) | Change grants remote write to the agent | Yes (CP3) |
 
 ## Scope Changes
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+
+## Ready for Construction
+
+**Checklist**:
+- [x] All requirements documented
+- [x] System context defined
+- [x] Units decomposed
+- [x] Stories created for all units
+- [x] Bolts planned
+- [x] Human review complete
+
+## Next Steps
+
+1. Begin Construction Phase
+2. Start with Unit: publish-merge (bolt `publish-merge-command-3bf017c1`)
+3. Execute: `/specsmd-construction-agent --intent="autonomous-publish-3bf017c1"`
+
+## Dependencies
+
+publish-merge-command-3bf017c1 -> autonomous-guard-rules-3bf017c1 -> delivery-docs-guide-3bf017c1
