@@ -2,7 +2,7 @@
 id: verifier-registry-selection-5036d961
 unit: verifier-registry
 intent: free-model-routing-5036d961
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - custom-verifier-registry

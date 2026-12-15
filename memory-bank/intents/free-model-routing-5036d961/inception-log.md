@@ -33,6 +33,8 @@ errors with a cooldown.
   new verifiers. FR-8, FR-9, unit `verifier-registry`, stories custom-verifier-registry, verifier-selection,
   verifier-create-skill; bolts `verifier-registry-selection-5036d961` (tdd, high, risk security+public-interface) and
   `verifier-registry-create-skill-5036d961` (simple, low). `required_roles` default `[security]`.
+- 2026-12-15 developer: bolts of unit `verifier-registry` run as `simple-construction-bolt` (type override in
+  `verifier-registry-selection-5036d961/bolt.md`; no TDD gate, targeted tests, full suite at the intent boundary).
 
 ## Summary
 
