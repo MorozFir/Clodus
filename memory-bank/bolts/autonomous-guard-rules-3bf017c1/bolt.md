@@ -36,6 +36,15 @@ models:
     rationale: score 7 (2+1+2+2), risk public-interface, security -> high
     override_reason: null
   pin: null
+verification:
+  stub_files:
+    - integrations/specsmd/src/autonomy/publish-policy.ts
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/autonomous-guard-rules-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-autonomous-guard-rules-3bf017c1
+  base_commit: 821bc13906446fc454f090c90e0e96f2ec4cfc6f
 ---
 
 # Bolt: autonomous-guard-rules-3bf017c1
