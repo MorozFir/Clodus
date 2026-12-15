@@ -57,4 +57,8 @@ export interface RunRecord {
   readonly failure: FailureKind | null;
   readonly usage: RunUsage;
   readonly cost_usd: number | null;
+  // EN: Set on a run that continued a failed free run: `opencode/<model>` of the attempt and the class of its error.
+  // RU: Задано у запуска, продолжившего неудавшийся бесплатный запуск: `opencode/<model>` попытки и класс ее ошибки.
+  readonly fallback_from?: string;
+  readonly fallback_reason?: string;
 }

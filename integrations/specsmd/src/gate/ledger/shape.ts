@@ -24,7 +24,13 @@ export type Shape = Common &
     | { kind: "number"; min?: number; max?: number; integer?: boolean }
     | { kind: "boolean" }
     | { kind: "array"; items: Shape; minItems?: number }
-    | { kind: "object"; fields: Record<string, Field> }
+    | {
+        kind: "object";
+        fields: Record<string, Field>;
+        // EN: Keys outside `fields` whose name matches `key` are checked with `shape` and kept; other keys are dropped.
+        // RU: Ключи вне `fields`, имя которых соответствует `key`, проверяются по `shape` и сохраняются; прочие отбрасываются.
+        extra?: { key: RegExp; shape: Shape };
+      }
     | { kind: "literal"; value: string }
   );
 
@@ -76,7 +82,7 @@ export const arr = (
 });
 export const obj = (
   fields: Record<string, Field>,
-  options: Common = {},
+  options: Common & { extra?: { key: RegExp; shape: Shape } } = {},
 ): Shape => ({
   kind: "object",
   fields,
@@ -199,6 +205,26 @@ export function checkShape(
         );
         if (normalized !== undefined) {
           result[key] = normalized;
+        }
+      }
+      if (shape.extra !== undefined) {
+        for (const key of Object.keys(record)) {
+          if (
+            Object.hasOwn(shape.fields, key) ||
+            record[key] === undefined ||
+            !shape.extra.key.test(key)
+          ) {
+            continue;
+          }
+          const normalized = checkShape(
+            shape.extra.shape,
+            record[key],
+            child(path, key),
+            issues,
+          );
+          if (normalized !== undefined) {
+            result[key] = normalized;
+          }
         }
       }
       return issues.length === before ? result : undefined;

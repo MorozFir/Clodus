@@ -2,6 +2,8 @@
 // RU: Проверка покрытия, связывающая каталог с типами болтов, навыками и определениями ролей.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
+import { readCustomVerifiers } from "../../gate/verifiers/registry.js";
+import { customVerifierStage } from "./catalogue.js";
 import { ROLE_PREFIX, roleStageKey } from "./definition.js";
 import type { Catalogue, CoverageResult } from "./types.js";
 
@@ -161,15 +163,26 @@ export function checkCoverage(options: {
   const exempt = options.exempt ?? ORPHAN_EXEMPT_KEYS;
   const mapped = new Set<string>();
   const unmapped: string[] = [];
+  // EN: Definitions and stages of the custom verifiers of the project registry.
+  // RU: Определения и стадии пользовательских верификаторов реестра проекта.
+  const custom = new Map<string, string>(
+    readCustomVerifiers(options.root).map((entry) => [
+      `${AGENTS}/${entry.agent}.md`,
+      customVerifierStage(entry.id),
+    ]),
+  );
   for (const id of sourceIds(options.root)) {
     const key = Object.hasOwn(STAGE_MAPPING, id)
       ? STAGE_MAPPING[id]
-      : undefined;
+      : custom.get(id);
     if (key === undefined) {
       unmapped.push(id);
     } else {
       mapped.add(key);
     }
+  }
+  for (const stage of custom.values()) {
+    mapped.add(stage);
   }
   const known = new Set(Object.keys(options.catalogue.stages));
   return {

@@ -31,10 +31,8 @@ import {
   LENSES,
   ORIGINS,
   PREVIOUS_STATES,
-  REPORTERS,
   REPRO_KINDS,
   RESOLUTION_KINDS,
-  ROLES,
   ROUND_ROLE_STATES,
   SEVERITIES,
   SEVERITY_ADJUSTMENTS,
@@ -49,6 +47,7 @@ import {
   type Report,
   type Verdict,
 } from "./types.js";
+import { ROLE_ID_PATTERN } from "../verifiers/registry.js";
 
 // EN: Validation of verifier reports, refuter verdicts and the ledger (design 8.1, 5.6, 8.3). The structural layer is
 //     exactly what the published JSON Schemas express; the context layer adds checks that need the bolt or the tree.
@@ -81,6 +80,9 @@ export interface VerdictContext {
 }
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// EN: A reporter is a role id or the gate.
+// RU: Источник - идентификатор роли или гейт.
+const REPORTER_PATTERN = /^(?:gate|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
 export const FINDING_ID_PATTERN = "^f-[0-9a-f]{12}(?:-r[0-9]+)?$";
 export const FILE_PATH_PATTERN =
   "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/.*)?$).+$";
@@ -159,7 +161,7 @@ const reportShape = obj({
   schema: required(lit(FINDINGS_SCHEMA)),
   bolt: required(str({ pattern: KEBAB })),
   round: required(round()),
-  role: required(enumOf(ROLES)),
+  role: required(str({ pattern: ROLE_ID_PATTERN })),
   base_commit: required(str({ minLength: 1 })),
   reviewed_tree: required(str({ minLength: 1 })),
   coverage: required(
@@ -470,7 +472,7 @@ const ledgerFindingShape = obj({
   id: required(findingId()),
   fingerprint: required(str({ pattern: /^[0-9a-f]{64}$/ })),
   group: required(str({ pattern: /^[0-9a-f]{12}$/ })),
-  reporters: required(arr(enumOf(REPORTERS), { minItems: 1 })),
+  reporters: required(arr(str({ pattern: REPORTER_PATTERN }), { minItems: 1 })),
   first_round: required(round()),
   last_seen_round: required(round()),
   baseline_state: required(enumOf(BASELINE_STATES)),
@@ -534,11 +536,19 @@ const ledgerShape = obj({
       obj({
         round: required(round()),
         roles: required(
-          obj({
-            security: optional(enumOf(ROUND_ROLE_STATES)),
-            functional: optional(enumOf(ROUND_ROLE_STATES)),
-            "edge-case": optional(enumOf(ROUND_ROLE_STATES)),
-          }),
+          obj(
+            {
+              security: optional(enumOf(ROUND_ROLE_STATES)),
+              functional: optional(enumOf(ROUND_ROLE_STATES)),
+              "edge-case": optional(enumOf(ROUND_ROLE_STATES)),
+            },
+            {
+              extra: {
+                key: ROLE_ID_PATTERN,
+                shape: enumOf(ROUND_ROLE_STATES),
+              },
+            },
+          ),
         ),
         decision: optional(enumOf(DECISIONS)),
         reasons: optional(arr(str({ minLength: 1 }))),

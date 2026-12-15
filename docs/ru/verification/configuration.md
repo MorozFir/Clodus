@@ -518,3 +518,4 @@ AIDLC_LOG_LEVEL=debug integrations/specsmd/bin/aidlc-gate complete-check --bolt 
 - [Роли верификаторов и исполнителей](roles.md)
 - [Методология AI-DLC](../aidlc/methodology.md)
 - [Обзор проекта](../../../README.ru.md)
+- [Реестр верификаторов и выбор ролей](registry.md)

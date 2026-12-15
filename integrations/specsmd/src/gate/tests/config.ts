@@ -7,6 +7,14 @@ import { parse as parseYaml } from "yaml";
 import { AidlcError } from "../../shared/errors.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { readFrontmatter } from "../../shared/frontmatter.js";
+import {
+  BUILTIN_ROLES,
+  DEFAULT_REQUIRED_ROLES,
+  checkRoleList,
+  orderRoles,
+  parseCustomVerifiers,
+  selectRoles,
+} from "../verifiers/registry.js";
 import { canonicalJson } from "./canonical-json.js";
 import { resolveGateRefuters } from "./refuter-precedence.js";
 import {
@@ -114,6 +122,9 @@ const TOP_LEVEL_KEYS = [
   "blocking",
   "checkpoints",
   "exclusions",
+  "verifiers",
+  "default_roles",
+  "required_roles",
   // EN: Execution environment setting, read by `command-timeout.ts` at every run and left out of the snapshot.
   // RU: Параметр среды выполнения; читается `command-timeout.ts` при каждом запуске и не входит в снимок.
   "timeouts",
@@ -375,6 +386,9 @@ interface ValidatedSections<L> {
   readonly blocking: VerificationConfig["blocking"];
   readonly checkpoints: VerificationConfig["checkpoints"];
   readonly exclusions: VerificationConfig["exclusions"];
+  readonly verifiers: VerificationConfig["verifiers"];
+  readonly default_roles: VerificationConfig["default_roles"];
+  readonly required_roles: VerificationConfig["required_roles"];
 }
 
 // EN: Validates the `loop` section; one validator for the project config and one for snapshots.
@@ -652,7 +666,53 @@ function validateSections<L>(
       });
     }
   }
-  return { thresholds, mutation, loop, blocking, checkpoints, exclusions };
+  const registryProblems: string[] = [];
+  const verifiers = parseCustomVerifiers(
+    raw.verifiers,
+    "verifiers",
+    registryProblems,
+  );
+  const defaultRoles =
+    raw.default_roles === undefined
+      ? [...BUILTIN_ROLES]
+      : checkRoleList(
+          raw.default_roles,
+          "default_roles",
+          verifiers,
+          registryProblems,
+        );
+  const requiredRoles =
+    raw.required_roles === undefined
+      ? [...DEFAULT_REQUIRED_ROLES]
+      : requiredRoleList(raw.required_roles, verifiers, registryProblems);
+  for (const problem of registryProblems) {
+    const split = problem.indexOf(": ");
+    issues.add(problem.slice(0, split), problem.slice(split + 2));
+  }
+  return {
+    thresholds,
+    mutation,
+    loop,
+    blocking,
+    checkpoints,
+    exclusions,
+    verifiers,
+    default_roles: defaultRoles,
+    required_roles: requiredRoles,
+  };
+}
+
+// EN: `required_roles`: registered role ids; an empty list means no role is required.
+// RU: `required_roles`: зарегистрированные идентификаторы ролей; пустой список означает, что обязательных ролей нет.
+function requiredRoleList(
+  value: unknown,
+  verifiers: VerificationConfig["verifiers"],
+  problems: string[],
+): string[] {
+  if (Array.isArray(value) && value.length === 0) {
+    return [];
+  }
+  return checkRoleList(value, "required_roles", verifiers, problems);
 }
 
 // EN: A validated config whose `loop` has the shape `L` of its loop validator.
@@ -784,9 +844,16 @@ function normalizeOverride(override: unknown): {
   profile: string | undefined;
   globs: Json;
   stubFiles: unknown;
+  roles: unknown;
 } {
   if (override === undefined || override === null) {
-    return { sections: {}, profile: undefined, globs: {}, stubFiles: [] };
+    return {
+      sections: {},
+      profile: undefined,
+      globs: {},
+      stubFiles: [],
+      roles: undefined,
+    };
   }
   if (!isRecord(override)) {
     throw new ConfigError("bolt verification override must be a mapping");
@@ -795,8 +862,11 @@ function normalizeOverride(override: unknown): {
   const globs: Json = {};
   let profile: string | undefined;
   let stubFiles: unknown = [];
+  let roles: unknown;
   for (const [key, value] of Object.entries(override)) {
-    if (key === "profile") {
+    if (key === "roles") {
+      roles = value;
+    } else if (key === "profile") {
       if (typeof value !== "string") {
         throw new ConfigError("override.profile must be a string");
       }
@@ -828,7 +898,7 @@ function normalizeOverride(override: unknown): {
       throw new ConfigError(`override: unknown key "${key}"`);
     }
   }
-  return { sections, profile, globs, stubFiles };
+  return { sections, profile, globs, stubFiles, roles };
 }
 
 function pickProfile(
@@ -875,6 +945,7 @@ export function resolveEffectiveConfig(
     profile: requested,
     globs,
     stubFiles,
+    roles: requestedRoles,
   } = normalizeOverride(options.override);
   const merged = mergeDeep(
     JSON.parse(JSON.stringify(config)) as Json,
@@ -907,6 +978,17 @@ export function resolveEffectiveConfig(
   if (issues.list.length > 0) {
     throw new ConfigError(`bolt override: ${issues.list.join("; ")}`);
   }
+  const selection = selectRoles({
+    custom: validated.verifiers,
+    defaultRoles: validated.default_roles,
+    requiredRoles: validated.required_roles,
+    requested: requestedRoles,
+  });
+  if (selection.problems.length > 0) {
+    throw new ConfigError(
+      `verifier selection refused:\n- ${selection.problems.join("\n- ")}`,
+    );
+  }
   return {
     schema: "aidlc-verification/v1",
     profile: name,
@@ -920,6 +1002,7 @@ export function resolveEffectiveConfig(
     checkpoints: validated.checkpoints,
     exclusions: validated.exclusions,
     stub_files: stubs,
+    verifiers: { custom: validated.verifiers, roles: selection.roles },
   };
 }
 
@@ -1067,6 +1150,7 @@ export function parseSnapshot(text: string): EffectiveConfig {
       blocking: raw.blocking,
       checkpoints: raw.checkpoints,
       exclusions: raw.exclusions,
+      ...(isRecord(raw.verifiers) ? { verifiers: raw.verifiers.custom } : {}),
     },
     "config snapshot",
     validateSnapshotLoop,
@@ -1075,6 +1159,25 @@ export function parseSnapshot(text: string): EffectiveConfig {
   const stubs = stringList(raw.stub_files ?? [], "stub_files", issues);
   if (issues.list.length > 0) {
     throw new ConfigError(`invalid config snapshot: ${issues.list.join("; ")}`);
+  }
+  let verifiers: EffectiveConfig["verifiers"];
+  if (raw.verifiers !== undefined) {
+    if (!isRecord(raw.verifiers)) {
+      throw new ConfigError(
+        "invalid config snapshot: verifiers must be an object",
+      );
+    }
+    const problems: string[] = [];
+    const roles = checkRoleList(
+      raw.verifiers.roles,
+      "verifiers.roles",
+      validated.verifiers,
+      problems,
+    );
+    if (problems.length > 0) {
+      throw new ConfigError(`invalid config snapshot: ${problems.join("; ")}`);
+    }
+    verifiers = { custom: validated.verifiers, roles: orderRoles(roles) };
   }
   return {
     schema: "aidlc-verification/v1",
@@ -1087,6 +1190,7 @@ export function parseSnapshot(text: string): EffectiveConfig {
     checkpoints: validated.checkpoints,
     exclusions: validated.exclusions,
     stub_files: stubs,
+    ...(verifiers === undefined ? {} : { verifiers }),
   };
 }
 

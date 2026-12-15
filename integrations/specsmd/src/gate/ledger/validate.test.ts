@@ -304,9 +304,9 @@ describe("validateReport: field rules", () => {
     ).toBe(true);
   });
 
-  it("fails an unknown role, wrong schema id and a bad round", () => {
+  it("fails a malformed role, wrong schema id and a bad round", () => {
     expect(
-      paths(validateReport(rawReport("security", [], { role: "auditor" }))),
+      paths(validateReport(rawReport("security", [], { role: "Not A Role" }))),
     ).toContain("/role");
     expect(
       paths(

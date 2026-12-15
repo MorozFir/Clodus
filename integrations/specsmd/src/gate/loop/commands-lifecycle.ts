@@ -19,6 +19,7 @@ import {
   loadEffectiveConfig,
   snapshotConfig,
 } from "../tests/config.js";
+import { selectedRolesOf } from "../verifiers/registry.js";
 import { readConflicts, openConflicts } from "./conflicts.js";
 import { workSets } from "./decide.js";
 import {
@@ -212,9 +213,14 @@ export async function runInit(
     result: {
       base_commit: baseCommit,
       profile: config.profile,
+      verifiers: [...selectedRolesOf(config)],
       ...(archived === undefined ? {} : { archived }),
     },
-    lines: [`base commit: ${baseCommit}`, `profile: ${config.profile}`],
+    lines: [
+      `base commit: ${baseCommit}`,
+      `profile: ${config.profile}`,
+      `verifiers: ${selectedRolesOf(config).join(", ")}`,
+    ],
   });
 }
 
@@ -280,6 +286,7 @@ export async function runStatus(
         ? { fix_passes_used: fixPassesUsed(state) }
         : { extra_rounds_used: extraRoundsUsed(state) }),
       limits: limitsOf(state),
+      verifiers: [...selectedRolesOf(state.config)],
       budget_history: budgetHistory,
       selected_for_fix: state.selected_for_fix ?? [],
       lock_epoch: state.lock_epoch,
@@ -293,6 +300,7 @@ export async function runStatus(
       `round: ${String(state.round)}`,
       `open load-bearing: ${String(sets.loadBearing.length)}`,
       `open conflicts: ${String(open)}`,
+      `verifiers: ${selectedRolesOf(state.config).join(", ")}`,
       ...(stall === null ? [] : [`advanceable: ${stall.reason}`]),
       ...budgetLines(state),
     ],

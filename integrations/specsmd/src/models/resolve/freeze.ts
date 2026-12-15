@@ -17,7 +17,8 @@ import { ModelConfigError } from "../config/errors.js";
 import { EFFORTS, isComplexity } from "../config/scales.js";
 import { ResolutionError } from "./errors.js";
 import { LEGACY_PIN_SOURCE } from "./pin.js";
-import { resolveStage, serializeAssignment } from "./resolve.js";
+import { resolveRouted } from "./free-routing.js";
+import { serializeAssignment } from "./resolve.js";
 import type { Assignment, FrozenAssignment, ResolveContext } from "./types.js";
 
 export const ASSIGNMENT_SCHEMA = "aidlc-model-assignment/v1";
@@ -32,6 +33,9 @@ export interface FreezeOptions extends ResolveContext {
   readonly boltType: string;
   readonly force?: boolean;
   readonly now?: () => Date;
+  // EN: Project root of the cooldown state; a routable stage is frozen on the free client unless a cooldown is active.
+  // RU: Корень проекта с состоянием паузы; маршрутизируемая стадия замораживается на бесплатном клиенте, если пауза не активна.
+  readonly root?: string;
 }
 
 const ALREADY_FROZEN =
@@ -105,12 +109,22 @@ export async function freezeBolt(
       },
     ]);
   }
-  const context: ResolveContext = { ...options, frozen: null };
+  const context: ResolveContext = {
+    ...options,
+    frozen: null,
+    ...(options.bolt === undefined
+      ? {}
+      : { bolt: { ...options.bolt, type: options.boltType } }),
+  };
   const resolved: Record<string, Assignment> = {};
   const failures: { stage: string; message: string }[] = [];
   for (const stage of stages) {
     try {
-      resolved[stage] = resolveStage(context, stage);
+      resolved[stage] = resolveRouted(
+        context,
+        stage,
+        options.root === undefined ? {} : { root: options.root },
+      ).assignment;
     } catch (error) {
       if (!(error instanceof ResolutionError)) {
         throw error;

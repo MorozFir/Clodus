@@ -58,6 +58,9 @@ Model ids match `^[A-Za-z0-9._:/@-]+$`. A model id used in a launch or in a pin 
 | `native_model_kind` | string | no | Model values the native delegation accepts; `alias` = `^[a-z]+$`; absent or unknown = no native delegation |
 | `list_command` | `null` or non-empty list of strings | yes | Argument array that prints the models of the client (20 s timeout) |
 | `probe_command` | non-empty list of strings | no | Argument array of one minimal call; `{model}` is replaced by the candidate id; required for `discover --probe` |
+| `list_filter` | string (regular expression) | no | Discovery keeps only listed ids that match it |
+| `list_tier` | tier or `free` | no | Tier that receives the ids kept by `list_filter` |
+| `probe_format` | `json-events` | no | The probe prints JSON lines; an `error` event fails the probe even with exit code 0 and only its class name is recorded |
 
 The keys `models`, `tiers` and `effort` are rejected in a descriptor: model data belongs to the project and personal
 layers. Shipped descriptors:
@@ -75,6 +78,14 @@ clients:
     orca_agent: codex
     list_command: null
     probe_command: [codex, exec, -m, "{model}", "Reply with: ok"]
+  opencode:
+    executor_kinds: [orca]
+    orca_agent: opencode
+    list_command: [opencode, models]
+    list_filter: "^opencode/.+-free$"
+    list_tier: free
+    probe_command: [opencode, run, -m, "{model}", --format, json, "Reply with: ok"]
+    probe_format: json-events
 ```
 
 ### 4.3 Stage entry

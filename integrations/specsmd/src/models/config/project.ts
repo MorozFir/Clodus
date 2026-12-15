@@ -14,6 +14,7 @@ import {
   type Issues,
 } from "./check.js";
 import { ModelConfigError } from "./errors.js";
+import { validateFreeRouting } from "./free-routing.js";
 import { validateClientProfile } from "./profiles.js";
 import { COMPLEXITIES, EFFORTS, compareTier, isTier } from "./scales.js";
 import { validateStages } from "./stages.js";
@@ -186,6 +187,7 @@ export function validateProjectRules(
       "on_unavailable",
       "discovery",
       "effort_by_complexity",
+      "free_routing",
       "clients",
       "stages",
       "constraints",
@@ -245,6 +247,15 @@ export function validateProjectRules(
   if ("prices" in value) {
     validatePrices(value["prices"], issues);
   }
+  const freeRouting =
+    "free_routing" in value
+      ? validateFreeRouting(
+          value["free_routing"],
+          options.knownStages,
+          value["constraints"],
+          issues,
+        )
+      : undefined;
   if (issues.length > 0) {
     throw new ModelConfigError(file, issues);
   }
@@ -270,6 +281,7 @@ export function validateProjectRules(
             ProjectRules["effort_by_complexity"]
           >,
         }),
+    ...(freeRouting === undefined ? {} : { free_routing: freeRouting }),
     clients: (value["clients"] ?? empty.clients) as ProjectRules["clients"],
     stages: (value["stages"] ?? empty.stages) as Record<string, StageRule>,
     constraints: {

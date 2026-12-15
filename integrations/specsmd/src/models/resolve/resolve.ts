@@ -309,7 +309,7 @@ function sortKeys(value: unknown): unknown {
  * RU: JSON с ключами, отсортированными на каждом уровне, отступом в два пробела и завершающим переводом строки.
  */
 export function serializeAssignment(
-  value: Assignment | FrozenAssignment,
+  value: Assignment | FrozenAssignment | (Assignment & { routing: unknown }),
 ): string {
   return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
 }

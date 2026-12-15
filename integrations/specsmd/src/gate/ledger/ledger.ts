@@ -8,7 +8,7 @@ import {
 } from "./fingerprint.js";
 import {
   LEDGER_SCHEMA,
-  REPORTERS,
+  compareReporters,
   TERMINAL_STATUSES,
   isAtLeast,
   type Decision,
@@ -352,9 +352,9 @@ export function applyReports(
     const baseline = states.get(candidate.fingerprint) ?? "new";
     const active = latestOf(next.findings, candidate.fingerprint);
     if (active?.status === "OPEN") {
-      active.reporters = REPORTERS.filter(
-        (r) => active.reporters.includes(r) || candidate.reporters.includes(r),
-      );
+      active.reporters = [
+        ...new Set([...active.reporters, ...candidate.reporters]),
+      ].sort(compareReporters);
       active.last_seen_round = round;
       active.baseline_state = baseline;
       active.confidence = candidate.confidence;

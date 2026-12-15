@@ -67,6 +67,31 @@
       "additionalProperties": false,
       "properties": { "implement": { "enum": ["auto", "human"] } }
     },
+    "verifiers": {
+      "type": "array",
+      "description": "Custom verifier roles; the built-in roles security, functional and edge-case are implicit and cannot be redefined.",
+      "items": {
+        "type": "object",
+        "required": ["id", "agent", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" },
+          "agent": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+          "description": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "default_roles": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Roles of a bolt that sets no verification.roles; default: security, functional, edge-case.",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" }
+    },
+    "required_roles": {
+      "type": "array",
+      "description": "Roles every selection must contain; default: security.",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$" }
+    },
     "exclusions": {
       "type": "array",
       "items": {

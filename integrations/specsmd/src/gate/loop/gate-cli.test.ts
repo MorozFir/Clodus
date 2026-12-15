@@ -36,6 +36,9 @@ const COMMANDS = [
   "report",
   "complete-check",
   "abort",
+  // EN: Registry of verifier roles; takes no bolt.
+  // RU: Реестр ролей верификаторов; не принимает болт.
+  "verifier",
 ];
 
 describe("createGateCli", () => {
@@ -67,6 +70,12 @@ describe("createGateCli", () => {
       ...(command.subcommands ?? []).flatMap(runnable),
     ];
     for (const command of spec.commands.flatMap(runnable)) {
+      // EN: `verifier check` reads the project registry and takes no bolt.
+      // RU: `verifier check` читает реестр проекта и не принимает болт.
+      if (command.name === "check") {
+        expect(command.options?.["bolt"]).toBeUndefined();
+        continue;
+      }
       expect(command.options?.["bolt"]?.required, command.name).toBe(true);
     }
   });

@@ -159,7 +159,11 @@
       "additionalProperties": false,
       "required": ["role", "round", "output", "hook_blocks", "status"],
       "properties": {
-        "role": { "enum": ["security", "functional", "edge-case", "refuter"] },
+        "role": {
+          "type": "string",
+          "description": "Built-in or custom verifier role id, or refuter.",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
         "round": { "type": "integer", "minimum": 1 },
         "output": { "type": "string", "minLength": 1 },
         "finding": { "type": "string", "minLength": 1 },

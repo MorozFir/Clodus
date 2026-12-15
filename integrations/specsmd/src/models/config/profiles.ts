@@ -12,7 +12,7 @@ import {
   type Issues,
 } from "./check.js";
 import type { ConfigIssue } from "./errors.js";
-import { EFFORTS, TIERS, isEffort, type Effort } from "./scales.js";
+import { EFFORTS, FREE_TIER, TIERS, isEffort, type Effort } from "./scales.js";
 import type {
   ClientDescriptor,
   ClientProfile,
@@ -68,6 +68,9 @@ export function validateClientDescriptor(
     "native_model_kind",
     "list_command",
     "probe_command",
+    "list_filter",
+    "list_tier",
+    "probe_format",
   ];
   rejectUnknown(value, [...known, ...MODEL_DATA_KEYS], path, issues);
   checkStringList(
@@ -95,6 +98,36 @@ export function validateClientDescriptor(
       at(path, "probe_command"),
       issues,
       true,
+    );
+  }
+  if ("list_filter" in value) {
+    const filter = value["list_filter"];
+    checkString(filter, at(path, "list_filter"), issues);
+    if (typeof filter === "string") {
+      try {
+        new RegExp(filter);
+      } catch {
+        issues.push({
+          path: at(path, "list_filter"),
+          message: "must be a valid regular expression",
+        });
+      }
+    }
+  }
+  if ("list_tier" in value) {
+    checkEnum(
+      value["list_tier"],
+      [...TIERS, FREE_TIER],
+      at(path, "list_tier"),
+      issues,
+    );
+  }
+  if ("probe_format" in value) {
+    checkEnum(
+      value["probe_format"],
+      ["json-events"],
+      at(path, "probe_format"),
+      issues,
     );
   }
   return issues;
@@ -225,11 +258,18 @@ export function validateClientProfile(
   if (!isRecord(tiers)) {
     issues.push({ path: tiersPath, message: "must be a mapping of tiers" });
   } else {
-    rejectUnknown(tiers, TIERS, tiersPath, issues);
+    rejectUnknown(tiers, [...TIERS, FREE_TIER], tiersPath, issues);
+    if (FREE_TIER in tiers) {
+      validateTierCandidates(
+        tiers[FREE_TIER],
+        at(tiersPath, FREE_TIER),
+        issues,
+      );
+    }
     for (const tier of TIERS) {
       if (tier in tiers) {
         validateTierCandidates(tiers[tier], at(tiersPath, tier), issues);
-      } else {
+      } else if (!(FREE_TIER in tiers)) {
         issues.push({
           path: at(tiersPath, tier),
           message:

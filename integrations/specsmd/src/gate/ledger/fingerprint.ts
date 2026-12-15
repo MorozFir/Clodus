@@ -1,7 +1,7 @@
 import { sha256Hex, shortId } from "../../shared/hash.js";
 import { canonicalJson } from "./canonical.js";
 import {
-  REPORTERS,
+  compareReporters,
   maxSeverity,
   severityRank,
   type BaselineState,
@@ -68,10 +68,6 @@ export function groupOf(body: FindingBody): string {
   );
 }
 
-function reporterIndex(reporter: Reporter): number {
-  return REPORTERS.indexOf(reporter);
-}
-
 /**
  * EN: Merges findings with the same fingerprint into one record: all reporters, maximum severity and confidence.
  *     The result is sorted by id and does not depend on the input order.
@@ -99,7 +95,7 @@ export function dedupeFindings(
     const ranked = [...group].sort(
       (a, b) =>
         severityRank(a.finding.severity) - severityRank(b.finding.severity) ||
-        reporterIndex(a.role) - reporterIndex(b.role) ||
+        compareReporters(a.role, b.role) ||
         b.finding.confidence - a.finding.confidence ||
         canonicalJson(a.finding).localeCompare(canonicalJson(b.finding), "en"),
     );
@@ -108,7 +104,7 @@ export function dedupeFindings(
       continue;
     }
     const reporters = [...new Set(group.map((item) => item.role))].sort(
-      (a, b) => reporterIndex(a) - reporterIndex(b),
+      compareReporters,
     );
     const severity = group.reduce<Severity>(
       (acc, item) => maxSeverity(acc, item.finding.severity),
