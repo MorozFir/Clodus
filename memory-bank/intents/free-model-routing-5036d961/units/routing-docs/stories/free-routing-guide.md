@@ -2,11 +2,11 @@
 id: free-routing-guide
 unit: routing-docs
 intent: free-model-routing-5036d961
-status: draft
+status: complete
 priority: must
-created: 2026-12-15T08:21:39Z
+created: 2026-12-15T08:21:39.000Z
 assigned_bolt: routing-docs-guide-5036d961
-implemented: false
+implemented: true
 ---
 
 # Story: free-routing-guide

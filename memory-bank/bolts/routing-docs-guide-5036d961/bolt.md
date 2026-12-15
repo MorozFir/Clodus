@@ -3,15 +3,22 @@ id: routing-docs-guide-5036d961
 unit: routing-docs
 intent: free-model-routing-5036d961
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - free-routing-guide
-created: 2026-12-15T08:21:39Z
-started: null
-completed: null
+created: 2026-12-15T08:21:39.000Z
+started: 2026-12-15T10:00:00.000Z
+completed: "2026-12-15T09:56:46Z"
 current_stage: null
-stages_completed: []
-requires_bolts: [ free-routing-fallback-5036d961 ]
+stages_completed:
+  - name: plan
+    completed: 2026-12-15T10:10:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-15T10:30:00.000Z
+    artifact: implementation-walkthrough.md
+requires_bolts:
+  - free-routing-fallback-5036d961
 enables_bolts: []
 owned_paths:
   - docs/en/model-selection/**
