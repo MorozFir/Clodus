@@ -126,6 +126,18 @@ branch, recording of the MR/PR state in `memory-bank/`, automatic repair after a
 - **Acceptance Criteria**: no document states that push/MR/PR are human-only at every level; en and ru trees match.
 - **Priority**: Must
 
+### FR-9: Edit-only path rules in the worker permission profile
+- **Description**: The permission profile written by `aidlc-run start` (`run/permissions.json`) expresses every path
+  allow and deny rule as `Edit(<path>)` only. Claude Code applies an `Edit(...)` rule to every file-editing tool and
+  reports each `Write(...)` path rule as "never matches" at worker start.
+- **Acceptance Criteria**:
+  - the generated `permissions.allow` and `permissions.deny` contain no `Write(...)` entry; every path that had a
+    `Write(...)` entry keeps its `Edit(...)` entry.
+  - the worker starts without "Deny rule Write(...) never matches" warnings.
+  - the hook decisions of `src/hook/worker-profile.ts` for Write, Edit, MultiEdit and NotebookEdit on guarded paths stay
+    unchanged.
+- **Priority**: Should
+
 ---
 
 ## Non-Functional Requirements

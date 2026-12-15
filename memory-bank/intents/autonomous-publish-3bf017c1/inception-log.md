@@ -51,6 +51,7 @@ status: complete
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+| 2026-12-15T17:12:53Z | Added FR-9, unit `worker-profile`, story `edit-only-path-rules`, bolt `worker-profile-edit-rules-3bf017c1` (simple) | Worker start warns that `Write(...)` deny rules never match | +1 unit, +1 story, +1 bolt |
 
 ## Ready for Construction
 

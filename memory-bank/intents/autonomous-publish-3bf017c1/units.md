@@ -18,6 +18,7 @@ updated: 2026-12-15T16:57:58Z
 - **FR-6**: stop and report on failure → `publish-merge`
 - **FR-7**: construction completion at level `autonomous` → `delivery-docs`
 - **FR-8**: rules and documentation → `delivery-docs`
+- **FR-9**: Edit-only path rules in the worker permission profile → `worker-profile`
 
 ## Units
 
@@ -42,6 +43,12 @@ updated: 2026-12-15T16:57:58Z
 - **Dependencies**: none for scheduling; written from requirements and stories
 - **Interface**: construction agent definition (through `third_party/specsmd/patches`), docs.
 
+### worker-profile
+- **Purpose**: permission profile of bolt workers without dead `Write(...)` path rules.
+- **Assigned Requirements**: FR-9
+- **Dependencies**: none
+- **Interface**: `run/permissions.json` written by `aidlc-run start`.
+
 ## Dependency Graph
 
-    publish-merge | autonomous-guard | delivery-docs   (one wave, no scheduling dependency)
+    publish-merge | autonomous-guard | delivery-docs | worker-profile   (one wave, no scheduling dependency)

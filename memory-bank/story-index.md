@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 276
-- **Generated**: 276
-- **Last updated**: 2026-12-15T16:58:31Z
+- **Total stories**: 277
+- **Generated**: 277
+- **Last updated**: 2026-12-15T17:12:53Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -264,9 +264,9 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 276
+- **Generated**: 277
 
-- **Generated**: 276
+- **Generated**: 277
 - **In Progress**: 0
 - **Completed**: 144
 
@@ -489,3 +489,7 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 - [ ] **construction-autonomous-delivery.md** (bolt `delivery-docs-guide-3bf017c1`) - Should - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/delivery-docs/stories/construction-autonomous-delivery.md`.
 - [ ] **autonomous-publish-docs.md** (bolt `delivery-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/delivery-docs/stories/autonomous-publish-docs.md`.
+
+### autonomous-publish-3bf017c1 / worker-profile
+
+- [ ] **edit-only-path-rules.md** (bolt `worker-profile-edit-rules-3bf017c1`) - Should - Draft, created 2026-12-15T17:12:53Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/worker-profile/stories/edit-only-path-rules.md`.
