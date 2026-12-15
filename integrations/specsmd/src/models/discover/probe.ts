@@ -25,12 +25,49 @@ const failed = (
   exitCode: number | null = null,
 ): ProbeResult => ({ id, status: "failed", exit_code: exitCode, reason });
 
+const ERROR_CLASS = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
+
+// EN: Class name of the first `error` event of a JSON-lines output, `unknown` when it has no safe name; `null` without
+// EN: such an event. Only the class name leaves this function, never other text of the output.
+// RU: Имя класса первого события `error` вывода JSON-строк, `unknown`, если безопасного имени нет; `null` без такого
+// RU: события. Из функции выходит только имя класса, но не другой текст вывода.
+function errorEventClass(stdout: string): string | null {
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!line.startsWith("{")) {
+      continue;
+    }
+    let event: unknown;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (typeof event !== "object" || event === null) {
+      continue;
+    }
+    const record = event as Record<string, unknown>;
+    if (record["type"] !== "error") {
+      continue;
+    }
+    const error = record["error"];
+    const name =
+      typeof error === "object" && error !== null
+        ? (error as Record<string, unknown>)["name"]
+        : undefined;
+    return typeof name === "string" && ERROR_CLASS.test(name)
+      ? name
+      : "unknown";
+  }
+  return null;
+}
+
 // EN: One probe call; the text of its output is never read into the result.
 // RU: Один вызов проверки; текст его вывода никогда не попадает в результат.
 async function probeOne(
   command: readonly string[],
   id: string,
   cwd: string,
+  format?: "json-events",
 ): Promise<ProbeResult> {
   try {
     const result = await exec(probeArgv(command, id), {
@@ -39,6 +76,17 @@ async function probeOne(
       maxBufferBytes: PROBE_MAX_BUFFER_BYTES,
     });
     if (result.status === 0) {
+      const errorClass =
+        format === "json-events" ? errorEventClass(result.stdout) : null;
+      if (errorClass !== null) {
+        return {
+          id,
+          status: "failed",
+          exit_code: 0,
+          reason: "error-event",
+          error_class: errorClass,
+        };
+      }
       return { id, status: "ok", exit_code: 0 };
     }
     return result.status === null
@@ -68,11 +116,11 @@ async function probeOne(
 export async function probeModels(
   command: readonly string[],
   ids: readonly string[],
-  options: { cwd: string },
+  options: { cwd: string; format?: "json-events" },
 ): Promise<ProbeResult[]> {
   const results: ProbeResult[] = [];
   for (const id of ids) {
-    results.push(await probeOne(command, id, options.cwd));
+    results.push(await probeOne(command, id, options.cwd, options.format));
   }
   return results;
 }
@@ -84,6 +132,9 @@ export async function probeModels(
 export function probeValue(result: ProbeResult): string {
   if (result.status !== "failed") {
     return result.status;
+  }
+  if (result.reason === "error-event") {
+    return `failed:${result.error_class ?? "unknown"}`;
   }
   return result.reason === "exit" && result.exit_code !== null
     ? `failed:${String(result.exit_code)}`

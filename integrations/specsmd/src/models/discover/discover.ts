@@ -11,7 +11,7 @@ import {
 } from "../cli/context.js";
 import { ModelsInputError } from "../cli/errors.js";
 import { FORBIDDEN_KEYS, MODEL_ID_PATTERN } from "../config/check.js";
-import { TIERS } from "../config/scales.js";
+import { FREE_TIER, TIERS, type ClientTier } from "../config/scales.js";
 import type { ClientDescriptor } from "../config/types.js";
 import {
   listCandidates,
@@ -109,7 +109,8 @@ function profileCandidates(layers: Layers, client: string): CandidateSet {
     ? layers.project.clients[client]
     : undefined;
   const found = new Map<string, Candidate>();
-  for (const tier of TIERS) {
+  const clientTiers: readonly ClientTier[] = [...TIERS, FREE_TIER];
+  for (const tier of clientTiers) {
     for (const id of profile?.tiers[tier]?.models ?? []) {
       const previous = found.get(id);
       const provenance = profile?.models?.[id];
@@ -125,6 +126,26 @@ function profileCandidates(layers: Layers, client: string): CandidateSet {
     }
   }
   return { candidates: [...found.values()], notes: [] };
+}
+
+// EN: Keeps the listed ids that match `list_filter` of the descriptor and puts them into `list_tier`, in listed order.
+// RU: Оставляет перечисленные идентификаторы, подходящие под `list_filter` описания, и относит их к `list_tier` в порядке списка.
+function filterListed(
+  listed: CandidateSet,
+  descriptor: ClientDescriptor,
+): CandidateSet {
+  if (descriptor.list_filter === undefined) {
+    return listed;
+  }
+  const pattern = new RegExp(descriptor.list_filter);
+  const tiers =
+    descriptor.list_tier === undefined ? [] : [descriptor.list_tier];
+  return {
+    ...listed,
+    candidates: listed.candidates
+      .filter((item) => pattern.test(item.id))
+      .map((item) => ({ ...item, tiers: [...tiers] })),
+  };
 }
 
 async function gatherCandidates(
@@ -143,7 +164,10 @@ async function gatherCandidates(
     descriptor.list_command === null
       ? null
       : await listCandidates(descriptor.list_command, layers.root);
-  let set = mergeCandidates(listed, file);
+  let set = mergeCandidates(
+    listed === null ? null : filterListed(listed, descriptor),
+    file,
+  );
   if (listed === null && file === null && options.personal) {
     set = profileCandidates(layers, options.client);
   }
@@ -201,7 +225,12 @@ export async function runDiscovery(
   const results =
     command === null
       ? []
-      : await probeModels(command, ids, { cwd: layers.root });
+      : await probeModels(command, ids, {
+          cwd: layers.root,
+          ...(descriptor.probe_format === undefined
+            ? {}
+            : { format: descriptor.probe_format }),
+        });
   const probes: ReadonlyMap<string, ProbeResult> | null =
     command === null ? null : new Map(results.map((item) => [item.id, item]));
   const writeOptions = { knownStages: catalogueStageKeys(layers.catalogue) };

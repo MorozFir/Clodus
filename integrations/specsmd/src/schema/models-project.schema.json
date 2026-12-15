@@ -108,8 +108,12 @@
         "tiers": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["fast", "standard", "deep"],
+          "anyOf": [
+            { "required": ["fast", "standard", "deep"] },
+            { "required": ["free"] }
+          ],
           "properties": {
+            "free": { "$ref": "#/$defs/tierCandidates" },
             "fast": { "$ref": "#/$defs/tierCandidates" },
             "standard": { "$ref": "#/$defs/tierCandidates" },
             "deep": { "$ref": "#/$defs/tierCandidates" }

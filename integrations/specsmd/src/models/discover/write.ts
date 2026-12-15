@@ -7,7 +7,13 @@ import { withLock, writeAtomic } from "../../shared/fs-atomic.js";
 import { ModelConfigError } from "../config/errors.js";
 import { LOCAL_SCHEMA, validatePersonalSettings } from "../config/personal.js";
 import { PROJECT_SCHEMA, validateProjectRules } from "../config/project.js";
-import { EFFORTS, TIERS, type Effort, type Tier } from "../config/scales.js";
+import {
+  EFFORTS,
+  FREE_TIER,
+  TIERS,
+  type ClientTier,
+  type Effort,
+} from "../config/scales.js";
 import type {
   ClientProfile,
   EffortMap,
@@ -304,8 +310,14 @@ export function buildClientProfile(
   probes: ReadonlyMap<string, ProbeResult> | null,
   discoveredAt: string,
 ): ClientProfile {
-  const tiers: Partial<Record<Tier, TierCandidates>> = {};
-  for (const tier of TIERS) {
+  const tiers: Partial<Record<ClientTier, TierCandidates>> = {};
+  const free = candidates.candidates.filter((item) =>
+    item.tiers.includes(FREE_TIER),
+  );
+  if (free.length > 0) {
+    tiers[FREE_TIER] = { models: free.map((item) => item.id) };
+  }
+  for (const tier of free.length > 0 ? [] : TIERS) {
     const models = candidates.candidates
       .filter((item) => item.tiers.includes(tier))
       .map((item) => item.id);

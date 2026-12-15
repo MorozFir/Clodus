@@ -59,6 +59,9 @@
 | `native_model_kind` | строка | нет | Значения модели, которые принимает нативное делегирование; `alias` = `^[a-z]+$`; отсутствует или неизвестно = нет нативного делегирования |
 | `list_command` | `null` или непустой список строк | да | Массив аргументов, который печатает модели клиента (таймаут 20 с) |
 | `probe_command` | непустой список строк | нет | Массив аргументов одного минимального вызова; `{model}` заменяется идентификатором кандидата; обязателен для `discover --probe` |
+| `list_filter` | строка (регулярное выражение) | нет | Обнаружение оставляет только перечисленные идентификаторы, подходящие под него |
+| `list_tier` | уровень или `free` | нет | Уровень, в который попадают идентификаторы, оставленные `list_filter` |
+| `probe_format` | `json-events` | нет | Проверка печатает строки JSON; событие `error` проваливает проверку даже при коде 0, записывается только имя его класса |
 
 Ключи `models`, `tiers` и `effort` в описании отклоняются: данные о моделях принадлежат слоям проекта и разработчика.
 Поставляемые описания:
@@ -76,6 +79,14 @@ clients:
     orca_agent: codex
     list_command: null
     probe_command: [codex, exec, -m, "{model}", "Reply with: ok"]
+  opencode:
+    executor_kinds: [orca]
+    orca_agent: opencode
+    list_command: [opencode, models]
+    list_filter: "^opencode/.+-free$"
+    list_tier: free
+    probe_command: [opencode, run, -m, "{model}", --format, json, "Reply with: ok"]
+    probe_format: json-events
 ```
 
 ### 4.3 Запись стадии
