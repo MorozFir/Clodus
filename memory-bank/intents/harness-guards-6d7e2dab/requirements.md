@@ -1,9 +1,9 @@
 ---
 intent: harness-guards-6d7e2dab
 phase: inception
-status: inception-complete
-created: 2026-11-06T15:24:57Z
-updated: 2026-11-06T20:18:18Z
+status: units-defined
+created: 2026-11-06T15:24:57.000Z
+updated: 2026-11-06T20:18:18.000Z
 git:
   schema: aidlc-git-state/v2
   topic_branch: feature/ecc-adoption

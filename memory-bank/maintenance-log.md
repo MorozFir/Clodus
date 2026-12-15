@@ -43,3 +43,36 @@ statuses; `units.md` lists the appended bolts in section "Changed in constructio
 | intents/parallelisation-44ef99e2/requirements.md | inception-complete | complete | all 5 units complete, 16 bolts integrated |
 
 ---
+
+## 2026-12-15T16:40:49.404Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| intents/researcher-agent/units/researcher-agent/stories/cross-client-e2e.md | partial (not implemented) | complete, implemented: true | Bolt researcher-agent-integration is complete but story is not marked complete |
+| intents/harness-guards-6d7e2dab/units/harness-followups/unit-brief.md | in-progress | stories-defined | Unit has 4 bolts (3/4 complete) |
+| intents/parallelisation-followups-93c27685/units/bolt-execution/unit-brief.md | draft | complete | Unit has 8 bolts (8/8 complete) |
+| intents/researcher-agent/units/researcher-agent/unit-brief.md | stories-defined | complete | Unit has 2 bolts (2/2 complete) |
+| intents/researcher-agent/units/search-benchmark/unit-brief.md | stories-defined | complete | Unit has 2 bolts (2/2 complete) |
+| intents/model-selection/units/model-config/unit-brief.md | stories-defined | complete | Unit has 3 bolts (3/3 complete) |
+| intents/model-selection/units/model-delegation/unit-brief.md | stories-defined | complete | Unit has 3 bolts (3/3 complete) |
+| intents/harness-guards-6d7e2dab/requirements.md | complete | construction | Intent has 9 units (8/9 complete) |
+| intents/parallelisation-followups-93c27685/requirements.md | complete | units-defined | Intent has 6 units (5/6 complete) |
+| intents/researcher-agent/requirements.md | complete | units-defined | Intent has 7 units (5/7 complete) |
+| intents/model-selection/requirements.md | complete | units-defined | Intent has 4 units (2/4 complete) |
+
+---
+
+## 2026-12-15T16:40:57.772Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| intents/harness-guards-6d7e2dab/requirements.md | construction | units-defined | Intent has 9 units (8/9 complete) |
+| intents/parallelisation-followups-93c27685/requirements.md | units-defined | complete | Intent has 6 units (6/6 complete) |
+| intents/researcher-agent/requirements.md | units-defined | complete | Intent has 7 units (7/7 complete) |
+| intents/model-selection/requirements.md | units-defined | complete | Intent has 4 units (4/4 complete) |
+
+---

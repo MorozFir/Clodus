@@ -2,11 +2,11 @@
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 phase: inception
-status: in-progress
+status: stories-defined
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-11-07T13:48:35Z
-updated: 2026-11-10T18:07:18Z
+created: 2026-11-07T13:48:35.000Z
+updated: 2026-11-10T18:07:18.000Z
 ---
 
 # Unit Brief: harness-followups
