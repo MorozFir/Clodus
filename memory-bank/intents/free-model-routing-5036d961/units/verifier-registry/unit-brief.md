@@ -2,11 +2,11 @@
 unit: verifier-registry
 intent: free-model-routing-5036d961
 phase: inception
-status: draft
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-12-15T08:29:27Z
-updated: 2026-12-15T08:29:27Z
+created: 2026-12-15T08:29:27.000Z
+updated: 2026-12-15T08:29:27.000Z
 ---
 
 # Unit Brief: verifier-registry

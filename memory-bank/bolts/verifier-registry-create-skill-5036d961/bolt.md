@@ -3,15 +3,16 @@ id: verifier-registry-create-skill-5036d961
 unit: verifier-registry
 intent: free-model-routing-5036d961
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - verifier-create-skill
-created: 2026-12-15T08:29:27Z
-started: null
-completed: null
+created: 2026-12-15T08:29:27.000Z
+started: 2026-12-15T13:00:00.000Z
+completed: "2026-12-15T10:33:23Z"
 current_stage: null
 stages_completed: []
-requires_bolts: [ verifier-registry-selection-5036d961 ]
+requires_bolts:
+  - verifier-registry-selection-5036d961
 enables_bolts: []
 owned_paths:
   - .claude/skills/aidlc-verifier-create/**
@@ -34,6 +35,12 @@ models:
     rationale: score 5 (1+1+2+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verifier-registry-create-skill-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verifier-registry-create-skill-5036d961
+  base_commit: 66dd2189607fddf09b924c7f0ff96053d91abdaf
 ---
 
 # Bolt: verifier-registry-create-skill-5036d961
