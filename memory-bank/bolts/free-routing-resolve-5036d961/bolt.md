@@ -41,6 +41,12 @@ models:
     rationale: score 6 (2+1+1+2), risk public-interface -> low+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/free-routing-resolve-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-free-routing-resolve-5036d961
+  base_commit: 80a9dcd06c77131bd21f0df63aa3af22dc84b7cf
 ---
 
 # Bolt: free-routing-resolve-5036d961
