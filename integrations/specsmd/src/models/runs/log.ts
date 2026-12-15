@@ -55,6 +55,8 @@ const RECORD_KEYS: readonly string[] = [
   "failure",
   "usage",
   "cost_usd",
+  "fallback_from",
+  "fallback_reason",
 ];
 
 // EN: Keys allowed at the objects of a record, by JSON pointer of the object.
@@ -139,6 +141,8 @@ const RECORD_SHAPE: Shape = obj({
     }),
   ),
   cost_usd: required(num({ min: 0, nullable: true })),
+  fallback_from: optional(str({ minLength: 1, pattern: MODEL_ID_PATTERN })),
+  fallback_reason: optional(enumOf(["limit", "availability"])),
 });
 
 // EN: Reports forbidden (prompt, secret-like) and unknown keys at any depth.
@@ -291,6 +295,12 @@ export function serializeRunRecord(record: RunRecord): string {
         : { cache_read_input_tokens: usage.cache_read_input_tokens }),
     },
     cost_usd: record.cost_usd,
+    ...(record.fallback_from === undefined
+      ? {}
+      : { fallback_from: record.fallback_from }),
+    ...(record.fallback_reason === undefined
+      ? {}
+      : { fallback_reason: record.fallback_reason }),
   };
   return `${JSON.stringify(ordered)}\n`;
 }

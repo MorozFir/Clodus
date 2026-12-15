@@ -6,6 +6,7 @@ import type { Tier } from "../config/scales.js";
 import type { ProjectRules } from "../config/types.js";
 import type { Executor, RunRecord } from "../runs/types.js";
 import {
+  fallbackSource,
   cacheFigures,
   cacheWrites,
   modelsMatch,
@@ -45,6 +46,27 @@ export interface CostRow {
   readonly runs: number;
 }
 
+// EN: One row of the free usage table: runs of a client and model, how many completed, how many were fallback runs of
+// EN: a failed free run, and (for `opencode`) how many runs of this model fell back to the main client.
+// RU: Одна строка таблицы бесплатного использования: запуски клиента и модели, сколько завершено, сколько было
+// RU: запусками-фолбэками неудавшегося бесплатного запуска и (для `opencode`) сколько запусков этой модели перешло на
+// RU: основной клиент.
+export interface FreeUsageRow {
+  readonly client: string;
+  readonly fallback_runs: number;
+  readonly fell_back: number;
+  readonly model: string;
+  readonly runs: number;
+  readonly successful: number;
+}
+
+// EN: `available` is false when the run records are not written (`audit_log: off`); the rows are then empty.
+// RU: `available` равно false, когда записи запусков не пишутся (`audit_log: off`); строки тогда пусты.
+export interface FreeUsage {
+  readonly available: boolean;
+  readonly rows: FreeUsageRow[];
+}
+
 export interface UsageUnknownRow {
   readonly executor: Executor;
   readonly stage: string;
@@ -77,6 +99,7 @@ export interface Report {
   readonly by_model: CostRow[];
   readonly by_stage: CostRow[];
   readonly by_tier: CostRow[];
+  readonly free_usage: FreeUsage;
   readonly quality: QualitySignals[];
   readonly totals: ReportTotals;
   readonly usage_unknown: UsageUnknownRow[];
@@ -87,6 +110,9 @@ export interface ReportInput {
   readonly prices: ProjectRules["prices"];
   readonly baseline?: { readonly tier: Tier; readonly model: string | null };
   readonly signals: readonly QualitySignals[];
+  // EN: False when `audit_log` is off (default true).
+  // RU: False, когда `audit_log` выключен (по умолчанию true).
+  readonly auditLog?: boolean;
 }
 
 // EN: Cache write and cache read prices as multiples of the input price.
@@ -265,6 +291,49 @@ function baselineOf(
 }
 
 /**
+ * EN: Runs grouped by client and model; unknown client or model is `-`. Rows are sorted by client, then model.
+ * RU: Запуски, сгруппированные по клиенту и модели; неизвестные клиент или модель - `-`. Строки по клиенту, затем модели.
+ */
+export function buildFreeUsage(
+  records: readonly RunRecord[],
+  auditLog: boolean,
+): FreeUsage {
+  if (!auditLog) {
+    return { available: false, rows: [] };
+  }
+  const groups = new Map<string, RunRecord[]>();
+  for (const record of records) {
+    const key = JSON.stringify([record.client ?? "-", record.model ?? "-"]);
+    groups.set(key, [...(groups.get(key) ?? []), record]);
+  }
+  const rows = [...groups].map(([key, members]): FreeUsageRow => {
+    const [client, model] = JSON.parse(key) as [string, string];
+    return {
+      client,
+      fallback_runs: members.filter(
+        (record) => record.fallback_from !== undefined,
+      ).length,
+      fell_back:
+        client === "opencode"
+          ? records.filter(
+              (record) => record.fallback_from === fallbackSource(model),
+            ).length
+          : 0,
+      model,
+      runs: members.length,
+      successful: members.filter((record) => record.outcome === "completed")
+        .length,
+    };
+  });
+  return {
+    available: true,
+    rows: rows.sort(
+      (a, b) => compare(a.client, b.client) || compare(a.model, b.model),
+    ),
+  };
+}
+
+/**
  * EN: Cost tables, totals, unknown usage, baseline repricing and the quality signals of the records.
  * RU: Таблицы стоимости, итоги, неизвестный расход, пересчет по базовой модели и сигналы качества записей.
  */
@@ -284,6 +353,7 @@ export function buildReport(input: ReportInput): Report {
     ),
     by_stage: costRows(known, prices, (record) => record.stage),
     by_tier: costRows(known, prices, (record) => record.tier ?? "-"),
+    free_usage: buildFreeUsage(input.records, input.auditLog ?? true),
     quality: [...input.signals],
     totals: {
       cost_usd: costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0),
@@ -414,6 +484,26 @@ function tableLines(title: string, rows: readonly CostRow[]): string[] {
   ];
 }
 
+function freeUsageLines(usage: FreeUsage): string[] {
+  if (!usage.available) {
+    return [
+      "",
+      "free usage",
+      "  unavailable: audit_log is off, run records are not written",
+    ];
+  }
+  return [
+    "",
+    "free usage (by client and model)",
+    ...(usage.rows.length === 0
+      ? ["  (none)"]
+      : usage.rows.map(
+          (row) =>
+            `  ${row.client} | ${row.model} | runs ${String(row.runs)} | successful ${String(row.successful)} | fallback runs ${String(row.fallback_runs)}${row.client === "opencode" ? ` | fell back ${String(row.fell_back)}` : ""}`,
+        )),
+  ];
+}
+
 function qualityLine(signals: QualitySignals): string {
   if (!signals.available) {
     return `  ${signals.bolt}: no verification data`;
@@ -456,6 +546,7 @@ export function renderReport(report: Report): string {
     ...tableLines("by stage", report.by_stage),
     ...tableLines("by tier", report.by_tier),
     ...tableLines("by model", report.by_model),
+    ...freeUsageLines(report.free_usage),
     ...baselineLines(report.baseline),
     ...(report.usage_unknown.length === 0
       ? []

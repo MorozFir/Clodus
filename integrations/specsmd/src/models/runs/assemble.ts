@@ -96,6 +96,9 @@ export interface RecordParts {
   readonly usage: RunUsage;
   readonly notes: readonly string[];
   readonly prices: ProjectRules["prices"];
+  // EN: Source of a fallback run: the failed free model and the class of its error.
+  // RU: Источник запуска-фолбэка: неудавшаяся бесплатная модель и класс ее ошибки.
+  readonly fallback?: { readonly from: string; readonly reason: string };
 }
 
 /**
@@ -133,6 +136,12 @@ export function composeRecord(parts: RecordParts): Record<string, unknown> {
     failure: parts.failure,
     usage: parts.usage,
     cost_usd: null as number | null,
+    ...(parts.fallback === undefined
+      ? {}
+      : {
+          fallback_from: parts.fallback.from,
+          fallback_reason: parts.fallback.reason,
+        }),
   };
   const checked = validateRunRecord(candidate);
   return checked.ok

@@ -10,10 +10,13 @@ import { assertIdentifier } from "../git/ids/ids.js";
 import { buildBoltBranchName } from "../git/rules/branch-names.js";
 import { IntegrationHistory } from "../git/state/integration.js";
 import { gitWorktreePath } from "../git/worktree/git-provider.js";
-import { contextFor, loadLayers } from "../models/cli/context.js";
-import { resolveForCommand } from "../models/cli/resolve.js";
+import { contextFor, loadBolt, loadLayers } from "../models/cli/context.js";
+import { routeForCommand } from "../models/cli/resolve.js";
 import { nativeModelPattern } from "../models/delegate/executor.js";
-import { effectiveProfile } from "../models/resolve/resolve.js";
+import { FREE_CLIENT } from "../models/resolve/free-routing.js";
+import { effectiveProfile, resolveStage } from "../models/resolve/resolve.js";
+import type { Assignment } from "../models/resolve/types.js";
+import { readCooldown } from "../models/state/cooldown.js";
 import type { CommandOutcome } from "../shared/cli.js";
 import {
   AidlcError,
@@ -24,6 +27,7 @@ import {
 import { exec as defaultExec } from "../shared/exec.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
 import { admitRun } from "./admission.js";
+import { FREE_RUN_NOTE } from "./fallback-class.js";
 import { boltTypeStages, renderBrief } from "./brief.js";
 import {
   loadExecutionConfig,
@@ -95,6 +99,17 @@ export interface StartOptions {
   // EN: Handle of the worker (Orca dispatch id or subagent agent id), `null` when the coordinator sets it later.
   // RU: Handle рабочего (id отправки Orca или id субагента), `null`, если координатор задаст его позже.
   readonly handle: string | null;
+  // EN: Free routing applies to the model of the bolt (default `true`); `false` resolves the main client and ignores a
+  // EN: frozen free assignment (the fallback).
+  // RU: Бесплатная маршрутизация применяется к модели болта (по умолчанию `true`); `false` разрешает основной клиент и
+  // RU: игнорирует замороженное бесплатное назначение (фолбэк).
+  readonly route?: boolean;
+  // EN: The brief states that the worktree may be partially done (a continued run after a failed worker).
+  // RU: Задание сообщает, что worktree может быть выполнен частично (продолжение после неудавшегося рабочего).
+  readonly partial?: boolean;
+  // EN: Notes added to the run entry on a resume.
+  // RU: Примечания, добавляемые к записи запуска при продолжении.
+  readonly extraNotes?: readonly string[];
 }
 
 // EN: Paths of the run files of a bolt in the coordinator root.
@@ -188,7 +203,7 @@ export async function runPreparedLaunch(
   };
 }
 
-interface PlannedBolt {
+export interface PlannedBolt {
   readonly id: string;
   readonly intent: string;
   readonly unit: string;
@@ -220,7 +235,10 @@ const nonEmptyString = (value: unknown, what: string): string => {
   return value;
 };
 
-async function readPlannedBolt(root: string, id: string): Promise<PlannedBolt> {
+export async function readPlannedBolt(
+  root: string,
+  id: string,
+): Promise<PlannedBolt> {
   const relative = `memory-bank/bolts/${id}/bolt.md`;
   const file = join(root, relative);
   if (!existsSync(file)) {
@@ -463,18 +481,52 @@ function textOf(result: Record<string, unknown>): string {
   return lines.join("\n");
 }
 
+// EN: Ordinary assignment of the worker stage without routing and without the frozen assignment.
+// RU: Обычное назначение стадии рабочего без маршрутизации и без замороженного назначения.
+async function mainClientAssignment(
+  root: string,
+  bolt: string,
+): Promise<Assignment> {
+  const layers = loadLayers(root);
+  const base = contextFor(layers, undefined);
+  const loaded = await loadBolt(layers, base, bolt);
+  return resolveStage(
+    { ...base, bolt: loaded.models, frozen: null },
+    WORKER_STAGE,
+  );
+}
+
+// EN: Assignment of the worker stage through the routing step; during a cooldown a free assignment (also a frozen one)
+// EN: gives way to the main client.
+// RU: Назначение стадии рабочего через шаг маршрутизации; во время паузы бесплатное назначение (в том числе замороженное)
+// RU: уступает основному клиенту.
+async function workerAssignment(
+  options: StartOptions,
+  bolt: PlannedBolt,
+): Promise<Assignment> {
+  const { root } = options;
+  if (options.route === false) {
+    return mainClientAssignment(root, bolt.id);
+  }
+  const { assignment } = await routeForCommand({
+    cwd: root,
+    stage: WORKER_STAGE,
+    bolt: bolt.id,
+    client: undefined,
+  });
+  return assignment.client === FREE_CLIENT &&
+    readCooldown(root, new Date()) !== null
+    ? mainClientAssignment(root, bolt.id)
+    : assignment;
+}
+
 async function makePlan(
   options: StartOptions,
   deps: RunDeps,
   bolt: PlannedBolt,
 ): Promise<Plan> {
   const { root, env } = options;
-  const assignment = await resolveForCommand({
-    cwd: root,
-    stage: WORKER_STAGE,
-    bolt: bolt.id,
-    client: undefined,
-  });
+  const assignment = await workerAssignment(options, bolt);
   const intentSetting = await readIntentBackend(root, bolt.intent);
   const personal = await readPersonalExecutor(root);
   const config = await loadExecutionConfig(root);
@@ -539,6 +591,7 @@ async function makePlan(
     effort: assignment.client_effort,
     notes: [
       ...assignment.notes,
+      ...(assignment.client === FREE_CLIENT ? [FREE_RUN_NOTE] : []),
       ...selection.notes,
       ...(selection.backend === "orca" && agent !== null
         ? [PROFILE_NOT_ENFORCED_NOTE]
@@ -841,7 +894,7 @@ async function registeredWorktrees(
  * RU: числе когда прерванный `npm ci` оставил часть `node_modules`) получает `npm ci` (worktree с завершенной установкой
  * RU: новой установки не получает), а задание и профиль переписываются для записанного worktree.
  */
-async function runResume(
+export async function runResume(
   options: StartOptions,
   deps: RunDeps,
   bolt: PlannedBolt,
@@ -897,7 +950,7 @@ async function runResume(
       model: plan.model,
       effort: plan.effort,
       limits: (await loadExecutionLimits(root)).limits,
-      notes: plan.notes,
+      notes: [...plan.notes, ...(options.extraNotes ?? [])],
     },
     {
       ...clock,
@@ -941,6 +994,7 @@ async function runFilesFor(
     worktree,
     backend,
     profileEnforced: enforced,
+    ...(options.partial === true ? { partial: true } : {}),
   });
   if (!enforced) {
     return { brief, profile: null };
