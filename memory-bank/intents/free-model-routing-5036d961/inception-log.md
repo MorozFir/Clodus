@@ -62,3 +62,14 @@ errors with a cooldown.
 ## Artifacts
 
 - requirements.md, system-context.md, units.md, 3 unit briefs, 8 stories, 4 bolts (sequential waves).
+
+## Intent Boundary Verification
+
+- 2026-12-15, topic branch at 130712fd, all 6 bolts integrated.
+- `npm run typecheck -w integrations/specsmd`: exit 0. `npm run lint -w integrations/specsmd`: exit 0.
+- `npx vitest run --maxWorkers=2` in `integrations/specsmd` (TMPDIR=/tmp/claude-1000/suite): 521 files, 6358 passed,
+  1 failed, 1 skipped. The failure `src/run/findings-r1.test.ts` f-ed8fdc8a2100 asserts that the launch JSON has no
+  word `claude`; the word came from the TMPDIR path of the run (environment artifact, no code defect).
+- Rerun of `src/run/findings-r1.test.ts` with TMPDIR=/tmp/aidlc-suite-tmp: 10/10 passed.
+- Not run: end-to-end execution of skill `aidlc-verifier-create`; a live `opencode` quota error (classifier covered by
+  fixtures only).
