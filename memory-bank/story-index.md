@@ -468,4 +468,4 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
 ### harness-guards-6d7e2dab / harness-followups
 
-- [ ] **coverage-test-extension.md** ✅ GENERATED (harness-followups, bolt `harness-followups-coverage-test-extension-6d7e2dab`): supported additive supplemental tests after a proven current coverage-only green failure - Must - Draft, created 2026-11-10T18:07:18Z. Path: `memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/coverage-test-extension.md`.
+- [ ] **coverage-test-extension.md** DESCOPED 2026-12-15 (harness-followups, bolt `harness-followups-coverage-test-extension-6d7e2dab`): supported additive supplemental tests after a proven current coverage-only green failure - Must - Draft, created 2026-11-10T18:07:18Z. Path: `memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/coverage-test-extension.md`.
