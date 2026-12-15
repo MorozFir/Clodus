@@ -1,0 +1,40 @@
+---
+unit: autonomous-guard
+intent: autonomous-publish-3bf017c1
+phase: inception
+status: draft
+unit_type: cli
+default_bolt_type: tdd-verified-construction-bolt
+created: 2026-12-15T16:57:58Z
+updated: 2026-12-15T16:57:58Z
+---
+
+# Unit Brief: autonomous-guard
+
+## Purpose
+
+Decision side: the hook and the autonomy rules allow `aidlc-git publish --intent --confirm` and `aidlc-git pr merge --intent --confirm` only from the main session of an intent at level `autonomous` whose target is allowed.
+
+## Scope
+
+`integrations/specsmd/src/hook/git-rules.ts` (rule `human-only`), `src/autonomy/command-kind.ts`, `src/autonomy/rules.ts`, `src/autonomy/decisions.ts` as needed. Reads the intent `git:` block and `autonomy:` key and `memory-bank/git.yaml` through existing loaders.
+
+## Assigned Requirements
+
+FR-1, FR-4, FR-5
+
+## Stories
+
+- autonomous-publish-allowed (Must)
+- autonomous-target-limit (Must)
+- push-mr-decision-parity (Must)
+
+## Dependencies
+
+Requires unit `publish-merge` (its worker-role refusal is the tool-level enforcement point; the text guard never ships without it).
+
+## Technical Constraints
+
+- Text guard is defense in depth; the tool-level point is the worker-role refusal of unit `publish-merge` (story `worker-role-refusal`), integrated before this unit. The main session and the developer share one process identity, so the level check for the main session is enforced by the hook only (documented limit, unchanged from today) (coding standards, Security and Enforcement).
+- Unreadable `--intent` (variable, substitution, several values) -> deny.
+- Raising the autonomy level stays human-only; no change to that rule.

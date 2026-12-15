@@ -1,0 +1,66 @@
+---
+id: autonomous-guard-rules-3bf017c1
+unit: autonomous-guard
+intent: autonomous-publish-3bf017c1
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - autonomous-publish-allowed
+  - autonomous-target-limit
+  - push-mr-decision-parity
+created: 2026-12-15T16:59:39Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts:
+  - publish-merge-command-3bf017c1
+enables_bolts:
+  - delivery-docs-guide-3bf017c1
+owned_paths:
+  - integrations/specsmd/src/hook/**
+  - integrations/specsmd/src/autonomy/**
+requires_units:
+  - publish-merge
+blocks: true
+review: end-of-bolt
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 2
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 7
+    risk:
+      - public-interface
+      - security
+    rationale: score 7 (2+1+2+2), risk public-interface, security -> high
+    override_reason: null
+  pin: null
+---
+
+# Bolt: autonomous-guard-rules-3bf017c1
+
+## Objective
+
+Hook rule `human-only` and decision kind `push-mr` delegate `aidlc-git publish --intent --confirm` and `aidlc-git pr merge --intent --confirm` to the main session of an `autonomous` intent with an allowed target; the worker-role refusal of `aidlc-git` (bolt `publish-merge-command-3bf017c1`) is the tool-level enforcement point.
+
+## Stories Included
+
+- [ ] **autonomous-publish-allowed**
+- [ ] **autonomous-target-limit**
+- [ ] **push-mr-decision-parity**
+
+## Expected Outputs
+
+- The text guard is defense in depth over the tool-level refusal integrated by the required bolt.
+- One shared predicate for the hook and `aidlc-run decide-allowed`; table-driven parity test.
+- Existing `human-only` and autonomy tests stay unchanged.
+
+## Dependencies
+
+- Requires bolts: publish-merge-command-3bf017c1
+- Enables bolts: delivery-docs-guide-3bf017c1

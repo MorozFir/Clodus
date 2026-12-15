@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 267
-- **Generated**: 267
-- **Last updated**: 2026-10-19T18:45:00Z
+- **Total stories**: 276
+- **Generated**: 276
+- **Last updated**: 2026-12-15T16:58:31Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -264,9 +264,9 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 267
+- **Generated**: 276
 
-- **Generated**: 267
+- **Generated**: 276
 - **In Progress**: 0
 - **Completed**: 144
 
@@ -469,3 +469,23 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ### harness-guards-6d7e2dab / harness-followups
 
 - [ ] **coverage-test-extension.md** DESCOPED 2026-12-15 (harness-followups, bolt `harness-followups-coverage-test-extension-6d7e2dab`): supported additive supplemental tests after a proven current coverage-only green failure - Must - Draft, created 2026-11-10T18:07:18Z. Path: `memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/coverage-test-extension.md`.
+
+## autonomous-publish-3bf017c1
+
+### autonomous-publish-3bf017c1 / publish-merge
+
+- [ ] **pr-merge-command.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-command.md`.
+- [ ] **pr-merge-ci-gate.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-ci-gate.md`.
+- [ ] **publish-merge-failure-report.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md`.
+- [ ] **worker-role-refusal.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/worker-role-refusal.md`.
+
+### autonomous-publish-3bf017c1 / autonomous-guard
+
+- [ ] **autonomous-publish-allowed.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-publish-allowed.md`.
+- [ ] **autonomous-target-limit.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md`.
+- [ ] **push-mr-decision-parity.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md`.
+
+### autonomous-publish-3bf017c1 / delivery-docs
+
+- [ ] **construction-autonomous-delivery.md** (bolt `delivery-docs-guide-3bf017c1`) - Should - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/delivery-docs/stories/construction-autonomous-delivery.md`.
+- [ ] **autonomous-publish-docs.md** (bolt `delivery-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/delivery-docs/stories/autonomous-publish-docs.md`.
