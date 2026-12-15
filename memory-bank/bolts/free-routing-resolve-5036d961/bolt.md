@@ -2,7 +2,7 @@
 id: free-routing-resolve-5036d961
 unit: free-routing
 intent: free-model-routing-5036d961
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - routing-rule-config

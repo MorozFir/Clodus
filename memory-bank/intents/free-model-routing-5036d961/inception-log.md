@@ -35,6 +35,8 @@ errors with a cooldown.
   `verifier-registry-create-skill-5036d961` (simple, low). `required_roles` default `[security]`.
 - 2026-12-15 developer: bolts of unit `verifier-registry` run as `simple-construction-bolt` (type override in
   `verifier-registry-selection-5036d961/bolt.md`; no TDD gate, targeted tests, full suite at the intent boundary).
+- 2026-12-15 developer: all bolts of the intent run as `simple-construction-bolt` (supersedes the CP3 TDD decision
+  for `opencode-client-profile`, `free-routing-resolve`, `free-routing-fallback`).
 
 ## Summary
 

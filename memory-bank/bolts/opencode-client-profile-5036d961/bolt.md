@@ -2,7 +2,7 @@
 id: opencode-client-profile-5036d961
 unit: opencode-client
 intent: free-model-routing-5036d961
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - opencode-client-profile
