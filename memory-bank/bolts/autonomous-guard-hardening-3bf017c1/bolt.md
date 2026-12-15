@@ -2,16 +2,25 @@
 id: autonomous-guard-hardening-3bf017c1
 unit: autonomous-guard
 intent: autonomous-publish-3bf017c1
-type: tdd-verified-construction-bolt
-status: in-progress
+type: simple-construction-bolt
+status: complete
 stories:
   - expanded-push-mr-words-denied
   - autonomy-level-write-guard
-created: 2026-12-15T20:35:44Z
-started: 2026-12-15T21:22:25Z
-completed: null
-current_stage: plan
-stages_completed: []
+created: 2026-12-15T20:35:44.000Z
+started: 2026-12-15T21:22:25.000Z
+completed: "2026-12-15T21:45:26Z"
+current_stage: null
+stages_completed:
+  - name: plan
+    completed: 2026-12-15T21:25:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-15T21:45:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-15T21:45:30.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - autonomous-guard-rules-3bf017c1
 enables_bolts: []
