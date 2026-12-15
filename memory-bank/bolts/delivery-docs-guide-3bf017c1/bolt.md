@@ -3,15 +3,18 @@ id: delivery-docs-guide-3bf017c1
 unit: delivery-docs
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - construction-autonomous-delivery
   - autonomous-publish-docs
 created: 2026-12-15T16:59:39Z
-started: null
+started: 2026-12-15T17:15:28Z
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-12-15T17:16:30Z
+    artifact: implementation-plan.md
 requires_bolts: []
 enables_bolts: []
 owned_paths:
@@ -41,6 +44,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/delivery-docs-guide-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-delivery-docs-guide-3bf017c1
+  base_commit: 69bc46b040a90b1e34414eb11c12034a028dfbd4
 ---
 
 # Bolt: delivery-docs-guide-3bf017c1
