@@ -804,7 +804,12 @@ The commands use the launcher name `aidlc-gate`; from the repository root it is
   summary (bolt, phase, round, open load-bearing count, next step) after a resume, compaction or clear.
 - The `stop` hook blocks the main session from stopping once per phase entry while a bolt is in an automatic phase
   (`implementing`, `verifying`, `triaging`, `deciding`, `extending-tests`) and names the next command or
-  `aidlc-gate escalate --bolt <id> --reason <text>`.
+  `aidlc-gate escalate --bolt <id> --reason <text>`. A coordinator session (no worker marker `AIDLC_ROLE`) is not
+  blocked by an isolated bolt: one whose `git:` block in `bolt.md` records a `bolt/` branch and a worktree other than the
+  session root (`CLAUDE_PROJECT_DIR`, else the work tree root of the hook `cwd`), even when the hook `cwd` lies in that
+  bolt worktree. A worker session and a session that runs a session bolt on the topic branch are still blocked. An
+  unreadable `bolt.md` or a recorded worktree that does not resolve writes one line to stderr and the bolt counts as run
+  by the session.
 - Hooks are inert when no verified bolt is active in the work tree of the session.
 - The Bash guard is best effort; the hash lock is the backstop for test files.
 - Behavior that differs from or extends the technical design of the intent and is documented here as implemented:
