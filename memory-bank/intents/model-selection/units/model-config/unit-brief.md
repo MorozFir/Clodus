@@ -2,11 +2,11 @@
 unit: model-config
 intent: model-selection
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-10-09T12:52:00Z
-updated: 2026-10-09T13:40:00Z
+created: 2026-10-09T12:52:00.000Z
+updated: 2026-10-09T13:40:00.000Z
 ---
 
 # Unit Brief: model-config

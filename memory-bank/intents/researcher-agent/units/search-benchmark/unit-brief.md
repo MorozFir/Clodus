@@ -2,11 +2,11 @@
 unit: search-benchmark
 intent: researcher-agent
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: spike-bolt
-created: 2026-10-09T12:40:00Z
-updated: 2026-10-10T13:00:00Z
+created: 2026-10-09T12:40:00.000Z
+updated: 2026-10-10T13:00:00.000Z
 ---
 
 # Unit Brief: search-benchmark

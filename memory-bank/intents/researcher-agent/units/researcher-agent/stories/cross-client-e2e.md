@@ -2,11 +2,11 @@
 id: cross-client-e2e
 unit: researcher-agent
 intent: researcher-agent
-status: partial
+status: complete
 priority: must
 created: 2026-10-09T12:40:00.000Z
 assigned_bolt: researcher-agent-integration
-implemented: false
+implemented: true
 ---
 
 # Story: cross-client-e2e
