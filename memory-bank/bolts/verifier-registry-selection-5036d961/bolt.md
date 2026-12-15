@@ -46,6 +46,12 @@ models:
     rationale: score 9 (3+2+2+2), risk public-interface, security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verifier-registry-selection-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verifier-registry-selection-5036d961
+  base_commit: 5e15bb0a2db5392189930a2731a51c316636e78c
 ---
 
 # Bolt: verifier-registry-selection-5036d961
