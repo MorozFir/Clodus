@@ -1,0 +1,1398 @@
+{
+  "bolt": "publish-merge-command-3bf017c1",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "002a8c2c0d413d6183956ed3851e1785e0869d4cd89a909702a02fdcedc2a41a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9b2b494b3eeb",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-002a8c2c0d41",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "readFailure builds the DeliveryStepError without `url`, so a failed `pr checks` or `git ls-remote` call after the list call found the one open MR/PR prints `MR/PR: none`, contrary to the criterion and to the notes claim that the report names the MR/PR of the merge.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "no url field in the report",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:607-618",
+            "role": "sink"
+          },
+          {
+            "note": "the URL is known once the list call returned one MR/PR",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:540-543",
+            "role": "source"
+          },
+          {
+            "note": "notes claim `MR/PR:` is the MR/PR of the merge",
+            "ref": "memory-bank/bolts/publish-merge-command-3bf017c1/vc-03-implementation-notes.md:65-67",
+            "role": "spec"
+          }
+        ],
+        "impact": "Misleading report line on a transient pr_tool or network failure; the developer must look the MR/PR up by hand. No merge happens, so no data harm.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 619,
+          "line_start": 602,
+          "snippet": "failed: formatCommand(error.argv),",
+          "symbol": "readFailure"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the URL of the MR/PR found by the list call into the read-failure report.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fake runner answers `pr checks` with { status: 4, stdout: '', stderr: 'HTTP 401' }\nconst run = await runPrMerge(merge.env.repo, harness.deps, { confirm: true });\nexpect(run.code).toBe(1);\nexpect(reportLine(run.err, 'MR/PR')).toContain(PR_URL);"
+        },
+        "rule": "publish-merge-failure-report#AC-1",
+        "severity": "low",
+        "spec_ref": "publish-merge-failure-report#AC-1",
+        "title": "pr merge read failure after the MR/PR was found omits its URL from the report",
+        "trigger": "`aidlc-git pr merge --intent <id> --confirm` where `gh pr list` returns #7 and `gh pr checks 7 --json name,state` exits 4 with `HTTP 401` and empty stdout: readJson throws ToolReadError, readFailure is used, stderr shows `MR/PR: none`; expected `MR/PR: https://.../pull/7`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-002a8c2c0d41.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "07aed91864153a5c63b07f08637cf9fc8d4b36c8e4a0e7d472330bdb82dcd3be",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8b50625bf3c7",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-07aed9186415",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "an outside user who can fork the repository and open an MR/PR",
+          "gain": "their MR/PR becomes the merged delivery record of the intent; or the merge is blocked"
+        },
+        "category": "authorization-bypass",
+        "claim": "The open MR/PR that `pr merge` merges and that `publish --confirm` treats as already open is selected by `--head <topic> --base <target>` only, which matches MR/PRs from any fork whose branch has the same name, so the gate checks a branch name while the merge acts on an MR/PR number of possibly another repository.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "gh list call filters by --head <branch name> and --base only; the JSON fields read carry no head repository owner",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:136-148",
+            "role": "source"
+          },
+          {
+            "note": "exactly-one rule on the list result; no check that the MR/PR head repository is the configured remote",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:529",
+            "role": "missing-guard"
+          },
+          {
+            "note": "first listed MR/PR is accepted as the intent's MR/PR; creation is skipped and its URL reported",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:342-347",
+            "role": "sink"
+          },
+          {
+            "note": "merge call acts on the selected MR/PR number",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:662",
+            "role": "sink"
+          }
+        ],
+        "impact": "The merged content is the verified commit, but the delivery record is an MR/PR authored and titled by the outside user (the default merge commit message carries its number, source and title), and the intent's own MR/PR is never created. When the first publish already created the intent's PR, a same-named fork PR makes `pr merge` refuse with two open PRs (blocking only). Low; it depends on gh/glab list filters matching fork heads, which could not be confirmed from the code.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 529,
+          "line_start": 529,
+          "snippet": "const request = requests.length === 1 ? requests[0] : undefined;",
+          "symbol": "evaluate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the head repository (gh: headRepository, headRepositoryOwner, isCrossRepository; glab: source_project_id) in the list call and accept only MR/PRs whose head is the configured remote's own repository.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// prRunner answers the gh list call with one entry whose headRepositoryOwner differs from the remote owner and whose headRefOid equals the topic tip; expect pr merge --confirm to refuse and publish --confirm not to skip creation. Today both accept it."
+        },
+        "rule": "CWE-863",
+        "severity": "low",
+        "spec_ref": "publish-merge-failure-report#AC-3",
+        "title": "MR/PR selected by head branch name only; fork MR/PRs match",
+        "trigger": "The topic branch feature/x is pushed to a public GitHub remote. An outside user forks the repository, pushes the same tip commit to a fork branch named feature/x and opens a PR to dev. A re-run of `aidlc-git publish --intent <id> --confirm` (remote branch existed) gets the fork PR as open[0] (publish.ts:342), skips `gh pr create` and reports the fork PR URL. `aidlc-git pr merge --intent <id> --confirm` then finds exactly one PR (pr-merge.ts:529), the head SHA equals the local and remote tip, the suite result exists for that SHA, and `gh pr merge <fork-pr> --merge --match-head-commit <sha>` merges the fork PR."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-07aed9186415.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "10c348eb41b8d240c44149acc60823f21852c23ed9f3df60815910103ffa0a33",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d0e3f18909ea",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-10c348eb41b8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The failed-merge test checks only that the `finished:` and `remaining:` lines exist, so a report that lists no finished preconditions or no remaining command passes.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:537-541",
+            "role": "test"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:670-676",
+            "role": "sink"
+          }
+        ],
+        "impact": "Two clauses of AC-1 for pr merge (finished steps, remaining commands) are not observed; the failed step, error and URL are.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+          "line_end": 541,
+          "line_start": 537,
+          "snippet": "expect(reportLine(run.err, \"finished\")).toBeDefined();",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert the content of the finished and remaining lines of the merge failure report.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(reportLine(run.err, 'finished')).toMatch(/suite result/);\nexpect(reportLine(run.err, 'remaining')).toContain(`aidlc-git pr merge --intent ${INTENT_ID} --confirm`);"
+        },
+        "rule": "publish-merge-failure-report#AC-1",
+        "severity": "low",
+        "spec_ref": "publish-merge-failure-report#AC-1",
+        "title": "pr merge failure-report test accepts 'finished: none' and 'remaining: none'",
+        "trigger": "Change the DeliveryStepError of the merge call to `finished: []` and `remaining: []`: the test at pr-merge.test.ts:528 still passes."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-10c348eb41b8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "244bd567ed51125a0204ba33d4e5338a77fe0a54013a50a9c32349e808d0394a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f307e3c236df",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-244bd567ed51",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The notes say the worker-role refusal comes before argument selection in both commands, but runMerge reads `--intent` with requireString before the refusal, so `pr merge --confirm` without `--intent` under a worker role ends in a usage error instead of the refusal.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/git/commands/pr.ts:44-49",
+            "role": "source"
+          },
+          {
+            "note": "the claim",
+            "ref": "memory-bank/bolts/publish-merge-command-3bf017c1/vc-03-implementation-notes.md:71-72",
+            "role": "spec"
+          }
+        ],
+        "impact": "No git or pr_tool call happens either way, so worker-role-refusal#AC-1 holds; only the notes are inaccurate.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/pr.ts",
+          "line_end": 49,
+          "line_start": 44,
+          "snippet": "const given = context.requireString(\"intent\");",
+          "symbol": "runMerge"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either move the intent read after the refusal, as publish does, or correct the notes.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "worker-role-refusal#AC-1",
+        "title": "Notes claim the pr merge role refusal precedes argument parsing",
+        "trigger": "`AIDLC_ROLE=worker aidlc-git pr merge --confirm` (no --intent): usage error exit 2, no worker-role message."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "332ba09a796155323e744b63418c657c111e4e0810d35f25d2efdd12231feef2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fc7b9d13b0f6",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-332ba09a7961",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in a role run or worker session (capability gate, precedent G4)",
+          "gain": "merge of the intent MR/PR into the target branch without the delegated or human decision"
+        },
+        "category": "capability-escalation",
+        "claim": "The new remote-merge command `aidlc-git pr merge --confirm` is gated only by the in-process AIDLC_ROLE check, while its sibling `publish --confirm` is also denied by the hook rule human-only, so a role run or a worker that overrides AIDLC_ROLE can merge the MR/PR into the target branch.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "only guard on the confirm path: env-based isWorkerRole; unset AIDLC_ROLE and `coordinator` pass (plan AC-3), agentId is invisible to the process",
+            "ref": "integrations/specsmd/src/git/commands/pr.ts:47-49",
+            "role": "source"
+          },
+          {
+            "note": "pr_tool merge call (remote write to the target branch)",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:662",
+            "role": "sink"
+          },
+          {
+            "note": "publishes() matches git push, gh pr create and `aidlc-git publish --confirm` only; `aidlc-git pr merge --confirm` is not matched",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3081-3092",
+            "role": "missing-guard"
+          },
+          {
+            "note": "isWorkerRole: unset or empty AIDLC_ROLE and exactly `coordinator` are not workers",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:41",
+            "role": "rule"
+          }
+        ],
+        "impact": "A worker merges the topic MR/PR into dev or main without the human or coordinator decision that CLAUDE.md section 3 and the intent require. The merge still needs one open MR/PR, a passing suite result for the head and a green CI gate, and `gh pr merge` was already not denied by the hook at base_commit, so the incremental gain is small: low. The parallel bolt autonomous-guard-rules-3bf017c1 plans to add `pr merge --confirm` and `gh/glab ... merge` to decision kind push-mr; if that bolt does not reach the topic branch before delivery the gap ships, which would raise this to medium.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 662,
+          "line_start": 662,
+          "snippet": "const call = await runCall(input.run, command, input.root);",
+          "symbol": "mergePullRequest"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the hook treat `aidlc-git pr merge --confirm` (and `gh pr merge`, `glab mr merge`) as a publishing command with the same decision as `publish --confirm`, and make sure the bolt that does so reaches the topic branch together with this one.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// hook test: checkGit('aidlc-git pr merge --intent x-3bf017c1 --confirm', ctxWithAgentId) is expected to deny with rule human-only, like 'aidlc-git publish --intent x-3bf017c1 --confirm'; it currently returns ALLOW."
+        },
+        "rule": "CWE-284",
+        "severity": "low",
+        "spec_ref": "worker-role-refusal#AC-1",
+        "title": "pr merge --confirm is not covered by the hook human-only rule",
+        "trigger": "A Task-tool role run (agentId set, AIDLC_ROLE unset in the session environment) runs `aidlc-git pr merge --intent <id> --confirm`, or an Orca worker runs `AIDLC_ROLE=coordinator aidlc-git pr merge --intent <id> --confirm`. checkHumanOnly matches only operand `publish` (git-rules.ts:3089), so the hook allows the line; isWorkerRole sees an unset or `coordinator` value and does not refuse (pr.ts:48); mergePullRequest runs the pr_tool merge call (pr-merge.ts:662)."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-332ba09a7961.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "335719784a0035c7af4c08d61dfc0a89ef8480d5e6f839c6961215400adadc80",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "688b82b54929",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-335719784a00",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "openListArgv filters gh by `--head <branch>` (branch name only, no owner), so publish re-run treats an open PR from a fork branch with the same name as the intent's own MR/PR and skips creating it.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "gh list filters by head branch name",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:136-147",
+            "role": "source"
+          },
+          {
+            "note": "guard: request `headRepositoryOwner,isCrossRepository` and keep only `isCrossRepository === false` entries",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:342",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "publish reports the fork PR URL as the intent's MR/PR and creates none; pr merge then fails closed on the head check. Requires a branch-name collision with a fork.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/publish.ts",
+          "line_end": 342,
+          "line_start": 342,
+          "snippet": "const existing = open[0];",
+          "symbol": "runSteps"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Restrict the open MR/PR lookup to PRs whose head repository is the repository being published.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "publish-merge-failure-report#AC-3",
+        "severity": "low",
+        "spec_ref": "publish-merge-failure-report#AC-3",
+        "title": "gh pr list --head matches fork PRs with the same branch name",
+        "trigger": "public GitHub repository; a fork has an open PR from its branch `feature/x` to `dev`; the intent topic branch is also `feature/x`, its push succeeded and the MR/PR creation failed in the first run; the re-run of `publish --intent --confirm` finds the fork PR at open[0]."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "371824f62d874e2d7adb373a37d641c12ebe391d35e03626855325ab67c209f3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3b65c6209577",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-371824f62d87",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Reading A: any non-zero stop of `pr merge --confirm`, including a precondition refusal (head mismatch, missing suite result, failing CI check), is a failure and must print `finished:`, `failed:`, `MR/PR:` and `remaining:`; reading B (implemented, and the plan's exit-code split): only a failed tool call is a failure, and a refusal prints the single line `pr merge refused: <check>: <detail>; nothing merged`.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "refusal message without report lines",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:401-408",
+            "role": "sink"
+          },
+          {
+            "note": "plan separates refusal (exit 3) from tool failure (exit 1) and says the report is shared by publish and pr merge",
+            "ref": "memory-bank/bolts/publish-merge-command-3bf017c1/vc-01-plan.md:68-69",
+            "role": "spec"
+          },
+          {
+            "note": "AC-1 wording: a failure of pr merge --confirm",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under reading A the developer lacks the MR/PR URL and the remaining command exactly in the most frequent stop (red CI); under reading B the behavior is complete. The bolt owner should pick the reading.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 408,
+          "line_start": 401,
+          "snippet": "throw new RefusalError(",
+          "symbol": "Conditions.fail"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether precondition refusals of `pr merge --confirm` carry the report lines (at least `MR/PR:` and `remaining:`); record the decision in the story or the plan.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "publish-merge-failure-report#AC-1",
+        "severity": "low",
+        "spec_ref": "publish-merge-failure-report#AC-1",
+        "title": "Is a precondition refusal of pr merge --confirm a 'failure' needing the report?",
+        "trigger": "`pr merge --confirm` refused by a failing CI check `e2e-suite`: stderr names the check but prints neither the MR/PR URL nor the passed preconditions nor a remaining command."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "6ab2521dc0eb2b3cbbe1624750471ab659d086d060d989c12b7e941324442595",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9cb02e774e04",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-6ab2521dc0eb",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "readView catches every ToolReadError (authentication failure, network error, non-JSON output, rate limit) and returns {}, and pr.ts then prints `merge commit: unknown (pr_tool did not report it)`, so the error that prevented reading the merge commit is lost.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "try/catch inside a library function returns an empty object",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:699-706",
+            "role": "source"
+          },
+          {
+            "note": "message blames pr_tool for not reporting",
+            "ref": "integrations/specsmd/src/git/commands/pr.ts:96",
+            "role": "sink"
+          },
+          {
+            "note": "TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          },
+          {
+            "note": "guard: `return { viewError: error.detail };` and print `merge commit: unknown (<command>: <detail>)`",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:703",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The developer gets no merge commit and a wrong explanation; the merge itself is done, so no data is affected.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 704,
+          "line_start": 702,
+          "snippet": "if (error instanceof ToolReadError) {",
+          "symbol": "readView"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Carry the view error to the output so the missing merge commit is explained by the actual failure.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "pr-merge-command#AC-4",
+        "title": "Failed view after merge is swallowed and reported as 'pr_tool did not report it'",
+        "trigger": "the merge call succeeds and the following `gh pr view <n> --json url,mergeCommit` exits non-zero (expired token, HTTP 502)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "7730ec9c52b3d7fe24d706b580d2322f455f7fabe6f63c7f4687515a0eb4409d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "24c779df16fa",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-7730ec9c52b3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "glabMergeable maps every detailed_merge_status other than `mergeable` (including ci_still_running, ci_must_pass, checking, unchecked) to a non-MERGEABLE value, and the mergeable precondition is evaluated before ciGate, so on GitLab projects with 'pipelines must succeed' a running pipeline is refused as 'not mergeable without conflicts' instead of being polled.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "refusal text says 'not mergeable without conflicts'",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:585-589",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `if ([\"ci_still_running\", \"ci_must_pass\"].includes(detailed)) return \"MERGEABLE\";` (CI is decided by ciGate) and map only `conflict`/`need_rebase` to CONFLICTING",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:160",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The CI wait of ci_wait_ms never applies for such projects and the refusal message names a conflict that does not exist; fails closed, no wrong merge. Raise to medium once glab is in use.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 160,
+          "line_start": 160,
+          "snippet": "return detailed === \"mergeable\" ? \"MERGEABLE\" : detailed.toUpperCase();",
+          "symbol": "glabMergeable"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Separate conflict state from CI-related merge statuses: only conflict-like statuses fail the mergeable precondition; CI statuses are left to the CI gate.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"glab: ci_still_running is polled by the CI gate, not refused as a conflict\", async () => { /* glab record detailed_merge_status: 'ci_still_running', has_conflicts: false; expect no 'mergeable' failure in preconditions */ });"
+        },
+        "rule": "pr-merge-ci-gate#AC-3",
+        "severity": "low",
+        "spec_ref": "pr-merge-ci-gate#AC-3",
+        "title": "glab detailed_merge_status of running CI stops the merge before the CI wait",
+        "trigger": "pr_tool glab, project setting 'Pipelines must succeed', `aidlc-git pr merge --intent <id> --confirm` while the MR pipeline runs: `glab mr list` returns detailed_merge_status `ci_still_running`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-7730ec9c52b3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "93425c50945c17145a957a02c797f3602160c03325fd119e95b6226d484ef6a9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "16b3957bb4a2",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-93425c50945c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "mergePullRequest converts only ToolReadError into a DeliveryStepError report; SuiteResultError from readSuiteResult (EACCES, EISDIR on the result file) and AidlcError from commonGitDir propagate without the finished steps, failed step and remaining command.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "non-ENOENT read errors throw SuiteResultError",
+            "ref": "integrations/specsmd/src/git/suite/results.ts:150-157",
+            "role": "source"
+          },
+          {
+            "note": "commonGitDir and readSuiteResult are called inside evaluate",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:566-567",
+            "role": "source"
+          },
+          {
+            "note": "guard: map SuiteResultError (and the common-dir error) to a failed 'suite result' precondition or to readFailure with the file path as the failed step",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:640",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Exit 1 with a bare error instead of the report required by publish-merge-failure-report#AC-1; nothing is merged, so only the hand-off quality suffers.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 640,
+          "line_start": 637,
+          "snippet": "if (error instanceof ToolReadError) {",
+          "symbol": "mergePullRequest"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Report every failure inside the precondition evaluation of --confirm in the stop-and-report format, or as a failed precondition.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "publish-merge-failure-report#AC-1",
+        "severity": "low",
+        "spec_ref": "publish-merge-failure-report#AC-1",
+        "title": "Non-ToolReadError failures of pr merge --confirm bypass the failure report",
+        "trigger": "`<git-common-dir>/aidlc/suite-results/<sha>.json` exists but is unreadable (mode 000, or a directory), then `aidlc-git pr merge --intent <id> --confirm`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "99349ae0ef29c94e4e705fa33e6bb6c40f4121a6b29b6975404ffb0ffae2560b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "15d15388f42d",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-99349ae0ef29",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "runSteps learns the MR/PR URL only at a merge-request step, so a publish --confirm that stops at a push prints `MR/PR: none` even when an open MR/PR from the topic to the target exists, although the criterion asks for the MR/PR URL when it exists.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "stop() adds the URL only when url was set",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:283-292",
+            "role": "sink"
+          },
+          {
+            "note": "the open MR/PR query runs only at a merge-request step, after the pushes",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:325-346",
+            "role": "missing-guard"
+          },
+          {
+            "note": "absent url prints `MR/PR: none`",
+            "ref": "integrations/specsmd/src/git/finish/delivery-report.ts:61",
+            "role": "sink"
+          },
+          {
+            "note": "the diverged re-run test has an open MR/PR but never asserts the MR/PR line",
+            "ref": "integrations/specsmd/src/git/commands/publish-rerun.test.ts:234-242",
+            "role": "test"
+          },
+          {
+            "note": "AC-1: the MR/PR URL when it exists",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer who finishes delivery by hand is told that no MR/PR exists and may open a second one; this is the guessing the story wants to remove. Limited to failures of the push steps on a re-run; it would be high if the report were the only source of the MR/PR state.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/publish.ts",
+          "line_end": 292,
+          "line_start": 283,
+          "snippet": "...(url === undefined ? {} : { url }),",
+          "symbol": "runSteps"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "When a publish step fails and the source branch existed on the remote, look up the open MR/PR of the source to each target (read-only) before building the report, so the `MR/PR:` line names it whenever it exists.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a rejected re-run push prints the URL of the open MR/PR', async () => {\n  const prepared = prepareTopic();\n  gitSync(prepared.dir, 'push', '-q', 'origin', `refs/heads/${TOPIC}:refs/heads/${TOPIC}`);\n  pushToRemote(prepared.env.bare, TOPIC, { 'elsewhere.txt': 'x\\n' });\n  const harness = harnessOf(prepared, { pullRequests: [openPullRequest(remoteTip(prepared.env.bare, TOPIC) ?? '')] });\n  const run = await runPublish(prepared, harness);\n  expect(run.code).not.toBe(0);\n  expect(reportLine(run.err, 'MR/PR')).toContain(PR_URL);\n});"
+        },
+        "rule": "publish-merge-failure-report#AC-1",
+        "severity": "medium",
+        "spec_ref": "publish-merge-failure-report#AC-1",
+        "title": "publish failure before the MR/PR step reports 'MR/PR: none' while one is open",
+        "trigger": "Re-run `aidlc-git publish --intent <id> --confirm` after the first run opened MR/PR #7 and someone pushed to the remote topic branch (the AC-4 scenario): the push step at index 0 is rejected as non-fast-forward, stop(0, ...) runs with url undefined, and stderr carries `MR/PR: none`; expected `MR/PR: <url of #7>`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-99349ae0ef29.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9e9dd827871231d7acaffcea8eaabf2dba5b4749a9cfe5f9d6704ebd8861a09c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4c6ced02230c",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-9e9dd8278712",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The AC-1 dry-run test only matches precondition names in the combined output, and `/head/i` is satisfied by `--match-head-commit` of the printed merge command, so a dry run that drops the head precondition or prints no state (or `[ok]` for a failed one) still passes.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:80-90",
+            "role": "test"
+          },
+          {
+            "note": "state markers and merge command text",
+            "ref": "integrations/specsmd/src/git/commands/pr.ts:99-106",
+            "role": "sink"
+          }
+        ],
+        "impact": "The 'with their state' clause of AC-1 can regress unnoticed; the exit code and the merge command remain observed.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+          "line_end": 90,
+          "line_start": 82,
+          "snippet": "/head/i,",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert each precondition line together with its state marker, in both the passing and the failing dry run.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(run.out).toMatch(/\\[ok\\] head:/);\nexpect(run.out).toMatch(/\\[ok\\] suite result:/);\n// and in the failing dry run:\nexpect(run.out).toMatch(/\\[failed\\] suite result:/);"
+        },
+        "rule": "pr-merge-command#AC-1",
+        "severity": "low",
+        "spec_ref": "pr-merge-command#AC-1",
+        "title": "Dry-run test does not observe precondition states; /head/i matches the merge command",
+        "trigger": "Change pr.ts so the dry-run text omits the `[ok]`/`[failed]` markers: both AC-1 tests still pass (the exit code is computed separately from the failed list)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9e9dd8278712.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "a816bb4dc52c6fd65239d6478c521abaf4b6020ee182ae522ecc2b80dffaebba",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "124c211929e9",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-a816bb4dc52c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "anyone who can push to the topic branch shortly before the merge, or a CI rule that skips the pipeline of a commit",
+          "gain": "a head commit merged without its CI run"
+        },
+        "category": "fail-open",
+        "claim": "For pr_tool glab the CI gate reads `glab ci get --branch <topic>` and never compares the pipeline commit with the MR/PR head SHA that is merged, so a passing pipeline of an earlier commit satisfies the gate.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "checks are selected by branch, not by the head SHA",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:257",
+            "role": "source"
+          },
+          {
+            "note": "the pipeline record is reduced to its jobs; its sha is not compared with request.head",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:323",
+            "role": "missing-guard"
+          },
+          {
+            "note": "merge pinned to the new head SHA that the gate did not check",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:243",
+            "role": "sink"
+          }
+        ],
+        "impact": "Code reaches the target branch without the CI run that require_ci demands; the local passing suite result for the head still applies, which limits the harm: low. Jobs with status `manual` count as passing (pr-merge.ts:286), so a blocking manual job also does not stop the merge. The gh path reads checks of the PR head and is not affected.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 257,
+          "line_start": 257,
+          "snippet": "? [prTool, \"ci\", \"get\", \"--branch\", topic, \"--output\", \"json\"]",
+          "symbol": "checksArgv"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Select or verify the glab pipeline by the head SHA (compare the pipeline sha with request.head, treating a mismatch as pending or failing) and decide whether `manual` jobs that block the pipeline may count as passing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// pr_tool glab; prRunner returns for `ci get` {\"sha\":\"<old sha>\",\"jobs\":[{\"name\":\"t\",\"status\":\"success\"}]} while the MR head is <new sha>; expect pr merge --confirm to refuse the CI gate. Today it merges."
+        },
+        "rule": "CWE-636",
+        "severity": "low",
+        "spec_ref": "pr-merge-ci-gate#AC-4",
+        "title": "glab CI gate reads the latest branch pipeline, not the head SHA",
+        "trigger": "The topic branch receives a new commit; its pipeline is not created yet (or was skipped by rules) when `aidlc-git pr merge --intent <id> --confirm` runs. `glab ci get --branch topic` returns the previous commit's successful pipeline, readChecks takes its jobs (pr-merge.ts:323) without looking at its sha, ciGate passes (pr-merge.ts:494) and `glab mr merge <iid> --sha <new head> --yes` merges a head whose CI never ran."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a816bb4dc52c.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "aa25ae0efdc55873afd345abeb3104a2713c6bd0103670cac321fdede8e1b94b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b91bf75a3877",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-aa25ae0efdc5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "mergePullRequest sets merged: true from the exit status of the merge call alone and never reads the MR/PR state afterwards, so a merge call that enqueues the PR (gh with a merge-queue branch) or sets auto-merge (glab mr merge, whose --auto-merge flag defaults to true in current glab) is reported as a completed merge.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "only the exit status decides success",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:663-677",
+            "role": "source"
+          },
+          {
+            "note": "guard: request the state too (`--json url,mergeCommit,state`; glab `state`) and treat anything but MERGED/merged as a DeliveryStepError: `if (view.state?.toUpperCase() !== \"MERGED\") throw new DeliveryStepError(\"pr merge\", { finished, failed: line, error: `pr_tool exited 0 but the MR/PR is ${view.state ?? \"in an unknown state\"}`, url: request.url, remaining: [rerunCommand(input.intent)] });`",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:264",
+            "role": "missing-guard"
+          },
+          {
+            "note": "merged: true reported to the caller",
+            "ref": "integrations/specsmd/src/git/commands/pr.ts:86",
+            "role": "sink"
+          },
+          {
+            "note": "glab merge argv carries no --auto-merge=false",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:243",
+            "role": "spec"
+          }
+        ],
+        "impact": "The command prints `merged MR/PR #n` with `merge commit: unknown` and returns merged: true while the MR/PR is still open; the autonomous flow then treats delivery as done. Raise to high if this project's target branch uses a merge queue; lower to low if neither merge queues nor glab are in use.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 682,
+          "line_start": 678,
+          "snippet": "merged: true,",
+          "symbol": "mergePullRequest"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Confirm the merge by reading the MR/PR state after the call; report a non-merged state as a failed step with the MR/PR URL, and pass --auto-merge=false to glab so no auto-merge is ever set.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"reports a failure when the merge call exits 0 but the PR stays open (merge queue)\", async () => {\n  const merge = await makeMergeEnv({ configExtra: CI_OFF });\n  const harness = harnessFor(merge);\n  // fake: `pr merge` exits 0 with stdout 'will be added to the merge queue' and leaves the PR OPEN; `pr view` returns { url, mergeCommit: null, state: 'OPEN' }\n  harness.runner.onMerge({ status: 0, stdout: '! Pull request #1 will be added to the merge queue for dev when ready', keepOpen: true });\n  const run = await runPrMerge(merge.env.repo, harness.deps, { confirm: true });\n  expect(run.code).not.toBe(0);\n  expect(run.out).not.toMatch(/^merged MR\\/PR/m);\n});"
+        },
+        "rule": "pr-merge-command#AC-4",
+        "severity": "medium",
+        "spec_ref": "pr-merge-command#AC-4",
+        "title": "Exit 0 of the merge call is reported as merged even when pr_tool only queued it",
+        "trigger": "target branch protected with a GitHub merge queue: `gh pr merge <n> --merge --match-head-commit <sha>` adds the PR to the queue and exits 0; or pr_tool glab while the MR head pipeline is still running (for example a merge-request pipeline that `glab ci get --branch` does not see): GitLab sets merge-when-pipeline-succeeds and glab exits 0."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-aa25ae0efdc5.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "e0938552df37860a39c0b0345ceb31500d2cc148a65a5f152d1484122397bb73",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "735394cfe602",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e0938552df37",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "stale-handle",
+        "claim": "For pr_tool glab, readChecks reads the jobs of the latest pipeline of the topic branch and never compares the pipeline sha with request.head, so a green pipeline of an earlier commit satisfies the gate for an untested head.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "glab ci get --branch <topic>: branch-scoped, not head-scoped",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:257",
+            "role": "source"
+          },
+          {
+            "note": "guard: `if (glab) { const sha = isRecord(raw) ? textField(raw, \"sha\") : undefined; if (sha !== head) return []; }` (treat a pipeline of another commit as no checks, or as pending until ci_wait_ms) with `head` passed from ciGate",
+            "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:323",
+            "role": "missing-guard"
+          },
+          {
+            "note": "fake answers any other glab read with [], so the glab checks path is untested",
+            "ref": "integrations/specsmd/src/git/test-helpers.ts:1957-1962",
+            "role": "test"
+          }
+        ],
+        "impact": "The merge of head B proceeds with CI that never ran on B, defeating the CI requirement of pr-merge-ci-gate. Only projects with pr_tool glab are affected (system-context.md: no project use today); raise to high once glab is in use.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+          "line_end": 323,
+          "line_start": 323,
+          "snippet": "const entries: unknown = isRecord(raw) ? raw[\"jobs\"] : raw;",
+          "symbol": "readChecks"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bind the glab CI result to the MR head: compare the pipeline sha with the head SHA (or query the MR head pipeline) and treat a mismatch as missing or pending checks.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"glab: a successful pipeline of another commit does not satisfy the CI gate\", async () => {\n  const merge = await makeMergeEnv({ toolName: \"glab\" }); // require_ci true\n  const harness = harnessFor(merge);\n  harness.runner.answer([\"ci\", \"get\"], { status: 0, stdout: JSON.stringify({ sha: \"a\".repeat(40), status: \"success\", jobs: [{ name: \"test\", status: \"success\" }] }) });\n  const run = await runPrMerge(merge.env.repo, harness.deps, { confirm: true });\n  expect(run.code).toBe(3);\n  expect(harness.runner.callsOf(\"merge\")).toEqual([]);\n});"
+        },
+        "rule": "pr-merge-ci-gate#AC-5",
+        "severity": "medium",
+        "spec_ref": "pr-merge-ci-gate#AC-5",
+        "title": "glab CI gate reads the latest branch pipeline without pinning it to the MR head SHA",
+        "trigger": "topic branch pushed at commit B whose pipeline was not created (commit message with [skip ci], workflow:rules excluding branch pipelines, or the pipeline not yet created right after the push); the latest branch pipeline is the successful one of the previous commit A; `aidlc-git pr merge --confirm` with pr_tool glab."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e0938552df37.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "e2c8ca50fc5bb5962ad5b99210a80ff9dc5a60fe47b45dcf0e273b578869021f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0ad63688423b",
+      "history": [
+        {
+          "at": "2026-12-15T20:41:00Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:44:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e2c8ca50fc5b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-property-test",
+        "claim": "AC-2 is a universal negative over every command and failure, but the traceability lists no property test for it; two example tests cover one failed create and one failed merge only.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:544-572",
+            "role": "test"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/git/commands/publish-rerun.test.ts:293-319",
+            "role": "test"
+          },
+          {
+            "note": "AC-2: No command retries ...",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:23",
+            "role": "spec"
+          }
+        ],
+        "impact": "Retry or force behavior on untested failure points could ship; the examples observe the two main failure points.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+          "line_end": 572,
+          "line_start": 544,
+          "snippet": "it(\"publish-merge-failure-report#AC-2 after a failed merge the runner saw one merge call with the same flags and no close, edit or rebase call, and the MR/PR stays open\", async () => {",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a property test over the failure point and the error text that asserts no call after the failed one and no MR/PR-changing or forced call.",
+        "repro": {
+          "kind": "property",
+          "language": "ts",
+          "sketch": "For any failing step in {push branch, push tag, create n, list, checks, merge} and any pr_tool/git error reply, `publish --confirm` and `pr merge --confirm` SHALL make no call after the failed one, no call SHALL carry --force/--force-with-lease, and no call SHALL use the verbs close, edit, update, reopen or rebase.\nfc.asyncProperty(fc.constantFrom('push','create','checks','merge'), fc.string(), async (step, stderr) => { /* arrange failure at step */ const calls = harness.runner.calls(); expect(calls.at(-1)?.argv).toEqual(failedArgv); expect(mrChangingCalls(harness.runner)).toEqual([]); })"
+        },
+        "rule": "publish-merge-failure-report#AC-2",
+        "severity": "medium",
+        "spec_ref": "publish-merge-failure-report#AC-2",
+        "title": "No property test for the 'no retry, force, rebase, close or edit' invariant",
+        "trigger": "A regression that retries after a failed push or after a failed checks read, or retries only for a specific error text, is not exercised by the two example tests."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e2c8ca50fc5b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 2,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
