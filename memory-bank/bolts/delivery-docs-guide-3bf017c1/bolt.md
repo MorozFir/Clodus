@@ -3,23 +3,23 @@ id: delivery-docs-guide-3bf017c1
 unit: delivery-docs
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - construction-autonomous-delivery
   - autonomous-publish-docs
-created: 2026-12-15T16:59:39Z
-started: 2026-12-15T17:15:28Z
-completed: null
+created: 2026-12-15T16:59:39.000Z
+started: 2026-12-15T17:15:28.000Z
+completed: "2026-12-15T17:44:23Z"
 current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-12-15T17:16:30Z
+    completed: 2026-12-15T17:16:30.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-12-15T17:32:00Z
+    completed: 2026-12-15T17:32:00.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-12-15T17:42:46Z
+    completed: 2026-12-15T17:42:46.000Z
     artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts: []
@@ -79,3 +79,11 @@ Construction completion step at level `autonomous` and bilingual documentation o
 
 - Requires bolts: none (written from the stories and requirements; command names, keys and rules are fixed there)
 - Enables bolts: none
+
+### Model Usage
+
+<!-- aidlc-models:summary:start -->
+| Stage | Executor | Tier | Model | Effort | Runs | Tokens | Cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| no delegations | | | | | 0 | 0 | 0.0000 |
+<!-- aidlc-models:summary:end -->
