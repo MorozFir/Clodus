@@ -5,7 +5,9 @@
 // RU: Единый предикат вида решения `push-mr`, общий для правила хука `human-only` и `aidlc-run decide-allowed`:
 // RU: `aidlc-git publish --intent <id> --confirm` и `aidlc-git pr merge --intent <id> --confirm` делегируются основной
 // RU: сессии намерения уровня `autonomous` с допустимой целевой веткой; любая другая команда push-mr остается за человеком.
+import { isAbsolute, resolve } from "node:path";
 import { GitConfigError, loadGitConfig } from "../git/config/config.js";
+import { parseCommandLineOrdered, type SimpleCommand } from "../hook/shell.js";
 import { readRequirements } from "./level.js";
 import { resolveTrustedLevel } from "./trusted-root.js";
 
@@ -307,6 +309,153 @@ function intentForm(name: PushMrCommand, args: readonly string[]): IntentForm {
     };
   }
   return { ok: true, intent };
+}
+
+/**
+ * EN: A `cd` target whose value is known before the shell runs: no expansion, no `~`, no `-`, no glob.
+ * RU: Цель `cd`, значение которой известно до запуска оболочки: без подстановок, без `~`, без `-`, без шаблонов.
+ */
+export const isStaticPath = (target: string): boolean =>
+  !/^(?:-$|~|\+[0-9])/.test(target) && !/[$`*?[\]{}\\]/.test(target);
+
+// EN: Working directory after `cd`, `pushd` or `popd`; `null` when it is unknown.
+// RU: Рабочий каталог после `cd`, `pushd` или `popd`; `null`, если он неизвестен.
+function nextDirectory(
+  cwd: string | null,
+  words: readonly string[],
+): string | null {
+  if (words[0] === "popd") {
+    return null;
+  }
+  const args = words.slice(1);
+  let position = 0;
+  while (position < args.length) {
+    const arg = args[position] ?? "";
+    if (arg === "--") {
+      position += 1;
+      break;
+    }
+    if (arg.startsWith("-") && arg !== "-") {
+      position += 1;
+    } else {
+      break;
+    }
+  }
+  const target = args[position];
+  if (target === undefined || !isStaticPath(target)) {
+    return null;
+  }
+  if (isAbsolute(target)) {
+    return target;
+  }
+  return cwd === null ? null : resolve(cwd, target);
+}
+
+/**
+ * EN: Working directory each simple command of a line runs in, in the order of `parseCommandLineOrdered`, starting at
+ * EN: `start`; `null` where it is unknown. A `cd`, `pushd` or `popd` changes the directory of the commands after it,
+ * EN: except inside a subshell, a pipeline element or a background list, whose scope restores the directory on exit.
+ * RU: Рабочий каталог, в котором выполняется каждая простая команда строки, в порядке `parseCommandLineOrdered`,
+ * RU: начиная с `start`; `null`, если он неизвестен. `cd`, `pushd` или `popd` меняет каталог последующих команд, кроме
+ * RU: случаев внутри подоболочки, элемента конвейера или фонового списка, область которых восстанавливает каталог при
+ * RU: выходе.
+ */
+export function workingDirectories(
+  commands: readonly SimpleCommand[],
+  start: string,
+): (string | null)[] {
+  const dirs: (string | null)[] = [];
+  let cwd: string | null = start;
+  const scopes: { id: number; saved: string | null }[] = [];
+  for (const command of commands) {
+    const wanted = command.frames ?? [];
+    for (;;) {
+      const top = scopes[scopes.length - 1];
+      if (top === undefined || wanted.includes(top.id)) {
+        break;
+      }
+      cwd = top.saved;
+      scopes.pop();
+    }
+    for (const id of wanted) {
+      if (!scopes.some((scope) => scope.id === id)) {
+        scopes.push({ id, saved: cwd });
+      }
+    }
+    dirs.push(cwd);
+    const first = command.words[0];
+    if (first === "cd" || first === "pushd" || first === "popd") {
+      cwd = nextDirectory(cwd, command.words);
+    }
+  }
+  return dirs;
+}
+
+/**
+ * EN: How a push-mr command stands on its command line: the number of push-mr commands of the line, the directory the
+ * EN: command runs in (`null` when unknown), the directory the line starts in, and the assignments in front of it.
+ * RU: Как команда push-mr стоит в своей командной строке: число команд push-mr в строке, каталог, в котором выполняется
+ * RU: команда (`null`, если неизвестен), каталог, с которого начинается строка, и присваивания перед ней.
+ */
+export interface PublishLine {
+  readonly count: number;
+  readonly cwd: string | null;
+  readonly start: string;
+  readonly assignments: readonly string[];
+}
+
+/**
+ * EN: Reason a delegated command cannot be allowed on its line, or `null`: one push-mr command per line, run in the
+ * EN: directory the line starts in, without variable assignments in front of it. The hook rule `human-only` and
+ * EN: `aidlc-run decide-allowed` both apply it after `decidePublish` allows the command.
+ * RU: Причина, по которой делегированную команду нельзя разрешить в ее строке, либо `null`: одна команда push-mr на
+ * RU: строку, запуск в каталоге, с которого начинается строка, без присваиваний переменных перед ней. Правило хука
+ * RU: `human-only` и `aidlc-run decide-allowed` применяют ее после того, как `decidePublish` разрешил команду.
+ */
+export function publishLineProblem(line: PublishLine): string | null {
+  if (line.count > 1) {
+    return `the line holds ${String(line.count)} push and merge commands; a delegated command runs alone on its line`;
+  }
+  if (line.cwd !== line.start) {
+    return "the command runs after a change of the working directory, so the autonomy level read for this work tree does not apply to it";
+  }
+  if (line.assignments.length > 0) {
+    return "variable assignments in front of the command change its environment, so it is not the delegated form";
+  }
+  return null;
+}
+
+/**
+ * EN: `publishLineProblem` of the push-mr command of a command line given as text and run from `start`; the line is
+ * EN: parsed in execution order and push-mr commands are named by `classifyPublishInvocation`. A line without a
+ * EN: push-mr command has no problem.
+ * RU: `publishLineProblem` команды push-mr командной строки, заданной текстом и запускаемой из `start`; строка
+ * RU: разбирается в порядке выполнения, команды push-mr называются функцией `classifyPublishInvocation`. Строка без
+ * RU: команды push-mr проблемы не имеет.
+ */
+export function publishLineProblemOf(
+  text: string,
+  start: string,
+): string | null {
+  const { commands } = parseCommandLineOrdered(text);
+  const dirs = workingDirectories(commands, start);
+  const found: { command: SimpleCommand; cwd: string | null }[] = [];
+  for (const [index, command] of commands.entries()) {
+    const invocation = invocationOfWords(command.words);
+    if (invocation !== null && classifyPublishInvocation(invocation) !== null) {
+      found.push({ command, cwd: dirs[index] ?? null });
+    }
+  }
+  const [first] = found;
+  if (first === undefined) {
+    return null;
+  }
+  return publishLineProblem({
+    count: found.length,
+    cwd: first.cwd,
+    start,
+    assignments: first.command.assignments,
+  });
 }
 
 const human = (reason: string): PublishDecision => ({

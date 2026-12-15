@@ -34,7 +34,11 @@ import {
   setProjectLevel,
   type LevelChange,
 } from "./set-level.js";
-import { decidePublish, type PublishInvocation } from "./publish-policy.js";
+import {
+  decidePublish,
+  publishLineProblemOf,
+  type PublishInvocation,
+} from "./publish-policy.js";
 import { listWorktrees, resolveTrustedLevel } from "./trusted-root.js";
 
 export interface AutonomyIo {
@@ -479,6 +483,7 @@ export function runDecideAllowedCommand(
     if (
       decision !== null &&
       kind === "push-mr" &&
+      commandText !== undefined &&
       derived !== null &&
       derived.invocation !== null
     ) {
@@ -488,7 +493,16 @@ export function runDecideAllowedCommand(
         invocation: derived.invocation,
         intent,
       });
-      if (published.allowed) {
+      // EN: The line condition of the hook applies as well: a change of the working directory or assignments in front
+      // EN: of the command keep it with the human.
+      // RU: Условие строки хука тоже действует: смена рабочего каталога или присваивания перед командой оставляют ее
+      // RU: за человеком.
+      const problem = published.allowed
+        ? publishLineProblemOf(commandText, io.root)
+        : null;
+      if (problem !== null) {
+        reason = problem;
+      } else if (published.allowed) {
         decision = {
           ...decision,
           decision: "coordinator",

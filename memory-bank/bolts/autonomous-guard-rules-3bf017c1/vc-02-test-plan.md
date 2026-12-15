@@ -106,7 +106,14 @@ criteria:
 properties:
   - { ref: "autonomous-publish-allowed#AC-3", test: "integrations/specsmd/src/autonomy/publish-policy.test.ts::callers other than the main session (autonomous-publish-allowed AC-3) > autonomous-publish-allowed AC-3 property: a worker or role caller is denied for any level and target" }
   - { ref: "push-mr-decision-parity#AC-3", test: "integrations/specsmd/src/autonomy/push-mr-parity.test.ts::push-mr parity of the hook and decide-allowed (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 hook and decide-allowed agree over caller x command x target at level autonomous" }
-extensions: {}
+extensions:
+  "f-d0ebadf3e9c5":
+    tests:
+      - "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish after cd as the hook denies it"
+      - "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge after cd as the hook denies it"
+      - "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge with an assignment as the hook denies it"
+      - "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish with an assignment as the hook denies it"
+    epoch: 2
 ```
 
 ## Properties
@@ -136,4 +143,15 @@ extensions: {}
 Tests added in the verify loop, one entry per load-bearing finding. Record the same links in the `extensions` map of
 the traceability block with the lock epoch that included them.
 
-none
+- `f-d0ebadf3e9c5` (epoch 2, `push-mr-decision-parity#AC-3`; same cause as `f-ad519d9366ec`): decide-allowed delegates
+  cd- or assignment-prefixed publish lines the hook denies - new file
+  `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts`, level `autonomous`, target `dev`, main session, each
+  test with a bare-form control (hook allows, decide-allowed `coordinator`), then the hook denies the prefixed line and
+  decide-allowed must answer `human`:
+  - `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish after cd as the hook denies it`
+  - `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge after cd as the hook denies it`
+  - `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge with an assignment as the hook denies it`
+  - `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish with an assignment as the hook denies it`
+
+  Repro check: `npx vitest run src/autonomy/push-mr-parity-lines.test.ts` in `integrations/specsmd`: 1 file, 4 tests,
+  4 failed, each on the assertion `decide-allowed <line>: expected 'coordinator' to be 'human'`.

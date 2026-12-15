@@ -102,3 +102,30 @@ None
   not been confirmed to pass. The green gate has to run them in a coordinator environment.
 - The main session and the developer share one process identity. Enforcing the level for the main session is
   therefore the hook's job; the tool-level refusal for worker roles belongs to bolt `publish-merge-command-3bf017c1`.
+
+## Fix Pass 1 (finding f-d0ebadf3e9c5, also f-ad519d9366ec)
+
+- Defect: `aidlc-run decide-allowed --command` answered `coordinator` for `cd sub && aidlc-git publish --intent <id>
+  --confirm` and `FOO=1 aidlc-git pr merge --intent <id> --confirm`, while the hook rule `human-only` denies both.
+  Locked repro: `src/autonomy/push-mr-parity-lines.test.ts` (4 tests).
+- `src/autonomy/publish-policy.ts`: the line condition moves here as `publishLineProblem` (one push-mr command per
+  line, run in the directory the line starts in, no assignments in front of it; reason texts unchanged). The
+  directory tracking of the hook moves here as well: `isStaticPath` (now exported), `nextDirectory` and the new
+  `workingDirectories` (directory of each simple command, with the subshell, pipeline and background scopes).
+  `publishLineProblemOf(text, start)` parses the line with `parseCommandLineOrdered`, finds push-mr commands with
+  `invocationOfWords` and `classifyPublishInvocation`, and applies `publishLineProblem`. New imports: the type
+  `SimpleCommand` and `parseCommandLineOrdered` from `src/hook/shell.ts`.
+- `src/hook/git-rules.ts`: the local `isStaticPath` and `nextDirectory` are removed; `collect` takes each directory
+  from `workingDirectories`; `lineProblem` calls `publishLineProblem`. Hook decisions are unchanged.
+- `src/autonomy/commands.ts`: `runDecideAllowedCommand` applies `publishLineProblemOf(commandText, io.root)` after
+  `decidePublish` allows a push-mr command; a problem keeps the `human` decision of the rule table and sets `reason`.
+- Start directory: the hook measures from the working directory of the hook call, `decide-allowed` from the
+  repository root it runs in; on the parity fixtures both are the repository root.
+- Not changed: the hook's push-mr count also counts calls whose parsed git subcommand is `push`; `decide-allowed`
+  rejects a line with more than one push-mr command earlier, through `classifyCommandLine` (`multiple`).
+- Checks: `npx vitest run src/autonomy/push-mr-parity-lines.test.ts src/autonomy/publish-policy.test.ts
+  src/autonomy/push-mr-parity.test.ts src/hook/git-rules-autonomous-publish.test.ts` in `integrations/specsmd`:
+  4 files, 22 tests passed. `npm run typecheck -w integrations/specsmd` and `npm run lint -w integrations/specsmd`:
+  clean. A separate `prettier --check` was refused by the bolt permission profile and was not run. `aidlc-gate green`
+  was not run.
+- Dependencies added: none. Conflicts raised: none.

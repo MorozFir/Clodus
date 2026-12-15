@@ -22,6 +22,9 @@ import {
   classifyPublishInvocation,
   decidePublish,
   invocationOfWords,
+  isStaticPath,
+  publishLineProblem,
+  workingDirectories,
   type PublishCaller,
   type PushMrCommand,
 } from "../autonomy/publish-policy.js";
@@ -621,44 +624,6 @@ function toolOf(
   return invocationOfWords(words);
 }
 
-// EN: A `cd` target whose value is known before the shell runs: no expansion, no `~`, no `-`, no glob.
-// RU: Цель `cd`, значение которой известно до запуска оболочки: без подстановок, без `~`, без `-`, без шаблонов.
-const isStaticPath = (target: string): boolean =>
-  !/^(?:-$|~|\+[0-9])/.test(target) && !/[$`*?[\]{}\\]/.test(target);
-
-// EN: Working directory after `cd`, `pushd` or `popd`; `null` when it is unknown.
-// RU: Рабочий каталог после `cd`, `pushd` или `popd`; `null`, если он неизвестен.
-function nextDirectory(
-  cwd: string | null,
-  words: readonly string[],
-): string | null {
-  if (words[0] === "popd") {
-    return null;
-  }
-  const args = words.slice(1);
-  let position = 0;
-  while (position < args.length) {
-    const arg = args[position] ?? "";
-    if (arg === "--") {
-      position += 1;
-      break;
-    }
-    if (arg.startsWith("-") && arg !== "-") {
-      position += 1;
-    } else {
-      break;
-    }
-  }
-  const target = args[position];
-  if (target === undefined || !isStaticPath(target)) {
-    return null;
-  }
-  if (isAbsolute(target)) {
-    return target;
-  }
-  return cwd === null ? null : resolve(cwd, target);
-}
-
 function repositoryDir(
   cwd: string | null,
   call: GitCall,
@@ -692,30 +657,13 @@ function collect(
   start: string,
 ): Invocation[] {
   const found: Invocation[] = [];
-  let cwd: string | null = start;
-  // EN: Scopes entered so far with the directory to restore when a scope ends: a `cd` inside a subshell, a pipeline
-  // EN: element or a background list does not change the directory of the commands after it.
-  // RU: Открытые области с каталогом, который восстанавливается при выходе: `cd` внутри подоболочки, элемента конвейера
-  // RU: или фонового списка не меняет каталог последующих команд.
-  const scopes: { id: number; saved: string | null }[] = [];
+  // EN: Directory of each command, tracked as `decide-allowed` tracks it (`workingDirectories`).
+  // RU: Каталог каждой команды, отслеживаемый так же, как в `decide-allowed` (`workingDirectories`).
+  const dirs = workingDirectories(commands, start);
   for (const [index, command] of commands.entries()) {
-    const wanted = command.frames ?? [];
-    for (;;) {
-      const top = scopes[scopes.length - 1];
-      if (top === undefined || wanted.includes(top.id)) {
-        break;
-      }
-      cwd = top.saved;
-      scopes.pop();
-    }
-    for (const id of wanted) {
-      if (!scopes.some((scope) => scope.id === id)) {
-        scopes.push({ id, saved: cwd });
-      }
-    }
+    const cwd = dirs[index] ?? null;
     const first = command.words[0];
     if (first === "cd" || first === "pushd" || first === "popd") {
-      cwd = nextDirectory(cwd, command.words);
       continue;
     }
     const tool = toolOf(command.words);
@@ -3093,21 +3041,17 @@ function publishCaller(run: Run): PublishCaller {
   return isWorkerRole(run.ctx.vars) ? "worker" : "main";
 }
 
-// EN: Reason a delegated command cannot be allowed on this line, or `null`: one push-mr command per line, run in the
-// EN: working directory of the hook call, without variable assignments in front of it.
-// RU: Причина, по которой делегированную команду нельзя разрешить в этой строке, либо `null`: одна команда push-mr на
-// RU: строку, запуск в рабочем каталоге вызова хука, без присваиваний переменных перед ней.
+// EN: Line condition of a delegated command (`publishLineProblem`, shared with `decide-allowed`), measured from the
+// EN: working directory of the hook call.
+// RU: Условие строки для делегированной команды (`publishLineProblem`, общее с `decide-allowed`), отсчитываемое от
+// RU: рабочего каталога вызова хука.
 function lineProblem(run: Run, inv: Invocation, count: number): string | null {
-  if (count > 1) {
-    return `the line holds ${String(count)} push and merge commands; a delegated command runs alone on its line`;
-  }
-  if (inv.cwd !== run.ctx.cwd) {
-    return "the command runs after a change of the working directory, so the autonomy level read for this work tree does not apply to it";
-  }
-  if (inv.command.assignments.length > 0) {
-    return "variable assignments in front of the command change its environment, so it is not the delegated form";
-  }
-  return null;
+  return publishLineProblem({
+    count,
+    cwd: inv.cwd,
+    start: run.ctx.cwd,
+    assignments: inv.command.assignments,
+  });
 }
 
 async function checkHumanOnly(
