@@ -17,6 +17,8 @@ updated: 2026-12-15T08:21:39Z
 - **FR-5**: cooldown state → `free-routing`
 - **FR-6**: visibility (resolve output, report) → `free-routing`
 - **FR-7**: documentation → `routing-docs`
+- **FR-8**: verifier registry and selection → `verifier-registry`
+- **FR-9**: skill to create a verifier → `verifier-registry`
 
 ## Units
 
@@ -38,6 +40,14 @@ updated: 2026-12-15T08:21:39Z
 - **Assigned Requirements**: FR-7
 - **Dependencies**: `opencode-client`, `free-routing`
 
+### verifier-registry
+- **Purpose**: configurable set of verifier roles per bolt and a skill that creates new verifiers.
+- **Assigned Requirements**: FR-8, FR-9
+- **Dependencies**: none functionally; scheduled after `free-routing` because both change `src/models/**`
+- **Interface**: `verifiers`, `default_roles`, `required_roles` in `memory-bank/verification.yaml`;
+  `verification.roles` in `bolt.md`; `aidlc-gate verifier check`; skill `aidlc-verifier-create`.
+
 ## Dependency Graph
 
     opencode-client ──► free-routing ──► routing-docs
+                                   └──► verifier-registry

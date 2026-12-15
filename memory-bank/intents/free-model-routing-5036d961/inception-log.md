@@ -29,14 +29,18 @@ errors with a cooldown.
   `free-routing-fallback-5036d961`.
 
 - 2026-12-15 CP3: developer kept `tdd-verified-construction-bolt` for the three code bolts (CLAUDE.md section 7).
+- 2026-12-15 scope change (developer): add verifier registry, per-bolt verifier selection and a skill that creates
+  new verifiers. FR-8, FR-9, unit `verifier-registry`, stories custom-verifier-registry, verifier-selection,
+  verifier-create-skill; bolts `verifier-registry-selection-5036d961` (tdd, high, risk security+public-interface) and
+  `verifier-registry-create-skill-5036d961` (simple, low). `required_roles` default `[security]`.
 
 ## Summary
 
-- **Functional Requirements**: 7
+- **Functional Requirements**: 9
 - **Non-Functional Requirements**: 3 groups (security and data handling, reliability, compatibility)
-- **Units**: 3
-- **Stories**: 8
-- **Bolts Planned**: 4
+- **Units**: 4
+- **Stories**: 11
+- **Bolts Planned**: 6
 
 ## Ready for Construction
 

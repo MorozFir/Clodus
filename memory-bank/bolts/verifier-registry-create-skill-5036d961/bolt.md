@@ -1,0 +1,43 @@
+---
+id: verifier-registry-create-skill-5036d961
+unit: verifier-registry
+intent: free-model-routing-5036d961
+type: simple-construction-bolt
+status: planned
+stories:
+  - verifier-create-skill
+created: 2026-12-15T08:29:27Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: [ verifier-registry-selection-5036d961 ]
+enables_bolts: []
+owned_paths:
+  - .claude/skills/aidlc-verifier-create/**
+  - docs/en/verification/**
+  - docs/ru/verification/**
+requires_units: []
+blocks: false
+review: end-of-bolt
+complexity:
+  avg_complexity: 1
+  avg_uncertainty: 1
+  max_dependencies: 2
+  testing_scope: 1
+models:
+  complexity:
+    level: low
+    source: rubric
+    score: 5
+    risk: []
+    rationale: score 5 (1+1+2+1) -> low
+    override_reason: null
+  pin: null
+---
+
+# Bolt: verifier-registry-create-skill-5036d961
+
+## Objective
+
+Skill `aidlc-verifier-create` and bilingual documentation of verifier registry and selection.

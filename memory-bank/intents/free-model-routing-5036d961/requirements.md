@@ -93,6 +93,29 @@ accounting of the provider.
 - **Acceptance Criteria**: both trees contain identical sections; configuration example validates against the schema.
 - **Priority**: Must
 
+### FR-8: Verifier registry and selection
+- **Description**: Verifier roles of `tdd-verified-construction-bolt` come from a registry `verifiers` in
+  `memory-bank/verification.yaml` instead of a fixed list. Built-in entries `security`, `functional`, `edge-case`;
+  custom entries carry `id`, agent definition name, model stage key `verify.<id>` and a description. A bolt selects
+  roles with `verification.roles` in `bolt.md`; without it `default_roles` applies (default: all three built-ins).
+  `required_roles` (default `[security]`) cannot be deselected. The gate, ledger, findings/loop-state schemas, hook role
+  rules, model catalogue and run capture accept every registered role id.
+- **Acceptance Criteria**: a bolt with `roles: [security, functional]` runs exactly two verifiers and the round
+  completes without an `edge-case` report; deselecting a required role, an unknown role or an empty list is refused at
+  `aidlc-gate init` with a message naming the role; a config without `verifiers` behaves exactly as today; a custom
+  role's findings pass schema validation and appear in the ledger.
+- **Priority**: Must
+
+### FR-9: Skill to create a verifier
+- **Description**: Skill `aidlc-verifier-create` creates a custom verifier: asks id, focus, evidence bar and model
+  tier; writes `.claude/agents/aidlc-<id>-verifier.md` following `aidlc-verifier-protocol` and `aidlc-findings-format`
+  (read-only tools plus `Write` of its single output path), adds the registry entry and the model stage, then runs
+  `aidlc-gate verifier check --id <id>`.
+- **Acceptance Criteria**: a new verifier created by the skill passes `aidlc-gate verifier check` and can be selected
+  by a bolt; ids colliding with built-in or existing roles or not kebab-case are refused; documentation in
+  `docs/en/verification/` and `docs/ru/verification/` describes the registry, selection and the skill.
+- **Priority**: Must
+
 ---
 
 ## Non-Functional Requirements

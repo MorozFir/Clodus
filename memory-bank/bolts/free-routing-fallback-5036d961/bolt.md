@@ -13,7 +13,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts: [ free-routing-resolve-5036d961 ]
-enables_bolts: [ routing-docs-guide-5036d961 ]
+enables_bolts: [ routing-docs-guide-5036d961, verifier-registry-selection-5036d961 ]
 owned_paths:
   - integrations/specsmd/src/run/**
   - integrations/specsmd/src/models/runs/**
