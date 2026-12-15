@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-9eea812d9dc2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1307-1310",
+      "note": "a plain $ is appended to the word as text, so \"$M\" or $A stays the literal word $M / $A in SimpleCommand.words"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:157-175",
+      "note": "hostAction returns create/merge only for the literal next word in CREATE_ACTIONS or equal to merge; $A gives null"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:205-215",
+      "note": "aidlc-git is push-mr only with a literal --confirm and literal publish or pr merge operands; \"$C\" or pr \"$M\" falls through to null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3078-3083",
+      "note": "pushMrOf falls back only to inv.git, which is null for gh, glab and aidlc-git (collect, git-rules.ts:741-750)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3118-3121",
+      "note": "checkHumanOnly returns null when pushMrOf is null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2061-2068",
+      "note": "checkResolvable returns null when inv.git is null; the other rules of checkGit (3198-3209) also act on inv.git only, so checkGit returns ALLOW"
+    },
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md:22-23",
+      "note": "AC-1/AC-2: these commands are push-mr and stay with the human except the two delegable forms"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a push-mr command whose action, subcommand or --confirm word comes from a shell expansion is still classified as push-mr by the hook. The parser keeps $M as a literal word, hostAction and the aidlc-git branch of classifyPublishInvocation compare literal words only and return null, checkHumanOnly then returns null, and checkResolvable and the other rules skip invocations with inv.git null, so checkGit allows the line. This contradicts push-mr-decision-parity AC-1/AC-2 for the commands this bolt classifies; the same literal-only matching already existed at base_commit for gh pr create and aidlc-git publish --confirm (base publishes()/isGhPrCreate), but the bolt extends it to pr merge, gh pr merge and glab mr, so the finding stands as stated."
+}

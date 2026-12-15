@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-62ce3e8349a1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:417-447", "note": "decidePublish reads the target only through intentTarget (requirements.md git.target_branch) and allows when it is not a foreign protected branch" },
+    { "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:325-348", "note": "intentTarget reads requirements.md only; merge-request.md is never read" },
+    { "ref": "integrations/specsmd/src/git/commands/publish.ts:167", "note": "publish reads the prepared merge-request.md" },
+    { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:362", "note": "MR target is the frontmatter key target of that file" },
+    { "ref": "integrations/specsmd/src/git/commands/publish.ts:173-188", "note": "target is compared with an expected branch only for selector kinds other than topic; for topic only ref-name and target != source are checked, then prepared.target is pushed into the request" },
+    { "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:37-57", "note": "request.target becomes --target-branch (glab) or --base (gh) of the created MR/PR" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:283-288", "note": "without an active bolt native writes (Edit/Write) are allowed, so the main session can change merge-request.md" },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md:18-22", "note": "story goal: main keeps receiving changes only from a human; AC-1 denies a protected target other than git.yaml target_branch" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the target the hook checks is the target the delegated publish actually delivers to. decidePublish checks only git.target_branch of requirements.md (publish-policy.ts:325-348, 417-447), while publish takes the MR base from the target key of merge-request.md (publish.ts:167, pull-request-file.ts:362) and compares it with an expected branch only for release and hotfix (publish.ts:173), passing it to --base/--target-branch (publish-plan.ts:42-57). An edited or stale merge-request.md with target main therefore yields an allowed publish that opens an MR into main, defeating autonomous-target-limit, with the merge itself still human, so medium fits."
+}

@@ -2667,6 +2667,7 @@ const gitContext = (ctx: BashContext): GitContext => ({
   root: ctx.root,
   cwd: ctx.cwd,
   caller: ctx.caller,
+  ...(ctx.vars === undefined ? {} : { vars: ctx.vars }),
 });
 
 /**

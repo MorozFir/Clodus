@@ -2,11 +2,11 @@
 id: autonomous-target-limit
 unit: autonomous-guard
 intent: autonomous-publish-3bf017c1
-status: draft
+status: complete
 priority: must
-created: 2026-12-15T16:58:31Z
+created: 2026-12-15T16:58:31.000Z
 assigned_bolt: autonomous-guard-rules-3bf017c1
-implemented: false
+implemented: true
 ---
 
 # Story: autonomous-target-limit
