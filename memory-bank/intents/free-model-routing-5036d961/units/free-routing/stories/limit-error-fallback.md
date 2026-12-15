@@ -24,3 +24,6 @@ As a developer, I want a bolt started on a free model to continue on the main cl
 - [ ] **AC-3**: Given the relaunched main-client worker also fails, when observed, then there is no further relaunch (at most one fallback per bolt run, no loop between clients).
 - [ ] **AC-4**: The classifier is a pure function over the worker end state and its last output; class patterns are table-driven and covered by fixtures captured from `opencode run --format json` (`provider.no-route` observed).
 - [ ] **AC-5**: The relaunch is started within 5 s of the observed end (excluding queueing) and its brief states that work in the worktree may be partially done.
+- [ ] **AC-6**: `aidlc-run start` and `aidlc-models freeze` use the routing step (`resolveRouted`, added by
+  `free-routing-resolve-5036d961`) instead of ordinary resolution, so that a routable bolt is launched with
+  `--agent opencode --model <free id>` and without `--effort`; a non-routable bolt launches exactly as before.
