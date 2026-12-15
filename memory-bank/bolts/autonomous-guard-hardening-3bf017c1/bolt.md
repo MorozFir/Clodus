@@ -2,7 +2,7 @@
 id: autonomous-guard-hardening-3bf017c1
 unit: autonomous-guard
 intent: autonomous-publish-3bf017c1
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - expanded-push-mr-words-denied
