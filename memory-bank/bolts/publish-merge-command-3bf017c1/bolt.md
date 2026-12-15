@@ -21,7 +21,6 @@ owned_paths:
   - memory-bank/git.yaml
 requires_units: []
 blocks: false
-review: end-of-bolt
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

@@ -26,7 +26,6 @@ owned_paths:
   - third_party/specsmd/UPSTREAM.yaml
 requires_units: []
 blocks: false
-review: end-of-bolt
 complexity:
   avg_complexity: 1
   avg_uncertainty: 1
