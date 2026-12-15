@@ -117,7 +117,7 @@ A decision is one of seven kinds:
 | `checkpoint` | Approval of CP-A, CP-B or CP-C of a bolt |
 | `disposition` | Settlement of a finding (fix pass, accept, defer); the raise of the round budget of a legacy snapshot |
 | `procedural` | Lint, test-structure and consequent conflicts, gate resume and similar decisions without a change of scope |
-| `push-mr` | Push of a branch and creation of a MR/PR |
+| `push-mr` | Push of a branch, creation of a MR/PR and merge of an intent MR/PR |
 | `spec-wrong` | A conflict that shows an error in the specification |
 | `abort` | Stopping a bolt |
 | `scope` | A change of the scope, the stories or the `owned_paths` of a bolt |
@@ -126,12 +126,20 @@ A decision is one of seven kinds:
 |-------|--------------|---------------|--------------|-----------|--------------|---------|---------|
 | `supervised` | human | human | human | human | human | human | human |
 | `assisted` | human | human | coordinator | human | human | human | human |
-| `autonomous` | coordinator | coordinator | coordinator | human | human | human | human |
+| `autonomous` | coordinator | coordinator | coordinator | coordinator | human | human | human |
 
-`push-mr`, `spec-wrong`, `abort` and `scope` belong to the developer at every level (rule `always-human.<kind>`). The
-matrix is the answer of `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`: `allow` (the coordinator decides
-by the recommendation of the worker) or `ask-human` (the developer decides), with the rule (`<level>.<kind>`). The
-same table is printed by `aidlc-run autonomy get`.
+`spec-wrong`, `abort` and `scope` belong to the developer at every level (rule `always-human.<kind>`). `push-mr` belongs
+to the developer below `autonomous` (`always-human`); at `autonomous` only the delivery of an intent is delegated:
+`aidlc-git publish --intent <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` from the main session for an
+allowed target (a branch that is not protected, or is `target_branch` of `memory-bank/git.yaml`; `main` is denied). Raw
+`git push`, `gh pr create`, `gh pr merge`, `glab mr create`, `glab mr merge`, release, hotfix, role runs (a subagent
+`agentId` or a worker `AIDLC_ROLE`), a non-static or repeated `--intent` and an unreadable intent, level or target stay
+with the developer at every level. Run `aidlc-run decide-allowed --kind push-mr --intent <intent-id> --command
+"<command line>"` to get the answer for a command line: it uses the same predicate as the hook and returns `allow` only
+for those two commands at `autonomous` with an allowed target, otherwise `ask-human`; `--kind push-mr` without `--command`
+stays `ask-human` at every level. For the other kinds the matrix is the answer of `aidlc-run decide-allowed --kind <kind>
+--intent <intent-id>`: `allow` (the coordinator decides by the recommendation of the worker) or `ask-human` (the
+developer decides), with the rule (`<level>.<kind>`). The same table is printed by `aidlc-run autonomy get`.
 
 Exceptions that always go to the developer:
 
@@ -202,6 +210,9 @@ The runner marks every worker process with `AIDLC_ROLE` (a worker role), `AIDLC_
   read or written, and is no longer on the allow list of the worker profile); `start`, `cleanup` and the other
   scheduling commands are denied by the permission profile.
 - `aidlc-hook pre-tool-use` denies the same commands in subagents as defense in depth.
+- `aidlc-git` refuses `publish --confirm` (intent, release, hotfix) and `pr merge --confirm` with exit `3` under a worker
+  role (`AIDLC_ROLE` non-empty and not `coordinator`) before any git or `pr_tool` call and before any file write; the dry
+  runs without `--confirm` stay available.
 
 The read-only rule of the worker and the decision guard cover these forms, in addition to the plain command line:
 
@@ -222,7 +233,9 @@ The read-only rule of the worker and the decision guard cover these forms, in ad
 
 Accepted limit: a script that clears `AIDLC_ROLE` before it runs a gate command is not seen by the hook; the refusal of
 the gate program under `AIDLC_ROLE=worker` blocks the effect (gate commands started by `xargs`, a `bash` coproc or EXIT
-trap, a pipe into `sh` or a zsh glob path are refused there).
+trap, a pipe into `sh` or a zsh glob path are refused there). A process that clears `AIDLC_ROLE` before `aidlc-git` is
+also outside the worker-role refusal, and the main session and the developer share one process identity, so the
+delegation limits of `push-mr` (main session, level `autonomous`, allowed target) are enforced by the hook only.
 
 A worker therefore records nothing on behalf of the developer: it raises the question, ends its turn or waits, and the
 coordinator runs the decision command in the bolt worktree after the answer.
@@ -254,6 +267,7 @@ summary to the developer, and records the answer with `aidlc-run answer <questio
 | `inbox --undelivered` lists a question | The reply reached a worker that went idle, or the delivery failed | `answer <question-id> --redeliver` |
 | `decide-allowed` returns `always-human.level-untrusted` | The gate state of the bolt cannot be read or validated | Check `verification/state.json` of the bolt; decide as the developer |
 | A worker is refused `answer`, `autonomy set` or `finish` | Human-only guard | Raise the question to the coordinator; the coordinator runs `finish` |
+| `publish --confirm` or `pr merge --confirm` exits `3` under a worker | `AIDLC_ROLE` marks a worker role; the tool refuses `--confirm` before any call | Run the delivery from the main session or the developer terminal with `!`; the dry run stays available |
 | `answer` exits `3` with `not deliverable: ...` | The answer is for an escalation row or a free-text message; Orca names no asking terminal | Act on the answer by hand |
 | `inbox` warns about a question of another intent | An Orca message for another intent reached this mailbox | Route it by hand; it is not added to this log |
 | `--timeout-ms` exits `2` | The value is above 2147453647 | Use a smaller value |

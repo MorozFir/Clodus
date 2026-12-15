@@ -160,8 +160,11 @@ branch is the branch checked out in the terminal of the developer (`aidlc-git in
 protected branch) and is delivered to the target branch (`target_branch`, default `dev`). Inception, operations and session
 bolts are committed on the topic branch; an isolated bolt works on `bolt/<bolt-id>` in its own worktree and returns with one
 `--no-ff` merge commit that carries the trailers `Bolt:` and `Intent:`. `aidlc-git sync` merges the target branch into the
-topic branch while no verify loop of the intent is active. Push and MR/PR creation happen only with
-`aidlc-git publish --confirm`. The MR/PR body written by `aidlc-git intent finish` is kept within
+topic branch while no verify loop of the intent is active. Push, MR/PR creation and merge into the target branch are
+done by the developer with `aidlc-git publish --confirm` and `aidlc-git pr merge --confirm`, or by the main session of
+an intent at level `autonomous` for an allowed target; release, hotfix and targets in `main` stay human-only. `pr merge`
+checks the head commit, the passing local suite result, mergeability and the CI gate (`merge_request.require_ci`,
+`merge_request.ci_wait_ms`). The MR/PR body written by `aidlc-git intent finish` is kept within
 `merge_request.body_max_length` (default 65536 characters) by condensing the per-file lists.
 
 Id format: an intent id is `<intent-slug>-<hash>` with 8 lowercase hex characters (`rag-indexing-87d7fac1`), a bolt id is

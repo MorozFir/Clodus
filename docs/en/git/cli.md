@@ -37,7 +37,7 @@ Results go to stdout and logs to stderr. The JSON object has the fields `schema`
 | Code | Name | Meaning |
 |------|------|---------|
 | `0` | `OK` | Success |
-| `1` | `ERROR` | Unexpected error, a failed step of `publish --confirm`, a failed write of release or hotfix files, a failed `integrate` removal; the message names the step and what remains |
+| `1` | `ERROR` | Unexpected error, a failed step of `publish --confirm` or `pr merge --confirm`, a failed write of release or hotfix files, a failed `integrate` removal; the message names the step and what remains |
 | `2` | `USAGE` | Invalid or missing arguments, an invalid slug or id, an unknown option value |
 | `3` | `REFUSED` | The request is valid but the repository state or a rule forbids it; nothing is changed beyond what the message states |
 | `4` | `TAKEN` | `id check`: the id exists |
@@ -61,6 +61,7 @@ in the output.
 | `status` | Branches, worktrees and merge state of intents |
 | `intent finish` | Completion checks of an intent and the MR/PR file of the topic branch |
 | `pr prepare` | The MR/PR file of the topic branch without completion checks |
+| `pr merge` | Merge the MR/PR of the topic branch into the target branch after the preconditions and the CI gate (dry run without `--confirm`) |
 | `publish` | Push and open the MR/PR (dry run without `--confirm`) |
 | `release start`, `release finish` | Release flow |
 | `hotfix start`, `hotfix finish` | Hotfix flow |
@@ -311,11 +312,64 @@ Exactly one selector is required (exit `2`). Without `--confirm` it prints the c
 with `--confirm` it runs them in order: push of the source branch, push of the tag (release and hotfix), one `pr_tool` call
 per MR/PR file. Refuses (exit `3`) when the source branch is protected or has no registered worktree, when an MR/PR file is
 missing or names another source or target, when the tag is missing or is not an ancestor of the source tip, when `pr_tool` is a
-relative path with a separator, or when one argument exceeds 131071 bytes. A failing step exits `1` and names the failed
-command, the finished commands and the commands that remain. Result: `confirmed`, `pushed`, `commands`, `source`, `tag`,
-`merge_requests` (`target`, `title`, `file`). This command is human-only (see [hooks.md](hooks.md)).
+relative path with a separator, or when one argument exceeds 131071 bytes. Re-running `publish --intent --confirm` when the
+topic branch is already pushed at the same commit and an open MR/PR from the topic branch to the target branch exists skips
+those steps and creates no second MR/PR; a remote topic branch that differs from the local tip by a non-fast-forward fails
+without force. A failing step exits `1` and prints the failure report: the finished steps, the failed step with the git or
+`pr_tool` error, the MR/PR URL when it exists and the remaining commands. Result: `confirmed`, `pushed`, `commands`,
+`source`, `tag`, `merge_requests` (`target`, `title`, `file`).
 
-### 3.12 release start, release finish
+This command is human-only with one exception: `aidlc-git publish --intent <intent-id> --confirm` is delegated to the main
+session of an intent at level `autonomous` for an allowed target (see [Git workflow](workflow.md), section 6.8, and
+[hooks.md](hooks.md)). Release, hotfix and targets in `main` stay human-only. Under a worker role `publish --confirm`
+exits `3` with the worker-role refusal before any git or `pr_tool` call and before any file write; the dry run without
+`--confirm` stays available.
+
+### 3.12 pr merge
+
+```text
+aidlc-git pr merge --intent <intent-id> [--confirm]
+```
+
+| Option | Required | Effect |
+|--------|----------|--------|
+| `--intent` | yes | Intent id; its `git:` block must record `topic_branch` and `target_branch`, and the target must differ from the topic branch |
+| `--confirm` | no | Check the preconditions and run the merge; without it the command is a dry run |
+
+Without `--confirm` the command prints the preconditions with their state and the exact `pr_tool` merge command, makes no
+remote write and never polls CI; it exits `0` when all preconditions hold and non-zero otherwise (a pending check counts
+as a failed condition in the dry run). With `--confirm` it checks the preconditions in order and stops at the first
+failure with exit code `3`, naming the failed precondition:
+
+1. exactly one open MR/PR from `topic_branch` to `target_branch` of the intent exists (`pr list --head <topic> --base
+   <target> --state open --json number,url,headRefOid,mergeable` for `gh`);
+2. the head commit of the MR/PR equals the local topic tip and the remote topic branch tip (`<sha>`);
+3. a passing local suite result exists for `<sha>` in `<git-common-dir>/aidlc/suite-results/<sha>.json`; when it is
+   missing, failed or skipped the command refuses, names `aidlc-git intent finish` and the suite command, and does not run
+   the suite itself;
+4. the MR/PR is mergeable without conflicts with the target branch (`mergeable` is `MERGEABLE` for `gh`);
+5. the CI gate holds. The checks of the head commit are read through `pr_tool` (`pr checks <number> --json name,state`
+   for `gh`). `success`, `skipped` and `neutral` pass; a pending check (`pending`, `in_progress`, `queued`, `waiting`,
+   `requested`, `expected`) is polled at intervals of at least 10 s until all checks finish or `merge_request.ci_wait_ms`
+   (default `1800000`) elapses, which stops the merge and names the pending checks; a failed check (`failure`, `cancelled`,
+   `timed_out`, `action_required`, `startup_failure`, `stale`, `error`) stops the merge and names the check; no checks
+   with `merge_request.require_ci: true` (default) stops the merge and names the key, while with `require_ci: false` no
+   checks satisfy the gate. The keys are described in [Configuration](configuration.md), section 3.4.
+
+When all preconditions hold, the command runs `gh pr merge <number> --merge --match-head-commit <sha>` for `gh`, or
+`glab mr merge <iid> --sha <sha> --yes` for `glab`, and prints the MR/PR URL and the merge commit. The argument vector
+never contains `--admin`, `--auto`, `--squash`, `--rebase` or `--delete-branch`; the merge style is always a merge
+commit and remote branch protection is not bypassed. A failure of `pr_tool` exits `1` and prints the failure report: the
+finished steps, the failed step with the tool error, the MR/PR URL when it exists and the remaining commands. An intent
+without a `git:` block, an unknown intent id or a target equal to the topic branch is refused (exit `3`) before any
+`pr_tool` call. The command never retries with other flags, never force-pushes, rebases, closes or edits the MR/PR after a
+failure, and the MR/PR stays open. Under a worker role `pr merge --confirm` exits `3` with the worker-role refusal before
+any git or `pr_tool` call and before any file write; the dry run without `--confirm` stays available. Exit codes: `0`
+success; `2` a missing `--intent`; `3` a failed precondition, a worker-role refusal, an unknown intent, an intent without
+a `git:` block or a target equal to the topic branch; `1` a failed merge call; `7` invalid configuration. The result
+reports the preconditions with their state, the MR/PR URL and the merge commit.
+
+### 3.13 release start, release finish
 
 ```text
 aidlc-git release start --version <semver>
@@ -329,7 +383,7 @@ or worktree, a dirty worktree, an existing tag, an invalid SemVer (`MAJOR.MINOR.
 target branch; a failed write deletes the tag again (exit `1`). Result of `start`: `kind`, `branch`, `worktree`, `provider`,
 `base_commit`; of `finish`: `kind`, `branch`, `tag`, `files`, `merge_requests`.
 
-### 3.13 hotfix start, hotfix finish
+### 3.14 hotfix start, hotfix finish
 
 ```text
 aidlc-git hotfix start --name <slug>
@@ -339,7 +393,7 @@ aidlc-git hotfix finish --version <semver> [--name <slug>] [--summary <text>] [-
 As the release commands, with `hotfix/<name>` created from `<remote>/main`, `--version` required for `finish`, `--name`
 defaulting to the current `hotfix/<name>` branch, and the files under `memory-bank/hotfixes/<name>/`.
 
-### 3.14 config init
+### 3.15 config init
 
 ```text
 aidlc-git config init [--commit-type <type>]... [--scope required|optional] [--body-required]
@@ -352,7 +406,7 @@ take the defaults of [Configuration](configuration.md). The written file is vali
 logged when `merge` is not among the given types: tool-generated `merge(<scope>)` titles stay valid, hand-written merge
 commits are refused. Result: `file`, `config`, `warnings`.
 
-### 3.15 hooks
+### 3.16 hooks
 
 ```text
 aidlc-git hooks install | uninstall | status

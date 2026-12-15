@@ -47,7 +47,9 @@ Methodology: AI-DLC (`.specsmd/aidlc/`). Project state: `memory-bank/`.
   branch reaches the target branch through MR/PR. `release/*` → `main` + `dev`. `hotfix/*` → `main` + `dev`.
 - Sync: `aidlc-git sync` merges the target branch into the topic branch only while no bolt of the intent is in a verify
   loop. Bolt branches never receive merges.
-- Push and MR/PR creation are human-only.
+- Push, MR/PR creation and merge into the target branch are done by the developer, or by the main session of an
+  intent at level `autonomous` through `aidlc-git publish` and `aidlc-git pr merge`. Release, hotfix and targets in
+  `main` stay human-only.
 
 ## 4. Intent, unit and bolt identifiers
 
