@@ -58,40 +58,93 @@ function stopReason(state: LoopState, worker: boolean): string {
   );
 }
 
-// EN: The bolt runs in its own bolt worktree, outside the session: the `worktree` of the `git:` block of its `bolt.md`
-// EN: resolves to a real path other than the session root. A missing or unreadable record, a block without `worktree`
-// EN: or a worktree path that does not resolve means the session executes the bolt itself (false). Read-only.
-// RU: Болт выполняется в собственном рабочем дереве болта, вне сессии: `worktree` блока `git:` его `bolt.md`
-// RU: разрешается в реальный путь, отличный от корня сессии. Отсутствующая или нечитаемая запись, блок без `worktree`
-// RU: или неразрешимый путь рабочего дерева означают, что болт выполняет сама сессия (false). Только чтение.
+// EN: Prefix of the branch that `aidlc-git bolt start --isolated` creates for a bolt worktree.
+// RU: Префикс ветки, которую `aidlc-git bolt start --isolated` создает для рабочего дерева болта.
+const BOLT_BRANCH_PREFIX = "bolt/";
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const isMissingFile = (error: unknown): boolean =>
+  (error as NodeJS.ErrnoException | null)?.code === "ENOENT";
+
+// EN: Real path of the root of the session: `CLAUDE_PROJECT_DIR` of the hook environment, or the work tree root of the
+// EN: hook cwd when it is not set or does not resolve. The cwd alone does not identify the session: a coordinator may
+// EN: stop while its cwd lies in a bolt worktree.
+// RU: Реальный путь корня сессии: `CLAUDE_PROJECT_DIR` окружения хука либо корень рабочего дерева cwd хука, если он не
+// RU: задан или не разрешается. Один cwd не определяет сессию: координатор может остановиться, когда его cwd лежит в
+// RU: рабочем дереве болта.
+function sessionRootOf(env: HookEnv, cwdRoot: string): string {
+  const projectDir = env.vars?.["CLAUDE_PROJECT_DIR"];
+  if (projectDir === undefined || projectDir.trim() === "") {
+    return cwdRoot;
+  }
+  try {
+    return realpathSync(resolve(projectDir));
+  } catch (error) {
+    env.stderr(
+      `aidlc-hook: the session root ${projectDir} cannot be resolved (${messageOf(error)}); the work tree root of the cwd is used\n`,
+    );
+    return cwdRoot;
+  }
+}
+
+// EN: The bolt is isolated and runs outside the session: the `git:` block of its `bolt.md` records a branch with the
+// EN: prefix `bolt/` and a worktree whose real path differs from the session root. A missing record, a block without
+// EN: such a branch or without `worktree` means the session executes the bolt itself (false). An unreadable record or a
+// EN: path that does not resolve is reported with one stderr line and also gives false. Read-only.
+// RU: Болт изолирован и выполняется вне сессии: блок `git:` его `bolt.md` записывает ветку с префиксом `bolt/` и рабочее
+// RU: дерево, реальный путь которого отличается от корня сессии. Отсутствующая запись, блок без такой ветки или без
+// RU: `worktree` означают, что болт выполняет сама сессия (false). Нечитаемая запись или неразрешимый путь сообщаются
+// RU: одной строкой в stderr и тоже дают false. Только чтение.
 async function runsElsewhere(
   boltFile: string,
   sessionRoot: string,
+  stderr: (text: string) => void,
 ): Promise<boolean> {
-  let worktree: string | null | undefined;
+  let block: Awaited<ReturnType<typeof readGitBlock>>;
   try {
-    worktree = (await readGitBlock(boltFile))?.["worktree"];
-  } catch {
+    block = await readGitBlock(boltFile);
+  } catch (error) {
+    if (!isMissingFile(error)) {
+      stderr(
+        `aidlc-hook: the bolt record ${boltFile} cannot be read (${messageOf(error)}); the bolt is treated as run by this session\n`,
+      );
+    }
     return false;
   }
-  if (worktree === undefined || worktree === null || worktree.trim() === "") {
+  const branch = block?.["branch"];
+  const worktree = block?.["worktree"];
+  if (
+    typeof branch !== "string" ||
+    !branch.startsWith(BOLT_BRANCH_PREFIX) ||
+    typeof worktree !== "string" ||
+    worktree.trim() === ""
+  ) {
     return false;
   }
   try {
     const recorded = realpathSync(resolve(sessionRoot, worktree));
     return recorded !== realpathSync(sessionRoot);
-  } catch {
+  } catch (error) {
+    stderr(
+      `aidlc-hook: the isolation of the bolt record ${boltFile} cannot be checked (${messageOf(error)}); the bolt is treated as run by this session\n`,
+    );
     return false;
   }
 }
 
 /**
  * EN: Blocks the stop of the main session once per phase entry while an active bolt that the session executes is in an
- * EN: automatic phase. A bolt run in its own bolt worktree (`runsElsewhere`) is skipped without reading its lock or
- * EN: writing its state. A worker session (`isWorker`) is not told to run a command the coordinator runs.
+ * EN: automatic phase. For a coordinator session (no worker marker) a bolt run in its own bolt worktree
+ * EN: (`runsElsewhere`, judged against the session root, not the cwd) is skipped without taking its lock or writing its
+ * EN: state. A worker session (`isWorker`) executes the bolt of its worktree, so it is still blocked, but it is not told
+ * EN: to run a command the coordinator runs.
  * RU: Блокирует остановку основной сессии один раз на вход в фазу, пока активный болт, выполняемый сессией, находится в
- * RU: автоматической фазе. Болт, выполняемый в собственном рабочем дереве болта (`runsElsewhere`), пропускается без
- * RU: взятия его блокировки и записи его состояния. Сессии рабочего (`isWorker`) не предлагается команда координатора.
+ * RU: автоматической фазе. Для сессии координатора (без метки рабочего) болт, выполняемый в собственном рабочем дереве
+ * RU: болта (`runsElsewhere`, по корню сессии, а не по cwd), пропускается без взятия его блокировки и записи его
+ * RU: состояния. Сессия рабочего (`isWorker`) выполняет болт своего рабочего дерева, поэтому по-прежнему блокируется,
+ * RU: но ей не предлагается команда координатора.
  */
 export async function mainStop(
   input: HookInput,
@@ -105,13 +158,15 @@ export async function mainStop(
     return ALLOW_STOP;
   }
   const worker = isWorker({ agentId: input.agentId, role: null }, env.vars);
+  const sessionRoot = worker ? root : sessionRootOf(env, root);
   for (const view of discoverActive(root, env.stderr)) {
     const state = view.state;
     if (
       state === null ||
       !AUTOMATIC_PHASES.includes(state.phase) ||
       alreadyBlocked(state) ||
-      (await runsElsewhere(view.paths.boltFile, root))
+      (!worker &&
+        (await runsElsewhere(view.paths.boltFile, sessionRoot, env.stderr)))
     ) {
       continue;
     }

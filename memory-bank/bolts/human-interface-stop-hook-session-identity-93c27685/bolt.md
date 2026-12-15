@@ -2,13 +2,16 @@
 id: human-interface-stop-hook-session-identity-93c27685
 unit: human-interface
 intent: parallelisation-followups-93c27685
-type: tdd-verified-construction-bolt
-status: planned
+type: simple-construction-bolt
+status: complete
 stories:
   - stop-hook-session-identity
 created: 2026-11-05T14:00:00.000Z
+started: 2026-12-15T17:00:00.000Z
 current_stage: null
-stages_completed: []
+stages_completed:
+  - plan
+  - implement
 requires_bolts: []
 enables_bolts: []
 owned_paths:
@@ -36,6 +39,13 @@ models:
     rationale: score 7 (2+2+1+2), risk security -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: null
+  branch: fix/parallelisation-followups
+  worktree: /home/morozfir/orca/workspaces/Clodus/dev
+  base_commit: 5228301d42376f7bbfdfae7b5069daca1c5f0e0f
+completed: "2026-12-15T16:21:35Z"
 ---
 
 # Bolt: human-interface-stop-hook-session-identity-93c27685
@@ -54,7 +64,7 @@ Close f-00e50c4bdeaa, f-8d5551e77831, f-3c1e3410e83b, f-940c15822eea, f-98373506
 
 ## Bolt Type
 
-**Type**: tdd-verified-construction-bolt
+**Type**: simple-construction-bolt
 
 ## Expected Outputs
 
