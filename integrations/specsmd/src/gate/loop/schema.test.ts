@@ -95,7 +95,9 @@ describe("loop-state.schema.json", () => {
       "pending role",
       {
         ...full,
-        pending_outputs: { a: { ...full.pending_outputs["a1"], role: "Not A Role" } },
+        pending_outputs: {
+          a: { ...full.pending_outputs["a1"], role: "Not A Role" },
+        },
       },
     ],
     [

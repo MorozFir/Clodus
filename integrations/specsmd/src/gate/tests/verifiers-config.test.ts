@@ -178,7 +178,8 @@ describe("role selection (verifier-selection AC-1..AC-4)", () => {
   });
 
   it("a snapshot written before the registry has no verifiers", () => {
-    const { verifiers: _verifiers, ...legacy } = effective();
+    const legacy: Record<string, unknown> = { ...effective() };
+    delete legacy["verifiers"];
     const restored = parseSnapshot(JSON.stringify(legacy));
     expect(restored.verifiers).toBeUndefined();
   });

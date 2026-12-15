@@ -85,14 +85,18 @@ describe("ledger with a custom role", () => {
     const ledger = JSON.parse(JSON.stringify(ledgerWithRoles())) as {
       rounds: { roles: Record<string, string> }[];
     };
-    ledger.rounds[0]!.roles["alpha"] = "bogus";
+    const roles = ledger.rounds[0]?.roles ?? {};
+    Object.assign(roles, { alpha: "bogus" });
     expect(validateLedger(ledger).ok).toBe(false);
-    ledger.rounds[0]!.roles["alpha"] = "ok";
-    ledger.rounds[0]!.roles["Not A Role"] = "ok";
+    Object.assign(roles, { alpha: "ok", "Not A Role": "ok" });
     const result = validateLedger(ledger);
+    expect(result.ok).toBe(true);
     expect(
-      result.ok && Object.keys(result.value.rounds[0]!.roles),
-    ).not.toContain("Not A Role");
+      result.ok ? Object.keys(result.value.rounds[0]?.roles ?? {}) : [],
+    ).toEqual(expect.arrayContaining(["security", "alpha", "zeta"]));
+    expect(result.ok && result.value.rounds[0]?.roles).not.toHaveProperty(
+      "Not A Role",
+    );
   });
 
   it("renders the roles of a round built-ins first, then custom ids alphabetically", () => {
