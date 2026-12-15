@@ -13,16 +13,13 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts:
-  - publish-merge-command-3bf017c1
-enables_bolts:
-  - delivery-docs-guide-3bf017c1
+requires_bolts: []
+enables_bolts: []
 owned_paths:
   - integrations/specsmd/src/hook/**
   - integrations/specsmd/src/autonomy/**
-requires_units:
-  - publish-merge
-blocks: true
+requires_units: []
+blocks: false
 review: end-of-bolt
 complexity:
   avg_complexity: 2
@@ -56,11 +53,11 @@ Hook rule `human-only` and decision kind `push-mr` delegate `aidlc-git publish -
 
 ## Expected Outputs
 
-- The text guard is defense in depth over the tool-level refusal integrated by the required bolt.
+- The text guard is defense in depth over the tool-level refusal of bolt `publish-merge-command-3bf017c1`, planned in the same wave and integrated into the topic branch before delivery.
 - One shared predicate for the hook and `aidlc-run decide-allowed`; table-driven parity test.
 - Existing `human-only` and autonomy tests stay unchanged.
 
 ## Dependencies
 
-- Requires bolts: publish-merge-command-3bf017c1
-- Enables bolts: delivery-docs-guide-3bf017c1
+- Requires bolts: none (runs in parallel; both bolts reach the topic branch before the MR/PR)
+- Enables bolts: none

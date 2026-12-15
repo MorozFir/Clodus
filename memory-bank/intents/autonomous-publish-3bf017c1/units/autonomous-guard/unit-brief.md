@@ -31,10 +31,10 @@ FR-1, FR-4, FR-5
 
 ## Dependencies
 
-Requires unit `publish-merge` (its worker-role refusal is the tool-level enforcement point; the text guard never ships without it).
+None for scheduling. The worker-role refusal of unit `publish-merge` is the tool-level enforcement point; both reach the topic branch before the MR/PR.
 
 ## Technical Constraints
 
-- Text guard is defense in depth; the tool-level point is the worker-role refusal of unit `publish-merge` (story `worker-role-refusal`), integrated before this unit. The main session and the developer share one process identity, so the level check for the main session is enforced by the hook only (documented limit, unchanged from today) (coding standards, Security and Enforcement).
+- Text guard is defense in depth; the tool-level point is the worker-role refusal of unit `publish-merge` (story `worker-role-refusal`), integrated into the topic branch before delivery. The main session and the developer share one process identity, so the level check for the main session is enforced by the hook only (documented limit, unchanged from today) (coding standards, Security and Enforcement).
 - Unreadable `--intent` (variable, substitution, several values) -> deny.
 - Raising the autonomy level stays human-only; no change to that rule.

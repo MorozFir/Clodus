@@ -12,8 +12,7 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts:
-  - autonomous-guard-rules-3bf017c1
+requires_bolts: []
 enables_bolts: []
 owned_paths:
   - CLAUDE.md
@@ -25,10 +24,8 @@ owned_paths:
   - .specsmd/aidlc/agents/construction-agent.md
   - third_party/specsmd/patches/**
   - third_party/specsmd/UPSTREAM.yaml
-requires_units:
-  - publish-merge
-  - autonomous-guard
-blocks: true
+requires_units: []
+blocks: false
 review: end-of-bolt
 complexity:
   avg_complexity: 1
@@ -64,5 +61,5 @@ Construction completion step at level `autonomous` and bilingual documentation o
 
 ## Dependencies
 
-- Requires bolts: autonomous-guard-rules-3bf017c1
+- Requires bolts: none (written from the stories and requirements; command names, keys and rules are fixed there)
 - Enables bolts: none

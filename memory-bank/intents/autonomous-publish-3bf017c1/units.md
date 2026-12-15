@@ -33,15 +33,15 @@ updated: 2026-12-15T16:57:58Z
 - **Purpose**: the decision side: hook rule `human-only` and decision kind `push-mr` allow the two commands only from the
   main session of an `autonomous` intent with an allowed target.
 - **Assigned Requirements**: FR-1, FR-4, FR-5
-- **Dependencies**: `publish-merge` (tool-level enforcement point integrated first)
+- **Dependencies**: none for scheduling; the tool-level refusal of `publish-merge` reaches the topic branch before delivery
 - **Interface**: `aidlc-hook pre-tool-use` decisions, `aidlc-run decide-allowed`, denial messages.
 
 ### delivery-docs
 - **Purpose**: construction completion step at level `autonomous`, CLAUDE.md section 3, bilingual documentation.
 - **Assigned Requirements**: FR-7, FR-8
-- **Dependencies**: `publish-merge`, `autonomous-guard`
+- **Dependencies**: none for scheduling; written from requirements and stories
 - **Interface**: construction agent definition (through `third_party/specsmd/patches`), docs.
 
 ## Dependency Graph
 
-    publish-merge ──► autonomous-guard ──► delivery-docs
+    publish-merge | autonomous-guard | delivery-docs   (one wave, no scheduling dependency)

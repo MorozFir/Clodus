@@ -30,7 +30,7 @@ FR-7, FR-8
 
 ## Dependencies
 
-Requires units `publish-merge` and `autonomous-guard`.
+None for scheduling; command names, keys and rules come from the requirements and stories.
 
 ## Technical Constraints
 

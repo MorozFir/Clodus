@@ -15,8 +15,7 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts: []
-enables_bolts:
-  - autonomous-guard-rules-3bf017c1
+enables_bolts: []
 owned_paths:
   - integrations/specsmd/src/git/**
   - memory-bank/git.yaml
@@ -62,4 +61,4 @@ New `aidlc-git pr merge --intent <id> [--confirm]` with preconditions pinned to 
 ## Dependencies
 
 - Requires bolts: none
-- Enables bolts: autonomous-guard-rules-3bf017c1
+- Enables bolts: none

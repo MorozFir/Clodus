@@ -45,6 +45,8 @@ status: complete
 
 | 2026-12-15 | Code bolts keep `tdd-verified-construction-bolt` (CLAUDE.md section 7) | Change grants remote write to the agent | Yes (CP3) |
 
+| 2026-12-15 | Replan: all three bolts in one wave (no `requires_bolts`); `max_parallel_bolts: 3`, `verifiers_per_bolt: 3`, `max_parallel_refuters: 3` | Developer: maximum parallelism | Yes |
+
 ## Scope Changes
 
 | Date | Change | Reason | Impact |
@@ -68,4 +70,4 @@ status: complete
 
 ## Dependencies
 
-publish-merge-command-3bf017c1 -> autonomous-guard-rules-3bf017c1 -> delivery-docs-guide-3bf017c1
+publish-merge-command-3bf017c1 | autonomous-guard-rules-3bf017c1 | delivery-docs-guide-3bf017c1 (one wave)
