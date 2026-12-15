@@ -115,7 +115,11 @@ export async function recordOfRun(
     (record) =>
       record.stage === WORKER_STAGE &&
       record.bolt === run.bolt &&
-      record.notes.includes(note),
+      record.notes.includes(note) &&
+      // EN: The record of the failed free attempt and the record of its fallback run may share a start time.
+      // RU: Запись неудавшейся бесплатной попытки и запись ее запуска-фолбэка могут иметь одно время начала.
+      (record.fallback_from !== undefined) ===
+        (noteValue(run.notes, FALLBACK_FROM_PREFIX) !== undefined),
   );
 }
 

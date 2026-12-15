@@ -117,9 +117,8 @@ async function dispatch(
       { root: options.root, env: options.env, bolt: options.bolt },
       deps,
     );
-    const inner = (
-      outcome.result as { result?: { result?: { dispatch?: unknown } } }
-    ).result?.result;
+    const inner = (outcome.result as { result?: { dispatch?: unknown } })
+      .result;
     return typeof inner?.dispatch === "string" ? inner.dispatch : null;
   }
   const started = await (deps.exec ?? defaultExec)([
