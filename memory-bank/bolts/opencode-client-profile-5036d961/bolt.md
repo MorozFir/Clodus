@@ -3,17 +3,18 @@ id: opencode-client-profile-5036d961
 unit: opencode-client
 intent: free-model-routing-5036d961
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - opencode-client-profile
   - discover-free-models
-created: 2026-12-15T08:21:39Z
+created: 2026-12-15T08:21:39.000Z
 started: null
-completed: null
+completed: "2026-12-15T08:44:56Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
-enables_bolts: [ free-routing-resolve-5036d961 ]
+enables_bolts:
+  - free-routing-resolve-5036d961
 owned_paths:
   - .specsmd/aidlc/model-catalog.yaml
   - integrations/specsmd/src/models/catalog/**
