@@ -26,6 +26,9 @@ export interface BoltModels {
     readonly source: ComplexitySource;
   };
   readonly pin: Pin | null;
+  // EN: Bolt type (`type` of `bolt.md`) when known; free routing excludes stages by it.
+  // RU: Тип болта (`type` из `bolt.md`), если известен; по нему бесплатная маршрутизация исключает стадии.
+  readonly type?: string;
   // EN: The pin comes from the legacy `executor` field; the model provenance is `pin(legacy)`.
   // RU: Пин получен из устаревшего поля `executor`; источник модели - `pin(legacy)`.
   readonly legacyPin?: boolean;

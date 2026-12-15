@@ -4,6 +4,7 @@ import { runCli, type CliIo, type CliSpec } from "../../shared/cli.js";
 import { complexityCommand } from "./complexity.js";
 import { discoverCommand } from "./discover.js";
 import { doctorCommand } from "./doctor.js";
+import { freeCommand } from "./free.js";
 import { freezeCommand } from "./freeze.js";
 import { resolveCommand } from "./resolve.js";
 import { runRecordsCommands } from "../runs/commands.js";
@@ -18,6 +19,7 @@ function buildSpec(rawResolve: boolean): CliSpec {
     commands: [
       resolveCommand(rawResolve),
       freezeCommand,
+      freeCommand,
       complexityCommand,
       doctorCommand,
       discoverCommand,
