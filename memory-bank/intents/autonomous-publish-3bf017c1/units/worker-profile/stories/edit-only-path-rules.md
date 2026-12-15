@@ -2,11 +2,11 @@
 id: edit-only-path-rules
 unit: worker-profile
 intent: autonomous-publish-3bf017c1
-status: draft
+status: complete
 priority: should
-created: 2026-12-15T17:12:53Z
+created: 2026-12-15T17:12:53.000Z
 assigned_bolt: worker-profile-edit-rules-3bf017c1
-implemented: false
+implemented: true
 ---
 
 # Story: edit-only-path-rules

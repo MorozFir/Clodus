@@ -3,22 +3,22 @@ id: worker-profile-edit-rules-3bf017c1
 unit: worker-profile
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - edit-only-path-rules
-created: 2026-12-15T17:12:53Z
-started: 2026-12-15T17:17:32Z
-completed: null
-current_stage: test
+created: 2026-12-15T17:12:53.000Z
+started: 2026-12-15T17:17:32.000Z
+completed: "2026-12-15T17:50:05Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-12-15T17:19:00Z
+    completed: 2026-12-15T17:19:00.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-12-15T17:35:27Z
+    completed: 2026-12-15T17:35:27.000Z
     artifact: implementation-walkthrough.md
   - name: test
-    completed: 2026-12-15T17:49:54Z
+    completed: 2026-12-15T17:49:54.000Z
     artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts: []

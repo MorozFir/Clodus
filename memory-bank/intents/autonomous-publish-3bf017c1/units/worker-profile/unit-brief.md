@@ -2,11 +2,11 @@
 unit: worker-profile
 intent: autonomous-publish-3bf017c1
 phase: inception
-status: draft
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-12-15T17:12:53Z
-updated: 2026-12-15T17:12:53Z
+created: 2026-12-15T17:12:53.000Z
+updated: 2026-12-15T17:12:53.000Z
 ---
 
 # Unit Brief: worker-profile
