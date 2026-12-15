@@ -1,8 +1,8 @@
 ---
 intent: free-model-routing-5036d961
 created: 2026-12-15T08:21:39Z
-completed: null
-status: in-progress
+completed: 2026-12-15T08:27:20Z
+status: complete
 ---
 
 # Inception Log: free-model-routing
@@ -27,6 +27,29 @@ errors with a cooldown.
 - 2026-12-15 observed: `opencode run --format json` emits `{"type":"error","error":{"type":"provider.no-route",...}}`
   for an unavailable model; the exact class of a quota error is not observed yet and is settled by fixtures in bolt
   `free-routing-fallback-5036d961`.
+
+- 2026-12-15 CP3: developer kept `tdd-verified-construction-bolt` for the three code bolts (CLAUDE.md section 7).
+
+## Summary
+
+- **Functional Requirements**: 7
+- **Non-Functional Requirements**: 3 groups (security and data handling, reliability, compatibility)
+- **Units**: 3
+- **Stories**: 8
+- **Bolts Planned**: 4
+
+## Ready for Construction
+
+- [x] All requirements documented
+- [x] System context defined
+- [x] Units decomposed
+- [x] Stories created for all units
+- [x] Bolts planned
+- [x] Human review complete
+
+## Next Steps
+
+1 - **construction**: first bolt `opencode-client-profile-5036d961`
 
 ## Artifacts
 
