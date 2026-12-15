@@ -1,0 +1,177 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "harness-followups-hardening-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "cf5685f93784b70889c6d6e4a525281e843023a4",
+  "reviewed_tree": "809dff937a22098f882dd7dbc9f8e9402cbfce17",
+  "coverage": [
+    {
+      "file": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md",
+      "verdict": "no-sink",
+      "note": "Instruction template change routes completion through the existing absolute command; no injected reviewer override or new executable capability."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-output-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-output.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed completion root selection and shared quoted command rendering; environment override trusted under G3."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish-trusted-ignored.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/finish.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed committed configuration loading, dirty checks before evidence reuse and suite execution; explicit ignored trust follows approved contract."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed normal, continue and recovery dispatch checks, exact-commit evidence and cleanup; explicit human skip stays non-passing."
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config-trusted-ignored.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed literal trust validation and fail-closed schema errors; no traversal/wildcard/metadata trust accepted."
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/project-config.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/content-boundary.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed ignored path containment, symlink escapes and tracked content hashing; declared trusted local inputs follow approved non-hermetic contract."
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/dispatch-boundary.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed Makefile and package scripts comparison, invalid definitions and added/deleted paths; transitive programs remain explicitly trusted by bounded AC-2."
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/topic-suite-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/git/suite/topic-suite.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed object-database extraction, schema validation and contextual failures; no shell interpolation."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch.ts",
+      "verdict": "candidate",
+      "note": "Candidate: repository-planted reconciliation symlink is read into a CLI error. Other readiness/dispatch paths retain fail-closed decisions."
+    },
+    {
+      "file": "integrations/specsmd/src/run/profile-followups.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file; exclusion test-only-files."
+    },
+    {
+      "file": "integrations/specsmd/src/run/profile.ts",
+      "verdict": "no-sink",
+      "note": "Reviewed POSIX quoting at completion rendering and permission call sites; shell metacharacters remain literal."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start.ts",
+      "verdict": "candidate",
+      "note": "Candidate source: reconciliation path resides in the repository run directory; preparation only rewrites brief/profile and preserves a planted reconciliation file."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-59",
+      "title": "Reconciliation symlink exposes outside files through launch diagnostics",
+      "claim": "The existing-record branch follows a repository-controlled symlink and embeds the target file contents verbatim in a launch error.",
+      "trigger": "Before a prepared two-step Orca run is launched, place memory-bank/bolts/<bolt>/run/terminal-reconciliation.json as a symlink to an outside readable credential file, such as ~/.aws/credentials. Run aidlc-run launch <bolt> --json. Exclusive creation returns EEXIST for the symlink; readFile follows it and the refusal prints its contents without creating a terminal.",
+      "impact": "A cloned repository author can cause local credential contents to enter terminal logs and tool transcripts, exposing data outside the repository to their readers or configured processing service. Severity is medium because exploitation requires the planted symlink, a usable target path and an ordinary prepared launch; no direct network transmission is implemented here. Protected on-disk credentials are not themselves a finding under secrets-on-disk; this path discloses them (G1/G4).",
+      "location": {
+        "file": "integrations/specsmd/src/run/launch.ts",
+        "line_start": 220,
+        "line_end": 220,
+        "symbol": "createTerminal",
+        "snippet": "        `terminal creation requires reconciliation at ${path}: ${evidence}; ${instruction}`,"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/start.ts:165-175",
+          "role": "source",
+          "note": "The newly supplied reconciliationPath is the predictable repository-local run path."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/start.ts:647-659",
+          "role": "source",
+          "note": "Preparation writes brief and profile but does not replace or validate terminal-reconciliation.json."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/launch.ts:216-220",
+          "role": "missing-guard",
+          "note": "EEXIST is treated as a trusted record without checking file type, canonical containment or content provenance before readFile follows links."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/launch.ts:220",
+          "role": "sink",
+          "note": "The full target contents are interpolated into RunRefusedError."
+        },
+        {
+          "ref": "integrations/specsmd/src/shared/cli.ts:347-361",
+          "role": "sink",
+          "note": "Typed error.message is emitted verbatim to stderr and to the JSON error result."
+        },
+        {
+          "ref": "memory-bank/standards/system-architecture.md:52-53",
+          "role": "rule",
+          "note": "Filesystem paths are canonicalized; following symlinks outside the workspace is denied."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "deferred-harness-findings#AC-10",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "Extend the existing public prepared-launch fixture: write a sentinel credential file outside fixture.root; symlink it at join(fixture.root, \"memory-bank/bolts\", B.short, \"run/terminal-reconciliation.json\"); invoke launch with --json. Assert refusal, zero terminal-create calls, and that neither stdout nor stderr contains the sentinel. Current code emits the sentinel via the EEXIST branch."
+      },
+      "recommendation": "Refuse symlink or otherwise untrusted existing records without reading their targets, enforce containment for the record and its ancestors, and keep arbitrary file contents out of launch diagnostics. Preserve actionable reconciliation metadata for genuine records.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "Author of a cloned repository controlling the bolt run directory and symlink target",
+        "gain": "Disclosure of outside credential contents into launch output and its tool transcript"
+      }
+    }
+  ],
+  "unknowns": []
+}

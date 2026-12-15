@@ -25,7 +25,9 @@ describe("aidlc-models launcher", () => {
     const script = readFileSync(launcher, "utf8");
     expect(script.startsWith("#!/bin/sh")).toBe(true);
     expect(script).toContain('NAME="aidlc-models"');
-    expect(statSync(launcher).mode & 0o777).toBe(0o755);
+    // EN: Some executable bit, whatever the umask of the checkout (`0o755` or `0o775`).
+    // RU: Какой-либо бит исполнения при любом umask checkout (`0o755` или `0o775`).
+    expect(statSync(launcher).mode & 0o111).not.toBe(0);
 
     const root = makeRoot();
     const result = spawnSync(

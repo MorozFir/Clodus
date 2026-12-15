@@ -29,7 +29,11 @@ import type { LoopState } from "./types.js";
 afterEach(cleanupTempDirs);
 
 const SLOW = 120_000;
-const SINGLE_ROUND = { decision: "done", reasons: ["single-round"], exitCode: 0 };
+const SINGLE_ROUND = {
+  decision: "done",
+  reasons: ["single-round"],
+  exitCode: 0,
+};
 
 // EN: A state of a bolt initialised with the new loop, in the given round.
 // RU: Состояние болта, инициализированного с новым циклом, в заданном раунде.

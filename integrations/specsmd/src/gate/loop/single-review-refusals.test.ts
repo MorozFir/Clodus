@@ -58,7 +58,14 @@ function refusedCommands(id: string): { name: string; argv: string[] }[] {
   const base = [
     {
       name: "resume --extra-round",
-      argv: ["resume", "--bolt", BOLT, "--extra-round", "--approved-by", "hana"],
+      argv: [
+        "resume",
+        "--bolt",
+        BOLT,
+        "--extra-round",
+        "--approved-by",
+        "hana",
+      ],
     },
     {
       name: "resume --extra-round --fix",

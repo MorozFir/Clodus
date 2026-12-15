@@ -1,0 +1,130 @@
+{
+  "bolt": "approval-binding-digest-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "15c8b005415f2521adf910fa078250b22328b086de6de5ccd06a3c7dc069509f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ff15f6c86abb",
+      "history": [
+        {
+          "at": "2026-11-07T20:11:05Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T20:12:11Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T20:21:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-15c8b005415f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "A digest check in wakeAsker can throw after Orca has accepted the reply, preventing persistence of replied and asker and making redelivery repeat the reply.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "The orchestration reply is performed and confirmed before wakeAsker is called; its receipt is carried only in the returned DeliveryOutcome.",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:486-515",
+            "role": "source"
+          },
+          {
+            "note": "Preserve the successful reply receipt when verification refuses, for example at this post-reply boundary: try { await verifyQuestionArtifact(question); } catch (error) { return afterReply(\"failed\", \"reply\", asker, error instanceof Error ? error.message : String(error)); }. Apply the same protection to the check after askerState and preserve the refusal exit behavior.",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:415-419",
+            "role": "missing-guard"
+          },
+          {
+            "note": "deliver is awaited before deliverAndRecord runs; a thrown verification error skips the delivery record entirely.",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:385-398",
+            "role": "sink"
+          },
+          {
+            "note": "Only a persisted last.replied takes the wake-only branch; absent receipt invokes deliver again and reposts the reply.",
+            "ref": "integrations/specsmd/src/run/questions/answer.ts:303-317",
+            "role": "sink"
+          }
+        ],
+        "impact": "The developer receives a refusal although the reply was already posted, and the log loses the receipt needed to resume by waking only. Recovery attempts repost the reply, causing duplicate reply delivery or an already-answered transport refusal instead of the intended wake. This requires a file change during delivery, so the impact is limited to that plausible concurrent-edit path.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+          "line_end": 419,
+          "line_start": 415,
+          "snippet": "await verifyQuestionArtifact(question);",
+          "symbol": "wakeAsker"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Persist the already completed reply and its asking terminal when a later artifact check refuses, while preventing the wake and preserving a failing command result. A retry must use the wake-only path.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "Seed an Orca question with details and a matching digest. Configure the fake orchestration reply to succeed with asker_handle, and change details in the fake terminal-wait handler before returning satisfied:true. Run answer and expect refusal, no terminal send, and a delivery receipt with replied:true and the asker. Restore the original bytes and run --redeliver. Expect exactly one orchestration reply across both invocations and one successful terminal send. The current code throws before recording the first receipt and issues a second reply."
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "question-artifact-digest#AC-2",
+        "title": "Post-reply digest refusal loses the delivery receipt",
+        "trigger": "Answer a bound Orca question while its details file is changed or removed after orchestration reply succeeds, or during terminal wait before the second digest check; then restore the original bytes and invoke answer --redeliver."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "morozfir",
+        "decided_by": "human",
+        "follow_up": "Create approval-binding delivery-receipt follow-up: persist replied=true and asker metadata before returning post-reply digest refusal; preserve refusal and suppress wake; deterministic tests mutate details after reply and during terminal wait, restore bytes, then assert exactly one total reply and wake-only recovery.",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Developer explicitly approved deferral at CP-C; medium partial-failure can duplicate an already delivered reply after artifact restoration, documented as residual behavior. Green and review otherwise pass; checkpoint opt-in, legacy compatibility, filesystem race and unreadability review limitations acknowledged.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-15c8b005415f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

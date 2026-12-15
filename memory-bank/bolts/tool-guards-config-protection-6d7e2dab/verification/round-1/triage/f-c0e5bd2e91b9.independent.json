@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-c0e5bd2e91b9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:71-80",
+      "note": "only output redirect targets and tee operands count as writes, so cp, mv or sed -i on tsconfig.json yields no written word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:178-185",
+      "note": "an unresolvable target such as $F is skipped unless the literal word names check configuration"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:1035-1049",
+      "note": "after the profile check, which applies only when a worker context exists, the config guard is the remaining check-configuration rule"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2114-2157",
+      "note": "the sibling detector recognizes sed -i, perl -i, rm, mv, truncate, ln, install, rsync and dd"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/check-config-protected.md:22",
+      "note": "AC-1 requires any write by a worker or role run to be denied, without limiting the Bash form"
+    },
+    {
+      "ref": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/vc-01-plan.md:58",
+      "note": "the plan records the limit to redirects and tee and names integrate as the enforcement point"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a marked run without a restricting permission profile can change check configuration through a Bash writer other than a literal redirect or tee. `writtenWords` returns nothing for `cp`, `mv` or `sed -i`, and line 184 lets a `$F` target pass, while no other hook rule matches check configuration for these calls. AC-1 asks for such writes to be denied, and the plan's documented limit with its `integrate` backstop narrows the harm to a medium gap behind another guard but does not change the criterion."
+}

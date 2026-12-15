@@ -1,0 +1,164 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "3b09d45ec4597e6dac63fce5151128def2a6821c",
+  "reviewed_tree": "11c7594214b9fddc7635e0c9e93b11be52e94f62",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/config-finish.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/config-integrate.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/pull-request-file.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/path-rules-config.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/path-rules-config.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/worker-config-guard.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "check-config-protected#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/worker-config-guard.ts:79",
+        "integrations/specsmd/src/hook/worker-profile.ts:1045",
+        "integrations/specsmd/src/hook/path-rules-config.test.ts:100",
+        "integrations/specsmd/src/hook/path-rules-config.test.ts:155"
+      ]
+    },
+    {
+      "ref": "check-config-protected#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/path-rules-config.ts:39",
+        "integrations/specsmd/src/hook/path-rules-config.test.ts:129",
+        "integrations/specsmd/src/git/finish/config-integrate.test.ts:88"
+      ]
+    },
+    {
+      "ref": "check-config-protected#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/commands/integrate.ts:1010",
+        "integrations/specsmd/src/git/finish/config-integrate.test.ts:48"
+      ]
+    },
+    {
+      "ref": "check-config-protected#AC-4",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/git/finish/pull-request-file.ts:208",
+        "integrations/specsmd/src/git/commands/topic-file.ts:172",
+        "integrations/specsmd/src/git/finish/config-finish.test.ts:50"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "check-config-protected#AC-1",
+      "title": "Bash writes other than redirects and tee pass the config guard",
+      "claim": "AC-1 'writes' can mean any write or only native writes, redirects and tee; the code implements the second, so a marked run can change check configuration with sed -i, cp, mv or rm.",
+      "trigger": "A role run with AIDLC_ROLE=worker and no permission profile runs `sed -i s/true/false/ tsconfig.json` while the bolt does not own tsconfig.json: the hook allows it.",
+      "impact": "Under the broad reading a role run can weaken a check in the work tree. A bolt branch is still refused by integrate, but a session bolt on the topic branch has no merge (integrateSession), so such a change is only listed by intent finish. The bolt owner decides whether the declared limit of the plan is accepted.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-config-guard.ts",
+        "line_start": 79,
+        "line_end": 79,
+        "symbol": "writtenWords",
+        "snippet": "return [...redirected, ...teeOperands(command.words)];"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/check-config-protected.md:21", "role": "spec", "note": "criterion text region" },
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:68-79", "role": "missing-guard", "note": "only redirect targets and tee operands are examined" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:826-831", "role": "missing-guard", "note": "session bolts return before any check configuration refusal" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "check-config-protected#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"AC-1 denies sed -i on check configuration\", async () => {\n  const root = repoOwning([\"src/**\"]);\n  expect((await decide(bashTool(root, \"sed -i s/true/false/ tsconfig.json\"))).kind).toBe(\"deny\");\n});"
+      },
+      "recommendation": "Bolt owner chooses the reading: accept redirect and tee only (record the limit, including session bolts) or require the hook to deny other common write commands.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "check-config-protected#AC-3",
+      "title": "Refusal in the --continue, pr and already-merged paths is untested",
+      "claim": "All integrate tests use the plain local merge, so removing the refusal from the --continue, pr mode or already-merged rerun path leaves every test passing.",
+      "trigger": "Delete the assertCheckConfigsOwned call in continueMerge: the bolt tests still pass, and a hand-resolved merge with an unowned tsconfig.json would be committed.",
+      "impact": "A regression in a secondary integration path would go unnoticed.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 762,
+        "line_end": 762,
+        "symbol": "continueMerge",
+        "snippet": "await assertCheckConfigsOwned(run, topic, options.target.id, changes);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/config-integrate.test.ts:27-34", "role": "test", "note": "integrate is always called without --continue and with the default local merge" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:907", "role": "sink", "note": "pr mode call" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:944-950", "role": "sink", "note": "already-merged rerun call" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "check-config-protected#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// start `git merge --no-ff --no-commit <bolt branch>` in env.topicDir for a branch adding tsconfig.json,\n// run integrate with --continue, expect exit 3 and the topic HEAD unchanged"
+      },
+      "recommendation": "Add refusal tests for the --continue, pr and already-merged paths.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "check-config-protected#AC-2",
+      "title": "Config guard of a bound worker run is untested",
+      "claim": "No test calls the hook with AIDLC_BOLT and AIDLC_COORDINATOR_ROOT, so reading owned_paths from the coordinator root of a bound run is not observed.",
+      "trigger": "Change boltRoot to null in checkWorkerCall: all bolt tests pass, and an isolated worker would be judged by the bolt record of its own work tree, which it can edit.",
+      "impact": "A regression would let a worker widen its own owned_paths, or deny an owned write, without a failing test; integrate still refuses unowned changes of a bolt branch.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-profile.ts",
+        "line_start": 1045,
+        "line_end": 1045,
+        "symbol": "checkWorkerCall",
+        "snippet": "worker?.coordinatorRoot ?? nonEmpty(env.vars[\"AIDLC_COORDINATOR_ROOT\"]),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/path-rules-config.test.ts:24", "role": "test", "note": "the only marker used is AIDLC_ROLE=worker" },
+        { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:136", "role": "sink", "note": "root of the bolt record" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "check-config-protected#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// coordinator root: active run of the bolt, bolt.md without tsconfig.json; work tree: bolt.md listing it, profile allowing the write\n// env: AIDLC_ROLE=worker, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT; expect Write of <worktree>/tsconfig.json to be denied"
+      },
+      "recommendation": "Add a hook test of a bound worker run whose coordinator and work tree records differ.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a role run without a coordinator root edit bolt.md of its work tree to widen owned_paths before writing a check configuration (worker-config-guard.ts:136)?",
+      "why_unresolved": "Depends on which other write rules and permissions apply to that run; the implementation notes state a run may have edited the record."
+    },
+    {
+      "question": "With no AIDLC_BOLT and several active bolts, owned_paths of all of them are unioned (worker-config-guard.ts:140-143); is that intended?",
+      "why_unresolved": "The plan says 'from the active verified bolts' without defining the case of more than one."
+    }
+  ]
+}

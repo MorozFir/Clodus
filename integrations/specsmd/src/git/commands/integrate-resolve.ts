@@ -4,11 +4,7 @@ import { formatError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
 import type { IntegrationTarget } from "../messages/templates.js";
 import { buildBranchName, type Stage } from "../rules/branch-names.js";
-import {
-  isStateV2,
-  readGitBlock,
-  type GitBlock,
-} from "../state/git-state.js";
+import { isStateV2, readGitBlock, type GitBlock } from "../state/git-state.js";
 import { integrationOf } from "../state/integration.js";
 import { listGitWorktrees } from "../worktree/git-provider.js";
 import { branchExists, defaultGitRun } from "../worktree/git-run.js";

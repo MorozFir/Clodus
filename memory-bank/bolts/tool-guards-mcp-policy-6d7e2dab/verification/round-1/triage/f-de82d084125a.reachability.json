@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "finding": "f-de82d084125a",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".claude/settings.json:14-20",
+      "note": "New MCP matcher directly invokes the shell launcher with pre-tool-use."
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-hook:15-20",
+      "note": "A session running inside CLAUDE_PROJECT_DIR resolves the checkout as root."
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-hook:39-59",
+      "note": "Absent compiled entry enters the fallback; MCP tool names cannot match its built-in write-tool expression and execution exits successfully without a decision."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-78",
+      "note": "The MCP fail-closed evaluator is in compiled runtime code bypassed by the launcher fallback."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-guard-fails-closed.md:16-27",
+      "note": "The story requires failure to deny and explicitly identifies fail-open hooks as the failure concern."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a registered MCP request reaches the shell fallback before the TypeScript guard can run. The new matcher invokes that launcher, and a missing compiled entry selects a branch whose only denial requires a built-in write-tool name, so an MCP name reaches exit 0 without a decision regardless of active-bolt state. Comparison with base 402e06cb3d8f709ab4c76aa005c9866ae46b7db3 shows the fallback already existed but the MCP registration did not, so this change newly routes the protected MCP entry point through the uncovered fallback."
+}

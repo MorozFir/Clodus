@@ -44,6 +44,17 @@ export interface MergeRequestRules {
 }
 
 /**
+ * EN: Project suite of the `suite:` section: argument arrays run in order without a shell after each integration merge
+ * EN: and before `intent finish`.
+ * RU: Набор проверок проекта из секции `suite:`: массивы аргументов, выполняемые по порядку без shell после каждого
+ * RU: слияния интеграции и перед `intent finish`.
+ */
+export interface SuiteConfig {
+  readonly trusted_ignored_paths?: readonly string[];
+  readonly commands: readonly (readonly string[])[];
+}
+
+/**
  * EN: Effective git configuration after defaults are applied.
  * RU: Действующая конфигурация git после применения значений по умолчанию.
  */
@@ -63,6 +74,7 @@ export interface GitConfig {
   readonly name_max_length: number;
   readonly commit: CommitRules;
   readonly merge_request: MergeRequestRules;
+  readonly suite: SuiteConfig;
 }
 
 const SCHEMA = "aidlc-git/v1";
@@ -121,6 +133,12 @@ export const DEFAULT_GIT_CONFIG: GitConfig = {
   merge_request: {
     body_max_length: 65536,
     module_files_threshold: 20,
+  },
+  suite: {
+    commands: [
+      ["make", "check"],
+      ["npm", "run", "check"],
+    ],
   },
 };
 
@@ -432,6 +450,117 @@ function validateMergeRequest(raw: unknown, issues: Issues): MergeRequestRules {
   };
 }
 
+// EN: The `suite:` section. `commands` must be a non-empty array of argument arrays, each a non-empty array of non-empty
+// EN: strings (a shell line is not accepted); every offending element is reported with its JSON path
+// EN: (`suite.commands[1][0]`), in document order.
+// RU: Секция `suite:`. `commands` должен быть непустым массивом массивов аргументов, каждый из которых - непустой массив
+// RU: непустых строк (строка shell не принимается); каждый неверный элемент сообщается с JSON-путем
+// RU: (`suite.commands[1][0]`) в порядке документа.
+// EN: Literal repository-relative files or directory prefixes; no root, traversal, glob or metadata trust.
+// RU: Буквальные файлы или префиксы каталогов относительно репозитория; без корня, обхода, шаблонов или метаданных.
+function validateTrustedIgnored(
+  raw: unknown,
+  issues: Issues,
+): readonly string[] | undefined {
+  if (raw === undefined) return undefined;
+  if (!Array.isArray(raw)) {
+    issues.add(
+      "suite.trusted_ignored_paths",
+      "must be an array of literal repository-relative paths",
+    );
+    return [];
+  }
+  const paths: string[] = [];
+  raw.forEach((entry: unknown, index) => {
+    const segments =
+      typeof entry === "string" ? entry.replace(/\/$/, "").split("/") : [];
+    if (
+      typeof entry !== "string" ||
+      entry === "" ||
+      isAbsolute(entry) ||
+      /^[a-zA-Z]:/.test(entry) ||
+      Array.from(entry).some(
+        (character) =>
+          "\\*?[]{}".includes(character) ||
+          character.charCodeAt(0) < 32 ||
+          character.charCodeAt(0) === 127,
+      ) ||
+      segments.some(
+        (segment) =>
+          segment === "" ||
+          segment === "." ||
+          segment === ".." ||
+          segment.toLowerCase() === ".git",
+      )
+    ) {
+      issues.add(
+        `suite.trusted_ignored_paths[${String(index)}]`,
+        "must be a normalized literal repository-relative file or directory prefix without traversal, wildcards or Git metadata",
+      );
+    } else paths.push(entry);
+  });
+  return paths;
+}
+
+function validateSuite(raw: unknown, issues: Issues): SuiteConfig {
+  const trusted = isRecord(raw)
+    ? validateTrustedIgnored(raw["trusted_ignored_paths"], issues)
+    : undefined;
+  const trust = trusted === undefined ? {} : { trusted_ignored_paths: trusted };
+  const fallback = (): SuiteConfig => ({
+    commands: DEFAULT_GIT_CONFIG.suite.commands.map((command) => [...command]),
+    ...trust,
+  });
+  if (raw === undefined) {
+    return fallback();
+  }
+  if (!isRecord(raw)) {
+    issues.add("suite", "must be an object");
+    return fallback();
+  }
+  checkUnknownKeys(
+    raw,
+    ["commands", "trusted_ignored_paths"],
+    "suite.",
+    issues,
+  );
+  const list = raw["commands"];
+  if (list === undefined) {
+    return fallback();
+  }
+  if (!Array.isArray(list) || list.length === 0) {
+    issues.add(
+      "suite.commands",
+      "must be a non-empty array of argument arrays, for example [[make, check]]",
+    );
+    return fallback();
+  }
+  const commands: string[][] = [];
+  list.forEach((entry: unknown, index) => {
+    const path = `suite.commands[${String(index)}]`;
+    if (!Array.isArray(entry) || entry.length === 0) {
+      issues.add(
+        path,
+        "must be a non-empty array of non-empty strings (program and arguments, not a shell line)",
+      );
+      return;
+    }
+    const command: string[] = [];
+    entry.forEach((item: unknown, position) => {
+      if (typeof item !== "string" || item === "") {
+        issues.add(
+          `${path}[${String(position)}]`,
+          "must be a non-empty string",
+        );
+        return;
+      }
+      command.push(item);
+    });
+    commands.push(command);
+  });
+  return { commands, ...trust };
+}
+
 // EN: Canonical form of a path: the nearest existing ancestor is resolved through symbolic links and the rest is appended.
 // RU: Каноническая форма пути: ближайший существующий предок разрешается через символические ссылки, остаток добавляется.
 function canonicalPath(path: string): string {
@@ -499,6 +628,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
       "name_max_length",
       "commit",
       "merge_request",
+      "suite",
     ],
     "",
     issues,
@@ -580,6 +710,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
   }
   const commit = validateCommit(raw["commit"], issues);
   const mergeRequest = validateMergeRequest(raw["merge_request"], issues);
+  const suite = validateSuite(raw["suite"], issues);
   const absoluteRoot =
     worktreeRoot === null
       ? dirname(root)
@@ -612,6 +743,7 @@ export function validateGitConfig(raw: unknown, root: string): GitConfig {
     name_max_length: nameMaxLength,
     commit,
     merge_request: mergeRequest,
+    suite,
   };
 }
 

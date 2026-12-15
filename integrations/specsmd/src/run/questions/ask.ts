@@ -4,7 +4,7 @@
 // RU: `aidlc-run ask`: проверяет вопрос; сессия координатора дописывает его в журнал намерения, рабочий передает его
 // RU: мосту, названному окружением запуска (`AIDLC_BACKEND=orca|subagent` или Orca-рабочий исполнителя), и никогда не
 // RU: пишет журнал.
-import { stat } from "node:fs/promises";
+import { artifactDigest } from "./artifact.js";
 import { resolve } from "node:path";
 import { UsageError } from "../../shared/errors.js";
 import { envValue, isWorkerRole, type RunContext } from "./context.js";
@@ -64,11 +64,7 @@ async function checkDetails(
     return draft;
   }
   const path = resolve(run.cwd, draft.details);
-  const info = await stat(path).catch(() => null);
-  if (info === null || !info.isFile()) {
-    throw new UsageError(`--details file ${draft.details} does not exist`);
-  }
-  return isWorkerRole(run.env) ? { ...draft, details: path } : draft;
+  return { ...draft, details: path, digest: await artifactDigest(path) };
 }
 
 async function askInSession(

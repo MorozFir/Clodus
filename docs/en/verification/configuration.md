@@ -44,7 +44,8 @@ command exits with code `5`.
 Profile selection at `init`: the `profile` of the bolt override when given; otherwise the single profile whose `detect`
 files all exist; otherwise `default_profile`; otherwise exit code `5` with the message
 `no profile detected and no default_profile is set; set default_profile in memory-bank/verification.yaml`. In this
-repository the `ts` profile is detected by `integrations/specsmd/package.json`; `go` has no `go.mod` yet.
+repository both profiles are detected: `ts` by `integrations/specsmd/package.json` and `go` by the root `go.mod`.
+Because more than one profile matches, `default_profile: ts` applies unless the bolt explicitly selects a profile.
 
 ### 3.2 Profile keys
 
@@ -143,6 +144,9 @@ what the tests prove, so they are written only in the test phases and are hashed
 | `blocking.severities` | `[critical, high]` | Severities that make a confirmed finding load-bearing |
 | `blocking.min_confidence` | `0.7` | Minimum confidence of such a finding |
 | `checkpoints.implement` | `auto` | `human`: the first green pass enters `awaiting-human` and waits for `resume` |
+
+This repository sets `changed_line_coverage` and `changed_branch_coverage` to `0.2` in `memory-bank/verification.yaml`;
+the value applies to bolts initialized after the change, because `aidlc-gate init` snapshots the thresholds.
 
 Answers of the inception review that shaped these defaults: mutation testing is advisory; `max_fix_attempts` 2 (the
 round limits of that answer were replaced by the single review round); hidden holdout tests are off; stage 3 is
@@ -422,6 +426,52 @@ directory is unknown and a relative write target is denied when it is guarded in
 | `integrations/specsmd/dist/` missing | the launcher prints `aidlc-hook: run "npm ci" at the repository root` on stderr; with an active bolt, `pre-tool-use` denies write tools, everything else is allowed |
 
 Latency target: p95 below 300 ms per hook call, excluding `complete-check`.
+
+### 6.6 `pre-tool-use`: MCP tools and grants
+
+`.claude/settings.json` routes every MCP call to `aidlc-hook pre-tool-use` through the matcher `^mcp__`. A tool that only reads
+is listed in `memory-bank/mcp-policy.yaml` (schema `aidlc-mcp-policy/v1`, validated by
+`integrations/specsmd/src/schema/mcp-policy.schema.json`):
+
+```yaml
+schema: aidlc-mcp-policy/v1
+read_only:
+  - "mcp__clodus__research_web_search"
+  - "mcp__clodus__research_fetch"
+```
+
+Entries are full tool names or patterns over `mcp__<server>__<tool>`, including the scoped forms
+`mcp__plugin_<plugin>_<server>__<tool>` and `mcp__claude_ai_<server>__<tool>`. The shipped file lists the read tools of the
+`clodus` research server and leaves out `research_save_report`.
+
+| Case | Decision |
+|------|----------|
+| The tool matches an entry of `read_only` | no decision; the normal permission flow applies |
+| The tool is not listed (it counts as a write tool) and a live grant exists, in the main session | allow once; the grant is consumed |
+| The tool is not listed, no grant, or the caller is a worker or a subagent | deny; the reason names the tool and prints the command to grant it |
+| The policy file is missing, unreadable or invalid, the project root is unknown, or the rule fails | deny; the reason names the file and the error |
+
+The hook returns `deny` and never `ask` for an MCP tool, so the rule holds in every permission mode, including
+`bypassPermissions` and `dontAsk`, in the main session, in subagents and in workers.
+
+A human allows one denied call from the terminal, with the `!` prefix in a session:
+
+```sh
+aidlc-run mcp grant --tool mcp__<server>__<tool>
+```
+
+The grant is written to the git-ignored `.clodus/mcp-grants.json`, allows exactly one call of that tool in the main session
+and expires after 15 minutes. It never applies to a worker or a subagent. The command is refused (exit `3`) under the worker
+role, and the hook refuses it when an agent runs it. The grant and its use are appended with tool, developer and time to the
+git-ignored `.clodus/audit.log`. A tool that should always pass is added to `read_only` through a reviewed change.
+
+### 6.7 Check configuration protection
+
+A call with a worker marker is denied a native write, a Bash output redirect or a `tee` operand that changes `.golangci.yml`
+(also `.yaml`, `.toml`, `.json`), ESLint configuration (`eslint.config.*`, `.eslintrc*`) or `tsconfig*.json`, unless
+`owned_paths` of its bolt covers the path. `vitest.config.*` stays under the test lock. Other ways of writing from Bash are not
+detected by the hook: `aidlc-git intent finish` lists every such change of the topic branch in the MR/PR file
+([Command reference](../git/cli.md), section 3.9).
 
 ## 7. Troubleshooting
 

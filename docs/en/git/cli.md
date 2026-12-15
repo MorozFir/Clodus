@@ -177,7 +177,7 @@ outside the stage paths are not committed and are reported as a warning. Result:
 ### 3.6 integrate
 
 ```text
-aidlc-git integrate --intent <intent-id> --bolt <bolt-id> [--continue]
+aidlc-git integrate --intent <intent-id> --bolt <bolt-id> [--continue] [--skip-suite --reason <text>]
                     [--summary <text>] [--breaking <text>]... [--verification <text>]...
 ```
 
@@ -186,6 +186,7 @@ aidlc-git integrate --intent <intent-id> --bolt <bolt-id> [--continue]
 | `--intent` | Intent id (required) |
 | `--bolt` | Bolt to integrate (required, exit `2` otherwise) |
 | `--continue` | Commit the merge of the bolt branch resolved by hand in the topic worktree (section 6.6 of [Git workflow](workflow.md)) |
+| `--skip-suite`, `--reason` | Merge without the project suite and record the reason. Human-only: refused (exit `3`) under the worker role; a blank reason, or one of the two options without the other, is a usage error (exit `2`) |
 | `--summary` | Summary paragraph of the merge message or the MR/PR |
 | `--breaking`, `--verification` | Repeatable; entries of the MR/PR body when `bolt_integration: pr` |
 
@@ -203,7 +204,16 @@ active, nothing to integrate, text refused by the rules, `--continue` without a 
 with a merge of other commits, `--continue` with `bolt_integration: pr`; `6` a merge conflict (the merge is aborted,
 `result.conflicts` lists the files and the message gives the steps of section 6.6); `1` a failed removal after the merge
 (the merge stays and the message names what remains); `7` invalid configuration. Result for a local merge: `intent`,
-`target`, `topic`, `branch`, `mode`, `merge_commit`, `removed`, `paths`.
+`target`, `topic`, `branch`, `mode`, `merge_commit`, `removed`, `paths`, `suite`.
+
+Project suite. After the merge and before it removes the bolt worktree and branch, the command runs the suite of `suite.commands`
+(section 3.1 of [Configuration](configuration.md)) on the merge commit in the topic worktree, under the shared test-run lock
+and with `timeouts.command_ms` of `memory-bank/verification.yaml`; the commands are read from `memory-bank/git.yaml` of the topic
+commit before the merge, so a merged bolt cannot change the suite that checks it, and `--continue` does the same. The result is
+recorded with the merge commit in `<git-common-dir>/aidlc/suite-results/<commit>.json`. A failed command, a timeout or an error
+of the suite step returns the topic branch to the pre-merge commit, keeps the bolt worktree and branch, and exits `3` naming the
+failed command; running `integrate` again runs the suite before anything is removed. `--skip-suite --reason <text>` records a
+`skipped` result with the reason instead of running the suite.
 
 ### 3.7 sync
 
@@ -260,7 +270,17 @@ when the record names no branch (the id is the directory name, never parsed from
 `CLAUDE.local.md`. A failed check never hides another: every failure is reported with its evidence and the command exits
 `3` with `result.failures` (fields `check`, `message`, `path`, `line`, `pattern`, `branch`, `bolt`, `unit`). A bolt without a
 `git:` block only produces a warning. Exit codes: `0` success; `3` failed checks or a missing target branch; `5` the fetch
-failed; `7` invalid configuration. Result: `intent`, `topic`, `base`, `file`, `title`, `warnings`.
+failed; `7` invalid configuration. Result: `intent`, `topic`, `base`, `file`, `title`, `warnings`, `suite`.
+
+Project suite. After the completion checks the command requires a passing suite result for the tip of the topic branch. A
+`passed` result recorded for the exact tip is reused without a new run; with no result, a `failed` or `skipped` result, or a
+result of an older commit (a later commit invalidates it), the suite of `suite.commands` runs on the tip. A failure exits `3`,
+names the failed command and writes no MR/PR file. The suite runs and records a result only in a clean topic worktree:
+uncommitted changes refuse the command, so a result always describes the committed tip. Ignored untracked paths listed in
+`suite.trusted_ignored_paths` do not count as changes.
+
+Check configuration. When the topic branch changes `.golangci.yml`, ESLint configuration (`eslint.config.*`, `.eslintrc*`) or
+`tsconfig*.json`, the MR/PR file lists these paths in a section "Check configuration changes" that is never condensed.
 
 The body of the MR/PR file stays within `merge_request.body_max_length` (default 65536 characters, see
 [Configuration](configuration.md), section 3.4). When the full body is longer, the changes section is condensed step by

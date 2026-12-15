@@ -55,8 +55,6 @@ describe("status and an intent record that cannot be parsed", () => {
     expect(run.code, run.err).toBe(3);
     expect(run.err).toContain(INSTRUCTION);
     expect(run.err).toContain(REQUIREMENTS_PATH);
-    expect(run.err).toContain(
-      "frontmatter is not terminated by a closing ---",
-    );
+    expect(run.err).toContain("frontmatter is not terminated by a closing ---");
   });
 });

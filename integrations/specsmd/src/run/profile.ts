@@ -3,7 +3,7 @@
 // RU: Профиль разрешений рабочего болта: `memory-bank/bolts/<bolt-id>/run/permissions.json` в форме файла настроек
 // RU: клиента (правила разрешений `allow`, `deny` и режим `dontAsk`).
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { stagePaths, toPathspec } from "../git/commands/commit-paths.js";
 import { loadEffectiveConfig } from "../gate/tests/config.js";
 import { HUMAN_ONLY_GATE_COMMANDS } from "../hook/types.js";
@@ -27,9 +27,10 @@ export interface ProfileInput {
   readonly worktree: string;
   readonly ownedPaths: readonly string[];
   // EN: Orca program names the worker may call `orchestration` with (the resolver results of the coordinator and of
-  // EN: the worker terminal); none when absent.
+  // EN: the worker terminal); the name `orca` Orca prints is added to them; none when absent or empty.
   // RU: Имена программы Orca, с которыми рабочий может вызывать `orchestration` (результаты разрешения для координатора
-  // RU: и для терминала рабочего); если не заданы, таких правил нет.
+  // RU: и для терминала рабочего); к ним добавляется имя `orca`, которое печатает Orca; если не заданы или пусты,
+  // RU: таких правил нет.
   readonly orcaBinaries?: readonly string[];
 }
 
@@ -105,6 +106,37 @@ const WRITING_READ_FORMS = [
   "git grep *-O*",
   "git grep *--open-files-in-pager*",
 ] as const;
+
+// EN: Plain shell commands of every bolt type, with any arguments: they print text and read no worktree file.
+// RU: Простые команды оболочки любого типа болта с любыми аргументами: печатают текст и не читают файлов worktree.
+const PLAIN_COMMANDS = ["date", "echo", "which"] as const;
+
+// EN: Program name Orca prints in the `orchestration` commands it gives a worker; allowed next to the resolved binaries.
+// RU: Имя программы, которое Orca печатает в командах `orchestration` для рабочего; разрешено наряду с разрешенными
+// RU: именами программы.
+const ORCA_PRINTED_BINARY = "orca";
+
+// EN: Repository-relative completion script of a bolt.
+// RU: Скрипт завершения болта относительно корня репозитория.
+const COMPLETE_SCRIPT = ".specsmd/aidlc/scripts/bolt-complete.cjs";
+
+/**
+ * EN: The completion command of a bolt worker: `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`. The script
+ * EN: is named by its absolute path in the coordinator root, so a file the worker writes at the relative path or in its
+ * EN: worktree is never the one that runs; node resolves the modules of the script (`fs-extra`, `js-yaml`) from the
+ * EN: directory of the script, that is from the root. The profile allows this command and the brief names it.
+ * RU: Команда завершения рабочего болта: `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`. Скрипт назван
+ * RU: абсолютным путем в корне координатора, поэтому файл, записанный рабочим по относительному пути или в своем
+ * RU: worktree, никогда не запускается; node находит модули скрипта (`fs-extra`, `js-yaml`) от каталога скрипта, то
+ * RU: есть в корне. Профиль разрешает эту команду, задание называет ее.
+ */
+export function completionCommand(root: string, bolt: string): string {
+  const quote = (value: string): string =>
+    /^[a-zA-Z0-9_./:-]+$/.test(value)
+      ? value
+      : `'${value.replaceAll("'", "'\\''")}'`;
+  return `node ${quote(resolve(root, COMPLETE_SCRIPT))} ${quote(bolt)}`;
+}
 
 // EN: Tools without a path argument a worker uses.
 // RU: Инструменты без аргумента пути, которые использует рабочий.
@@ -215,6 +247,17 @@ function launcherForms(input: ProfileInput, program: string): string[] {
   ]);
 }
 
+// EN: Orca program names of the `orchestration` rules: the name Orca prints and the resolved binaries; none when the
+// EN: launch names no Orca binary.
+// RU: Имена программы Orca для правил `orchestration`: имя, которое печатает Orca, и разрешенные имена; пусто, если
+// RU: запуск не называет программу Orca.
+function orcaPrograms(input: ProfileInput): string[] {
+  const binaries = input.orcaBinaries ?? [];
+  return binaries.length === 0
+    ? []
+    : unique([ORCA_PRINTED_BINARY, ...binaries]);
+}
+
 function allowRules(
   input: ProfileInput,
   verification: readonly string[],
@@ -243,9 +286,9 @@ function allowRules(
     ),
     ...GIT_COMMANDS.map(bashRule),
     ...READ_COMMANDS.map(bashRule),
-    ...(input.orcaBinaries ?? []).map((binary) =>
-      bashRule(`${binary} orchestration`),
-    ),
+    ...PLAIN_COMMANDS.map(bashRule),
+    bashRule(completionCommand(input.root, input.bolt)),
+    ...orcaPrograms(input).map((binary) => bashRule(`${binary} orchestration`)),
     `Bash(${(subagentCommandPrefix(input.worktree).split(";")[0] ?? "").trim()})`,
     `Bash(cd ${input.worktree})`,
   ]);
@@ -282,16 +325,21 @@ function denyRules(input: ProfileInput): string[] {
 
 /**
  * EN: Profile of a bolt: writes inside the worktree for the stage paths of the bolt (bolt directory, `owned_paths`, unit
- * EN: directory), the commands of the verification profile, the toolkit launchers, `aidlc-run ask`, local git and
- * EN: the Orca `orchestration` commands; `git push`, `gh`, the human-only gate commands (bare and launcher forms) and
- * EN: writes of gate-owned files, `.claude/**` and `run-state.json` are denied. Any other call, `aidlc-run finish`
- * EN: included, is denied without a prompt by `defaultMode: dontAsk`. An `owned_paths` entry with `..` or an absolute
- * EN: path is a `RunRefusedError`.
+ * EN: directory), the commands of the verification profile, the toolkit launchers, `aidlc-run ask`, local git, `date`,
+ * EN: `echo`, `which`, `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` (absolute path in the coordinator
+ * EN: root, no relative or worktree form) and, for an Orca launch, `orchestration`
+ * EN: of `orca` and of the resolved binaries; `git push`, `gh`, the human-only gate commands (bare and launcher forms)
+ * EN: and writes of gate-owned files, `.claude/**` and `run-state.json` are denied. Any other call, `aidlc-run finish`,
+ * EN: any other `orca` or `node` command included, is denied without a prompt by `defaultMode: dontAsk`. An
+ * EN: `owned_paths` entry with `..` or an absolute path is a `RunRefusedError`.
  * RU: Профиль болта: запись внутри worktree для путей стадии болта (каталог болта, `owned_paths`, каталог модуля),
- * RU: команды профиля проверки, запускающие скрипты инструментария, `aidlc-run ask`, локальный git и команды Orca
- * RU: `orchestration`; `git push`, `gh`, команды ворот только для человека (голые и через путь скрипта) и запись файлов
- * RU: ворот, `.claude/**` и `run-state.json` запрещены. Любой другой вызов, включая `aidlc-run finish`, запрещается без
- * RU: запроса через `defaultMode: dontAsk`. Запись `owned_paths` с `..` или абсолютным путем - `RunRefusedError`.
+ * RU: команды профиля проверки, запускающие скрипты инструментария, `aidlc-run ask`, локальный git, `date`, `echo`,
+ * RU: `which`, `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` (абсолютный путь в корне координатора, без
+ * RU: относительной формы и формы worktree) и для запуска Orca `orchestration` для `orca` и
+ * RU: разрешенных имен программы; `git push`, `gh`, команды ворот только для человека (голые и через путь скрипта) и
+ * RU: запись файлов ворот, `.claude/**` и `run-state.json` запрещены. Любой другой вызов, включая `aidlc-run finish` и
+ * RU: любую другую команду `orca` или `node`, запрещается без запроса через `defaultMode: dontAsk`. Запись
+ * RU: `owned_paths` с `..` или абсолютным путем - `RunRefusedError`.
  */
 export async function buildPermissionProfile(
   input: ProfileInput,

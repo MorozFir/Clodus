@@ -794,7 +794,10 @@ function scan(text: string): Scan {
     if (pending !== null) {
       // EN: A literal `~` target is a name relative to the current directory, so it is written as `./~...`.
       // RU: Цель с буквальным `~` - имя относительно текущего каталога, поэтому она записывается как `./~...`.
-      redirects.push({ op: pending.op, target: literal ? `./${value}` : value });
+      redirects.push({
+        op: pending.op,
+        target: literal ? `./${value}` : value,
+      });
       if (pending.heredoc) {
         heredocs.push({ delimiter: value, stripTabs: pending.stripTabs });
       }

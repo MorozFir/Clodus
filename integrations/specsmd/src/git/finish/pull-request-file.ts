@@ -4,6 +4,7 @@ import { FrontmatterDocument } from "../../shared/frontmatter.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { EncodingError, FrontmatterError } from "../../shared/errors.js";
 import { RefusalError } from "../errors.js";
+import { isCheckConfigPath } from "../../hook/path-rules-config.js";
 import { DEFAULT_GIT_CONFIG, type GitConfig } from "../config/config.js";
 import {
   groupByModule,
@@ -188,21 +189,24 @@ function renderCondensed(
 }
 
 /**
- * EN: Title `merge(<scope>): merge <source> into <target>` and the body with the four sections. A body longer than
+ * EN: Title `merge(<scope>): merge <source> into <target>` and the body with the four sections, plus the section of
+ * EN: check configuration changes, never condensed, when there are such changes. A body longer than
  * EN: the limit is condensed step by step until it fits (files of other bolts and intents, large modules, every module,
  * EN: one total line); when the other sections alone exceed the limit, the call is refused (exit 3).
- * RU: Заголовок `merge(<scope>): merge <source> into <target>` и тело с четырьмя разделами. Тело длиннее предела
+ * RU: Заголовок `merge(<scope>): merge <source> into <target>` и тело с четырьмя разделами, а при изменениях
+ * RU: конфигурации проверок - еще с их разделом, который не сжимается. Тело длиннее предела
  * RU: сжимается по шагам, пока не уместится (файлы других болтов и интентов, большие модули, каждый модуль, одна
  * RU: строка итога); если остальные разделы сами превышают предел, вызов отклоняется (код 3).
  */
-export function composeMergeRequest(
-  input: ComposeInput,
-): ComposedMergeRequest {
+export function composeMergeRequest(input: ComposeInput): ComposedMergeRequest {
   const summary = input.summary?.trim() ?? "";
   const defaults = DEFAULT_GIT_CONFIG.merge_request;
   const limit = input.limits?.bodyMaxLength ?? defaults.body_max_length;
   const threshold =
     input.limits?.moduleFilesThreshold ?? defaults.module_files_threshold;
+  const checkConfigs = input.changes.filter((change) =>
+    isCheckConfigPath(change.path),
+  );
   const build = (changesText: string): string => {
     const sections: [string, string][] = [
       [
@@ -212,6 +216,18 @@ export function composeMergeRequest(
           : summary,
       ],
       ["Changes per module", changesText],
+      ...(checkConfigs.length === 0
+        ? []
+        : [
+            [
+              "Check configuration changes",
+              bullets(
+                checkConfigs.map(
+                  (change) => `${change.kind} ${oneLine(change.path)}`,
+                ),
+              ),
+            ] satisfies [string, string],
+          ]),
       ["Breaking changes", bullets(input.breaking)],
       ["Verification", bullets(input.verification)],
     ];

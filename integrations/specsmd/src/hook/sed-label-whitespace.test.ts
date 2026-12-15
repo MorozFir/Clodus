@@ -261,7 +261,9 @@ describe("sed-label-whitespace#AC-1: sed labels ended by CR, VT or FF", () => {
     // EN: Assert: no counterexample; on failure the missed scripts of the counterexample are shown.
     // RU: Проверка: контрпримера нет; при ошибке показываются пропущенные скрипты контрпримера.
     const counterexample = result.counterexample?.[0];
-    expect(counterexample === undefined ? [] : missedOf(counterexample)).toEqual([]);
+    expect(
+      counterexample === undefined ? [] : missedOf(counterexample),
+    ).toEqual([]);
     expect(result.failed).toBe(false);
   });
 });
@@ -318,7 +320,13 @@ describe("sed-label-whitespace#AC-2: named sed labels followed by blanks and a c
       writer: fc.constantFrom(...DIRECT_WRITERS),
     });
     const script = (
-      part: { prefix: string; label: string; blank: string; name: string; end: string },
+      part: {
+        prefix: string;
+        label: string;
+        blank: string;
+        name: string;
+        end: string;
+      },
       tail: string,
     ): string => {
       const head = `${part.label}${part.blank}${part.name}`;
@@ -360,7 +368,9 @@ describe("sed-label-whitespace#AC-2: named sed labels followed by blanks and a c
     // EN: Assert: no counterexample; on failure the wrong decisions of the counterexample are shown.
     // RU: Проверка: контрпримера нет; при ошибке показываются неверные решения контрпримера.
     const counterexample = result.counterexample?.[0];
-    expect(counterexample === undefined ? [] : wrongOf(counterexample)).toEqual([]);
+    expect(counterexample === undefined ? [] : wrongOf(counterexample)).toEqual(
+      [],
+    );
     expect(result.failed).toBe(false);
   });
 });

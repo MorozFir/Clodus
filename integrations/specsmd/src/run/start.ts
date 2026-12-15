@@ -5,6 +5,7 @@ import { mkdir, rm, rmdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadGitConfig } from "../git/config/config.js";
+import { isWorkerRole, workerRoleText } from "../gate/loop/worker-role.js";
 import { assertIdentifier } from "../git/ids/ids.js";
 import { buildBoltBranchName } from "../git/rules/branch-names.js";
 import { IntegrationHistory } from "../git/state/integration.js";
@@ -33,6 +34,7 @@ import {
   buildAgentLaunch,
   buildOrcaLaunch,
   checkLaunchValue,
+  runOrcaLaunch,
   type AgentLaunch,
   type OrcaLaunch,
 } from "./launch.js";
@@ -43,6 +45,7 @@ import {
   type PermissionProfile,
 } from "./profile.js";
 import { activeRun, readRunState } from "./run-state.js";
+import { dependenciesInstalled, installDependencies } from "./start-install.js";
 import { loadExecutionLimits } from "./scheduler/limits.js";
 import { resolvePorts, type SchedulerPorts } from "./scheduler/ports.js";
 import {
@@ -105,6 +108,83 @@ export function runFiles(
     dir,
     brief: join(dir, "brief.md"),
     profile: join(dir, "permissions.json"),
+  };
+}
+
+/**
+ * EN: Dispatches a prepared two-step Orca run without creating a worktree or resuming its ledger entry.
+ * RU: Отправляет подготовленный двухшаговый запуск Orca без создания worktree или продолжения записи запуска.
+ */
+export async function runPreparedLaunch(
+  options: { readonly root: string; readonly env: Env; readonly bolt: string },
+  deps: RunDeps,
+): Promise<CommandOutcome> {
+  if (isWorkerRole(options.env)) {
+    throw new RunRefusedError(
+      `aidlc-run launch is refused under the worker role (${workerRoleText(options.env)}); use the coordinator session`,
+    );
+  }
+  assertIdentifier(options.bolt, "bolt id");
+  const bolt = await readPlannedBolt(options.root, options.bolt);
+  const run = activeRun(await readRunState(options.root, bolt.intent), bolt.id);
+  if (run === undefined || run.backend !== "orca") {
+    throw new RunRefusedError(`bolt ${bolt.id} has no prepared Orca run`);
+  }
+  if (run.status !== "starting" || run.handle !== null) {
+    throw new RunRefusedError(`bolt ${bolt.id} has already been dispatched`);
+  }
+  const files = runFiles(options.root, bolt.id);
+  if (
+    run.notes.includes(PROFILE_NOT_ENFORCED_NOTE) ||
+    !existsSync(files.brief) ||
+    !existsSync(files.profile)
+  ) {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} has no prepared two-step Orca launch; run aidlc-run start --resume first`,
+    );
+  }
+  const registered = await registeredWorktrees(
+    options.root,
+    resolvePorts(deps.scheduler),
+  );
+  if (run.worktree === null || !registered.has(resolve(run.worktree))) {
+    throw new RunRefusedError(
+      `bolt ${bolt.id} has no registered prepared worktree`,
+    );
+  }
+  const launch = buildOrcaLaunch({
+    binary: resolveOrcaBinary(options.env, deps.platform ?? process.platform),
+    root: options.root,
+    bolt: bolt.id,
+    worktree: run.worktree,
+    brief: files.brief,
+    profile: files.profile,
+    model: run.model,
+    effort: run.effort,
+  });
+  const result = await runOrcaLaunch(
+    {
+      ...launch,
+      reconciliationRoot: options.root,
+      reconciliationPath: join(
+        dirname(files.profile),
+        "terminal-reconciliation.json",
+      ),
+      argv: [...launch.argv, "--json"],
+    },
+    deps.exec ?? defaultExec,
+  );
+  if (result.dispatch === undefined || !isValidHandle(result.dispatch)) {
+    throw new RunRefusedError(
+      `Orca terminal ${result.terminal} received the task without a usable dispatch id; inspect the terminal before retrying`,
+    );
+  }
+  await setHandle(options.root, bolt.intent, bolt.id, result.dispatch, {
+    now: () => new Date((deps.now ?? isoSeconds)()),
+  });
+  return {
+    result: { result },
+    text: `bolt ${bolt.id}: terminal ${result.terminal}, dispatch ${result.dispatch}`,
   };
 }
 
@@ -368,6 +448,9 @@ function textOf(result: Record<string, unknown>): string {
     if (launch.prepare !== undefined) {
       lines.push(`prepare: ${JSON.stringify(launch.prepare)}`);
     }
+    if (launch.wait !== undefined) {
+      lines.push(`wait: ${JSON.stringify(launch.wait)}`);
+    }
     lines.push(`launch: ${JSON.stringify(launch.argv)}`);
   }
   const spawn = result["spawn"] as SpawnSpec | null;
@@ -584,7 +667,8 @@ const isoSeconds = (): string =>
  * EN: bolt, unsafe `owned_paths`, required bolts that are not integrated), the admission by the scheduler (exit 3 with
  * EN: its message for the limits, the free memory, overlapping `owned_paths` and unmet dependencies), the model of
  * EN: `construction.worker`, the backend of the decision table with one Orca probe; without `--dry-run` the run is
- * EN: recorded `starting` with the limits snapshot, then `aidlc-git bolt start`, the brief and the profile follow, and
+ * EN: recorded `starting` with the limits snapshot, then `aidlc-git bolt start`, `npm ci` in an isolated worktree with
+ * EN: a `package-lock.json` (a failure is exit 3 naming `npm ci`), the brief and the profile follow, and
  * EN: `--handle` sets the worker handle (the run is then `running`). The admission is repeated on the state read under
  * EN: the run-state lock and the run is recorded in the same critical section. A failure after the run was recorded
  * EN: rolls back the brief, the profile and the run; the original error is thrown and a failing rollback is appended to
@@ -593,7 +677,8 @@ const isoSeconds = (): string =>
  * RU: запланированного болта, небезопасных `owned_paths`, неинтегрированных требуемых болтов), допуск планировщиком
  * RU: (код 3 с его сообщением для лимитов, свободной памяти, пересекающихся `owned_paths` и невыполненных зависимостей),
  * RU: модель `construction.worker`, бэкенд по таблице решений с одной проверкой Orca; без `--dry-run` запуск
- * RU: записывается как `starting` со снимком лимитов, затем идут `aidlc-git bolt start`, задание и профиль, а `--handle`
+ * RU: записывается как `starting` со снимком лимитов, затем идут `aidlc-git bolt start`, `npm ci` в изолированном
+ * RU: worktree с `package-lock.json` (сбой - код 3 с именем `npm ci`), задание и профиль, а `--handle`
  * RU: задает handle рабочего (запуск становится `running`). Допуск повторяется над состоянием, прочитанным под
  * RU: блокировкой состояния запусков, и запуск записывается в той же критической секции. Сбой после записи запуска
  * RU: откатывает задание, профиль и запуск; бросается исходная ошибка, а сбой отката дописывается к ее сообщению.
@@ -664,6 +749,13 @@ export async function runStart(
     await runFilesFor(options, deps, plan, bolt, planned.worktree);
     const place = await gitStart(options, deps, backend, planned);
     created = place;
+    // EN: An isolated worktree starts at the tip of the topic branch without installed dependencies; they are
+    // EN: installed before the brief and the profile are written, so a failed install leaves no run files.
+    // RU: Изолированный worktree начинается с вершины ветки topic без установленных зависимостей; они ставятся до
+    // RU: записи задания и профиля, поэтому неудачная установка не оставляет файлов запуска.
+    if (backend !== "session") {
+      await installDependencies(place.worktree, deps.exec ?? defaultExec);
+    }
     await writeRunFiles(options, deps, plan, bolt, place.worktree);
     const result = resultOf(plan, root, place, false);
     if (
@@ -739,11 +831,15 @@ async function registeredWorktrees(
  * EN: `aidlc-run start <bolt> --resume`: continues the latest run of the bolt in its recorded worktree and branch with
  * EN: `resumeRun` (the previous open run is closed as failed). Refuses (exit 3) a bolt without a run, an integrated
  * EN: bolt and a recorded worktree that is not registered in `git worktree list`. No admission, no new worktree and no
- * EN: `aidlc-git bolt start`; the brief and the profile are rewritten for the recorded worktree.
+ * EN: `aidlc-git bolt start`; an isolated worktree without a finished install (no install marker, also when an
+ * EN: interrupted `npm ci` left part of `node_modules`) gets `npm ci` (a worktree whose install finished gets no new
+ * EN: install) and the brief and the profile are rewritten for the recorded worktree.
  * RU: `aidlc-run start <bolt> --resume`: продолжает последний запуск болта в записанных worktree и ветке через
  * RU: `resumeRun` (предыдущий открытый запуск закрывается как failed). Отказ (код 3) для болта без запуска,
  * RU: интегрированного болта и записанного worktree, не зарегистрированного в `git worktree list`. Без допуска, нового
- * RU: worktree и `aidlc-git bolt start`; задание и профиль переписываются для записанного worktree.
+ * RU: worktree и `aidlc-git bolt start`; изолированный worktree без завершенной установки (нет маркера установки, в том
+ * RU: числе когда прерванный `npm ci` оставил часть `node_modules`) получает `npm ci` (worktree с завершенной установкой
+ * RU: новой установки не получает), а задание и профиль переписываются для записанного worktree.
  */
 async function runResume(
   options: StartOptions,
@@ -779,6 +875,16 @@ async function runResume(
   // EN: Brief and profile are computed first, so a configuration error leaves the run state as it is.
   // RU: Задание и профиль вычисляются первыми, поэтому ошибка конфигурации оставляет состояние запусков как есть.
   await runFilesFor(options, deps, plan, bolt, place.worktree);
+  // EN: The recorded worktree of an isolated run lost its dependencies, or the start stopped before they were
+  // EN: installed: install them before the run state changes; a session run works in the root and installs nothing.
+  // RU: Записанный worktree изолированного запуска лишился зависимостей или запуск остановился до их установки: они
+  // RU: ставятся до изменения состояния запусков; запуск session работает в корне и ничего не устанавливает.
+  if (
+    resolve(place.worktree) !== resolve(root) &&
+    !dependenciesInstalled(place.worktree)
+  ) {
+    await installDependencies(place.worktree, deps.exec ?? defaultExec);
+  }
   const started = (deps.now ?? isoSeconds)();
   const clock = { now: (): Date => new Date(started) };
   await resumeRun(

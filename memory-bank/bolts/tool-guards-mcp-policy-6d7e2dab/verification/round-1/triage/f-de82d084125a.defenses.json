@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "finding": "f-de82d084125a",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".claude/settings.json:14-22",
+      "note": "The added MCP matcher invokes the shell launcher directly."
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-hook:39-59",
+      "note": "When dist is missing the only denial recognizes four built-in write tool names and requires an active bolt; MCP names produce no decision before exit 0."
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-hook:62",
+      "note": "The runtime executes only after the missing-entry fallback has returned."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-78",
+      "note": "The MCP allowlist and catch-to-deny boundary live in the skipped runtime."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-guard-fails-closed.md:16-27",
+      "note": "The story requires failures to deny and explicitly identifies hook failure as fail-open."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any defense still denies an MCP call when the registered runtime entry is missing. The launcher returns successfully after checking only built-in write names, while the MCP allowlist and exception denial run exclusively in the skipped runtime. No launcher defense covers this trigger; comparison with the base shows the same fallback but no MCP registration, so the new registration exposes this enforcement gap rather than supplying a fail-closed boundary."
+}

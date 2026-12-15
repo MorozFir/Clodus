@@ -95,7 +95,9 @@ async function locked(level: Level): Promise<Project> {
 
 // EN: A bolt in `awaiting-human` with one open conflict, raised in `implementing`.
 // RU: Болт в `awaiting-human` с одним открытым конфликтом, поднятым в `implementing`.
-async function withConflict(level: Level): Promise<{ project: Project; id: string }> {
+async function withConflict(
+  level: Level,
+): Promise<{ project: Project; id: string }> {
   const project = await locked(level);
   await project.must(
     "checkpoint",
@@ -279,7 +281,14 @@ describe("checkpoint-recommendation-record AC-2 procedural conflicts and gate re
         );
         expect(escalated.code, gateOutput(escalated)).toBe(0);
 
-        const run = await runAs(project, role.env, "resume", "--bolt", BOLT, REC);
+        const run = await runAs(
+          project,
+          role.env,
+          "resume",
+          "--bolt",
+          BOLT,
+          REC,
+        );
 
         expect(run.code, `${role.name}: ${gateOutput(run)}`).toBe(0);
         expect(project.state().phase, role.name).toBe("planning");
@@ -301,11 +310,14 @@ describe("checkpoint-recommendation-record AC-2 procedural conflicts and gate re
   it(
     "checkpoint-recommendation-record AC-2 procedural conflict resolutions test-wrong and implementation-wrong by recommendation create no question event",
     async () => {
-      const cases: { as: string; phase: string; env: Record<string, string> }[] =
-        [
-          { as: "test-wrong", phase: "extending-tests", env: WORKER },
-          { as: "implementation-wrong", phase: "implementing", env: {} },
-        ];
+      const cases: {
+        as: string;
+        phase: string;
+        env: Record<string, string>;
+      }[] = [
+        { as: "test-wrong", phase: "extending-tests", env: WORKER },
+        { as: "implementation-wrong", phase: "implementing", env: {} },
+      ];
       for (const item of cases) {
         const { project, id } = await withConflict("supervised");
 
@@ -461,9 +473,18 @@ describe("checkpoint-recommendation-record AC-3 decisions that stay with the hum
             "more",
           ],
         },
-        { name: "fix-pass", argv: ["fix-pass", "--bolt", BOLT, "--finding", id] },
-        { name: "lock --upstream", argv: ["lock", "--bolt", BOLT, "--upstream", "main"] },
-        { name: "resume --extra-round", argv: ["resume", "--bolt", BOLT, "--extra-round"] },
+        {
+          name: "fix-pass",
+          argv: ["fix-pass", "--bolt", BOLT, "--finding", id],
+        },
+        {
+          name: "lock --upstream",
+          argv: ["lock", "--bolt", BOLT, "--upstream", "main"],
+        },
+        {
+          name: "resume --extra-round",
+          argv: ["resume", "--bolt", BOLT, "--extra-round"],
+        },
       ];
       for (const item of commands) {
         const before = watchedFiles(project);

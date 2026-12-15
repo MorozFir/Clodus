@@ -22,6 +22,7 @@ export const EXECUTION_SCHEMA = "aidlc-execution/v1";
 
 export interface ExecutionConfig {
   readonly backend: BackendSetting;
+  readonly cost: { readonly warn_usd_per_bolt: number };
   readonly max_parallel_bolts: number;
   readonly verifiers_per_bolt: number;
   readonly max_parallel_refuters: number;
@@ -33,6 +34,7 @@ export interface ExecutionConfig {
   readonly orca_required: Readonly<Record<string, readonly OrcaRequirement[]>>;
   readonly accept_coordinator_prompts: boolean;
   readonly subagent_resume: boolean;
+  readonly audit_log: "on" | "off";
 }
 
 // EN: Values of a backend setting.
@@ -83,6 +85,14 @@ const KEYS: readonly {
   readonly fallback: unknown;
   readonly read: KeyReader;
 }[] = [
+  {
+    key: "cost.warn_usd_per_bolt",
+    fallback: 20,
+    read: (value) =>
+      typeof value === "number" && Number.isFinite(value) && value >= 0
+        ? { value }
+        : { problem: "must be a finite nonnegative number" },
+  },
   { key: "backend", fallback: "auto", read: backendSetting },
   { key: "max_parallel_bolts", fallback: 5, read: integerAtLeast(1) },
   { key: "verifiers_per_bolt", fallback: 3, read: integerAtLeast(1) },
@@ -92,9 +102,17 @@ const KEYS: readonly {
   { key: "tests.max_workers", fallback: 2, read: integerAtLeast(1) },
   { key: "accept_coordinator_prompts", fallback: false, read: booleanValue },
   { key: "subagent_resume", fallback: true, read: booleanValue },
+  {
+    key: "audit_log",
+    fallback: "on",
+    read: (value) =>
+      value === "on" || value === "off"
+        ? { value }
+        : { problem: "must be on or off" },
+  },
 ];
 
-const SECTIONS = ["tests"] as const;
+const SECTIONS = ["tests", "cost"] as const;
 const OTHER_KEYS = ["schema", "orca_required"] as const;
 
 function fail(path: string, key: string, problem: string): never {
@@ -196,6 +214,7 @@ function parseExecution(path: string, raw: unknown): ExecutionSettings {
   }
   const config: ExecutionConfig = {
     backend: values["backend"] as BackendSetting,
+    cost: { warn_usd_per_bolt: values["cost.warn_usd_per_bolt"] as number },
     max_parallel_bolts: values["max_parallel_bolts"] as number,
     verifiers_per_bolt: values["verifiers_per_bolt"] as number,
     max_parallel_refuters: values["max_parallel_refuters"] as number,
@@ -207,6 +226,7 @@ function parseExecution(path: string, raw: unknown): ExecutionSettings {
     orca_required: readOrcaRequired(path, document["orca_required"]),
     accept_coordinator_prompts: values["accept_coordinator_prompts"] as boolean,
     subagent_resume: values["subagent_resume"] as boolean,
+    audit_log: values["audit_log"] as "on" | "off",
   };
   return { config, given: explicit };
 }

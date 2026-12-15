@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "finding": "f-185c8bbbfdc8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/scans/unicode.ts:12-13",
+      "note": "INVISIBLE includes U+200B-U+200F (so U+200D) and U+FEFF, with no positional or sequence condition"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/unicode.ts:30-35",
+      "note": "findInvisible reports the first match anywhere in the line"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:112-121",
+      "note": "added lines are taken from the patch with only the leading + removed, so a BOM on line 1 stays"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:163-183",
+      "note": "the exclusion list applies to the secret rule only; the unicode rule has no allow-list"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:79-80",
+      "note": "git output is decoded with Buffer toString, which does not strip U+FEFF"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/invisible-unicode-refused.md:24",
+      "note": "AC refuses any added zero-width character in a scoped path"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that an added emoji joiner or leading BOM in a scoped file is refused with no exemption. The pattern lists U+200D and U+FEFF, matches them at any position in an added line, and the exclusion list does not apply to this rule. The claim is true as stated; it matches the story's zero-width criterion, so it stands as an info observation about intended behavior rather than a departure from the spec."
+}

@@ -14,6 +14,7 @@ import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
 import { checkGit, type GitContext } from "./git-rules.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
+import { checkMcpControl } from "./mcp-controls.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
   parseCommandLine,
@@ -251,7 +252,7 @@ const SOURCE_WORDS = new Set(["source", "."]);
 const APPROVAL_OPTION = /^--(?:approved-by|decided-by)(?:=|$)/;
 // EN: `aidlc-run` commands that answer or route a question; only the coordinator session runs them.
 // RU: Команды `aidlc-run`, отвечающие на вопрос или распределяющие его; их выполняет только сессия координатора.
-const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox"]);
+const COORDINATOR_RUN_COMMANDS = new Set(["answer", "inbox", "mcp"]);
 /**
  * EN: Options of a command that runs the command given in its arguments (`env -u AIDLC_ROLE aidlc-gate ...`, `sudo`,
  * EN: `node <script>`), as words or as a command string (`script -qc "<line>"`, `su -c "<line>"`, `ssh host "<line>"`).
@@ -1551,6 +1552,26 @@ function levelRoots(cwd: string | null, ctx: DecisionContext): string[] | null {
   return roots;
 }
 
+// EN: Deny reason for `aidlc-run mcp ...` (or a command word known only at run time) from any agent: a grant is a human
+// EN: decision, so the developer runs it from the terminal with the `!` prefix.
+// RU: Причина запрета для `aidlc-run mcp ...` (или слова команды, известного только при запуске) от любого агента:
+// RU: разрешение - решение человека, поэтому разработчик запускает его в терминале с префиксом `!`.
+function grantProblem(invocation: Invocation): string | null {
+  const { args } = invocation;
+  const words = commandWordPositions(args).map(
+    (position) => args[position] ?? "",
+  );
+  if (words.includes("mcp")) {
+    return fromTerminal("aidlc-run mcp grant allows one denied MCP call");
+  }
+  if (words.some((word) => EXPANDING.test(word))) {
+    return fromTerminal(
+      "aidlc-run with a command word known only at run time may grant an MCP call",
+    );
+  }
+  return null;
+}
+
 // EN: Raise guard for one `aidlc-run` invocation, run for every caller.
 // RU: Защита от повышения уровня для одного вызова `aidlc-run`, выполняется для любого вызывающего.
 async function levelProblem(
@@ -1558,6 +1579,10 @@ async function levelProblem(
   cwd: string | null,
   ctx: DecisionContext,
 ): Promise<string | null> {
+  const granted = grantProblem(invocation);
+  if (granted !== null) {
+    return granted;
+  }
   const args = levelSetArguments(invocation);
   if (args === null || typeof args === "string") {
     return args;
@@ -2372,6 +2397,46 @@ function checkWrites(
   return ALLOW;
 }
 
+// EN: Reuse parsed write targets and directory tracking before any active-bolt shortcut.
+// RU: Повторно используем разобранные цели записи и отслеживание каталога до сокращенной проверки активных болтов.
+function checkControlWrites(
+  parsed: ParsedCommandLine,
+  ctx: BashContext,
+): Decision {
+  let cwd: string | null = ctx.cwd;
+  const cache: Directories = { list: undefined };
+  for (const command of parsed.commands) {
+    const writes = writesOf(command);
+    if (writes.treeWide !== null) {
+      return deny(
+        `${writes.treeWide} can replace protected MCP controls; tree-wide writes are denied`,
+      );
+    }
+    for (const target of writes.targets) {
+      const bases =
+        cwd === null && !isAbsolute(target.path)
+          ? directoriesOf(ctx, cache)?.map(
+              (directory) => `${ctx.root}/${directory}`,
+            )
+          : [cwd ?? "/"];
+      if (bases === undefined)
+        return deny(
+          "the working directory is unknown and the work tree is too large to check protected controls",
+        );
+      for (const base of bases) {
+        for (const path of candidates(base, target.path)) {
+          const control = checkMcpControl(ctx.root, base, path);
+          if (control.kind === "deny") return control;
+        }
+      }
+    }
+    const name = command.words[0];
+    if (name === "cd" || name === "pushd" || name === "popd")
+      cwd = nextDirectory(cwd, command.words);
+  }
+  return ALLOW;
+}
+
 // ---------------------------------------------------------------------------
 // EN: Read-only allowlist.  RU: Список разрешенных команд только для чтения.
 // ---------------------------------------------------------------------------
@@ -2620,14 +2685,16 @@ export async function checkBash(
     return localSettings;
   }
   const parsed = parseCommandLine(command);
+  const controls = checkControlWrites(parsed, ctx);
+  if (controls.kind === "deny") return controls;
   // EN: The worker guard and the raise guard run before the "no active bolt" return: a worker work tree may hold no bolt.
   // RU: Защита рабочих и защита от повышения уровня выполняются до возврата "нет активного болта": в дереве рабочего может не быть болта.
   const decisions = await decisionGuard(command, parsed, ctx);
   if (decisions.kind === "deny") {
     return decisions;
   }
-  // EN: With no active bolt only the git rules apply.
-  // RU: Без активного болта действуют только правила git.
+  // EN: Control checks also apply without active bolts; the remaining checks here are the git rules.
+  // RU: Проверки файлов управления действуют и без активных болтов; далее остаются правила git.
   if (ctx.views.length === 0) {
     return checkGit(command, gitContext(ctx));
   }

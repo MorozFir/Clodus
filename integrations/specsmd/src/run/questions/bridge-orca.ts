@@ -1,3 +1,4 @@
+import { verifyQuestionArtifact } from "./artifact.js";
 // EN: Orca question bridge, worker side (`ask` with an `aidlc-question/v1` body, timeout and `ask --resume`) and
 // EN: coordinator delivery (`reply`, idle check with `terminal wait`, wake with `terminal send`).
 // RU: Мост вопросов Orca, сторона рабочего (`ask` с телом `aidlc-question/v1`, тайм-аут и `ask --resume`) и доставка
@@ -321,11 +322,7 @@ export async function resumeThroughOrca(
       `the state file of ${id} holds neither an Orca message id nor the question with its retry key; ask again`,
     );
   }
-  const response = await callOrca(
-    run.env,
-    args,
-    waitMs + ORCA_CALL_TIMEOUT_MS,
-  );
+  const response = await callOrca(run.env, args, waitMs + ORCA_CALL_TIMEOUT_MS);
   // EN: A re-issued `ask` keeps the timeout it was sent with, so a later resume repeats the same parameters.
   // RU: Повторенный `ask` сохраняет тайм-аут, с которым он отправлен, чтобы следующее возобновление повторило те же
   // RU: параметры.
@@ -415,9 +412,11 @@ export async function wakeAsker(
   answer: AnsweredEvent,
   asker: string,
 ): Promise<DeliveryOutcome> {
+  await verifyQuestionArtifact(question);
   if ((await askerState(env, asker)) === "busy") {
     return afterReply("pending", "reply", asker);
   }
+  await verifyQuestionArtifact(question);
   const send = await callOrca(
     env,
     [
@@ -468,6 +467,7 @@ export async function deliverThroughOrca(
   question: QuestionState,
   answer: AnsweredEvent,
 ): Promise<DeliveryOutcome> {
+  await verifyQuestionArtifact(question);
   const messageId = stringField(question.source, "message_id");
   if (messageId === null) {
     return outcome("failed", "reply", "the question has no Orca message id");

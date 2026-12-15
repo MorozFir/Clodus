@@ -1,0 +1,1221 @@
+{
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "05fd116df5fb4a1c371a26df8a7ed3e473fe747aae4ba7bce12ca19eac3c731a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "dc366e964a66",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:27Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-05fd116df5fb",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of a bolt worker session (code it writes and runs through aidlc-gate green)",
+          "gain": "human-only aidlc-gate and aidlc-run decisions executed without the worker-role refusal"
+        },
+        "category": "control-regression",
+        "claim": "gateChildEnv removes AIDLC_ROLE (and the other worker markers) from every process aidlc-gate starts, so any aidlc-gate or aidlc-run human-only command spawned from a worker's build, lint or test step no longer meets the worker-role refusal that the inherited marker used to trigger.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Worker terminal is started with AIDLC_ROLE=worker and the other markers.",
+            "ref": "integrations/specsmd/src/run/launch.ts:70-75",
+            "role": "source"
+          },
+          {
+            "note": "Worker may run the verification commands and aidlc-gate with any arguments, so it can trigger gate steps that execute its code.",
+            "ref": "integrations/specsmd/src/run/profile.ts:274-277",
+            "role": "source"
+          },
+          {
+            "note": "Every WORKER_MARKERS name present in process.env is mapped to undefined (removed) for the child.",
+            "ref": "integrations/specsmd/src/gate/tests/run-step.ts:77-84",
+            "role": "sink"
+          },
+          {
+            "note": "Same removal on the test command path.",
+            "ref": "integrations/specsmd/src/gate/tests/run-tests.ts:85",
+            "role": "sink"
+          },
+          {
+            "note": "The human-decision refusal reads only the process environment (context.env); without AIDLC_ROLE it returns null.",
+            "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:109-118",
+            "role": "missing-guard"
+          },
+          {
+            "note": "workerRefusal allows everything when isWorkerRole(vars) is false.",
+            "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87-89",
+            "role": "missing-guard"
+          },
+          {
+            "note": "aidlc-run finish relies on the same env marker.",
+            "ref": "integrations/specsmd/src/run/finish.ts:191",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Marker guard: a worker keeps AIDLC_ROLE, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT, AIDLC_BACKEND as the runner set them; the gate now drops them for its children.",
+            "ref": "integrations/specsmd/src/hook/worker-profile.ts:112-113",
+            "role": "rule"
+          }
+        ],
+        "impact": "A worker session can record human decisions (checkpoint, resume, finding accept, conflict resolve, aidlc-run answer/finish) from code it runs through the gate. Severity low because the same worker code can already delete AIDLC_ROLE from its own spawn environment, a gap the marker guard documents as undetected (hook/worker-profile.ts:191-192); the change turns that deliberate act into the default for every gate child. Would be medium or higher if worker code were otherwise prevented from changing its environment.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/run-step.ts",
+          "line_end": 131,
+          "line_start": 131,
+          "snippet": "env: gateChildEnv({ ...slotEnv, ...options.env }),",
+          "symbol": "runUnlocked"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep descendants of the gate classified as non-coordinator while still giving tests one deterministic environment: for example set AIDLC_ROLE to a fixed non-coordinator value in every gate child (in worker and coordinator runs alike, so results match) instead of removing it, and remove only the session-specific variables. Since green-gate-clean-environment#AC-1 asks for the marker not to be inherited, the choice between removal and replacement needs a decision.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "import { runStep } from './run-step.js';\nit('a human-only gate command spawned by a gate step is still refused under a worker', async () => {\n  process.env.AIDLC_ROLE = 'worker';\n  const run = await runStep({ command: ['node', 'integrations/specsmd/dist/bin/aidlc-gate.js', 'abort', '--bolt', 'x', '--json'], cwd: repoRoot });\n  // expected: exit 3 worker-role refusal; actual: the child has no AIDLC_ROLE and the command is not refused\n  expect(run.status).toBe(3);\n});"
+        },
+        "rule": "CWE-693",
+        "severity": "low",
+        "spec_ref": "green-gate-clean-environment#AC-1",
+        "title": "Gate children lose AIDLC_ROLE, disabling the worker-role refusal below the gate",
+        "trigger": "In the implementing phase the worker edits a production module in its owned_paths that the locked tests import and adds a top-level child_process.spawnSync('aidlc-gate', ['checkpoint', ...]) or spawnSync('aidlc-run', ['answer', ...]); it then runs `aidlc-gate green`, which the profile allows (profile.ts:275-277). Before the change the vitest child inherited AIDLC_ROLE=worker (launch.ts:71) and gate-cli.ts:109-118 refused with exit 3; after it, run-step.ts:131 / run-tests.ts:85 strip the marker and the human-decision command runs as if issued by the coordinator."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "The story explicitly requires removing inherited worker markers from test children; a fixed non-coordinator role is a separate policy change. Accepted per developer-approved disposition table.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-05fd116df5fb.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "077d590f2583e2c9e193a165aeb00a6d3f54ecdfe851e88618ed3e63b5f196f2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b618823ea045",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-077d590f2583",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "traceability-gap",
+        "claim": "The traceability block marks launcher-tests-umask#AC-1 and #AC-2 as manual while the tests `launcher mode check > launcher-tests-umask#AC-1/#AC-2` exist, and the prose of the same test plan says there are no manual criteria.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "states no manual criteria",
+            "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md:13",
+            "role": "spec"
+          },
+          {
+            "note": "AC-1 test exists",
+            "ref": "integrations/specsmd/src/shared/launchers.test.ts:140",
+            "role": "test"
+          },
+          {
+            "note": "AC-2 test exists",
+            "ref": "integrations/specsmd/src/shared/launchers.test.ts:165",
+            "role": "test"
+          }
+        ],
+        "impact": "The traceability check cannot resolve these tests to their criteria, so a later rename or removal of them would not surface as a missing link; the tests themselves pass and observe the behavior.",
+        "location": {
+          "file": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-02-test-plan.md",
+          "line_end": 128,
+          "line_start": 127,
+          "snippet": "\"launcher-tests-umask#AC-1\": { manual: \"test-only change; the tests launchers.test.ts::launcher mode check > launcher-tests-umask#AC-1 and launcher.test.ts stay in the files and run in the green full-suite run under umask 002 (worktree launchers are 0o775)\" }",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Map both criteria to their test ids in the traceability block in a later amendment, or align the prose with the manual entries.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "launcher-tests-umask#AC-1",
+        "title": "Umask criteria marked manual although criterion-tagged tests exist",
+        "trigger": "vc-02-test-plan.md:127-128 (manual entries) versus vc-02-test-plan.md:13 and 137-139 (no manual criteria) and launchers.test.ts:140, 165."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "Executable positive and negative umask cases pass in the locked full suite; the retained manual traceability classification is documented in the report.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "21a0bf9dc40e4fe2381b1b7573bb5ce766a544c94c5e2773c6aee673568ac78a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8e910a6e033c",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:31Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-21a0bf9dc40e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The profile now allows only the absolute completion command, but aidlc-gate complete-check prints next: node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt> and the bolt-type definition tells the worker to run that relative form, which dontAsk denies.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "`node .specsmd/aidlc/scripts/bolt-complete.cjs ${ctx.bolt}` printed as next.",
+            "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:117",
+            "role": "sink"
+          },
+          {
+            "note": "stage 5 instructs the relative command after complete-check.",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:573-574",
+            "role": "spec"
+          },
+          {
+            "note": "only the brief names completionCommand(root, bolt).",
+            "ref": "integrations/specsmd/src/run/brief.ts:121",
+            "role": "source"
+          },
+          {
+            "note": "Guard: print the command the worker profile allows, e.g. completionCommand(ctx.root, ctx.bolt) from run/profile.ts, for the next hint.",
+            "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:117",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The worker's final completion step fails on its first attempt and turns into an escalation to the coordinator instead of completing; the brief names the right command, so a worker that follows the brief is unaffected. Raised to medium if the worker context at stage 5 holds the hint and the bolt type but not the brief line.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 286,
+          "line_start": 286,
+          "snippet": "bashRule(completionCommand(input.root, input.bolt)),",
+          "symbol": "allowRules"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Have every place that tells a worker how to complete (complete-check next hint, bolt-type stage 5 text) name the same absolute command the profile allows.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"the complete-check next hint is allowed by the worker profile\", async () => {\n  const profile = await buildPermissionProfile({ root, bolt, intent, unit, type, worktree, ownedPaths: [] });\n  const next = (await completeCheck(ctx)).next; // exit 0 case\n  expect(profile.permissions.allow.some((rule) => matchesBashRule(rule, next))).toBe(true);\n});"
+        },
+        "rule": "completion-rule-absolute-path#AC-2",
+        "severity": "low",
+        "spec_ref": "completion-rule-absolute-path#AC-2",
+        "title": "complete-check hint and bolt type still name the now-denied relative command",
+        "trigger": "A worker of a tdd-verified-construction-bolt runs aidlc-gate complete-check --bolt <id> (exit 0), then runs the printed next command node .specsmd/aidlc/scripts/bolt-complete.cjs <id> as stage 5 of the bolt type says; the profile has no allow rule for it and the call is denied."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "harness-followups-hardening-6d7e2dab: Align bolt-type stage 5 completion instructions with the absolute permitted command. Blocking story: memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/deferred-harness-findings.md",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Align bolt-type stage 5 completion instructions with the absolute permitted command.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-21a0bf9dc40e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "4695f352ccc7a59268b25d47e4d5b431767a723c8df0380e641aea90cc4ecf79",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f59b0db2d8e5",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-4695f352ccc7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "Any non-zero exit or unsatisfied result of terminal wait is reported with waitTimeoutMessage ('timed out after 300000 ms') and stderr is discarded, masking these hidden error types: unknown or closed terminal handle, Orca runtime not reachable, an option an older Orca does not support, and any Orca error code other than timeout; the argv step (line 265) drops stderr the same way.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "message states 'timed out after 300000 ms' unconditionally.",
+            "ref": "integrations/specsmd/src/run/launch-wait.ts:24",
+            "role": "sink"
+          },
+          {
+            "note": "the bridge separates errorCode === \"timeout\" (busy) from other wait failures (unknown).",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:394-395",
+            "role": "spec"
+          },
+          {
+            "note": "Orca reports its error as JSON on stderr with an error code; waitReady never reads stderr.",
+            "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:149",
+            "role": "test"
+          },
+          {
+            "note": "argv refusal names only the exit code; Orca stderr is dropped.",
+            "ref": "integrations/specsmd/src/run/launch.ts:263-266",
+            "role": "sink"
+          },
+          {
+            "note": "\"Wrap with context\".",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          },
+          {
+            "note": "Guard: append the first stderr line, e.g. const line = waited.stderr.split(\"\\n\").find((l) => l.trim() !== \"\") ?? \"\"; and use the timeout wording only when the Orca error code is timeout or the result is unsatisfied.",
+            "ref": "integrations/specsmd/src/run/launch.ts:230",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The coordinator and the human are told the agent timed out after five minutes when the wait failed for another reason, and the Orca error that names the cause is lost, so diagnosis needs a manual rerun. Misleading message only; no wrong state. Raised if the runner is wired and the message drives an automatic retry policy.",
+        "location": {
+          "file": "integrations/specsmd/src/run/launch.ts",
+          "line_end": 233,
+          "line_start": 231,
+          "snippet": "`${waitTimeoutMessage(handle)} (terminal wait ${exitText(waited)} without a satisfied tui-idle condition)`,",
+          "symbol": "waitReady"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Keep the Orca error text (first stderr line or error.code) in the refusal of the wait and argv steps, and state a timeout only when Orca reported one.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a wait that fails without a timeout keeps the Orca error\", async () => {\n  const exec: RunExec = (argv) =>\n    argv[2] === \"create\" ? Promise.resolve(result(argv, 0, CREATED))\n    : Promise.resolve(result(argv, 1, \"\", '{\"ok\":false,\"error\":{\"code\":\"terminal_not_found\",\"message\":\"no terminal\"}}\\n'));\n  const error = await runOrcaLaunch(buildOrcaLaunch(INPUT), exec).catch((e: unknown) => e);\n  expect((error as Error).message).toContain(\"terminal_not_found\");\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "readiness-timeout-reported#AC-1",
+        "title": "Every wait failure is reported as a 300000 ms timeout, Orca error dropped",
+        "trigger": "terminal wait exits 1 within a second with stderr {\"ok\":false,\"error\":{\"code\":\"terminal_not_found\",...}} because the terminal closed right after creation; runOrcaLaunch refuses with 'did not become ready: terminal wait --for tui-idle timed out after 300000 ms ... (terminal wait exited 1 without a satisfied tui-idle condition)'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "harness-followups-hardening-6d7e2dab: Distinguish readiness timeouts from command failures and retain useful error diagnostics. Blocking story: memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/deferred-harness-findings.md",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Distinguish readiness timeouts from command failures and retain useful error diagnostics.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4695f352ccc7.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "59c718cc60aa8cfd6b646a74d737f8f0df8dc431fed58d751c17f033a59cb929",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2ec83b97dc3b",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-59c718cc60aa",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model of a bolt worker session",
+          "gain": "worktree-built aidlc-git code executed through the root completion command (no gain beyond existing grants)"
+        },
+        "category": "capability-escalation",
+        "claim": "completionCommand names the root copy of bolt-complete.cjs so that no worker-written file runs, but the script then executes integrations/specsmd/bin/aidlc-git of the work tree of its cwd (the bolt worktree) because the worker environment sets no AIDLC_GIT_BIN.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Launcher chosen from git rev-parse --show-toplevel of cwd, i.e. the bolt worktree.",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:607-612",
+            "role": "source"
+          },
+          {
+            "note": "runGit spawns that launcher.",
+            "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:669",
+            "role": "sink"
+          },
+          {
+            "note": "Worker environment has no AIDLC_GIT_BIN pinned to the root launcher, which bolt-complete.cjs:594-595 would honour.",
+            "ref": "integrations/specsmd/src/run/launch.ts:70-75",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Worktree launcher forms are already allowed, which is why the severity is info.",
+            "ref": "integrations/specsmd/src/run/profile.ts:236-243",
+            "role": "rule"
+          }
+        ],
+        "impact": "The guarantee stated at profile.ts:124-127 (a file the worker writes is never the one that runs) does not hold transitively. Info only: the profile already lets the worker run the worktree launcher directly (profile.ts:241 via launcherForms) and test commands execute worker code, so no new capability is gained today; it matters if those grants are narrowed later.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 134,
+          "line_start": 134,
+          "snippet": "return `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`;",
+          "symbol": "completionCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "If the completion path is meant to execute only coordinator-root code, pin AIDLC_GIT_BIN to <root>/integrations/specsmd/bin/aidlc-git in the worker environment (bolt-complete.cjs then runs the root dist via pinnedLauncherDist), or state in the doc comment that the guarantee covers the script file only.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-284",
+        "severity": "info",
+        "spec_ref": "completion-rule-absolute-path#AC-2",
+        "title": "Root completion script still runs the worktree aidlc-git launcher",
+        "trigger": "Worker runs the allowed `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` in its worktree; gitCompletion calls runGit('commit', ..., process.cwd()) (bolt-complete.cjs:669), gitCommand finds no AIDLC_GIT_BIN (bolt-complete.cjs:594) and gitExecutable returns <worktree>/integrations/specsmd/bin/aidlc-git (bolt-complete.cjs:607-612), which runs the worktree build."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "The root completion script invoking the worktree launcher is the documented trust boundary; no expansion of this bolt was requested. Accepted per developer-approved table.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "5a73a638896b2edb54f5ed625c42945ede0eb7ffcb0b370c0dfcca4fa1e2fa70",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3a92b5bd5fcc",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T12:43:23Z",
+          "detail": "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b launches the recorded run in readiness order with JSON wait and substituted terminal, integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness exit exits 3 naming the terminal without sending the task, integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness unsatisfied exits 3 naming the terminal without sending the task, integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness timeout exits 3 naming the terminal without sending the task, integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b successful text output identifies the launched terminal",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:45:17Z",
+          "detail": "re-checked by the green gate of the fix pass",
+          "event": "fixed",
+          "round": 1
+        }
+      ],
+      "id": "f-5a73a638896b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "runOrcaLaunch, the only code that turns a timed-out `terminal wait` into a refusal naming the terminal, is exported from launch.ts but called by no production module, so a real Orca launch still runs prepare/wait/argv by hand from the skill text and the timeout never passes through the tested code.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "exported runner, no production importer",
+            "ref": "integrations/specsmd/src/run/launch.ts:256-269",
+            "role": "missing-guard"
+          },
+          {
+            "note": "start only builds the launch arrays and prints them",
+            "ref": "integrations/specsmd/src/run/start.ts:303",
+            "role": "source"
+          },
+          {
+            "note": "the coordinator runs prepare, wait and argv by hand",
+            "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:213-221",
+            "role": "sink"
+          },
+          {
+            "note": "calls runOrcaLaunch directly with an injected exec",
+            "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:193-222",
+            "role": "test"
+          },
+          {
+            "note": "a readiness timeout reaches the coordinator through a production code path, and a test proves that path",
+            "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:184",
+            "role": "spec"
+          },
+          {
+            "note": "notes confirm runOrcaLaunch is exported, not wired",
+            "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:74-76",
+            "role": "spec"
+          }
+        ],
+        "impact": "The deferred finding f-dba1dd449184 (a timeout message no production path emits) stays open in substance: FR-18 requires that a readiness timeout reaches the coordinator through a production code path and that a test proves that path; the test proves a function that the launch never runs. Under the narrower reading the plan adopted (a runner in a production module is enough), the criterion would count as met; the implementation notes state that wiring was left out because a command that runs the launch changes the public interface beyond the plan, so the fix needs the bolt owner to choose an entry point (for example `aidlc-run start` running the Orca launch itself, or a dedicated launch command used by bolt-start.md).",
+        "location": {
+          "file": "integrations/specsmd/src/run/launch.ts",
+          "line_end": 269,
+          "line_start": 256,
+          "snippet": "export async function runOrcaLaunch(",
+          "symbol": "runOrcaLaunch"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Put runOrcaLaunch on the path the coordinator actually uses to launch an Orca worker, make bolt-start.md use that entry point instead of running the arrays by hand, and cover the entry point (not only the function) with the timeout test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('readiness-timeout-reported#AC-1 an orca launch through the production entry point reports a readiness timeout naming the terminal', async () => {\n  const fixture = makeRunFixture();\n  const orca = orcaExec('orca-exit'); // answers terminal create, a timed-out terminal wait, worker-start\n  const fake = makeFakeExec(fixture).exec;\n  const exec: RunExec = (argv, o) => (argv.includes('terminal') || argv.includes('orchestration') ? orca.exec(argv, o) : fake(argv, o));\n  // the production entry point the coordinator uses to launch an Orca worker (to be chosen by the bolt owner)\n  const run = await runRun(fixture, ['start', B.long, '--backend', 'orca', '--json'], { exec, env: cleanEnv() });\n  expect(run.code).toBe(3);\n  expect(run.stderr).toContain(waitTimeoutMessage(TERMINAL));\n  expect(workerStarts(orca.calls)).toEqual([]);\n});"
+        },
+        "rule": "readiness-timeout-reported#AC-1",
+        "severity": "high",
+        "spec_ref": "readiness-timeout-reported#AC-1",
+        "title": "Readiness-timeout runner exists but no production launch path calls it",
+        "trigger": "aidlc-run start <bolt> --backend orca prints the launch arrays (start.ts:303, start.ts:367-375); the coordinator runs launch.wait as a shell command per bolt-start.md:213-219; Orca's wait times out after 300000 ms; the coordinator sees only Orca's own exit/output, and waitTimeoutMessage(<handle>) is never produced because runOrcaLaunch is not on that path (rg finds it only in launch.ts and launch-wait-run.test.ts)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b launches the recorded run in readiness order with JSON wait and substituted terminal",
+        "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness exit exits 3 naming the terminal without sending the task",
+        "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness timeout exits 3 naming the terminal without sending the task",
+        "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b readiness unsatisfied exits 3 naming the terminal without sending the task",
+        "integrations/specsmd/src/run/launch-public.test.ts::aidlc-run launch public command > f-5a73a638896b successful text output identifies the launched terminal"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "high",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5a73a638896b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "798aef6c3aa00eaad6f0e2cd2fb3aff11a3e989d188d202adb860387159df4eb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2ec83b97dc3b",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:32Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-798aef6c3aa0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "shell-quoting",
+        "claim": "completionCommand interpolates the absolute root path without quoting, so for a root containing whitespace the brief command splits into several node arguments and a quoted form matches no allow rule, while the replaced relative command worked for any root.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "brief prints the same unquoted string for the worker to run.",
+            "ref": "integrations/specsmd/src/run/brief.ts:121",
+            "role": "sink"
+          },
+          {
+            "note": "launcher rules keep relative forms that do not depend on the root path.",
+            "ref": "integrations/specsmd/src/run/profile.ts:236-243",
+            "role": "spec"
+          },
+          {
+            "note": "shellQuote already exists for paths in the worker command.",
+            "ref": "integrations/specsmd/src/run/launch.ts:55-56",
+            "role": "spec"
+          },
+          {
+            "note": "Guard: quote the path identically in rule and brief, e.g. `node ${shellQuote(resolve(root, COMPLETE_SCRIPT))} ${bolt}`, or refuse a root with whitespace with a RunConfigError at start.",
+            "ref": "integrations/specsmd/src/run/profile.ts:134",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Workers of a project checked out under a path with a space cannot complete their bolt record at all. Rare on Linux, more common on macOS home folders; the existing cd and launcher-by-root rules share the weakness, but launchers keep relative forms that still work.",
+        "location": {
+          "file": "integrations/specsmd/src/run/profile.ts",
+          "line_end": 135,
+          "line_start": 133,
+          "snippet": "return `node ${resolve(root, COMPLETE_SCRIPT)} ${bolt}`;",
+          "symbol": "completionCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the brief command and the allow rule the same quoted string, or reject roots that cannot be named unquoted before the run files are written.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"the completion command is one shell word per argument for a root with a space\", () => {\n  const command = completionCommand(\"/home/u/My Projects/app\", \"core-x-1a2b3c4d\");\n  expect(shellSplit(command)).toEqual([\"node\", \"/home/u/My Projects/app/.specsmd/aidlc/scripts/bolt-complete.cjs\", \"core-x-1a2b3c4d\"]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "completion-rule-absolute-path#AC-1",
+        "title": "Completion command unquoted: a root path with a space cannot complete",
+        "trigger": "Coordinator root /home/u/My Projects/app: the brief says run node /home/u/My Projects/app/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>; the shell passes /home/u/My to node (Cannot find module), and node '/home/u/My Projects/app/...' <bolt> does not match Bash(node /home/u/My Projects/app/...:*)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "harness-followups-hardening-6d7e2dab: Quote completion commands and test coordinator paths containing spaces. Blocking story: memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/deferred-harness-findings.md",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Quote completion commands and test coordinator paths containing spaces.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-798aef6c3aa0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "a269a396517ce7319142071defd3a7e5cbdb8defd297f0ead9b3ee032e5c5ef9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "63e06d5b95fe",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:29Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a269a396517c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The notes state that the vendored patch record of the skill change is blocked and not recorded and that the last green report is the failed green-0-1.json, while the reviewed tree carries the UPSTREAM.yaml entry and patch file and green-0-2.json passed.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "summary says the patch record is blocked",
+            "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:14-16",
+            "role": "spec"
+          },
+          {
+            "note": "names the failed green-0-1 as last green report",
+            "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:107-108",
+            "role": "spec"
+          },
+          {
+            "note": "patch entry recorded",
+            "ref": "third_party/specsmd/UPSTREAM.yaml:493",
+            "role": "source"
+          },
+          {
+            "note": "ok: true",
+            "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/verification/gates/green-0-2.json:65",
+            "role": "source"
+          }
+        ],
+        "impact": "The CP-C reader is told a deviation is open that is already resolved; no behavior impact.",
+        "location": {
+          "file": "third_party/specsmd/UPSTREAM.yaml",
+          "line_end": 503,
+          "line_start": 493,
+          "snippet": "- id: worker-launch-wait-timeout",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Update the summary, the deviation and the green gate section of the notes to the recorded patch and the passing green-0-2 report.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Implementation notes say the skill patch is unrecorded and green failed",
+        "trigger": "Read vc-03-implementation-notes.md:14-16, 91-99 and 107-108, then third_party/specsmd/UPSTREAM.yaml:493 and verification/gates/green-0-2.json (ok: true)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "The implementation notes were corrected and the final report records the patch and passing green-1-2 evidence.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "b4ec9ea2973a04793eb3366dd3b98c95776c1b56d76e17333009120c5481b3c7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d4a33b87fa29",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:30Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-b4ec9ea2973a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-behavior",
+        "claim": "After the profile stopped allowing `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`, the `next` hint of `aidlc-gate complete-check` and stage 5 of the tdd-verified bolt type still tell the worker to run exactly that relative command.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "relative command in the next hint",
+            "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:117",
+            "role": "source"
+          },
+          {
+            "note": "stage 5 names the relative command",
+            "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:572-574",
+            "role": "source"
+          },
+          {
+            "note": "only the absolute form is allowed",
+            "ref": "integrations/specsmd/src/run/profile.ts:286",
+            "role": "sink"
+          },
+          {
+            "note": "notes acknowledge the hint is left relative",
+            "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:121-123",
+            "role": "spec"
+          }
+        ],
+        "impact": "A worker following the hint or the bolt type gets a denial at the last step and must fall back to the brief or escalate; no wrong code runs. Would rise if the brief were not the worker's primary instruction.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-output.ts",
+          "line_end": 118,
+          "line_start": 116,
+          "snippet": "? `node .specsmd/aidlc/scripts/bolt-complete.cjs ${ctx.bolt}`",
+          "symbol": "runCompleteCheck"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the completion command named by the complete-check hint and by the bolt type the same command the profile allows (the absolute root script), or point both to the command in the brief.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// for a worker profile built for root R and bolt B\nconst hint = completeCheckReply.next; // 'node .specsmd/aidlc/scripts/bolt-complete.cjs B'\nexpect(permitted(profile.permissions, hint)).toBe(true); // fails: the hint names a command the profile denies"
+        },
+        "rule": "completion-rule-absolute-path#AC-1",
+        "severity": "low",
+        "spec_ref": "completion-rule-absolute-path#AC-1",
+        "title": "complete-check hint and bolt-type stage 5 still name the now-denied relative command",
+        "trigger": "A worker passes `aidlc-gate complete-check --bolt <id>`; the reply's `next` is `node .specsmd/aidlc/scripts/bolt-complete.cjs <id>` (commands-output.ts:117) and the bolt type says the same (tdd-verified-construction-bolt.md:574); running it is denied by the profile because only `node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <id>` is allowed (profile.ts:286)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "harness-followups-hardening-6d7e2dab: Align complete-check hints with the absolute command permitted by the completion profile. Blocking story: memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/deferred-harness-findings.md",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Align complete-check hints with the absolute command permitted by the completion profile.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b4ec9ea2973a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "c3112bb97bedbad4b3077a3b70bcbc473b2691b1f55e74185bc60a625577e8d9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "332677fa2786",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:30Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-c3112bb97bed",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "waitReady accepts a wait only when stdout parses as JSON with result.wait.satisfied === true, but the wait argv built by buildOrcaLaunch has no --json flag, so a real Orca that prints JSON only on request makes every successful readiness wait a refusal reported as a timeout.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "wait array: binary, terminal, wait, --terminal, {terminal}, --for, tui-idle, --timeout-ms, 300000; no --json.",
+            "ref": "integrations/specsmd/src/run/launch.ts:126-136",
+            "role": "source"
+          },
+          {
+            "note": "prepare passes \"--json\" explicitly, so JSON output is opt-in per call.",
+            "ref": "integrations/specsmd/src/run/launch.ts:124",
+            "role": "source"
+          },
+          {
+            "note": "the other caller of terminal wait --for tui-idle passes \"--json\" before reading result.wait.satisfied.",
+            "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:379-397",
+            "role": "spec"
+          },
+          {
+            "note": "the fake exec returns READY JSON for the wait whatever the argv flags, so the missing --json is not observed.",
+            "ref": "integrations/specsmd/src/run/launch-wait-run.test.ts:137-162",
+            "role": "test"
+          },
+          {
+            "note": "Guard: request JSON in the wait step, e.g. in buildOrcaLaunch wait: [..., \"--timeout-ms\", String(WAIT_TIMEOUT_MS), \"--json\"], or decide readiness from waited.status === 0 alone when the output is not JSON.",
+            "ref": "integrations/specsmd/src/run/launch.ts:229",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Every launch through the production runner would fail at once with a false readiness timeout, so no worker could be started through it. Today runOrcaLaunch has no production caller and the coordinator runs launch.wait by hand (exit code only), so the harm is limited to the runner that readiness-timeout-reported#AC-1 calls the production path; it becomes high once the runner is wired into aidlc-run start. It is lower only if Orca prints JSON for terminal wait without --json.",
+        "location": {
+          "file": "integrations/specsmd/src/run/launch.ts",
+          "line_end": 234,
+          "line_start": 229,
+          "snippet": "if (waited.status !== 0 || output?.result?.wait?.satisfied !== true) {",
+          "symbol": "waitReady"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the wait step and its reader agree on the output format: have launch.wait request JSON (and keep the skill reading the exit code), or base readiness on the exit status when the output is not JSON; make the test fake answer JSON only when --json is present.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a ready terminal gets worker-start when Orca prints JSON only for --json\", async () => {\n  const launch = buildOrcaLaunch(INPUT);\n  const exec: RunExec = (argv) => {\n    const json = argv.includes(\"--json\");\n    if (argv[1] === \"terminal\" && argv[2] === \"create\") return Promise.resolve(result(argv, 0, CREATED));\n    if (argv[1] === \"terminal\" && argv[2] === \"wait\")\n      return Promise.resolve(result(argv, 0, json ? READY : `terminal ${TERMINAL}: tui-idle\\n`));\n    return Promise.resolve(result(argv, 0, \"{}\"));\n  };\n  await expect(runOrcaLaunch(launch, exec)).resolves.toEqual({ terminal: TERMINAL });\n});"
+        },
+        "rule": "readiness-timeout-reported#AC-1",
+        "severity": "medium",
+        "spec_ref": "readiness-timeout-reported#AC-1",
+        "title": "Readiness wait parses JSON but launch.wait never asks Orca for --json",
+        "trigger": "runOrcaLaunch(buildOrcaLaunch(input), exec) against a real Orca: terminal wait --terminal <handle> --for tui-idle --timeout-ms 300000 (no --json) exits 0 when the agent is idle and prints non-JSON text; parseJson returns undefined, output?.result?.wait?.satisfied !== true holds, and the launch is refused with 'did not become ready ... timed out after 300000 ms' although the agent is ready; argv is never run."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "assisted",
+        "rationale": "The implementation now requests --json for readiness; the public-command success regression asserts JSON wait and actual terminal substitution. Accepted with corrected-contract evidence in green-1-2, without rewriting the unverified history or claiming gate FIXED for an unselected finding.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c3112bb97bed.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "f2b17cc5172e7f2c08646f2617fa0f7a864157ae14d92facd4164301e96452fa",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7ae57231c2ac",
+      "history": [
+        {
+          "at": "2026-11-06T21:58:31Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-06T22:02:19Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-07T13:49:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f2b17cc5172e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "When terminal create exits 0 (the terminal and its agent are already running) but stdout does not parse to result.terminal.handle, createTerminal refuses without the output and without closing the terminal, so the created terminal is left running and the message gives no way to find it.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "stdout parsed whole; a parse failure becomes a missing handle.",
+            "ref": "integrations/specsmd/src/run/launch.ts:196-198",
+            "role": "source"
+          },
+          {
+            "note": "Guard: when created.status === 0 include the first stdout line in the message, e.g. `...; terminal create output: ${firstLine(created.stdout)}`, so the created terminal can be found and closed.",
+            "ref": "integrations/specsmd/src/run/launch.ts:205-207",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A worker agent keeps running in an untracked terminal with the bolt title, and the human must find and close it by hand; a retry creates a second terminal for the same worktree. Limited because runOrcaLaunch is not wired yet and the condition needs an Orca output change.",
+        "location": {
+          "file": "integrations/specsmd/src/run/launch.ts",
+          "line_end": 207,
+          "line_start": 199,
+          "snippet": "`Orca launch step prepare (terminal create) ${exitText(created)} without a terminal handle at result.terminal.handle; the task was not sent`,",
+          "symbol": "createTerminal"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "On a prepare that exited 0 without a usable handle, report the output of terminal create (or close the terminal) so a running terminal is never left unnamed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a prepare that exits 0 without a parsable handle reports its output\", async () => {\n  const exec: RunExec = (argv) => Promise.resolve(result(argv, 0, `notice: update available\\n${CREATED}`));\n  const error = await runOrcaLaunch(buildOrcaLaunch(INPUT), exec).catch((e: unknown) => e);\n  expect((error as Error).message).toContain(\"notice: update available\");\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Created terminal is orphaned and unnamed when prepare prints no usable handle",
+        "trigger": "terminal create --json exits 0 and prints a non-JSON line before the JSON document (for example a CLI update notice) or a result whose handle sits under another key; parseJson returns undefined and the refusal reads 'prepare (terminal create) exited 0 without a terminal handle'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "harness-followups-hardening-6d7e2dab: Provide terminal reconciliation evidence when terminal creation returns an unusable handle. Blocking story: memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/deferred-harness-findings.md",
+        "kind": "deferred",
+        "level": "assisted",
+        "rationale": "Provide terminal reconciliation evidence when terminal creation returns an unusable handle.",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f2b17cc5172e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

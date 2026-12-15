@@ -1,0 +1,332 @@
+{
+  "abort": null,
+  "attempts": {
+    "red-0": 1
+  },
+  "base_commit": "3b09d45ec4597e6dac63fce5151128def2a6821c",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "recommendation",
+      "at": "2026-12-11T11:09:50Z",
+      "decided_by": "coordinator",
+      "level": "assisted",
+      "reason": "review after bolt end",
+      "rule": "single-review.recommendation"
+    },
+    "report": {
+      "approved_by": "morozfir",
+      "at": "2026-12-14T19:33:37Z",
+      "decided_by": "human",
+      "level": "assisted",
+      "rule": "human"
+    },
+    "tests": {
+      "approved_by": "recommendation",
+      "at": "2026-12-11T11:27:45Z",
+      "decided_by": "coordinator",
+      "level": "assisted",
+      "reason": "review after bolt end",
+      "rule": "single-review.recommendation"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_fix_attempts": 2,
+      "max_fix_passes": 1,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 1,
+      "max_red_attempts": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      },
+      "rule_version": 2
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/specsmd/src/hook/path-rules-config.ts"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.2,
+      "changed_line_coverage": 0.2,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-12-11T11:09:50Z",
+  "escalation": null,
+  "fix_passes_used": 0,
+  "history": [
+    {
+      "at": "2026-12-11T11:09:50Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-12-11T11:09:50Z",
+      "detail": "plan approved by recommendation (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-12-11T11:09:50Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-12-11T11:23:24Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-12-11T11:27:44Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-12-11T11:27:45Z",
+      "detail": "tests approved by recommendation (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-12-11T11:27:45Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-12-11T12:42:24Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-12-11T12:45:48Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-12-11T12:48:22Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-12-11T12:48:22Z",
+      "detail": "done: single-round",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-12-14T19:28:00Z",
+      "detail": "f-2379aa648fab deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-14T19:28:00Z",
+      "detail": "f-c0e5bd2e91b9 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-14T19:28:01Z",
+      "detail": "f-78fce6f9e0e3 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-14T19:28:01Z",
+      "detail": "f-2f87ca19327f deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-14T19:28:01Z",
+      "detail": "f-8fe411d2362b deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-14T20:00:00Z",
+      "detail": "fix pass on f-b7b176bf63c4 withdrawn by morozfir before any test or code change; process simplified, finding moves to follow-up",
+      "event": "fix-pass-withdrawn"
+    },
+    {
+      "at": "2026-12-14T19:33:36Z",
+      "detail": "f-b7b176bf63c4 deferred by morozfir",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-12-14T19:33:37Z",
+      "detail": "report approved by morozfir",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-12-14T19:33:37Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-12-11T12:42:23.991Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/verification/gates/green-0-1.json",
+    "reviewed_tree": "11c7594214b9fddc7635e0c9e93b11be52e94f62",
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 2,
+    "created": "2026-12-11T11:23:24.708Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/verification/gates/red-0-2.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 2,
+    "created": "2026-12-11T11:23:24.708Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/verification/gates/red-0-2.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 1,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 1,
+  "round_stats": [
+    {
+      "decision": "done",
+      "load_bearing": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [],
+  "updated": "2026-12-14T19:33:37Z"
+}

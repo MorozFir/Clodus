@@ -880,7 +880,11 @@ export function resolveEffectiveConfig(
     JSON.parse(JSON.stringify(config)) as Json,
     sections,
   ) as Json;
-  const validated = validateConfig(merged, "bolt override", validateProjectLoop);
+  const validated = validateConfig(
+    merged,
+    "bolt override",
+    validateProjectLoop,
+  );
   const name = pickProfile(validated, options.cwd, requested);
   const base = validated.profiles[name] as ProfileConfig;
   let profileConfig = base;
@@ -967,7 +971,10 @@ export async function loadEffectiveConfig(options: {
       value: boltRefuters(override),
     },
   });
-  writeOnce(`max_parallel_refuters: ${String(refuters.value)} (${refuters.source})`, false);
+  writeOnce(
+    `max_parallel_refuters: ${String(refuters.value)} (${refuters.source})`,
+    false,
+  );
   for (const text of refuters.warnings) {
     writeOnce(text, true);
   }
@@ -1007,7 +1014,9 @@ function refutersValue(value: unknown): number | undefined {
 async function projectRefuters(path: string): Promise<number | undefined> {
   const raw: unknown = parseYaml(await readFile(path, "utf8"));
   const loop = isRecord(raw) ? raw["loop"] : undefined;
-  return isRecord(loop) ? refutersValue(loop["max_parallel_refuters"]) : undefined;
+  return isRecord(loop)
+    ? refutersValue(loop["max_parallel_refuters"])
+    : undefined;
 }
 
 // EN: The value of the bolt override, given flat or inside `loop`; `loop` wins as in the override merge.

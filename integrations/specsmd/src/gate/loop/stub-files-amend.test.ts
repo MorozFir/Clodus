@@ -296,7 +296,10 @@ describe("stub-files-amend AC-2 the amend command is refused after red", () => {
         "hana",
       );
       await refusedIn("implementing");
-      project.setTests(BASE_TESTS.map((name) => passing(name)), 0);
+      project.setTests(
+        BASE_TESTS.map((name) => passing(name)),
+        0,
+      );
       await project.must("green", "--bolt", BOLT);
       await refusedIn("verifying");
     },
@@ -313,7 +316,10 @@ describe("stub-files-amend AC-2 the amend command is refused after red", () => {
       );
       // EN: The planned tests pass, so the red gate fails and the bolt stays in test-authoring after the attempt.
       // RU: Запланированные тесты проходят, поэтому красные ворота не пройдены и болт остается в test-authoring.
-      project.setTests(BASE_TESTS.map((name) => passing(name)), 0);
+      project.setTests(
+        BASE_TESTS.map((name) => passing(name)),
+        0,
+      );
       project.commitAll("tests and plan");
       const red = await project.run("red", "--bolt", BOLT);
       expect(red.code, gateOutput(red)).toBe(3);

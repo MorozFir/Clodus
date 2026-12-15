@@ -21,6 +21,10 @@ export interface RunUsage {
 // EN: Usage with the optional cache members (decision D14); an absent member is unknown.
 // RU: Расход с необязательными кэш-членами (решение D14); отсутствующий член неизвестен.
 export interface CachedUsage extends RunUsage {
+  readonly cache_creation?: {
+    readonly ephemeral_5m_input_tokens?: number | null;
+    readonly ephemeral_1h_input_tokens?: number | null;
+  };
   readonly cache_creation_input_tokens?: number | null;
   readonly cache_read_input_tokens?: number | null;
 }

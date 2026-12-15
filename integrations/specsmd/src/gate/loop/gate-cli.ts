@@ -189,6 +189,11 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
             required: true,
             choices: CHECKPOINT_NAMES,
           },
+          artifact: { type: "string", description: "Reviewed artifact path" },
+          "expected-digest": {
+            type: "string",
+            description: "SHA-256 retained from presentation",
+          },
           "approved-by": approvedBy,
           ...decisionOptions,
         },

@@ -17,11 +17,18 @@ discovery:
 # stages:
 #   construction.worker: { tier: deep, effort: high }
 #   verify.test-author: { effort: high }
+effort_by_complexity: { low: low, medium: medium, high: high }
 constraints:
   stages:
     verify.security-verifier:
       min_tier: deep
 clients:
+  codex:
+    tiers:
+      fast: { models: [gpt-6-luna] }
+      standard: { models: [gpt-6.1-sol] }
+      deep: { models: [gpt-6.1-sol] }
+    effort: { low: low, medium: medium, high: high, max: max }
   claude-code:
     discovered_at: 2026-10-15T21:28:29Z
     tiers:

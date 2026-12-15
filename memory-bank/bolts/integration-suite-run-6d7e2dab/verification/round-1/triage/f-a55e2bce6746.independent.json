@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-a55e2bce6746",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-after-integrate.md:23",
+      "note": "AC-2 requires a rollback and a non-zero exit with the failed command; it asks for no output of the command."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/suite/gate.ts:159-165",
+      "note": "The refusal text names the commit and the failed command (formatSuiteCommand(result.failed_command)), which is what AC-2 requires."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/suite/suite.ts:152-158",
+      "note": "outputTail does choose stderr over stdout when stderr has text; the comment documents this as the intended selection."
+    },
+    {
+      "ref": "memory-bank/bolts/integration-suite-run-6d7e2dab/vc-01-plan.md:27",
+      "note": "The plan restates AC-2 with the failed command only; its traceability row (line 83) expects the failed command in the output, not the command output."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding turns on whether the refusal must carry the failing test's standard output, which outputTail drops when stderr has any text. The selection at suite.ts:155 is real, but AC-2 at suite-after-integrate.md:23 asks only for a non-zero exit with the failed command, and gate.ts:159-165 includes that command in the refusal text. Including the stdout tail is therefore an alternative design for diagnostics that the cited criterion does not require, not a gap against the spec."
+}

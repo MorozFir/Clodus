@@ -31,7 +31,7 @@ SQLite cache. All stores are accessed through domain interfaces.
 
 ## Database Client / Migrations
 - **SQLite**: `sqlc` — SQL in `.sql` files, generated type-safe Go code over `database/sql`; no ORM.
-  Generated code is committed; CI verifies it is up to date (`sqlc diff` / regenerate + clean diff).
+  Generated code is committed; a CI freshness check (`sqlc diff` / regenerate + clean diff) is planned, not implemented.
 - **Migrations**: `goose`, embedded via `embed.FS`, applied automatically at startup.
 - **Qdrant**: official Go client; schema applied at startup.
 - **mem0**: in-house REST client in `internal/memory`, behind `memory.Store` interface.

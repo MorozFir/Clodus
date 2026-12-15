@@ -12,14 +12,22 @@
 // RU: блокировкой в его общем каталоге git. Каждый внешний шаг - порт.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { loadGitConfig } from "../git/config/config.js";
+import {
+  resolveTopicWorktree,
+  resolveWorkBranch,
+} from "../git/commands/integrate-resolve.js";
+import { createOrcaClient } from "../git/worktree/orca-client.js";
+import { createLogger } from "../shared/log.js";
 import { IntegrationHistory } from "../git/state/integration.js";
 import { RefusalError } from "../git/errors.js";
+import { assertIdentifier } from "../git/ids/ids.js";
 import { LockTimeoutError, formatError } from "../shared/errors.js";
 import { exec as defaultExec } from "../shared/exec.js";
-import { withLock } from "../shared/fs-atomic.js";
+import { withLock, writeAtomic } from "../shared/fs-atomic.js";
 import { FrontmatterDocument } from "../shared/frontmatter.js";
 import {
   CommitEventsError,
@@ -171,6 +179,174 @@ async function commitPath(
   ]);
 }
 
+// EN: Only validated warning metadata is persisted; committed incoming bytes take precedence to avoid add/add conflicts.
+// RU: Сохраняются только проверенные метаданные предупреждения; входящий blob имеет приоритет во избежание add/add-конфликтов.
+function validateWarning(text: string, bolt: string): void {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (cause) {
+    throw new RunRefusedError(`invalid cost warning of bolt ${bolt}`, {
+      cause,
+    });
+  }
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new RunRefusedError(`invalid cost warning metadata of bolt ${bolt}`);
+  }
+  const value = raw as Record<string, unknown>;
+  const keys = [
+    "bolt",
+    "known_total_usd",
+    "unknown_count",
+    "threshold_usd",
+    "warning",
+    "delivery",
+    "ts",
+  ];
+  if (
+    Object.keys(value).length !== keys.length ||
+    Object.keys(value).some((key) => !keys.includes(key)) ||
+    value["bolt"] !== bolt ||
+    value["warning"] !== true ||
+    !["sent", "undelivered", "unknown"].includes(String(value["delivery"])) ||
+    typeof value["ts"] !== "string" ||
+    !Number.isFinite(Date.parse(value["ts"]))
+  ) {
+    throw new RunRefusedError(`invalid cost warning metadata of bolt ${bolt}`);
+  }
+  for (const key of ["known_total_usd", "threshold_usd", "unknown_count"]) {
+    const count = value[key];
+    if (
+      typeof count !== "number" ||
+      !Number.isFinite(count) ||
+      count < 0 ||
+      (key === "unknown_count" && !Number.isSafeInteger(count))
+    ) {
+      throw new RunRefusedError(`invalid cost warning counts of bolt ${bolt}`);
+    }
+  }
+  if (
+    (value["known_total_usd"] as number) <= (value["threshold_usd"] as number)
+  ) {
+    throw new RunRefusedError(
+      `cost warning of bolt ${bolt} does not cross its threshold`,
+    );
+  }
+}
+
+// EN: The coordinator owns the run state; standalone steps use the same recorded branch resolver as integration.
+// RU: Состояние запуска принадлежит координатору; отдельные шаги используют то же разрешение ветки, что интеграция.
+async function warningSource(
+  input: IntegrateInput,
+  coordinatorRoot: string | undefined,
+): Promise<{ cwd: string; ref: string } | null> {
+  if (coordinatorRoot !== undefined) {
+    const state = await readRunState(coordinatorRoot, input.intent);
+    const source = integrableRun(state, input.bolt);
+    if (source === undefined)
+      throw new RunRefusedError(
+        `bolt ${input.bolt} has no recorded run for cost warning persistence`,
+      );
+    if (source.branch !== null)
+      return { cwd: input.topicRoot, ref: `refs/heads/${source.branch}` };
+    if (source.worktree !== null) return { cwd: source.worktree, ref: "HEAD" };
+    return null;
+  }
+  const environment = {
+    root: input.topicRoot,
+    config: await loadGitConfig(input.topicRoot),
+    orca: createOrcaClient({ cwd: input.topicRoot }),
+    now: () => new Date(),
+    logger: createLogger(),
+  };
+  const target = { kind: "bolt" as const, id: input.bolt };
+  const topic = await resolveTopicWorktree(environment, input.intent, target);
+  const source = await resolveWorkBranch(
+    environment,
+    input.intent,
+    target,
+    topic,
+  );
+  return "state" in source
+    ? null
+    : { cwd: input.topicRoot, ref: `refs/heads/${source.branch}` };
+}
+
+// EN: Keep the real integration cleanliness guard: commit this warning alone before merging, never unrelated paths.
+// RU: Сохраняет настоящую проверку чистоты интеграции: перед слиянием коммитит только предупреждение, без посторонних путей.
+async function persistCostWarning(
+  run: RunExec,
+  input: IntegrateInput,
+  incoming: boolean,
+  coordinatorRoot: string | undefined,
+): Promise<void> {
+  assertIdentifier(input.bolt, "bolt id");
+  assertIdentifier(input.intent, "intent id");
+  const path = `memory-bank/bolts/${input.bolt}/cost-warning.json`;
+  const file = join(input.topicRoot, path);
+  const info = await lstat(file).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  });
+  if (info === null) return;
+  let directory = input.topicRoot;
+  for (const part of ["memory-bank", "bolts", input.bolt]) {
+    directory = join(directory, part);
+    const info = await lstat(directory);
+    if (!info.isDirectory() || info.isSymbolicLink())
+      throw new RunRefusedError(
+        `invalid cost warning directory of bolt ${input.bolt}`,
+      );
+  }
+  if (!info.isFile() || info.isSymbolicLink())
+    throw new RunRefusedError(
+      `invalid cost warning file of bolt ${input.bolt}`,
+    );
+  const lock = join(directory, "cost-warning.lock");
+  const lockInfo = await lstat(lock).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  });
+  if (lockInfo?.isSymbolicLink() === true)
+    throw new RunRefusedError(
+      `invalid cost warning lock of bolt ${input.bolt}`,
+    );
+  await withLock(lock, async () => {
+    const current = await lstat(file);
+    if (!current.isFile() || current.isSymbolicLink())
+      throw new RunRefusedError(
+        `invalid cost warning file of bolt ${input.bolt}`,
+      );
+    validateWarning(await readFile(file, "utf8"), input.bolt);
+    if (incoming) {
+      const source = await warningSource(input, coordinatorRoot);
+      if (source !== null) {
+        const { cwd, ref } = source;
+        const entry = await git(run, cwd, ["ls-tree", ref, "--", path]);
+        if (entry.trim() !== "") {
+          if (!/^100(?:644|755) blob [a-f0-9]+\t/.test(entry))
+            throw new RunRefusedError(
+              `invalid committed cost warning file of bolt ${input.bolt}`,
+            );
+          const committed = await git(run, cwd, [
+            "cat-file",
+            "blob",
+            `${ref}:${path}`,
+          ]);
+          validateWarning(committed, input.bolt);
+          await writeAtomic(file, committed);
+        }
+      }
+    }
+    await commitPath(
+      run,
+      input.topicRoot,
+      path,
+      `chore(${input.intent}): record cost warning of bolt ${input.bolt}`,
+    );
+  });
+}
+
 // EN: True when the integration history of `topicRoot` holds the bolt; an unreadable history counts as not integrated.
 // RU: Истина, если история интеграции `topicRoot` содержит болт; нечитаемая история считается неинтегрированной.
 async function isIntegrated(
@@ -281,6 +457,7 @@ async function requireCommittedCompletion(
  */
 export function defaultIntegrationSteps(
   exec: RunExec = defaultExec,
+  coordinatorRoot?: string,
 ): IntegrationSteps {
   return {
     async topicRoot(root, intent) {
@@ -312,6 +489,7 @@ export function defaultIntegrationSteps(
     async integrate(input) {
       const history = await IntegrationHistory.read(input.topicRoot, "HEAD");
       if (history.find(input.bolt, input.intent) !== null) {
+        await persistCostWarning(exec, input, false, coordinatorRoot);
         return {
           exitCode: 0,
           stdout: `bolt ${input.bolt} is already integrated in ${input.topicRoot}\n`,
@@ -328,6 +506,7 @@ export function defaultIntegrationSteps(
         `memory-bank/bolts/${input.bolt}/model-runs.jsonl`,
         `chore(${input.intent}): record model runs of bolt ${input.bolt}`,
       );
+      await persistCostWarning(exec, input, true, coordinatorRoot);
       await commitCoordinatorEvents(input.topicRoot, input.intent);
       const merged = await exec(
         [
@@ -530,7 +709,7 @@ export async function integrateRun(
 ): Promise<IntegrateRunResult> {
   const { root, intent, bolt } = input;
   const steps: IntegrationSteps = {
-    ...defaultIntegrationSteps(options.exec),
+    ...defaultIntegrationSteps(options.exec, root),
     ...options.steps,
   };
   const clock = input.now === undefined ? {} : { now: input.now };

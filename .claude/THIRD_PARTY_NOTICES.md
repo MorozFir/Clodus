@@ -1,12 +1,12 @@
 # Third-party notices
 
-This file records every upstream source whose text may be adapted into the role definitions and skills of the
-verification loop under `.claude/agents/aidlc-*.md` and `.claude/skills/aidlc-*/`, together with the license terms
-that apply. It satisfies the notice requirements of the MIT License and of the Apache License 2.0 (sections 4(a)-4(d))
-for those files. Contract source: `memory-bank/intents/verification-agents/design.md` section 5.8; license research:
-`memory-bank/intents/verification-agents/research/existing-verifier-agents.md` sections 0 and 3.7.
+This file records upstream sources whose text may be adapted throughout the ECC adoption program, including
+verification, development workflows, reviews, research and memory, together with their license terms. The existing
+verification-loop inventory remains applicable. Contract source: `memory-bank/intents/verification-agents/design.md`
+section 5.8; adoption scope: `memory-bank/intents/harness-guards-6d7e2dab/requirements.md` (FR-15).
 
-Licenses and copyright lines were read from the upstream `LICENSE` files at the pinned commits on 2026-10-05.
+Licenses and copyright lines for sources 1–7 were read at their pinned commits on 2026-10-05.
+The ECC root license at source 8's pinned commit was read on 2026-11-07.
 
 ## Rules
 
@@ -19,7 +19,7 @@ file first.
 
 ### Amendments
 
-This file is owned by bolt `verifier-agents-shared-contract`. A later bolt that adapts a source not listed under
+The initial inventory was recorded by bolt `verifier-agents-shared-contract`. A later bolt that adapts a source not listed under
 "Sources", takes text from a different commit, or adapts a file not listed under "Adapted files" amends this file
 through `bolt-replan` before the adapted file is committed. Proprietary sources listed under "Not used as text" cannot
 be added this way.
@@ -142,6 +142,23 @@ listed under "Not used as text".
 - Modification: the compliance prompt is rewritten in own words for story acceptance criteria and the `ac_verdicts`
   field of the findings format.
 
+### 8. ECC
+
+- Repository: https://github.com/affaan-m/ECC
+- Pinned commit: `b38be6a7f6350964d59328b52f0624e1d1d552d1`
+- License: `MIT` (root `LICENSE` at the pinned commit)
+- Copyright: Copyright (c) 2026 Affaan Mustafa
+- License source: https://github.com/affaan-m/ECC/blob/b38be6a7f6350964d59328b52f0624e1d1d552d1/LICENSE
+- Upstream paths: `skills/mcp-dependency-review/SKILL.md` (adapted to
+  `.claude/skills/aidlc-mcp-dependency-review/SKILL.md`)
+- Planned use: development workflow and skill material across the adoption program. Record each adapted upstream path
+  and local destination in the inventory before committing an adaptation, and include the required header.
+- Modification: the skill is shortened, rewritten for this repository and extended to compose `build` contexts.
+- Community skills: **not adaptable until their upstream license is read** at the pinned source revision.
+  The ECC root MIT license does not establish the license of separately sourced `community` material. For each such
+  skill, first record its upstream repository, exact commit, applicable license, copyright and required notices;
+  material without verified adaptation permission remains unavailable for adaptation.
+
 ## Not used as text
 
 The following sources are proprietary. They are NOT used as text: no wording, schema or code is copied or adapted
@@ -175,6 +192,7 @@ from them. They contribute ideas only, written in own words.
 | `.claude/skills/aidlc-edge-case-taxonomy/references/boundary-classes.md` | 5 | verifier-agents-functional-edge | adapted |
 | `.claude/skills/aidlc-edge-case-taxonomy/references/do-not-report.md` | 4 | verifier-agents-functional-edge | adapted |
 | `.claude/skills/aidlc-edge-case-taxonomy/references/silent-failures.md` | 3 | verifier-agents-functional-edge | adapted |
+| `.claude/skills/aidlc-mcp-dependency-review/SKILL.md` | 8 | supply-chain-audit | adapted |
 
 A `partial` row names the sources of a skill as a whole; only its files listed as `adapted` adapt text, the others are
 original. Each file listed as `adapted` carries the header described under "Header of adapted files" (source, license, "Modified: yes");
@@ -307,6 +325,34 @@ SOFTWARE.
 ```
 
 Applies to source 7.
+
+### MIT License - ECC
+
+```text
+MIT License
+
+Copyright (c) 2026 Affaan Mustafa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Applies to source 8.
 
 ### Apache License 2.0 - claude-plugins-official plugins
 
@@ -516,4 +562,32 @@ Applies to sources 2, 3 and 4. The text is identical in `plugins/security-guidan
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+```
+
+### MIT License - ECC
+
+Applies to source 8; community material requires the separate verification described above.
+
+```text
+MIT License
+
+Copyright (c) 2026 Affaan Mustafa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```

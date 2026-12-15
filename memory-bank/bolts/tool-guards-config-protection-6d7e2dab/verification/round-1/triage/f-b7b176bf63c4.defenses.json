@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-b7b176bf63c4",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:71-80", "note": "Only redirect targets and tee operands count as Bash writes, so sed -i or cp onto tsconfig.json is not seen by the hook." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:826-831", "note": "A session bolt returns through integrateSession before any assertCheckConfigsOwned call." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:414-447", "note": "integrateSession checks resume, status and active loop only; it reads no changed paths." },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:482-488", "note": "A role subagent gets a permission profile only inside the worktree of a subagent run, so no profile restricts a session-bolt role writing elsewhere." },
+    { "ref": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/vc-01-plan.md:58", "note": "The plan names integrate as the enforcement point for Bash writes the hook misses." },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:75-99", "note": "The gate's dirty-file check covers only files matching production and test globs." },
+    { "ref": "integrations/specsmd/src/git/commands/commit.ts:336-356", "note": "Partial defense: a stage commit takes only stage paths and warns about other changes." },
+    { "ref": "integrations/specsmd/src/git/commands/finish.ts:135-142", "note": "Partial defense: intent finish refuses a topic worktree with uncommitted changes." },
+    { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:207-230", "note": "Partial defense: committed check-configuration changes are listed in the MR text." }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether anything refuses a role run's sed -i or cp change to check configuration in a session bolt. The hook inspects only redirects and tee, and the session path of integrate returns without the configuration check that the plan relies on, so no guard I read denies the write that AC-1 requires to be denied. The stage commit leaves an unowned file uncommitted with a warning, finish refuses a dirty tree and the MR lists committed changes, which narrows the claimed persistence on the topic branch and supports a medium rather than high level."
+}

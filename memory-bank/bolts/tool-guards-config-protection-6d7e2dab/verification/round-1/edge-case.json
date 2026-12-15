@@ -1,0 +1,59 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "3b09d45ec4597e6dac63fce5151128def2a6821c",
+  "reviewed_tree": "11c7594214b9fddc7635e0c9e93b11be52e94f62",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate.ts",
+      "verdict": "reviewed",
+      "note": "empty owned_paths and a missing record own nothing (fail closed); a deleted or renamed config appears as D/A and is checked."
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+      "verdict": "reviewed",
+      "note": "section is part of the non-condensed text; a very large number of config changes can exceed the body limit and is refused with the existing message."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/path-rules-config.ts",
+      "verdict": "reviewed",
+      "note": "basename match is case-sensitive; no further gap found."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/worker-config-guard.ts",
+      "verdict": "reviewed",
+      "note": "writer coverage and bolt record source are reported by the security role; not repeated here."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/worker-profile.ts",
+      "verdict": "reviewed",
+      "note": "wiring only."
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/config-finish.test.ts",
+      "verdict": "skipped",
+      "note": "test file; test quality belongs to the functional role."
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/config-integrate.test.ts",
+      "verdict": "skipped",
+      "note": "test file; test quality belongs to the functional role."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/path-rules-config.test.ts",
+      "verdict": "skipped",
+      "note": "test file; test quality belongs to the functional role."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Author and limits of this report.",
+      "why_unresolved": "Written by the bolt worker itself, not by an independent edge-case auditor (remaining-work policy 2026-11-16): a scoped reading of the production diff after the security and functional reports; no tests or probes were run."
+    }
+  ]
+}

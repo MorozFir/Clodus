@@ -10,13 +10,19 @@ schema: aidlc-execution/v1
 backend: auto
 # EN: Limits of the scheduler.
 # RU: Ограничения планировщика.
-max_parallel_bolts: 5
-verifiers_per_bolt: 3
-max_parallel_refuters: 4
-min_free_memory_mb: 1024
+max_parallel_bolts: 2
+verifiers_per_bolt: 1
+max_parallel_refuters: 1
+min_free_memory_mb: 4096
 tests:
   max_parallel_runs: 1
-  max_workers: 6
+  max_workers: 2
+# EN: Development validation follows memory-bank/policies/test-execution.md: batch edits, select relevant checks,
+# EN: reuse valid unchanged-input evidence, and run the required full suite at the verification/integration boundary.
+# EN: This cadence is an execution instruction; no additional scheduler schema keys or gate exceptions are enabled.
+# RU: Проверки разработки следуют memory-bank/policies/test-execution.md: пакет правок, нужные проверки,
+# RU: повторное использование действующих результатов и обязательный полный прогон на границе проверки/интеграции.
+# RU: Это инструкция выполнения; дополнительные ключи схемы планировщика и исключения из шлюзов не включаются.
 # EN: Bolt id -> requirements that only an Orca worker meets (visible-terminal, survive-restart).
 # RU: Идентификатор болта -> требования, которые выполняет только рабочий Orca (visible-terminal, survive-restart).
 orca_required: {}
@@ -26,3 +32,6 @@ accept_coordinator_prompts: false
 # EN: true lets the coordinator continue a subagent bolt worker with the answer to its question (resume).
 # RU: true разрешает координатору продолжать рабочего-субагента болта с ответом на его вопрос (возобновление).
 subagent_resume: true
+# EN: on (default) or off: off stops the per-action audit records (coordinator events other than question state, model runs).
+# RU: on (по умолчанию) или off: off отключает записи аудита по действиям (события координатора, кроме состояния вопросов, и запуски моделей).
+audit_log: off

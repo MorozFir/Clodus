@@ -67,7 +67,11 @@ describe("orphan exemption", () => {
       catalogue: catalogueOf(ALL_KEYS),
       exempt: ["z.gone", "master.route", "a.gone"],
     });
-    expect(result.staleExemptions).toEqual(["a.gone", "master.route", "z.gone"]);
+    expect(result.staleExemptions).toEqual([
+      "a.gone",
+      "master.route",
+      "z.gone",
+    ]);
   });
 
   it("with the default exemption list nothing is stale", () => {

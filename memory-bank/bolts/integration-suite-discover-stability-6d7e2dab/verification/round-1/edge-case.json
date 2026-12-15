@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "edge-case",
+  "bolt": "integration-suite-discover-stability-6d7e2dab",
+  "round": 1,
+  "base_commit": "7d6c3b8a82c8a63e52dfd568fba0a5cc513fdad9",
+  "reviewed_tree": "a9cb3ec5b85d793d83bb148195eb8d1c2caca896",
+  "coverage": [
+    {"file": "integrations/specsmd/src/models/discover/candidates.ts", "verdict": "reviewed", "note": "checkCandidateId now rejects __proto__, constructor, prototype after the pattern and leading-dash checks. Both entry paths (readFileEntry, readListEntry incl. bare-string and record forms) call it; keys of list/file records are covered by rejectUnknown and scanForbiddenKeys. Merge maps use Map, so ids never become object keys here. discover.ts checkCandidateIds and checkOptions (--available) still guard the other sources."},
+    {"file": "integrations/specsmd/src/models/discover/candidates.test.ts", "verdict": "reviewed", "note": "Example tests with fixed inputs; no unhandled path found."},
+    {"file": "integrations/specsmd/src/models/discover/reserved-ids.test.ts", "verdict": "reviewed", "note": "Test file. The stored-key read-back test accepts either a ModelConfigError or plain data; that is a test-oracle question for the functional role."},
+    {"file": "integrations/specsmd/src/models/cli/discover.test.ts", "verdict": "reviewed", "note": "Property test excludes the reserved set and the examples cover it; generator is otherwise unchanged."}
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Which exit code does a reserved candidate id in client list output produce? File candidates raise ModelConfigError, list output raises ModelsInputError, and discover.ts raises ModelsInputError for profile and --available ids; the tests assert exit 5 for the file path only.",
+      "why_unresolved": "I did not run the list path or trace the CLI exit-code mapping (main.ts has no mapping, it lives elsewhere), so the exit code for a reserved id in client list output is unconfirmed."
+    }
+  ]
+}

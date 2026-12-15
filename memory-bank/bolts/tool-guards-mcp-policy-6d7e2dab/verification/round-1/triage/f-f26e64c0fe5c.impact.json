@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "finding": "f-f26e64c0fe5c",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/mcp-policy.ts:83-89",
+      "note": "Each evaluation reads the current policy document and returns its read_only strings after shape validation."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-80",
+      "note": "A matching policy entry immediately allows the MCP call without further checks."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:220-240",
+      "note": "Main-session policy writes are allowed without active bolts, and otherwise proceed through checkWritePath."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:97-129",
+      "note": "Main-session writes have no dedicated policy protection."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-policy-file.md:16-24",
+      "note": "The policy is a reviewed list of read-only capabilities and explicitly excludes research_save_report."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-write-denied.md:16-26",
+      "note": "The boundary prevents autonomous external changes and applies in bypassPermissions and dontAsk modes."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claimed harm turns on whether adding a write capability to the policy removes the newly introduced MCP denial. The loader trusts current workspace strings, and a matching entry returns ALLOW immediately while ordinary main-session writes can change that policy. Consequently the session can reclassify an excluded external write as read-only without a separate human action, defeating the reviewed capability boundary under the stated bypass mode; high severity fits this concrete named story failure."
+}

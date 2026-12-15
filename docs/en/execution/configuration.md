@@ -34,6 +34,7 @@ code `5` and names the file and the key.
 | `tests.max_workers` | integer, at least 1 | `2` | Worker count passed to one test run |
 | `orca_required` | mapping bolt id -> list, or `null` | `{}` | Requirements that only an Orca worker meets; values `visible-terminal`, `survive-restart`; a listed bolt starts on `orca` or is refused |
 | `accept_coordinator_prompts` | boolean | `false` | `true` allows `subagent` workers while the coordinator is in the permission mode `acceptEdits` or `auto`, where they may prompt |
+| `audit_log` | `on` or `off` | `on` | `off` stops the per-action audit records: coordinator events other than question state (decisions, escalations, autonomy changes) are not appended to `events.jsonl`, and run records are not appended to `model-runs.jsonl`. Open questions keep working from `events.jsonl`; metrics and staleness checks report missing data instead of failing |
 | `subagent_resume` | boolean | `true` | `true` lets the coordinator continue a `subagent` worker with the answer to its question; `false` delivers the answer through the handoff file to a new run |
 
 ```yaml
@@ -108,12 +109,19 @@ notify:
 | `finish <bolt-id>` | `--outcome <completed\|failed>` | Outcome of the run (required) |
 | `finish <bolt-id>` | `--orca-dispatch <id>` | Orca dispatch whose worker usage is read |
 | `finish <bolt-id>` | `--observed-model <model>` | Model reported by the worker |
+| `mcp grant` | `--tool <name>` | Human-only: allows one call of a denied MCP write tool in the main session for 15 minutes ([Verification configuration](../verification/configuration.md), section 6.6) |
 | all commands | `--json` | Prints a JSON result object on stdout |
 | all commands | `--log-level <level>` | Log level on stderr (default `warn`) |
 
 Exit codes: `0` success, `1` internal error or transport failure, `2` invalid arguments, `3` refused (backend
 unavailable, scheduler refusal, human-only command for a worker, pending timeout), `5` invalid configuration or
 corrupted state.
+
+Start of an Orca worker. `start` installs the dependencies of an isolated bolt worktree that has a `package-lock.json` with
+`npm ci`; a failure refuses the start (exit `3`) and names the command, and `--resume` runs the install again when an earlier
+one was interrupted. The launch waits with `orca terminal wait --for tui-idle` until the agent is ready before it sends the
+task; a timeout is reported to the coordinator and is not ignored. Test processes of a worker do not inherit `AIDLC_ROLE` or
+the worker settings, so the green gate gives the same result in a worker terminal and in the coordinator.
 
 ## 8. Related documents
 

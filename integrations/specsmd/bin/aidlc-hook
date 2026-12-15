@@ -38,8 +38,21 @@ if [ -z "$root" ]; then
 fi
 entry="$root/integrations/specsmd/dist/bin/$NAME.js"
 
+# EN: Retain stdin for runtime-failure handling; MCP startup failures always use the client's blocking exit code.
+# RU: Сохраняем stdin для обработки сбоя runtime; ошибки запуска MCP всегда используют блокирующий код клиента.
+input=""
+mcp_tool=""
+if [ "$1" = "pre-tool-use" ]; then
+  input=$(cat)
+  mcp_tool=$(printf '%s' "$input" | grep -oE '"tool_name"[[:space:]]*:[[:space:]]*"mcp__[^"[:cntrl:]]*"' | head -n 1)
+fi
+
 if [ ! -f "$entry" ]; then
   echo "$NAME: $HINT" >&2
+  if [ -n "$mcp_tool" ]; then
+    echo "$NAME: $mcp_tool: MCP runtime entry is missing: $entry; $HINT" >&2
+    exit 2
+  fi
   # EN: Fail-closed rule (design 6.5) using only sh, ls and grep: with an active verified bolt,
   # EN: write tools are denied until the install command is run; everything else is allowed.
   # RU: Правило fail-closed (дизайн 6.5) только на sh, ls и grep: при активном verified-болте
@@ -51,12 +64,21 @@ if [ ! -f "$entry" ]; then
     fi
   done
   if [ "$1" = "pre-tool-use" ] && [ -n "$active" ]; then
-    input=$(cat)
     if printf '%s' "$input" | grep -Eq '"tool_name"[[:space:]]*:[[:space:]]*"(Edit|Write|MultiEdit|NotebookEdit)"'; then
       printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"verification hooks are not built: run \"npm ci\" at the repository root"}}'
     fi
   fi
   exit 0
+fi
+
+if [ "$1" = "pre-tool-use" ]; then
+  printf '%s' "$input" | node "$entry" "$@"
+  status=$?
+  if [ "$status" -ne 0 ] && [ -n "$mcp_tool" ]; then
+    echo "$NAME: $mcp_tool: MCP runtime could not load or execute (exit $status); $HINT" >&2
+    exit 2
+  fi
+  exit "$status"
 fi
 
 exec node "$entry" "$@"

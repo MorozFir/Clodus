@@ -1,0 +1,144 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "approval-binding-digest-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "e3c5e8c7708580ed89b2722bb1de567c173216f2",
+  "coverage": [
+    {
+      "file": "docs/en/approval-binding.md",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "docs/ru/approval-binding.md",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle-digest.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/gate-cli.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/state.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/loop/types.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/answer.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/artifact-digest.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/artifact.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/ask.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+      "verdict": "reviewed",
+      "note": "Post-reply refusal loses the receipt; see partial-failure finding."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/bridge-subagent.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/fields.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/log.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/types.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed binding boundaries and compatibility paths; no additional concrete defect identified."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "Post-reply digest refusal loses the delivery receipt",
+      "claim": "A digest check in wakeAsker can throw after Orca has accepted the reply, preventing persistence of replied and asker and making redelivery repeat the reply.",
+      "trigger": "Answer a bound Orca question while its details file is changed or removed after orchestration reply succeeds, or during terminal wait before the second digest check; then restore the original bytes and invoke answer --redeliver.",
+      "impact": "The developer receives a refusal although the reply was already posted, and the log loses the receipt needed to resume by waking only. Recovery attempts repost the reply, causing duplicate reply delivery or an already-answered transport refusal instead of the intended wake. This requires a file change during delivery, so the impact is limited to that plausible concurrent-edit path.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/bridge-orca.ts",
+        "line_start": 415,
+        "line_end": 419,
+        "symbol": "wakeAsker",
+        "snippet": "  await verifyQuestionArtifact(question);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:486-515",
+          "role": "source",
+          "note": "The orchestration reply is performed and confirmed before wakeAsker is called; its receipt is carried only in the returned DeliveryOutcome."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:415-419",
+          "role": "missing-guard",
+          "note": "Preserve the successful reply receipt when verification refuses, for example at this post-reply boundary: try { await verifyQuestionArtifact(question); } catch (error) { return afterReply(\"failed\", \"reply\", asker, error instanceof Error ? error.message : String(error)); }. Apply the same protection to the check after askerState and preserve the refusal exit behavior."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/answer.ts:385-398",
+          "role": "sink",
+          "note": "deliver is awaited before deliverAndRecord runs; a thrown verification error skips the delivery record entirely."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/answer.ts:303-317",
+          "role": "sink",
+          "note": "Only a persisted last.replied takes the wake-only branch; absent receipt invokes deliver again and reposts the reply."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "question-artifact-digest#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "Seed an Orca question with details and a matching digest. Configure the fake orchestration reply to succeed with asker_handle, and change details in the fake terminal-wait handler before returning satisfied:true. Run answer and expect refusal, no terminal send, and a delivery receipt with replied:true and the asker. Restore the original bytes and run --redeliver. Expect exactly one orchestration reply across both invocations and one successful terminal send. The current code throws before recording the first receipt and issues a second reply."
+      },
+      "recommendation": "Persist the already completed reply and its asking terminal when a later artifact check refuses, while preventing the wake and preserving a failing command result. A retry must use the wake-only path.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": []
+}

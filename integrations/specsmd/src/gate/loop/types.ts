@@ -47,6 +47,7 @@ export type DecisionMark = {
 export const DECISION_MARK_KEYS = ["decided_by", "level", "rule"] as const;
 
 export interface Approval extends DecisionMark {
+  digest?: import("../../run/questions/artifact.js").ArtifactDigest;
   approved_by: string;
   at: string;
   // EN: Reason of a recommendation record (`review after bolt end`); absent for an approval by a named approver.

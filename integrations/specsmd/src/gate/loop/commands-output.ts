@@ -1,6 +1,9 @@
 // EN: Handlers of render, report and complete-check (design 4.9, 8.4, 8.5).
 // RU: Обработчики render, report и complete-check (дизайн 4.9, 8.4, 8.5).
 import { existsSync } from "node:fs";
+import { coordinatorRoot } from "../../autonomy/level.js";
+import { readFrontmatter } from "../../shared/frontmatter.js";
+import { completionCommand } from "../../run/profile.js";
 import type { CommandContext, CommandOutcome } from "../../shared/cli.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { loadOrCreateLedger } from "../ledger/ledger-file.js";
@@ -110,12 +113,18 @@ export async function runCompleteCheck(
       await saveState(ctx, state);
       artifacts.push(repoPath(ctx, ctx.paths.statePath));
     }
+    const intent: unknown = (await readFrontmatter(ctx.paths.boltFile)).get(
+      "intent",
+    );
+    const completionRoot =
+      cmd.env["AIDLC_COORDINATOR_ROOT"] ??
+      (typeof intent === "string"
+        ? await coordinatorRoot(ctx.root, intent)
+        : ctx.root);
     return reply(ctx, state, "complete-check", {
       exitCode: outcome.exitCode,
       artifacts,
-      next: outcome.ok
-        ? `node .specsmd/aidlc/scripts/bolt-complete.cjs ${ctx.bolt}`
-        : null,
+      next: outcome.ok ? completionCommand(completionRoot, ctx.bolt) : null,
       result,
       lines,
     });

@@ -25,7 +25,9 @@ import {
   SCHEDULER_COMMANDS,
   runSchedulerCommand,
 } from "./scheduler/commands.js";
-import { runStart } from "./start.js";
+import { runMcpCommand } from "./mcp/grant.js";
+import { runPreparedLaunch, runStart } from "./start.js";
+import { statusCommand } from "./status.js";
 import { BACKENDS, type Backend, type Env, type RunDeps } from "./types.js";
 
 interface RawResult {
@@ -91,6 +93,13 @@ const RAW_COMMANDS: readonly RawCommand[] = [
       const io = autonomyIo(root, env, deps);
       return runAutonomyCommand(args, io);
     },
+  },
+  {
+    name: "mcp",
+    summary:
+      "Allow one denied MCP call (mcp grant --tool <name>), a human command",
+    run: (args, root, env, deps) =>
+      Promise.resolve(runMcpCommand(args, { root, now: isoNow(deps), env })),
   },
   {
     name: "decide-allowed",
@@ -294,9 +303,9 @@ function finishSpec(deps: RunDeps): CommandSpec {
 }
 
 /**
- * EN: The command tree of `aidlc-run`: `start`, `finish`, the question commands, `autonomy`, `decide-allowed` and the
+ * EN: The command tree of `aidlc-run`: `start`, `launch`, `finish`, the question commands, `autonomy`, `decide-allowed` and the
  * EN: scheduler commands.
- * RU: Дерево команд `aidlc-run`: `start`, `finish`, команды вопросов, `autonomy`, `decide-allowed` и команды
+ * RU: Дерево команд `aidlc-run`: `start`, `launch`, `finish`, команды вопросов, `autonomy`, `decide-allowed` и команды
  * RU: планировщика.
  */
 export function createRunCli(deps: RunDeps = {}): CliSpec {
@@ -306,7 +315,25 @@ export function createRunCli(deps: RunDeps = {}): CliSpec {
       "Bolt runner: start a bolt on a worker, end its run, route questions and autonomy decisions",
     resultSchema: "aidlc-run-result/v1",
     commands: [
+      statusCommand,
       startSpec(deps),
+      {
+        name: "launch",
+        summary:
+          "Dispatch a prepared two-step Orca run after terminal readiness",
+        positionals: [
+          { name: "bolt-id", description: "Prepared bolt", required: true },
+        ],
+        run: (context) =>
+          runPreparedLaunch(
+            {
+              root: repositoryRoot(context.cwd),
+              env: context.env,
+              bolt: context.positionals[0] ?? "",
+            },
+            deps,
+          ),
+      },
       finishSpec(deps),
       ...RAW_COMMANDS.map((command) => rawSpec(command, deps)),
     ],

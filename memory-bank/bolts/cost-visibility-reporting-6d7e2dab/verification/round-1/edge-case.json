@@ -1,0 +1,164 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "cost-visibility-reporting-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "f8e69f47f63936b81b056d8b622d1bd85c30f903",
+  "coverage": [
+    {
+      "file": "docs/en/cost-visibility.md",
+      "verdict": "reviewed",
+      "note": "Reviewed documented missing-cache, threshold, idempotency and interrupted-delivery policies; unknown delivery after interruption is explicitly allowed."
+    },
+    {
+      "file": "docs/ru/cost-visibility.md",
+      "verdict": "reviewed",
+      "note": "Reviewed documented missing-cache, threshold, idempotency and interrupted-delivery policies; unknown delivery after interruption is explicitly allowed."
+    },
+    {
+      "file": "integrations/specsmd/src/models/report/cache-visibility.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed test fixtures and assertions as contract evidence; test quality belongs to the functional review."
+    },
+    {
+      "file": "integrations/specsmd/src/models/report/report.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/capture.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/commands.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/log.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/transcript.ts",
+      "verdict": "reviewed",
+      "note": "Traced deduplication, optional/null TTL members, invalid split fallback and aggregation; partial split loses aggregate uncertainty (finding)."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/types.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/models/runs/usage.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/cli.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/cost/warning.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed test fixtures and assertions as contract evidence; test quality belongs to the functional review."
+    },
+    {
+      "file": "integrations/specsmd/src/run/cost/warning.ts",
+      "verdict": "reviewed",
+      "note": "Traced path validation, event validation, lock/replay, ownership discovery, send failures and lifecycle boundary. Non-blocking capture and unknown/undelivered transport fallback are explicit plan behavior."
+    },
+    {
+      "file": "integrations/specsmd/src/run/execution-config.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed test fixtures and assertions as contract evidence; test quality belongs to the functional review."
+    },
+    {
+      "file": "integrations/specsmd/src/run/execution-config.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/finish.test.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed test fixtures and assertions as contract evidence; test quality belongs to the functional review."
+    },
+    {
+      "file": "integrations/specsmd/src/run/finish.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/run/status.ts",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/execution.schema.json",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    },
+    {
+      "file": "integrations/specsmd/src/schema/model-run.schema.json",
+      "verdict": "reviewed",
+      "note": "Reviewed changed behavior and adjacent contracts; no additional edge-case defect identified."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-null",
+      "rule": null,
+      "title": "Partial transcript TTL metadata becomes a complete aggregate",
+      "claim": "When only one TTL count is known and aggregate creation is absent, transcript capture fabricates a complete creation count, making the report present an unknown hit rate and unknown remainder as known values.",
+      "trigger": "An assistant transcript message has input_tokens=10, output_tokens=0, cache_read_input_tokens=40, cache_creation={ephemeral_1h_input_tokens:30}, and omits cache_creation_input_tokens and ephemeral_5m_input_tokens (or sets the latter null).",
+      "impact": "The cache report displays a definite 50% hit rate and zero unknown-TTL writes even though total creation is unknown. This affects partial provider usage; complete splits and records with an aggregate are unaffected.",
+      "location": {
+        "file": "integrations/specsmd/src/models/runs/transcript.ts",
+        "line_start": 135,
+        "line_end": 139,
+        "symbol": "readTranscriptUsage",
+        "snippet": "        : validSplit && (isCount(five) || isCount(hour))"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/models/runs/transcript.ts:135-139",
+          "role": "missing-guard",
+          "note": "Infer a complete aggregate only from a complete split: validSplit && isCount(five) && isCount(hour). Otherwise preserve the absent aggregate while retaining the known TTL member."
+        },
+        {
+          "ref": "integrations/specsmd/src/models/runs/usage.ts:13-19",
+          "role": "source",
+          "note": "cacheFigures intentionally returns unknown creation unless aggregate exists or both TTL members are known; transcript normalization bypasses this safeguard."
+        },
+        {
+          "ref": "integrations/specsmd/src/models/report/report.ts:179-192",
+          "role": "sink",
+          "note": "A fabricated aggregate makes hitRate return reads/total rather than null. A bounded pure computation with the existing compiled helpers returned direct partial hit rate=null and unknown remainder=null, but normalized aggregate=30 returned hit rate=0.5 and unknown remainder=0."
+        },
+        {
+          "ref": "integrations/specsmd/src/models/runs/types.ts:21-28",
+          "role": "rule",
+          "note": "Absent cache members are explicitly unknown and each nested TTL member may be omitted or null."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.92,
+      "origin": "introduced",
+      "spec_ref": "cache-metrics-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const usage = { input_tokens: 10, output_tokens: 0, cache_read_input_tokens: 40, cache_creation: { ephemeral_1h_input_tokens: 30 } };\nwriteIn(root, \"partial.jsonl\", JSON.stringify({type:\"assistant\",message:{id:\"partial\",model:\"model-b\",usage}}));\nconst captured = await readTranscriptUsage(join(root,\"partial.jsonl\"));\nexpect(cacheFigures(captured.usage).creation).toBeNull();\nconst report = buildReport({records:[makeRecord({usage:captured.usage})], prices, signals:[]});\nexpect(report.by_model[0]?.cache_hit_rate).toBeNull();\nexpect(report.by_model[0]?.cache_creation_unknown_input_tokens).toBeNull();"
+      },
+      "recommendation": "Preserve unknown aggregate creation when a transcript provides an incomplete TTL split, consistently with direct run-record ingestion.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": []
+}

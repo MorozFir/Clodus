@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "finding": "f-51656bd6ef31",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/scans/personal-paths.ts:10-11",
+      "note": "lookbehind rejects a preceding letter or hyphen; the other branch needs a drive letter and colon"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:184-189",
+      "note": "hasPersonalPath alone decides the personal-path refusal"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/personal-path-refused.md:22",
+      "note": "criterion refuses an added home path without limiting the preceding character"
+    },
+    {
+      "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:45",
+      "note": "plan narrows the criterion so that URL paths pass"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a home path directly preceded by a flag letter or a mount prefix passes the hook while the criterion text can be read as refusing it. In `-I/home/alice` and `/mnt/c/Users/alice` the slash follows `I` or `c`, which the lookbehind at line 11 rejects, and neither string has the `X:` form of the other branch. The claim is true as stated: the code follows the reading fixed in the plan, while the story criterion does not state that limit (the finding cites line 12, the regex is at line 11)."
+}

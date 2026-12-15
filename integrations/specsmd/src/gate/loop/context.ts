@@ -391,9 +391,9 @@ export function readRecommendation(cmd: CommandContext, what: string): boolean {
  * EN: The `reason` key of the state records of a decision: `review after bolt end` for a recommendation record, else none.
  * RU: Ключ `reason` записей состояния решения: `review after bolt end` для записи по рекомендации, иначе нет.
  */
-export function recommendationReason(
-  request: DecisionRequest,
-): { reason?: string } {
+export function recommendationReason(request: DecisionRequest): {
+  reason?: string;
+} {
   return request.recommendation ? { reason: RECOMMENDATION_REASON } : {};
 }
 

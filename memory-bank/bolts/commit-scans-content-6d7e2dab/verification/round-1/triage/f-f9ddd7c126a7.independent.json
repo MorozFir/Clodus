@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-content-6d7e2dab",
+  "round": 1,
+  "finding": "f-f9ddd7c126a7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:170-188", "note": "only the secret rule consults the exclusions; unicode and personal-path use their own scope predicates" },
+    { "ref": "memory-bank/bolts/commit-scans-content-6d7e2dab/vc-01-plan.md:47", "note": "the plan states the allow-list covers the secret rule only" },
+    { "ref": "integrations/specsmd/src/hook/git-hook-content.test.ts:104-436", "note": "no test in the content suite writes memory-bank/secret-scan-allow.yaml" },
+    { "ref": "integrations/specsmd/src/hook/git-hook-secrets.test.ts:212-330", "note": "the secret exclusion tests that write the allow-list; no hidden character or personal path fixture was found in this file" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test combines an allow-listed path with a hidden character or personal path. The content tests never write the allow-list, and a search of the secret exclusion tests, which do, found no fixture for either new rule. A regression that skips allow-listed files for every rule would therefore go unnoticed, a real but narrow coverage gap at the reported low level, while the current code at staged-secrets.ts:172 behaves as planned."
+}

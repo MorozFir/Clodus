@@ -571,7 +571,7 @@ session
     table, gate results, findings by status, test lock epochs and amendments, residual risks, manual criteria.
 4 - **Complete**: after CP-C approval run `aidlc-gate checkpoint --bolt <id> --name report --approved-by <human>`, then
     `aidlc-gate complete-check --bolt <id>` (exit 0 required), then
-    `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>`. `bolt-complete.cjs` stays the final step and the only
+    the absolute coordinator completion command from the brief. `bolt-complete.cjs` stays the final step and the only
     writer of story, unit and intent completion statuses; `aidlc-hook pre-tool-use` refuses it while `complete-check`
     fails.
 

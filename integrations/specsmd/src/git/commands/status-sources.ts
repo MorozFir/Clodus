@@ -340,8 +340,8 @@ export class SourceReader {
    */
   branchOfTree(directory: string): string | null {
     return (
-      this.worktrees.find((entry) => samePath(entry.path, directory))
-        ?.branch ?? null
+      this.worktrees.find((entry) => samePath(entry.path, directory))?.branch ??
+      null
     );
   }
 

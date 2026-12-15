@@ -8,6 +8,7 @@ import {
 } from "../git/rules/commit-message.js";
 import { EXPECTED_NAMES, loadConfig } from "./git-rules.js";
 import { LOCAL_SETTINGS_PATH } from "./local-settings-rule.js";
+import { scanStaged } from "./scans/staged-secrets.js";
 
 // EN: Repository git hooks (FR-17): `commit-msg`, `pre-commit` and `pre-push` rules behind `aidlc-hook git-hook <name>`.
 // EN: The rules are the ones of the Bash guard (`validateCommitMessage`, `classifyBranchName`, `protected_branches`).
@@ -15,6 +16,12 @@ import { LOCAL_SETTINGS_PATH } from "./local-settings-rule.js";
 // RU: Правила те же, что у защиты Bash (`validateCommitMessage`, `classifyBranchName`, `protected_branches`).
 // EN: `pre-commit` also refuses a commit whose index holds the personal model settings file (rule `local-settings`).
 // RU: `pre-commit` также отклоняет коммит, индекс которого содержит файл личных настроек моделей (правило `local-settings`).
+// EN: `pre-commit` also refuses a commit whose added staged lines hold a secret (rule `secret`, `scans/`).
+// RU: `pre-commit` также отклоняет коммит, добавленные в индекс строки которого содержат секрет (правило `secret`, `scans/`).
+// EN: The same scan refuses invisible characters in instruction files (`unicode`) and personal paths in public files
+// EN: (`personal-path`).
+// RU: Тот же проход отклоняет невидимые символы в файлах инструкций (`unicode`) и личные пути в публичных файлах
+// RU: (`personal-path`).
 
 /**
  * EN: Environment of one hook run: working directory, environment, standard input and standard error.
@@ -32,7 +39,10 @@ type RuleId =
   | "branch-name"
   | "force-push"
   | "commit-message"
-  | "local-settings";
+  | "local-settings"
+  | "secret"
+  | "unicode"
+  | "personal-path";
 
 const EXIT_ACCEPTED = 0;
 const EXIT_REFUSED = 1;
@@ -249,7 +259,9 @@ async function stagedPaths(
     : null;
 }
 
-async function preCommit(
+// EN: Index and branch rules of `pre-commit`.
+// RU: Правила индекса и ветки для `pre-commit`.
+async function branchRules(
   config: GitConfig,
   io: GitHookIo,
   git: (args: readonly string[]) => Promise<Git>,
@@ -306,6 +318,37 @@ async function preCommit(
   }
   io.stderr(line(problem.rule, problem.text));
   return EXIT_REFUSED;
+}
+
+async function preCommit(
+  config: GitConfig,
+  top: string,
+  io: GitHookIo,
+  git: (args: readonly string[]) => Promise<Git>,
+): Promise<number> {
+  const checked = await branchRules(config, io, git);
+  if (checked !== EXIT_ACCEPTED) {
+    return checked;
+  }
+  try {
+    const refused = await scanStaged(
+      { top, env: io.env, git },
+      (rule, text) => {
+        io.stderr(line(rule, text));
+      },
+    );
+    return refused ? EXIT_REFUSED : EXIT_ACCEPTED;
+  } catch (error) {
+    // EN: Fail closed: changes that were not scanned cannot be shown free of findings.
+    // RU: Fail-closed: непроверенные изменения нельзя признать свободными от находок.
+    io.stderr(
+      line(
+        "secret",
+        `the staged changes cannot be scanned, the commit is refused: ${error instanceof Error ? error.message : String(error)}`,
+      ),
+    );
+    return EXIT_REFUSED;
+  }
 }
 
 // EN: Problem of one ref update line of `pre-push`, or `null`.
@@ -425,7 +468,7 @@ export async function runGitHook(
       return await commitMsg(args, loaded.config, io, git);
     }
     return name === "pre-commit"
-      ? await preCommit(loaded.config, io, git)
+      ? await preCommit(loaded.config, top.stdout.trim(), io, git)
       : await prePush(loaded.config, io, git);
   } catch (error) {
     io.stderr(

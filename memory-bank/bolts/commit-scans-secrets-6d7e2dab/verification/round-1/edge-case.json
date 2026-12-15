@@ -1,0 +1,240 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "402e06cb3d8f709ab4c76aa005c9866ae46b7db3",
+  "reviewed_tree": "c024cc75beb76a5b88336dfbbec9ea590b72c5ab",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-local-settings.test.ts",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook-secrets.test.ts",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-hook.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/exclusions.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/gitleaks.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/mixed-test-harness.js",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/mixed-test-harness.test.ts",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/mixed-test-helpers.js",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/secret-rules.test.ts",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/secret-rules.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "internal/research/guard/catalog.go",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "internal/research/guard/catalog_test.go",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    },
+    {
+      "file": "internal/research/guard/secret-rules.json",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "internal/research/guard/secrets.go",
+      "verdict": "reviewed",
+      "note": ""
+    },
+    {
+      "file": "internal/research/guard/testdata/shared-secret-fixtures.json",
+      "verdict": "skipped",
+      "note": "not part of the scoped edge-case review"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "false-refusal",
+      "rule": null,
+      "title": "A large harmless staged file refuses the commit",
+      "claim": "A staged diff larger than the 64 MiB subprocess buffer makes the scan throw, and the commit is refused although it holds no secret.",
+      "trigger": "Stage a text or binary file of about 70 MiB on a topic branch and commit (probe: exit 1, 'output exceeded 67108864 bytes').",
+      "impact": "Developers cannot commit large assets; the only way out is an allow-list entry for the path. The same buffer and the 10 s git timeout apply to binary files because the diff is forced to text.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 87,
+        "line_end": 87,
+        "symbol": "addedBlocks",
+        "snippet": "const patch = await output(git, ["
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:87",
+          "role": "sink",
+          "note": "per-file diff buffered whole"
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "yes 'harmless line' | head -c 73400320 > big.txt && git add big.txt && git commit -m 'chore: add data'"
+      },
+      "recommendation": "Scan large diffs as a stream or in bounded pieces, so that size alone does not refuse a commit.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "performance",
+      "rule": null,
+      "title": "Backtracking matcher is quadratic on long token runs",
+      "claim": "Several catalog patterns take quadratic time in the JavaScript matcher on one long added line, and the hook has no bound on the matching time.",
+      "trigger": "An added line of repeated '-eyJ' or 'token': measured 8.1 s at 160k characters and 4.7 s at 200k characters; the time grows fourfold when the length doubles.",
+      "impact": "git commit appears to hang on crafted or minified content; ordinary source is not affected.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/secret-rules.ts",
+        "line_start": 136,
+        "line_end": 136,
+        "symbol": "findSecrets",
+        "snippet": "for (const match of text.matchAll(expression(rule))) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/secret-rules.ts:136",
+          "role": "sink",
+          "note": "unbounded synchronous matching"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Bound the matched length or the matching time per added block.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": null,
+      "title": "UTF-16 text is not matched and not reported",
+      "claim": "A staged UTF-16 file keeps NUL bytes between characters, so no rule matches and the commit is accepted without a message about the unscanned content.",
+      "trigger": "Stage a UTF-16LE file that holds an AWS access key id (probe: exit 0, no finding).",
+      "impact": "A secret saved by a Windows tool in UTF-16 reaches history.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 92,
+        "line_end": 92,
+        "symbol": "addedBlocks",
+        "snippet": "\"--text\","
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:92",
+          "role": "sink",
+          "note": "forced text diff keeps raw bytes"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "staged-secret-refused#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Decode UTF-16 blobs before matching, or report them as not scanned.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-refusal",
+      "rule": null,
+      "title": "A staged file name that is not UTF-8 refuses every commit",
+      "claim": "A staged path with bytes that are not UTF-8 makes the scan throw, even when the content is harmless and the path should be allowed.",
+      "trigger": "Stage a file named 'caf' followed by byte 0xE9 (probe: exit 1, 'a staged path is not valid UTF-8').",
+      "impact": "Repositories with legacy file names cannot commit changes to them; the failure is explicit.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/scans/staged-secrets.ts",
+        "line_start": 77,
+        "line_end": 77,
+        "symbol": "stagedFiles",
+        "snippet": "throw new Error(\"a staged path is not valid UTF-8\");"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:77",
+          "role": "sink",
+          "note": "fail-closed branch"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Pass paths to git as bytes, or scan such files through their blob ids.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Who wrote this report and how independent is it?",
+      "why_unresolved": "Written by the Claude Sonnet 5.5 bolt worker session that also wrote the implementation, on coordinator instruction; no separate edge-case auditor ran. It is not an independent review and it was written after reading the security and functional reports."
+    },
+    {
+      "question": "Which cases were not examined?",
+      "why_unresolved": "Scope was limited to input boundaries of the staged scan (size, encoding, path bytes, symlinks, long lines). Submodules, sparse checkouts, partial commits, concurrent index writers, Windows and very large file counts were not probed; test files were not reviewed."
+    }
+  ]
+}

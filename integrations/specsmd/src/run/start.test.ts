@@ -12,6 +12,10 @@
 // EN: a failed start (stories run-start-admission-lock AC-1, AC-2, run-named-causes AC-1).
 // RU: Допуск и запись одновременных запусков под одной блокировкой, повтор неудавшегося запуска и именованные причины
 // RU: неудавшегося запуска (истории run-start-admission-lock AC-1, AC-2, run-named-causes AC-1).
+// EN: Readiness wait of the Orca launch in the result, the printed text and the bolt-start skill (story
+// EN: worker-launch-waits-ready AC-1, AC-3).
+// RU: Ожидание готовности запуска Orca в результате, печатаемом тексте и навыке bolt-start (история
+// RU: worker-launch-waits-ready AC-1, AC-3).
 import {
   existsSync,
   mkdirSync,
@@ -23,7 +27,11 @@ import {
 import { dirname, isAbsolute, join } from "node:path";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
-import { gitSync, makeTempDir } from "../shared/test-helpers.js";
+import {
+  REPOSITORY_ROOT,
+  gitSync,
+  makeTempDir,
+} from "../shared/test-helpers.js";
 import { loadExecutionConfig } from "./execution-config.js";
 import { admitStart } from "./scheduler/admit.js";
 import { readIntentBolts } from "./scheduler/dag.js";
@@ -1415,5 +1423,144 @@ describe("aidlc-run start named causes", () => {
     );
     expect(existsSync(worktree)).toBe(true);
     expect(runEntryOf(fixture.root, B.short)).toBeUndefined();
+  });
+});
+
+// EN: Words of the readiness wait every Orca launch starts its wait with.
+// RU: Слова ожидания готовности, с которых начинается ожидание каждого запуска Orca.
+const WAIT_PREFIX = [
+  "orca-ide",
+  "terminal",
+  "wait",
+  "--terminal",
+  "{terminal}",
+  "--for",
+  "tui-idle",
+] as const;
+
+// EN: Text of the `orca` item of step 7 of the bolt-start skill: from the item to the paragraph on questions.
+// RU: Текст пункта `orca` шага 7 навыка bolt-start: от пункта до абзаца о вопросах.
+function orcaItemOf(skill: string): string {
+  const from = skill.indexOf("- `orca`:");
+  const to = skill.indexOf("**Questions and decisions**", from);
+  expect(from, "orca item of step 7").toBeGreaterThanOrEqual(0);
+  expect(to, "end of the orca item").toBeGreaterThan(from);
+  return skill.slice(from, to);
+}
+
+describe("aidlc-run start readiness wait of the Orca launch", () => {
+  it("worker-launch-waits-ready#AC-1 an orca start returns launch.wait, the tui-idle wait of the terminal of prepare with the same binary", async () => {
+    // EN: Arrange.
+    // RU: Подготовка.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+
+    // EN: Act.
+    // RU: Действие.
+    const run = await start(fixture, B.long, ["--backend", "orca"], fake);
+
+    // EN: Assert: the wait is part of the result and the start itself runs no Orca launch command.
+    // RU: Проверка: ожидание входит в результат, а сам запуск не выполняет команд запуска Orca.
+    expect(run.code, run.stderr).toBe(0);
+    const launch = field(resultOf(run), "launch");
+    const wait = launch["wait"];
+    expect(Array.isArray(wait)).toBe(true);
+    expect((wait as string[]).slice(0, WAIT_PREFIX.length)).toEqual([
+      ...WAIT_PREFIX,
+    ]);
+    expect((launch["prepare"] as string[])[0]).toBe("orca-ide");
+    expect(launchCalls(fake)).toEqual([]);
+    expect(
+      fake
+        .orcaCalls()
+        .filter((call) => call[1] === "terminal" && call[2] === "wait"),
+    ).toEqual([]);
+  });
+
+  it("worker-launch-waits-ready#AC-3 the printed launch steps list prepare, wait and launch in this order", async () => {
+    // EN: Arrange: the same dry run once as JSON and once as text.
+    // RU: Подготовка: один и тот же пробный запуск как JSON и как текст.
+    const fixture = makeRunFixture();
+    const fake = makeFakeExec(fixture);
+    const json = await start(
+      fixture,
+      B.long,
+      ["--backend", "orca", "--dry-run"],
+      fake,
+    );
+    expect(json.code, json.stderr).toBe(0);
+    const launch = field(resultOf(json), "launch");
+
+    // EN: Act.
+    // RU: Действие.
+    const text = await runRun(
+      fixture,
+      ["start", B.long, "--backend", "orca", "--dry-run"],
+      { exec: fake.exec, env: cleanEnv() },
+    );
+
+    // EN: Assert: one wait line with the wait argv of the result, after prepare and before launch.
+    // RU: Проверка: одна строка ожидания с argv ожидания из результата, после prepare и перед launch.
+    expect(text.code, text.stderr).toBe(0);
+    const lines = text.stdout.split("\n");
+    const prepareAt = lines.findIndex((line) => line.startsWith("prepare: "));
+    const waitLines = lines.filter((line) => line.startsWith("wait: "));
+    const waitAt = lines.findIndex((line) => line.startsWith("wait: "));
+    const launchAt = lines.findIndex((line) => line.startsWith("launch: "));
+    expect(prepareAt, text.stdout).toBeGreaterThanOrEqual(0);
+    expect(waitLines, text.stdout).toHaveLength(1);
+    expect(waitAt, text.stdout).toBeGreaterThan(prepareAt);
+    expect(launchAt, text.stdout).toBeGreaterThan(waitAt);
+    expect(waitLines[0]).toBe(`wait: ${JSON.stringify(launch["wait"])}`);
+    expect((launch["wait"] as string[] | undefined)?.slice(0, 7)).toEqual([
+      ...WAIT_PREFIX,
+    ]);
+  });
+
+  it("worker-launch-waits-ready#AC-1 the bolt-start skill runs the wait between prepare and argv and stops on its timeout", () => {
+    // EN: Arrange: the applied skill and the patch that carries the change.
+    // RU: Подготовка: примененный навык и патч, несущий изменение.
+    const skillFile = join(
+      REPOSITORY_ROOT,
+      ".specsmd",
+      "aidlc",
+      "skills",
+      "construction",
+      "bolt-start.md",
+    );
+    const patchFile = join(
+      REPOSITORY_ROOT,
+      "third_party",
+      "specsmd",
+      "patches",
+      "worker-launch-ready.patch",
+    );
+
+    // EN: Act.
+    // RU: Действие.
+    const item = orcaItemOf(readFileSync(skillFile, "utf8"));
+    const patch = existsSync(patchFile) ? readFileSync(patchFile, "utf8") : "";
+
+    // EN: Assert: the item runs `launch.wait` before `launch.argv`, names the timeout and stops on it; the patch
+    // EN: changes bolt-start.md with an added line that names `launch.wait`.
+    // RU: Проверка: пункт выполняет `launch.wait` до `launch.argv`, называет тайм-аут и останавливается на нем; патч
+    // RU: меняет bolt-start.md добавленной строкой с `launch.wait`.
+    expect(item).toContain("launch.prepare");
+    expect(item).toContain("launch.wait");
+    expect(item.indexOf("launch.prepare")).toBeLessThan(
+      item.indexOf("launch.wait"),
+    );
+    expect(item.indexOf("launch.wait")).toBeLessThan(
+      item.lastIndexOf("launch.argv"),
+    );
+    expect(item).toMatch(/time[sd]? ?out/i);
+    expect(item).toMatch(/\bstop/i);
+    expect(existsSync(patchFile), patchFile).toBe(true);
+    expect(patch).toContain(".specsmd/aidlc/skills/construction/bolt-start.md");
+    expect(
+      patch
+        .split("\n")
+        .some((line) => line.startsWith("+") && line.includes("launch.wait")),
+    ).toBe(true);
   });
 });

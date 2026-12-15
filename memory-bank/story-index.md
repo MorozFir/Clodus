@@ -410,3 +410,62 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [x] **memory-practice-pointers.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-guide-44ef99e2`): those files reduced to pointers to the documentation and the settings that now carry the practice - Should
 - [x] **parallel-execution-guide.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-guide-44ef99e2`): bilingual pages on parallel execution, the human interface, their settings and the process metrics - Must
 - [x] **project-rules-update.md** ✅ GENERATED (methodology-docs, bolt `methodology-docs-skills-44ef99e2`): CLAUDE.md sections 3-4 and `memory-bank/git.yaml` to describe the topic branch of the coordinator terminal, - Must
+
+### harness-guards-6d7e2dab / tool-guards
+- [ ] **mcp-policy-file.md** ✅ GENERATED (tool-guards, bolt `tool-guards-mcp-policy-6d7e2dab`): a reviewed list of read-only MCP tools
+- [ ] **mcp-write-denied.md** ✅ GENERATED (tool-guards, bolt `tool-guards-mcp-policy-6d7e2dab`): an unlisted MCP tool refused in every mode
+- [ ] **mcp-guard-fails-closed.md** ✅ GENERATED (tool-guards, bolt `tool-guards-mcp-policy-6d7e2dab`): any failure of the rule to end in a deny
+- [ ] **mcp-one-shot-grant.md** ✅ GENERATED (tool-guards, bolt `tool-guards-mcp-grant-6d7e2dab`): to allow one denied call from my terminal
+- [ ] **check-config-protected.md** ✅ GENERATED (tool-guards, bolt `tool-guards-config-protection-6d7e2dab`): role runs unable to weaken linters
+
+### harness-guards-6d7e2dab / integration-suite
+- [ ] **suite-configuration.md** ✅ GENERATED (integration-suite, bolt `integration-suite-run-6d7e2dab`): the suite configured as argument arrays
+- [ ] **suite-after-integrate.md** ✅ GENERATED (integration-suite, bolt `integration-suite-run-6d7e2dab`): the suite run on each merge
+- [ ] **suite-before-finish.md** ✅ GENERATED (integration-suite, bolt `integration-suite-run-6d7e2dab`): `intent finish` refused without a green tip
+- [ ] **suite-skip-human-only.md** ✅ GENERATED (integration-suite, bolt `integration-suite-run-6d7e2dab`): a recorded way to skip the suite
+
+### harness-guards-6d7e2dab / commit-scans
+- [ ] **shared-secret-rules.md** ✅ GENERATED (commit-scans, bolt `commit-scans-secrets-6d7e2dab`): one source of secret rules
+- [ ] **staged-secret-refused.md** ✅ GENERATED (commit-scans, bolt `commit-scans-secrets-6d7e2dab`): a secret refused before the commit exists
+- [ ] **gitleaks-optional.md** ✅ GENERATED (commit-scans, bolt `commit-scans-secrets-6d7e2dab`): `gitleaks` used when installed
+- [ ] **invisible-unicode-refused.md** ✅ GENERATED (commit-scans, bolt `commit-scans-content-6d7e2dab`): hidden characters refused in agent files
+- [ ] **personal-path-refused.md** ✅ GENERATED (commit-scans, bolt `commit-scans-content-6d7e2dab`): personal paths refused in public files
+
+### harness-guards-6d7e2dab / cost-visibility
+- [ ] **bolt-cost-warning.md** ✅ GENERATED (cost-visibility, bolt `cost-visibility-reporting-6d7e2dab`): a warning when a bolt crosses its threshold
+- [ ] **cache-metrics-report.md** ✅ GENERATED (cost-visibility, bolt `cost-visibility-reporting-6d7e2dab`): cache hit rate in the report
+
+### harness-guards-6d7e2dab / approval-binding
+- [ ] **checkpoint-digest.md** ✅ GENERATED (approval-binding, bolt `approval-binding-digest-6d7e2dab`): an approval tied to what I reviewed
+- [ ] **question-artifact-digest.md** ✅ GENERATED (approval-binding, bolt `approval-binding-digest-6d7e2dab`): a stale answer refused
+
+### harness-guards-6d7e2dab / supply-chain
+- [ ] **third-party-notices-scope.md** ✅ GENERATED (supply-chain, bolt `supply-chain-notices-6d7e2dab`): ECC recorded before any text is adapted
+- [ ] **stale-statements.md** ✅ GENERATED (supply-chain, bolt `supply-chain-notices-6d7e2dab`): documents that match the repository
+- [ ] **dependency-audit-target.md** ✅ GENERATED (supply-chain, bolt `supply-chain-audit-6d7e2dab`): one command that audits dependencies
+- [ ] **mcp-dependency-review-skill.md** ✅ GENERATED (supply-chain, bolt `supply-chain-audit-6d7e2dab`): a static review of MCP and image references
+- [ ] **compose-digest-pin.md** ✅ GENERATED (supply-chain, bolt `supply-chain-audit-6d7e2dab`): the SearXNG image pinned by digest
+
+### harness-guards-6d7e2dab / guards-docs
+- [ ] **guards-documentation.md** ✅ GENERATED (guards-docs, bolt `guards-docs-sync-6d7e2dab`): every change documented in both languages
+
+### harness-guards-6d7e2dab / worker-launch
+- [ ] **worker-launch-waits-ready.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): the task sent only to a ready agent
+- [ ] **worker-reads-orca-messages.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): `orca orchestration` allowed in the form Orca prints
+- [ ] **worker-worktree-dependencies.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): dependencies installed in my worktree
+- [ ] **worker-profile-basics.md** ✅ GENERATED (worker-launch, bolt `worker-launch-fixes-6d7e2dab`): the plain commands the bolt type needs
+- [ ] **completion-rule-absolute-path.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): the completion script allowed only by an absolute path
+- [ ] **readiness-timeout-reported.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): a readiness timeout reported by real code
+- [ ] **resume-detects-partial-install.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): an interrupted install detected on resume
+- [ ] **green-gate-clean-environment.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): the green gate unaffected by my environment
+- [ ] **launcher-tests-umask.md** ✅ GENERATED (worker-launch, bolt `worker-launch-hardening-6d7e2dab`): launcher tests independent of the umask
+- [ ] **suite-error-rolls-back.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): an error in the suite step handled like a failed suite
+- [ ] **finish-refuses-dirty-pass.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): no pass recorded from a dirty worktree
+- [ ] **continue-uses-topic-suite.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): `--continue` using the suite of the topic branch
+- [ ] **fix-pass-accepts-high.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): any confirmed high or critical finding eligible for the fix pass
+- [ ] **model-runs-merge-without-conflict.md** ✅ GENERATED (integration-suite, bolt `integration-suite-hardening-6d7e2dab`): run records merged without a conflict
+- [ ] **discover-reserved-ids.md** ✅ GENERATED (integration-suite, bolt `integration-suite-discover-stability-6d7e2dab`): model discovery behaves the same for every candidate id
+
+### harness-guards-6d7e2dab / harness-followups
+
+- [ ] **coverage-test-extension.md** ✅ GENERATED (harness-followups, bolt `harness-followups-coverage-test-extension-6d7e2dab`): supported additive supplemental tests after a proven current coverage-only green failure - Must - Draft, created 2026-11-10T18:07:18Z. Path: `memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/coverage-test-extension.md`.

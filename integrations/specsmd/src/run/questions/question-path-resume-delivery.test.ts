@@ -371,15 +371,17 @@ describe("resume of a died Orca ask", () => {
     const key = "3f2c8a9e-1b4d-4c6e-8a7f-0d1e2f3a4b5c";
     const body = workerBody(id);
     writeFiles(root, {
-      [`memory-bank/bolts/${BOLT}/run/questions/${id}.json`]: `${JSON.stringify({
-        id,
-        intent: INTENT,
-        bolt: BOLT,
-        message_id: null,
-        status: "asking",
-        question: body,
-        retry_request: key,
-      })}\n`,
+      [`memory-bank/bolts/${BOLT}/run/questions/${id}.json`]: `${JSON.stringify(
+        {
+          id,
+          intent: INTENT,
+          bolt: BOLT,
+          message_id: null,
+          status: "asking",
+          question: body,
+          retry_request: key,
+        },
+      )}\n`,
     });
     const orca = makeReplayOrca([ANSWERED_ASK]);
 

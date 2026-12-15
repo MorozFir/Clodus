@@ -1,5 +1,6 @@
 // EN: Validation of question fields, shared by `ask`, the Orca import and the subagent result import.
 // RU: Проверка полей вопроса, общая для `ask`, импорта из Orca и импорта результата субагента.
+import { isArtifactDigest } from "./artifact.js";
 import { DECISION_KINDS, isDecisionKind } from "../../autonomy/rules.js";
 import { asRecord, isTime } from "./context.js";
 import {
@@ -29,6 +30,12 @@ export function isSlug(value: unknown): value is string {
  * RU: EC-2, EC-5).
  */
 export function draftProblem(draft: QuestionDraft): string | null {
+  if (
+    "digest" in draft &&
+    (!isArtifactDigest(draft.digest) ||
+      draft.details !== draft.digest.subject.path)
+  )
+    return "invalid artifact digest or subject";
   if (draft.kind !== null && !isDecisionKind(draft.kind)) {
     return `unknown kind ${JSON.stringify(draft.kind)}: expected ${DECISION_KINDS.join("|")} (lowercase)`;
   }
@@ -121,6 +128,12 @@ export function questionFieldsOf(
   ) {
     return null;
   }
+  if (
+    "digest" in record &&
+    (!isArtifactDigest(record["digest"]) ||
+      details !== record["digest"].subject.path)
+  )
+    return null;
   const draft: QuestionDraft = {
     intent,
     kind,
@@ -130,6 +143,7 @@ export function questionFieldsOf(
     options,
     recommendation,
     ...(details === undefined ? {} : { details }),
+    ...(isArtifactDigest(record["digest"]) ? { digest: record["digest"] } : {}),
   };
   if (draftProblem(draft) !== null) {
     return null;

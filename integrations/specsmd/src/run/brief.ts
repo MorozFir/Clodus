@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { subagentCommandPrefix } from "../hook/worker-profile.js";
 import { workerEnvironment } from "./launch.js";
+import { completionCommand } from "./profile.js";
 import { RunConfigError, type Backend } from "./types.js";
 
 // EN: Repository-relative directory of the bolt type definitions.
@@ -117,7 +118,7 @@ function questionLines(backend: Backend): string[] {
 // RU: командой `aidlc-run finish`, которую рабочий никогда не запускает.
 function completionLines(input: BriefInput): string[] {
   const complete = [
-    `- When the last stage is done, complete the bolt record in the worktree with \`node .specsmd/aidlc/scripts/bolt-complete.cjs ${input.bolt}\``,
+    `- When the last stage is done, complete the bolt record in the worktree with \`${completionCommand(input.root, input.bolt)}\``,
     "  and make sure the completion is committed on the bolt branch (`status: complete` in `bolt.md`, commit of stage",
     "  `complete`).",
   ];

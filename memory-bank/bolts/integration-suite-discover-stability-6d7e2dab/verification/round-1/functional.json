@@ -1,0 +1,71 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-discover-stability-6d7e2dab",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "7d6c3b8a82c8a63e52dfd568fba0a5cc513fdad9",
+  "reviewed_tree": "a9cb3ec5b85d793d83bb148195eb8d1c2caca896",
+  "coverage": [
+    { "file": "integrations/specsmd/src/models/discover/candidates.ts", "verdict": "reviewed", "note": "checkCandidateId rejects FORBIDDEN_KEYS; shared by candidate file entries and plain/JSON list parsing (lines 169, 280, 282)" },
+    { "file": "integrations/specsmd/src/models/discover/candidates.test.ts", "verdict": "reviewed", "note": "12 it.each rows plus a valid-lookalike test; assertions check throw path and id" },
+    { "file": "integrations/specsmd/src/models/cli/discover.test.ts", "verdict": "reviewed", "note": "example tests assert exit 5, id in stderr and unchanged snapshot; property oracle excludes reserved ids from the accept branch" },
+    { "file": "integrations/specsmd/src/models/discover/reserved-ids.test.ts", "verdict": "reviewed", "note": "read-back regression guards; not mapped in the traceability block (AC-3 is manual)" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "discover-reserved-ids#AC-1",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/integration-suite-discover-stability-6d7e2dab/vc-03-implementation-notes.md:21-37",
+        "memory-bank/bolts/integration-suite-discover-stability-6d7e2dab/vc-02-test-plan.md:44"
+      ]
+    },
+    {
+      "ref": "discover-reserved-ids#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/models/discover/candidates.ts:145-148",
+        "integrations/specsmd/src/models/discover/discover.ts:97-99",
+        "integrations/specsmd/src/models/discover/candidates.test.ts:310-340",
+        "integrations/specsmd/src/models/cli/discover.test.ts:692-721"
+      ]
+    },
+    {
+      "ref": "discover-reserved-ids#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/integration-suite-discover-stability-6d7e2dab/vc-02-test-plan.md:59",
+        "integrations/specsmd/src/models/config/project.ts:172",
+        "integrations/specsmd/src/models/discover/reserved-ids.test.ts:215-276"
+      ]
+    },
+    {
+      "ref": "discover-reserved-ids#AC-4",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "memory-bank/bolts/integration-suite-discover-stability-6d7e2dab/vc-02-test-plan.md:60",
+        "integrations/specsmd/src/models/cli/discover.test.ts:780-796"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does discover.test.ts pass 20 of 20 consecutive runs on the committed tree?",
+      "why_unresolved": "Manual criterion; the coordinator reports 20 of 20 runs on the working tree and on the committed tree, but no run log was available to me and I did not run tests as instructed."
+    },
+    {
+      "question": "Does the read-back guarantee of AC-3 rely only on scanForbiddenKeys rejecting stored __proto__/constructor/prototype keys?",
+      "why_unresolved": "The plan said readers would also use Object.hasOwn or null-prototype objects where ids become keys; the notes state the catalogue readers are unchanged. Existing hasOwn/Map use at discover.ts:108,111,192 covers lookups I read, but I did not trace every reader. The reserved-ids test accepts either a ModelConfigError or a successful load, so it does not assert that the guard fires."
+    },
+    {
+      "question": "Is the notes statement that test files are unchanged accurate?",
+      "why_unresolved": "The diff against base_commit shows changes to three test files; they were presumably made by the test author before the lock, so the statement is probably about the implementer's own edits. I cannot confirm from the diff alone."
+    },
+    {
+      "question": "Can other prototype-named ids that match the id pattern (for example toString or hasOwnProperty) still produce nondeterministic results in the property test?",
+      "why_unresolved": "Out of scope for this role (edge cases); I saw hasOwn/Map use at the lookups I read but did not audit all key paths. Passing the 20-run evidence suggests no practical flakiness."
+    }
+  ]
+}
