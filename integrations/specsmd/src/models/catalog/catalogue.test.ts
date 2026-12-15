@@ -55,6 +55,7 @@ describe("built-in catalogue", () => {
     expect(Object.keys(catalogue.clients).sort()).toEqual([
       "claude-code",
       "codex",
+      "opencode",
     ]);
   });
 

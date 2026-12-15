@@ -1,6 +1,6 @@
 // EN: Typed shapes of the model configuration layers (field names follow the YAML keys of design 2.2-2.4).
 // RU: Типизированные формы слоев конфигурации моделей (имена полей совпадают с ключами YAML из дизайна 2.2-2.4).
-import type { Complexity, Effort, Tier } from "./scales.js";
+import type { ClientTier, Complexity, Effort, Tier } from "./scales.js";
 
 export type OnUnavailable = "nearest-higher" | "nearest-lower" | "fail";
 export type ExecutorChoice = "auto" | "orca" | "subagent";
@@ -26,13 +26,20 @@ export interface ClientDescriptor {
   readonly native_model_kind?: string;
   readonly list_command: readonly string[] | null;
   readonly probe_command?: readonly string[];
+  // EN: Discovery keeps only listed ids matching this regular expression and records them under `list_tier`.
+  // RU: Обнаружение оставляет только перечисленные идентификаторы, подходящие под это регулярное выражение, и записывает их в `list_tier`.
+  readonly list_filter?: string;
+  readonly list_tier?: ClientTier;
+  // EN: `json-events`: the probe stdout is JSON lines and an `error` event fails the probe even with exit code 0.
+  // RU: `json-events`: stdout проверки - строки JSON, событие `error` проваливает проверку даже при коде 0.
+  readonly probe_format?: "json-events";
 }
 
 // EN: Model data of one client in the project or personal layer.
 // RU: Данные о моделях одного клиента в слое проекта или персональном слое.
 export interface ClientProfile {
   readonly discovered_at?: string;
-  readonly tiers: Readonly<Partial<Record<Tier, TierCandidates>>>;
+  readonly tiers: Readonly<Partial<Record<ClientTier, TierCandidates>>>;
   readonly effort?: EffortMap;
   readonly models?: Readonly<Record<string, ModelProvenance>>;
 }

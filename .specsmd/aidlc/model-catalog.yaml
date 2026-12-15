@@ -26,6 +26,16 @@ clients:
     orca_agent: codex
     list_command: null
     probe_command: [codex, exec, -m, "{model}", "Reply with: ok"]
+  # EN: Free models only: discovery keeps ids matching list_filter in tier `free`; no effort mapping, no subagents.
+  # RU: Только бесплатные модели: обнаружение оставляет идентификаторы по list_filter в уровне `free`; без отображения усилия и субагентов.
+  opencode:
+    executor_kinds: [orca]
+    orca_agent: opencode
+    list_command: [opencode, models]
+    list_filter: "^opencode/.+-free$"
+    list_tier: free
+    probe_command: [opencode, run, -m, "{model}", --format, json, "Reply with: ok"]
+    probe_format: json-events
 
 stages:
   master.route: { tier: fast, effort: low, interactive: true }

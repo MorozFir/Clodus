@@ -40,6 +40,12 @@ models:
     rationale: score 7 (2+1+2+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/opencode-client-profile-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-opencode-client-profile-5036d961
+  base_commit: a59d1c45162d23bde0faa88a7353147f62ac7a2c
 ---
 
 # Bolt: opencode-client-profile-5036d961

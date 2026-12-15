@@ -5,6 +5,11 @@ export type Tier = "fast" | "standard" | "deep";
 export type Effort = "low" | "medium" | "high" | "max";
 export type Complexity = "low" | "medium" | "high";
 
+// EN: Tier of a client profile: a stage tier or `free`, the tier of models that cost nothing; stages never resolve to it.
+// RU: Уровень профиля клиента: уровень стадии или `free` - уровень бесплатных моделей; стадии на него не разрешаются.
+export const FREE_TIER = "free";
+export type ClientTier = Tier | typeof FREE_TIER;
+
 // EN: Ordered low -> high.
 // RU: Порядок от низкого к высокому.
 export const TIERS: readonly Tier[] = ["fast", "standard", "deep"];
