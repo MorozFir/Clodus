@@ -593,9 +593,9 @@ function arithmeticSubstitutions(
 // RU: Константы с основанием в арифметике (`16#gh`, `36#git`): символы после `#` не являются словами.
 const BASE_CONSTANT = /(?<![A-Za-z0-9_])[0-9]{1,2}#[A-Za-z0-9@_]*/g;
 
-// EN: A `git` or `gh` word: the names whose invocation the git rules judge.
-// RU: Слово `git` или `gh`: имена, вызовы которых оценивают правила git.
-const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh)(?![A-Za-z0-9_])/;
+// EN: A `git`, `gh` or `glab` word: the names whose invocation the git rules judge.
+// RU: Слово `git`, `gh` или `glab`: имена, вызовы которых оценивают правила git.
+const GIT_WORD = /(?:^|[^A-Za-z0-9_])(?:git|gh|glab)(?![A-Za-z0-9_])/;
 
 // EN: Whether the text holds a `git` or `gh` word as the shell reads it: backslash-newline pairs (line continuation)
 // EN: are deleted first, then quotes and backslashes are removed, so `g"i"t`, `g\it` and `g\<newline>it` count as `git`.

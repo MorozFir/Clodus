@@ -5,7 +5,9 @@
 // RU: Единый предикат вида решения `push-mr`, общий для правила хука `human-only` и `aidlc-run decide-allowed`:
 // RU: `aidlc-git publish --intent <id> --confirm` и `aidlc-git pr merge --intent <id> --confirm` делегируются основной
 // RU: сессии намерения уровня `autonomous` с допустимой целевой веткой; любая другая команда push-mr остается за человеком.
-import { NotImplementedError } from "../metrics/types.js";
+import { GitConfigError, loadGitConfig } from "../git/config/config.js";
+import { readRequirements } from "./level.js";
+import { resolveTrustedLevel } from "./trusted-root.js";
 
 /**
  * EN: Who runs the command: the main session, a process under a worker `AIDLC_ROLE`, or a role run (`agentId`).
@@ -36,13 +38,16 @@ export type PushMrCommand =
   | "glab mr merge";
 
 /**
- * EN: Input of `decidePublish`: repository root, caller and the invocation.
- * RU: Вход `decidePublish`: корень репозитория, вызывающий и вызов.
+ * EN: Input of `decidePublish`: repository root, caller and the invocation; `intent`, when given, is the intent the
+ * EN: decision is asked for, and a command naming another intent stays with the human.
+ * RU: Вход `decidePublish`: корень репозитория, вызывающий и вызов; `intent`, если задан, - намерение, для которого
+ * RU: запрашивается решение, и команда, называющая другое намерение, остается за человеком.
  */
 export interface PublishRequest {
   readonly root: string;
   readonly caller: PublishCaller;
   readonly invocation: PublishInvocation;
+  readonly intent?: string;
 }
 
 /**
@@ -55,24 +60,390 @@ export interface PublishDecision {
   readonly reason: string;
 }
 
+// EN: Rule of a delegated push-mr command and of one that stays with the human.
+// RU: Правило делегированной команды push-mr и команды, остающейся за человеком.
+export const DELEGATED_PUSH_MR_RULE = "autonomous.push-mr";
+export const HUMAN_PUSH_MR_RULE = "always-human.push-mr";
+
 /**
- * EN: Name of the push-mr command of an invocation, or `null` when the invocation is not a push-mr command.
- * RU: Имя команды push-mr вызова либо `null`, если вызов не является командой push-mr.
+ * EN: Program word of `aidlc-git`: the bare name, a path to it, or its `.js` / `.ts` script.
+ * RU: Слово программы `aidlc-git`: голое имя, путь к нему или его скрипт `.js` / `.ts`.
+ */
+export const AIDLC_GIT_WORD = /^aidlc-git(?:\.js|\.ts)?$/;
+
+const NODE_WORDS = new Set(["node", "nodejs"]);
+const DYNAMIC_TEXT = /[$`]/;
+const INTENT_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// EN: Global options of git(1) that take the next word as their value.
+// RU: Глобальные опции git(1), принимающие следующее слово как значение.
+const GIT_VALUE_OPTIONS = new Set([
+  "-C",
+  "-c",
+  "--git-dir",
+  "--work-tree",
+  "--namespace",
+  "--super-prefix",
+  "--config-env",
+  "--attr-source",
+  "--shallow-file",
+]);
+
+// EN: Actions of `gh pr` and `glab mr` that create or merge, with their aliases.
+// RU: Действия `gh pr` и `glab mr`, создающие или сливающие, вместе с псевдонимами.
+const CREATE_ACTIONS = new Set(["create", "new"]);
+const MERGE_ACTION = "merge";
+
+const baseName = (word: string): string =>
+  word.slice(word.lastIndexOf("/") + 1);
+
+/**
+ * EN: The push-mr tool a simple command runs and its arguments: `git`, `gh` and `glab` by name or path, `aidlc-git` by
+ * EN: name, path or script, also as the script of `node` / `nodejs`; `null` for any other program.
+ * RU: Инструмент push-mr, который запускает простая команда, и его аргументы: `git`, `gh` и `glab` по имени или пути,
+ * RU: `aidlc-git` по имени, пути или скрипту, а также как скрипт `node` / `nodejs`; `null` для любой другой программы.
+ */
+export function invocationOfWords(
+  words: readonly string[],
+): PublishInvocation | null {
+  const first = baseName(words[0] ?? "");
+  if (first === "git" || first === "gh" || first === "glab") {
+    return { tool: first, args: words.slice(1) };
+  }
+  if (AIDLC_GIT_WORD.test(first)) {
+    return { tool: "aidlc-git", args: words.slice(1) };
+  }
+  if (NODE_WORDS.has(first) && AIDLC_GIT_WORD.test(baseName(words[1] ?? ""))) {
+    return { tool: "aidlc-git", args: words.slice(2) };
+  }
+  return null;
+}
+
+// EN: Subcommand of git after its global options.
+// RU: Подкоманда git после ее глобальных опций.
+function gitSubcommand(args: readonly string[]): string {
+  let position = 0;
+  while (position < args.length) {
+    const arg = args[position] ?? "";
+    if (GIT_VALUE_OPTIONS.has(arg)) {
+      position += 2;
+    } else if (arg.startsWith("-")) {
+      position += 1;
+    } else {
+      return arg;
+    }
+  }
+  return "";
+}
+
+// EN: Positional words of `gh` / `glab`; the value of `-R` / `--repo` is skipped.
+// RU: Позиционные слова `gh` / `glab`; значение `-R` / `--repo` пропускается.
+function hostPositional(args: readonly string[]): string[] {
+  const positional: string[] = [];
+  for (let position = 0; position < args.length; position += 1) {
+    const arg = args[position] ?? "";
+    if (arg === "-R" || arg === "--repo") {
+      position += 1;
+    } else if (!arg.startsWith("-")) {
+      positional.push(arg);
+    }
+  }
+  return positional;
+}
+
+// EN: `create` or `merge` action of `<group> <action>` at any position: the value of an unknown option may come first.
+// RU: Действие `create` или `merge` пары `<group> <action>` в любой позиции: впереди может стоять значение неизвестной
+// RU: опции.
+function hostAction(
+  args: readonly string[],
+  group: string,
+): "create" | "merge" | null {
+  const positional = hostPositional(args);
+  for (const [at, word] of positional.entries()) {
+    const next = positional[at + 1] ?? "";
+    if (word !== group) {
+      continue;
+    }
+    if (CREATE_ACTIONS.has(next)) {
+      return "create";
+    }
+    if (next === MERGE_ACTION) {
+      return "merge";
+    }
+  }
+  return null;
+}
+
+// EN: Positional words of `aidlc-git` arguments (words that do not start with `-`).
+// RU: Позиционные слова аргументов `aidlc-git` (слова, не начинающиеся с `-`).
+const operands = (args: readonly string[]): string[] =>
+  args.filter((arg) => !arg.startsWith("-"));
+
+const hasConfirm = (args: readonly string[]): boolean =>
+  args.some((arg) => arg === "--confirm" || arg.startsWith("--confirm="));
+
+/**
+ * EN: Name of the push-mr command of an invocation, or `null` when the invocation is not a push-mr command. An
+ * EN: `aidlc-git publish` or `pr merge` without `--confirm` is a dry run and not a push-mr command.
+ * RU: Имя команды push-mr вызова либо `null`, если вызов не является командой push-mr. `aidlc-git publish` или
+ * RU: `pr merge` без `--confirm` - пробный запуск, а не команда push-mr.
  */
 export function classifyPublishInvocation(
   invocation: PublishInvocation,
 ): PushMrCommand | null {
-  void invocation;
-  throw new NotImplementedError("classifyPublishInvocation");
+  const { tool, args } = invocation;
+  if (tool === "git") {
+    return gitSubcommand(args) === "push" ? "git push" : null;
+  }
+  if (tool === "gh" || tool === "glab") {
+    const action = hostAction(args, tool === "gh" ? "pr" : "mr");
+    if (action === null) {
+      return null;
+    }
+    return tool === "gh" ? `gh pr ${action}` : `glab mr ${action}`;
+  }
+  if (!hasConfirm(args)) {
+    return null;
+  }
+  const [first, second] = operands(args);
+  if (first === "publish") {
+    return "aidlc-git publish --confirm";
+  }
+  if (first === "pr" && second === MERGE_ACTION) {
+    return "aidlc-git pr merge --confirm";
+  }
+  return null;
+}
+
+// EN: The intent of a delegable form, or the reason the invocation is not one.
+// RU: Намерение делегируемой формы либо причина, по которой вызов ею не является.
+type IntentForm =
+  | { readonly ok: true; readonly intent: string }
+  | { readonly ok: false; readonly reason: string };
+
+const DELEGABLE_FORMS =
+  "aidlc-git publish --intent <id> --confirm and aidlc-git pr merge --intent <id> --confirm";
+
+/**
+ * EN: Reads the delegable forms exactly: `publish` or `pr merge` as the command path, then one `--intent <id>` (or
+ * EN: `--intent=<id>`) with a static intent id and one `--confirm`, and no other word.
+ * RU: Читает делегируемые формы строго: путь команды `publish` или `pr merge`, затем один `--intent <id>` (или
+ * RU: `--intent=<id>`) со статическим идентификатором намерения и один `--confirm`, и никаких других слов.
+ */
+function intentForm(name: PushMrCommand, args: readonly string[]): IntentForm {
+  const isPublish = name === "aidlc-git publish --confirm";
+  const path = isPublish ? ["publish"] : ["pr", MERGE_ACTION];
+  const pathLength = path.length;
+  const shown = name.replace(" --confirm", "");
+  if (path.some((word, at) => args[at] !== word)) {
+    return {
+      ok: false,
+      reason: `${shown} is not given as the command path; only ${DELEGABLE_FORMS} are delegated`,
+    };
+  }
+  if (
+    args.some(
+      (arg) =>
+        arg === "--release" ||
+        arg === "--hotfix" ||
+        arg.startsWith("--release=") ||
+        arg.startsWith("--hotfix="),
+    )
+  ) {
+    return {
+      ok: false,
+      reason:
+        "aidlc-git publish --release and --hotfix stay with the developer at every autonomy level",
+    };
+  }
+  const intents: string[] = [];
+  let confirms = 0;
+  const rest = args.slice(pathLength);
+  for (let position = 0; position < rest.length; position += 1) {
+    const arg = rest[position] ?? "";
+    if (arg === "--confirm") {
+      confirms += 1;
+    } else if (arg === "--intent") {
+      intents.push(rest[position + 1] ?? "");
+      position += 1;
+    } else if (arg.startsWith("--intent=")) {
+      intents.push(arg.slice("--intent=".length));
+    } else {
+      return {
+        ok: false,
+        reason: `the word ${JSON.stringify(arg)} is not part of ${DELEGABLE_FORMS}, which alone are delegated`,
+      };
+    }
+  }
+  const [intent] = intents;
+  if (intent === undefined) {
+    return {
+      ok: false,
+      reason: `${shown} without --intent <id> is not delegated; only ${DELEGABLE_FORMS} are`,
+    };
+  }
+  if (intents.length > 1) {
+    return {
+      ok: false,
+      reason: `--intent is given ${String(intents.length)} times; one static intent id is required`,
+    };
+  }
+  if (confirms !== 1) {
+    return {
+      ok: false,
+      reason: "--confirm is given more than once",
+    };
+  }
+  if (DYNAMIC_TEXT.test(intent)) {
+    return {
+      ok: false,
+      reason: `the --intent value ${JSON.stringify(intent)} is not a static literal and is known only when the shell runs`,
+    };
+  }
+  if (!INTENT_ID.test(intent)) {
+    return {
+      ok: false,
+      reason: `the --intent value ${JSON.stringify(intent)} is not an intent id`,
+    };
+  }
+  return { ok: true, intent };
+}
+
+const human = (reason: string): PublishDecision => ({
+  allowed: false,
+  rule: HUMAN_PUSH_MR_RULE,
+  reason,
+});
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+// EN: Target branch of the intent from `git.target_branch` of its `requirements.md` under `root`, or the reason it
+// EN: cannot be read.
+// RU: Целевая ветка намерения из `git.target_branch` его `requirements.md` внутри `root` либо причина, по которой ее
+// RU: нельзя прочитать.
+async function intentTarget(
+  root: string,
+  intent: string,
+): Promise<{ target: string } | { problem: string }> {
+  let requirements: Awaited<ReturnType<typeof readRequirements>>;
+  try {
+    requirements = await readRequirements(root, intent);
+  } catch (error) {
+    return { problem: messageOf(error) };
+  }
+  const git = requirements.document?.get("git");
+  if (git === undefined || git === null) {
+    return { problem: `${requirements.file} has no git: block` };
+  }
+  if (typeof git !== "object" || Array.isArray(git)) {
+    return { problem: `${requirements.file}: key git: must be a mapping` };
+  }
+  const target = (git as Record<string, unknown>)["target_branch"];
+  if (typeof target !== "string" || target.trim() === "") {
+    return {
+      problem: `${requirements.file}: key git.target_branch: must be a branch name`,
+    };
+  }
+  return { target };
 }
 
 /**
- * EN: Decision on a push-mr invocation; fails closed on an unreadable level, target or `memory-bank/git.yaml`.
- * RU: Решение по вызову push-mr; при нечитаемом уровне, цели или `memory-bank/git.yaml` - отказ.
+ * EN: Decision on a push-mr invocation; fails closed on an unreadable level, target or `memory-bank/git.yaml`. Only the
+ * EN: two delegable forms from the main session of an intent at level `autonomous` are allowed, and only when the
+ * EN: target branch of the intent is not a protected branch other than `target_branch` of `memory-bank/git.yaml`. The
+ * EN: level is the trusted level of the work tree (`resolveTrustedLevel`); the target and the configuration are read in
+ * EN: the coordinator work tree it names.
+ * RU: Решение по вызову push-mr; при нечитаемом уровне, цели или `memory-bank/git.yaml` - отказ. Разрешены только две
+ * RU: делегируемые формы из основной сессии намерения уровня `autonomous` и только если целевая ветка намерения не
+ * RU: является защищенной веткой, отличной от `target_branch` из `memory-bank/git.yaml`. Уровень - доверенный уровень
+ * RU: рабочего дерева (`resolveTrustedLevel`); цель и конфигурация читаются в названном им рабочем дереве координатора.
  */
-export function decidePublish(
+export async function decidePublish(
   request: PublishRequest,
 ): Promise<PublishDecision> {
-  void request;
-  return Promise.reject(new NotImplementedError("decidePublish"));
+  const { root, caller, invocation } = request;
+  const name = classifyPublishInvocation(invocation);
+  if (name === null) {
+    return human(
+      `${invocation.tool} ${invocation.args.join(" ")} is not a push-mr command`,
+    );
+  }
+  if (
+    name !== "aidlc-git publish --confirm" &&
+    name !== "aidlc-git pr merge --confirm"
+  ) {
+    return human(`${name} stays with the developer at every autonomy level`);
+  }
+  if (caller !== "main") {
+    return human(
+      `${name} is not run by ${caller === "worker" ? "a process under a worker role" : "a role run"}; only the main session of the intent may be delegated it`,
+    );
+  }
+  const form = intentForm(name, invocation.args);
+  if (!form.ok) {
+    return human(form.reason);
+  }
+  const { intent } = form;
+  if (request.intent !== undefined && request.intent !== intent) {
+    return human(
+      `the command names intent ${intent}, while the decision is asked for intent ${request.intent}`,
+    );
+  }
+  let trusted: Awaited<ReturnType<typeof resolveTrustedLevel>>;
+  try {
+    trusted = await resolveTrustedLevel(root, intent);
+  } catch (error) {
+    return human(
+      `the autonomy level of intent ${intent} cannot be read: ${messageOf(error)}`,
+    );
+  }
+  if (trusted.status === "fail-closed") {
+    return human(
+      `the autonomy level of intent ${intent} cannot be read: ${trusted.reason}`,
+    );
+  }
+  if (trusted.level !== "autonomous") {
+    return human(
+      `intent ${intent} is at level ${trusted.level}; level autonomous of the intent lets its main session run ${DELEGABLE_FORMS}`,
+    );
+  }
+  const base = trusted.coordinatorRoot;
+  if (base === null) {
+    return human(
+      `the topic worktree of intent ${intent} is not known, so its target branch cannot be read from a trusted work tree`,
+    );
+  }
+  const target = await intentTarget(base, intent);
+  if ("problem" in target) {
+    return human(
+      `the target branch of intent ${intent} cannot be read: ${target.problem}`,
+    );
+  }
+  let protectedBranches: readonly string[];
+  let configured: string;
+  try {
+    const config = await loadGitConfig(base);
+    protectedBranches = config.protected_branches;
+    configured = config.target_branch;
+  } catch (error) {
+    const problem =
+      error instanceof GitConfigError
+        ? error.problems.join("; ")
+        : messageOf(error);
+    return human(`memory-bank/git.yaml cannot be read: ${problem}`);
+  }
+  if (
+    protectedBranches.includes(target.target) &&
+    target.target !== configured
+  ) {
+    return human(
+      `the target branch ${target.target} of intent ${intent} is protected and differs from target_branch ${configured} of memory-bank/git.yaml; delivery to ${target.target} stays with the developer`,
+    );
+  }
+  return {
+    allowed: true,
+    rule: DELEGATED_PUSH_MR_RULE,
+    reason: `intent ${intent} is at level autonomous and its target branch ${target.target} is allowed`,
+  };
 }

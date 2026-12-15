@@ -13,6 +13,11 @@ import {
 } from "../hook/bash-rules.js";
 import { parseCommandLine } from "../hook/shell.js";
 import {
+  classifyPublishInvocation,
+  invocationOfWords,
+  type PublishInvocation,
+} from "./publish-policy.js";
+import {
   classifyGateCommand,
   GATE_DECISION_COMMANDS,
   type DecisionCommand,
@@ -20,83 +25,66 @@ import {
   type GateDecisionCommand,
 } from "./rules.js";
 
-// EN: Result of classifying a command line.
-// RU: Результат классификации командной строки.
+// EN: Result of classifying a command line; a push-mr decision also carries the invocation it was read from.
+// RU: Результат классификации командной строки; решение push-mr несет также вызов, из которого оно прочитано.
 export type CommandLineClass =
-  | { readonly status: "decision"; readonly value: DecisionCommand }
+  | {
+      readonly status: "decision";
+      readonly value: DecisionCommand;
+      readonly invocation?: PublishInvocation;
+    }
   | { readonly status: "none" }
   | { readonly status: "multiple"; readonly commands: readonly string[] }
   | { readonly status: "invalid"; readonly reason: string }
   | { readonly status: "unreadable"; readonly reason: string };
 
-const baseName = (word: string): string =>
-  word.slice(word.lastIndexOf("/") + 1);
-
-// EN: Global options of git that take a separate value.
-// RU: Глобальные опции git, принимающие отдельное значение.
-const GIT_VALUE_OPTIONS = new Set([
-  "-C",
-  "-c",
-  "--git-dir",
-  "--work-tree",
-  "--namespace",
-  "--super-prefix",
-  "--config-env",
-]);
-
-// EN: Subcommand of a git invocation after its global options.
-// RU: Подкоманда вызова git после его глобальных опций.
-function gitSubcommand(args: readonly string[]): string {
-  let position = 0;
-  while (position < args.length) {
-    const arg = args[position] ?? "";
-    if (GIT_VALUE_OPTIONS.has(arg)) {
-      position += 2;
-    } else if (arg.startsWith("-")) {
-      position += 1;
-    } else {
-      return arg;
-    }
-  }
-  return "";
-}
-
 const isGateDecisionCommand = (name: string): name is GateDecisionCommand =>
   (GATE_DECISION_COMMANDS as readonly string[]).includes(name);
 
-// EN: `git push` and `gh pr create` are push-mr decisions.
-// RU: `git push` и `gh pr create` - решения push-mr.
-function pushCommand(words: readonly string[]): DecisionCommand | null {
-  const name = baseName(words[0] ?? "");
-  const args = words.slice(1);
-  if (name === "git" && gitSubcommand(args) === "push") {
-    return pushDecision("git push");
-  }
-  if (name === "gh") {
-    const [group, action] = args.filter((arg) => !arg.startsWith("-"));
-    if (group === "pr" && action === "create") {
-      return pushDecision("gh pr create");
-    }
-  }
-  return null;
+// EN: A decision found in the line; a push-mr decision carries its invocation.
+// RU: Решение, найденное в строке; решение push-mr несет свой вызов.
+interface FoundDecision {
+  readonly value: DecisionCommand;
+  readonly invocation?: PublishInvocation;
 }
 
-const pushDecision = (command: string): DecisionCommand => ({
-  command,
-  kind: "push-mr",
-  isProceduralAllowed: false,
-  isBudgetRaise: false,
-  bolt: null,
-});
+// EN: A push-mr decision found in a simple command, with its invocation.
+// RU: Решение push-mr, найденное в простой команде, вместе с его вызовом.
+interface PushFound extends FoundDecision {
+  readonly invocation: PublishInvocation;
+}
+
+// EN: The seven push-mr commands (`classifyPublishInvocation`) in the launcher forms of `invocationOfWords`.
+// RU: Семь команд push-mr (`classifyPublishInvocation`) в формах запуска `invocationOfWords`.
+function pushCommand(words: readonly string[]): PushFound | null {
+  const invocation = invocationOfWords(words);
+  if (invocation === null) {
+    return null;
+  }
+  const name = classifyPublishInvocation(invocation);
+  if (name === null) {
+    return null;
+  }
+  return {
+    value: {
+      command: name,
+      kind: "push-mr",
+      isProceduralAllowed: false,
+      isBudgetRaise: false,
+      bolt: null,
+    },
+    invocation,
+  };
+}
 
 /**
- * EN: Classifies a command line: exactly one human-decision command (`aidlc-gate` in any launcher form, `git push`,
- * EN: `gh pr create`) gives `decision`; none gives `none`; more than one gives `multiple` (one decision per call); a
- * EN: `conflict resolve` without a static resolution gives `invalid`; a line whose gate command cannot be read (see
- * EN: `findGateInvocations`, plus arguments supplied or expanded at run time without a literal decision command) gives
- * EN: `unreadable`.
- * RU: Классифицирует командную строку: ровно одна команда решения человека (`aidlc-gate` в любой форме запуска,
- * RU: `git push`, `gh pr create`) дает `decision`; ни одной - `none`; больше одной - `multiple` (одно решение на вызов);
+ * EN: Classifies a command line: exactly one human-decision command (`aidlc-gate` in any launcher form or one of the
+ * EN: seven push-mr commands) gives `decision`; none gives `none`; more than one gives `multiple` (one decision per
+ * EN: call); a `conflict resolve` without a static resolution gives `invalid`; a line whose gate command cannot be read
+ * EN: (see `findGateInvocations`, plus arguments supplied or expanded at run time without a literal decision command)
+ * EN: gives `unreadable`.
+ * RU: Классифицирует командную строку: ровно одна команда решения человека (`aidlc-gate` в любой форме запуска или одна
+ * RU: из семи команд push-mr) дает `decision`; ни одной - `none`; больше одной - `multiple` (одно решение на вызов);
  * RU: `conflict resolve` без статической резолюции дает `invalid`; строка, команду ворот которой нельзя прочитать (см.
  * RU: `findGateInvocations`, а также аргументы, добавляемые или раскрываемые при запуске без литеральной команды
  * RU: решения), дает `unreadable`.
@@ -124,7 +112,7 @@ export function classifyCommandLine(text: string): CommandLineClass {
       reason: `the decision of the command cannot be determined: ${scan.reason}`,
     };
   }
-  const found: DecisionCommand[] = [];
+  const found: FoundDecision[] = [];
   for (const invocation of scan.invocations) {
     const name = humanOnlyCommand(invocation.args);
     if (name === null) {
@@ -152,7 +140,7 @@ export function classifyCommandLine(text: string): CommandLineClass {
     if (!result.ok) {
       return { status: "invalid", reason: result.reason };
     }
-    found.push(result.value);
+    found.push({ value: result.value });
   }
   for (const simple of parsed.commands) {
     const push = pushCommand(simple.words);
@@ -167,10 +155,12 @@ export function classifyCommandLine(text: string): CommandLineClass {
   if (found.length > 1) {
     return {
       status: "multiple",
-      commands: found.map((item) => item.command),
+      commands: found.map((item) => item.value.command),
     };
   }
-  return { status: "decision", value: first };
+  return first.invocation === undefined
+    ? { status: "decision", value: first.value }
+    : { status: "decision", value: first.value, invocation: first.invocation };
 }
 
 /**
