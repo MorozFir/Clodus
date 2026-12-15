@@ -259,6 +259,7 @@ export async function loadBolt(
     models: {
       complexity: read.models.complexity,
       pin: read.pin.pin,
+      type,
       legacyPin: read.pin.legacy,
       notes: read.pin.notes,
     },

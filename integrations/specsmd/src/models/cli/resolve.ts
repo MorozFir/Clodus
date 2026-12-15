@@ -2,6 +2,7 @@
 // RU: Команда `aidlc-models resolve`: одна стадия в назначение, в виде JSON или таблицы.
 import type { CommandSpec } from "../../shared/cli.js";
 import { readFrozenAssignment } from "../resolve/freeze.js";
+import { resolveRouted, type RoutedResult } from "../resolve/free-routing.js";
 import { resolveStage, serializeAssignment } from "../resolve/resolve.js";
 import type { Assignment, ResolveContext } from "../resolve/types.js";
 import { contextFor, loadBolt, loadLayers, type Layers } from "./context.js";
@@ -72,7 +73,8 @@ export function checkStageKey(layers: Layers, stage: string): void {
 
 // EN: Two-column table of an assignment: field, value with the deciding layer.
 // RU: Двухколоночная таблица назначения: поле, значение с определяющим слоем.
-function assignmentTable(assignment: Assignment): string {
+function assignmentTable(result: RoutedResult): string {
+  const { assignment, routing } = result;
   const { provenance } = assignment;
   const rows: [string, string][] = [
     ["stage", assignment.stage],
@@ -86,15 +88,43 @@ function assignmentTable(assignment: Assignment): string {
       `${assignment.complexity.level} (${assignment.complexity.source})`,
     ],
     ["source", assignment.source],
+    [
+      "routing",
+      `${routing.reason}${routing.blocked_until === null ? "" : ` (until ${routing.blocked_until})`}`,
+    ],
     ...assignment.notes.map((note): [string, string] => ["note", note]),
   ];
   const width = Math.max(...rows.map(([field]) => field.length));
   return `${rows.map(([field, value]) => `${field.padEnd(width)}  ${value}`).join("\n")}\n`;
 }
 
+// EN: Resolution of one stage of the root of `cwd` with the routing verdict, for the bolt when given.
+// RU: Разрешение одной стадии корня `cwd` с решением маршрутизации, для болта, если он задан.
+export async function routeForCommand(options: {
+  readonly cwd: string;
+  readonly stage: string;
+  readonly bolt: string | undefined;
+  readonly client: string | undefined;
+}): Promise<RoutedResult> {
+  const layers = loadLayers(options.cwd);
+  checkStageKey(layers, options.stage);
+  const base = contextFor(layers, options.client);
+  const route = { root: layers.root };
+  if (options.bolt === undefined) {
+    return resolveRouted(base, options.stage, route);
+  }
+  const bolt = await loadBolt(layers, base, options.bolt);
+  const context: ResolveContext = {
+    ...base,
+    bolt: { ...bolt.models, type: bolt.type },
+    frozen: readFrozenAssignment(bolt.dir, bolt.id),
+  };
+  return resolveRouted(context, options.stage, route);
+}
+
 /**
- * EN: Resolves one stage of the root of `cwd`, for the bolt when given.
- * RU: Разрешает одну стадию корня `cwd`, для болта, если он задан.
+ * EN: Ordinary resolution (no free routing) of one stage of the root of `cwd`, for the bolt when given.
+ * RU: Обычное разрешение (без бесплатной маршрутизации) одной стадии корня `cwd`, для болта, если он задан.
  */
 export async function resolveForCommand(options: {
   readonly cwd: string;
@@ -145,7 +175,7 @@ export function resolveCommand(raw: boolean): CommandSpec {
       },
     },
     run: async (context) => {
-      const assignment = await resolveForCommand({
+      const result = await routeForCommand({
         cwd: context.cwd,
         stage: context.requireString("stage"),
         bolt: context.getString("bolt"),
@@ -153,8 +183,11 @@ export function resolveCommand(raw: boolean): CommandSpec {
       });
       return {
         text: raw
-          ? serializeAssignment(assignment)
-          : assignmentTable(assignment),
+          ? serializeAssignment({
+              ...result.assignment,
+              routing: result.routing,
+            })
+          : assignmentTable(result),
       };
     },
   };

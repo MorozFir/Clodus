@@ -68,6 +68,14 @@ export interface StageConstraint {
   readonly max_tier?: Tier;
 }
 
+// EN: Routing of simple stages to free `opencode` models (defaults applied by the validator).
+// RU: Маршрутизация простых стадий на бесплатные модели `opencode` (значения по умолчанию задает проверка).
+export interface FreeRouting {
+  readonly enabled: boolean;
+  readonly stages: readonly string[];
+  readonly cooldown_minutes: number;
+}
+
 export interface ProjectRules {
   readonly default_client?: string;
   readonly on_unavailable?: OnUnavailable;
@@ -75,6 +83,7 @@ export interface ProjectRules {
   // EN: Project effort by bolt complexity, any subset of the levels; it overrides the catalogue map.
   // RU: Усилие проекта по сложности болта, любое подмножество уровней; переопределяет карту каталога.
   readonly effort_by_complexity?: Readonly<Partial<Record<Complexity, Effort>>>;
+  readonly free_routing?: FreeRouting;
   readonly clients: Readonly<Record<string, ClientProfile>>;
   readonly stages: Readonly<Record<string, StageRule>>;
   readonly constraints: {

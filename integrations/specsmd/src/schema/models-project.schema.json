@@ -19,6 +19,16 @@
       "required": ["max_age_days"],
       "properties": { "max_age_days": { "type": "integer", "minimum": 1 } }
     },
+    "free_routing": {
+      "$comment": "Routing of simple stages to free opencode models; stage keys are checked by the loader.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "stages": { "type": "array", "items": { "type": "string" } },
+        "cooldown_minutes": { "type": "integer", "minimum": 1, "maximum": 1440 }
+      }
+    },
     "effort_by_complexity": {
       "$comment": "Effort by bolt complexity; any subset of the levels; overrides the catalogue map.",
       "type": "object",
