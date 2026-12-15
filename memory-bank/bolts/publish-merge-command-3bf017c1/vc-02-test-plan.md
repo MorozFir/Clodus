@@ -224,7 +224,9 @@ properties:
   - { ref: "pr-merge-command#AC-5", test: "integrations/specsmd/src/git/commands/pr-merge.test.ts::pr merge --confirm when every check holds > pr-merge-command#AC-5 property: for any MR/PR number and head SHA, with gh and glab, the merge argv holds none of --admin, --auto, --squash, --rebase, --delete-branch" }
   - { ref: "pr-merge-ci-gate#AC-3", test: "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts::CI gate: pending checks > pr-merge-ci-gate#AC-3 property: for any sequence of pending results, polls are at least 10000 ms apart and the wait ends at the first poll whose elapsed time is not less than ci_wait_ms" }
   - { ref: "worker-role-refusal#AC-1", test: "integrations/specsmd/src/git/commands/role-refusal.test.ts::worker role refusal of publish --confirm and pr merge --confirm > worker-role-refusal#AC-1 property: for any AIDLC_ROLE that is non-empty and not exactly coordinator, publish --confirm and pr merge --confirm exit 3 before any runner call" }
-extensions: {}
+extensions:
+  "f-99349ae0ef29": { tests: ["integrations/specsmd/src/git/commands/publish-fix-pass.test.ts::publish --confirm failure report with an open MR/PR > f-99349ae0ef29 publish-merge-failure-report#AC-1 a re-run stopped at the push of a diverged topic branch prints the URL of the open MR/PR"], epoch: 2 }
+  "f-002a8c2c0d41": { tests: ["integrations/specsmd/src/git/commands/pr-merge-fix-pass.test.ts::pr merge --confirm read failure report > f-002a8c2c0d41 publish-merge-failure-report#AC-1 a failed pr checks read after the list call found #7 exits 1 and the report names the URL of #7"], epoch: 2 }
 ```
 
 ## Properties
@@ -255,4 +257,7 @@ none
 
 ## Extensions
 
-none yet
+- `f-99349ae0ef29` (epoch 2): publish failure before the MR/PR step reports 'MR/PR: none' while one is open -
+  `integrations/specsmd/src/git/commands/publish-fix-pass.test.ts::publish --confirm failure report with an open MR/PR > f-99349ae0ef29 publish-merge-failure-report#AC-1 a re-run stopped at the push of a diverged topic branch prints the URL of the open MR/PR`
+- `f-002a8c2c0d41` (epoch 2): pr merge read failure after the MR/PR was found omits its URL from the report -
+  `integrations/specsmd/src/git/commands/pr-merge-fix-pass.test.ts::pr merge --confirm read failure report > f-002a8c2c0d41 publish-merge-failure-report#AC-1 a failed pr checks read after the list call found #7 exits 1 and the report names the URL of #7`

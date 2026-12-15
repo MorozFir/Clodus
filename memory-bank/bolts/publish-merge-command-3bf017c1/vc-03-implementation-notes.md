@@ -103,3 +103,41 @@ None
   observed passing in this session.
 - Prettier (`format:check`) is outside the permission profile of this session and was not run; long lines were
   wrapped by hand.
+
+## Fix pass 1
+
+Findings fixed: `f-99349ae0ef29` and `f-002a8c2c0d41` (story `publish-merge-failure-report`, AC-1). Repro tests:
+`src/git/commands/publish-fix-pass.test.ts` and `src/git/commands/pr-merge-fix-pass.test.ts` (unchanged).
+
+### Files changed
+
+- `integrations/specsmd/src/git/commands/publish.ts`: `runSteps` builds the stop report through an asynchronous
+  helper that, before the `DeliveryStepError` is created, looks up the open MR/PR of the source to each target of the
+  `merge-request` steps when no MR/PR URL is known yet and the source branch was on the remote before the run. The
+  lookup uses `listOpenMergeRequests` with the same runner (`deps.prRunner` or the default) and the same list call
+  shape as the re-run check; the first open MR/PR found sets the `MR/PR:` line.
+- `integrations/specsmd/src/git/finish/pr-merge.ts`: `Conditions` gains a `url` field set by `evaluate` right after
+  the list call returned exactly one open MR/PR; `readFailure` passes it as `url` of the `DeliveryStepError`, so a
+  later failed read (head, CI checks) names that MR/PR.
+
+### Decisions
+
+- The lookup is read-only and makes each list call at most once per run: targets already listed by the re-run check
+  are recorded and skipped, so a failed list call or a create after an empty list is not followed by a second list
+  call for the same target. No retries, no writes.
+- Any failure of the lookup ends the lookup silently; the report keeps the original failed step and error, with
+  `MR/PR: none`.
+- No lookup is made when the remote refs could not be read (the remote state is unknown) or when the source branch
+  did not exist on the remote before the run (no MR/PR can be open from it).
+- With several targets (release, hotfix) the `MR/PR:` line names the first open MR/PR found in step order, since the
+  report carries one URL.
+
+### Validation
+
+- `npx vitest run` on `publish-fix-pass.test.ts`, `pr-merge-fix-pass.test.ts`, `publish-rerun.test.ts`,
+  `pr-merge.test.ts`, `pr-merge-ci.test.ts`, `role-refusal.test.ts`, `publish.test.ts`, `hardening-publish.test.ts`:
+  8 files, 107 tests, 82 passed, 25 failed. The 25 failures are the `--confirm` cases of `publish.test.ts` and
+  `hardening-publish.test.ts` ending in the worker-role refusal, because the session keeps `AIDLC_ROLE=worker`
+  (unsetting it is outside the permission profile). Both repro tests pass.
+- `npm run typecheck -w integrations/specsmd` and `npm run lint -w integrations/specsmd`: clean.
+- Dependencies added: none.

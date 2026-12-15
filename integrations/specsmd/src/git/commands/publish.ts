@@ -272,17 +272,63 @@ function urlIn(text: string): string | undefined {
 // EN: Runs the steps in order and makes a re-run safe: a push whose ref the remote already holds at the same object is
 // EN: skipped, and when the source branch was on the remote before this run an MR/PR that is already open from the
 // EN: source to its target is not created again. Nothing is forced; a push that git rejects (non-fast-forward) fails.
-// EN: The first failure stops the run with the report lines of `DeliveryStepError` (exit 1).
+// EN: The first failure stops the run with the report lines of `DeliveryStepError` (exit 1); when the source branch was
+// EN: on the remote, the report names the MR/PR that is open from the source to a target, read once before the stop.
 // RU: Выполняет шаги по порядку и делает повторный запуск безопасным: push ссылки, которую remote уже содержит на том же
 // RU: объекте, пропускается, а если ветка-источник была на remote до этого запуска, уже открытый MR/PR из источника в его
 // RU: цель не создается повторно. Ничего не отправляется принудительно; push, отклоненный git (не fast-forward),
-// RU: падает. Первый сбой останавливает запуск со строками отчета `DeliveryStepError` (код 1).
+// RU: падает. Первый сбой останавливает запуск со строками отчета `DeliveryStepError` (код 1); если ветка-источник была
+// RU: на remote, отчет называет MR/PR, открытый из источника в цель, прочитанный один раз перед остановкой.
 async function runSteps(options: StepRun): Promise<void> {
   const { steps, worktree, context } = options;
   const done: string[] = [];
   let url: string | undefined;
-  const stop = (index: number, failed: string, error: string): never => {
-    throw new DeliveryStepError("publish", {
+  let remoteBranchExisted = false;
+  // EN: Targets whose open MR/PR list was already read in this run; each list call is made at most once.
+  // RU: Цели, чей список открытых MR/PR уже прочитан в этом запуске; каждый вызов списка выполняется не более одного раза.
+  const listed = new Set<string>();
+  // EN: Read-only lookup of an open MR/PR from the source to a target not listed yet, for the report of a stopped run.
+  // EN: A failed lookup leaves the MR/PR unknown so that the report keeps the original failure.
+  // RU: Только читающий поиск открытого MR/PR из источника в еще не прочитанную цель для отчета остановленного запуска.
+  // RU: Неудачный поиск оставляет MR/PR неизвестным, чтобы отчет сохранил исходный сбой.
+  const lookupOpen = async (): Promise<void> => {
+    if (url !== undefined || !remoteBranchExisted) {
+      return;
+    }
+    for (const step of steps) {
+      if (
+        step.kind !== "merge-request" ||
+        step.target === undefined ||
+        listed.has(step.target)
+      ) {
+        continue;
+      }
+      listed.add(step.target);
+      try {
+        const open = await listOpenMergeRequests(
+          options.run,
+          options.prTool,
+          options.source,
+          step.target,
+          worktree,
+        );
+        const existing = open[0];
+        if (existing !== undefined) {
+          url = existing.url;
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
+  };
+  const failure = async (
+    index: number,
+    failed: string,
+    error: string,
+  ): Promise<DeliveryStepError> => {
+    await lookupOpen();
+    return new DeliveryStepError("publish", {
       finished: done,
       failed,
       error,
@@ -301,11 +347,11 @@ async function runSteps(options: StepRun): Promise<void> {
     ]);
   } catch (error) {
     if (error instanceof ToolReadError) {
-      return stop(0, formatCommand(error.argv), error.detail);
+      throw await failure(0, formatCommand(error.argv), error.detail);
     }
     throw error;
   }
-  const remoteBranchExisted = remote.has(branchRef);
+  remoteBranchExisted = remote.has(branchRef);
   for (const [index, step] of steps.entries()) {
     const line = formatCommand(step.argv);
     if (step.kind === "push-branch" || step.kind === "push-tag") {
@@ -327,15 +373,16 @@ async function runSteps(options: StepRun): Promise<void> {
       step.target !== undefined &&
       remoteBranchExisted
     ) {
+      listed.add(step.target);
       const open = await listOpenMergeRequests(
         options.run,
         options.prTool,
         options.source,
         step.target,
         worktree,
-      ).catch((error: unknown) => {
+      ).catch(async (error: unknown) => {
         if (error instanceof ToolReadError) {
-          return stop(index, formatCommand(error.argv), error.detail);
+          throw await failure(index, formatCommand(error.argv), error.detail);
         }
         throw error;
       });
@@ -353,10 +400,10 @@ async function runSteps(options: StepRun): Promise<void> {
       worktree,
     );
     if ("error" in call) {
-      return stop(index, line, call.error);
+      throw await failure(index, line, call.error);
     }
     if (call.result.status !== 0) {
-      return stop(index, line, processError(call.result));
+      throw await failure(index, line, processError(call.result));
     }
     const stdout = call.result.stdout.trim();
     if (step.kind === "merge-request") {

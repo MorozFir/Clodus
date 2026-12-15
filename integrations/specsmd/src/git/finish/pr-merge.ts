@@ -391,6 +391,9 @@ function rerunCommand(intent: string): string {
 // RU: Собирает состояния предусловий по порядку; с `--confirm` первый сбой останавливает команду (код 3).
 class Conditions {
   readonly list: Precondition[] = [];
+  // EN: URL of the one open MR/PR returned by the list call, kept for the report of a later failed read.
+  // RU: URL единственного открытого MR/PR, возвращенного вызовом списка, хранится для отчета о последующем сбое чтения.
+  url: string | undefined;
 
   constructor(private readonly confirm: boolean) {}
 
@@ -541,6 +544,7 @@ async function evaluate(
     "MR/PR",
     `one open MR/PR ${between}: #${String(request.number)} ${request.url}`,
   );
+  conditions.url = request.url;
   const head = request.head;
   const local = await localTip(input.root, input.topic);
   const remoteRef = `refs/heads/${input.topic}`;
@@ -597,8 +601,8 @@ async function evaluate(
   return request;
 }
 
-// EN: Turns a failed read into the report of a failed step (exit 1).
-// RU: Превращает неудачное чтение в отчет об упавшем шаге (код 1).
+// EN: Turns a failed read into the report of a failed step (exit 1); the report names the MR/PR found by the list call.
+// RU: Превращает неудачное чтение в отчет об упавшем шаге (код 1); отчет называет MR/PR, найденный вызовом списка.
 function readFailure(
   input: PrMergeInput,
   conditions: Conditions,
@@ -612,6 +616,7 @@ function readFailure(
         .map((item) => `${item.name}: ${item.detail}`),
       failed: formatCommand(error.argv),
       error: error.detail,
+      ...(conditions.url === undefined ? {} : { url: conditions.url }),
       remaining: [rerunCommand(input.intent)],
     },
     { cause: error },
