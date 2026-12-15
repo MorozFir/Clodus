@@ -3,14 +3,14 @@ id: autonomous-guard-hardening-3bf017c1
 unit: autonomous-guard
 intent: autonomous-publish-3bf017c1
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - expanded-push-mr-words-denied
   - autonomy-level-write-guard
 created: 2026-12-15T20:35:44Z
-started: null
+started: 2026-12-15T21:22:25Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - autonomous-guard-rules-3bf017c1
@@ -35,6 +35,12 @@ models:
     rationale: score 7 (2+1+2+2), risk security -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/autonomous-guard-hardening-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-autonomous-guard-hardening-3bf017c1
+  base_commit: f4b98ca1793bfc6a1893cac1427799e473ff3c8b
 ---
 
 # Bolt: autonomous-guard-hardening-3bf017c1
