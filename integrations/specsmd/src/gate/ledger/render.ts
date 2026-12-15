@@ -1,3 +1,4 @@
+import { compareRoles } from "../verifiers/registry.js";
 import {
   SEVERITIES,
   STATUSES,
@@ -140,12 +141,8 @@ function summary(ledger: Ledger): string[] {
   );
   for (const round of [...ledger.rounds].sort((a, b) => a.round - b.round)) {
     const roles = Object.entries(round.roles)
-      .sort(
-        ([a], [b]) =>
-          ["security", "functional", "edge-case"].indexOf(a) -
-          ["security", "functional", "edge-case"].indexOf(b),
-      )
-      .map(([role, state]) => `${role}: ${state}`)
+      .sort(([a], [b]) => compareRoles(a, b))
+      .map(([role, state]) => `${role}: ${String(state)}`)
       .join(", ");
     const cells = [
       String(round.round),

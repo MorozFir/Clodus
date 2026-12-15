@@ -1,6 +1,10 @@
 // EN: Shared types and tables of the hook entrypoints (design 6.1-6.5).
 // RU: Общие типы и таблицы точек входа хуков (дизайн 6.1-6.5).
 import type { Phase } from "../gate/loop/types.js";
+import {
+  customRoleOfAgent,
+  type CustomVerifier,
+} from "../gate/verifiers/registry.js";
 
 // EN: Parsed stdin of a hook call. Absent or ill-typed protocol fields are `undefined`.
 // RU: Разобранный stdin вызова хука. Отсутствующие или неверно типизированные поля протокола равны `undefined`.
@@ -47,7 +51,9 @@ export const READ_ONLY_ROLES = [
   "edge-case",
   "refuter",
 ] as const;
-export type ReadOnlyRole = (typeof READ_ONLY_ROLES)[number];
+// EN: A built-in read-only role or the id of a custom verifier role of the registry.
+// RU: Встроенная роль только для чтения или идентификатор пользовательской роли верификатора из реестра.
+export type ReadOnlyRole = string;
 
 const ROLE_OF_AGENT_TYPE: Readonly<Record<string, ReadOnlyRole>> = {
   "aidlc-security-verifier": "security",
@@ -62,13 +68,14 @@ const ROLE_OF_AGENT_TYPE: Readonly<Record<string, ReadOnlyRole>> = {
  */
 export function roleOfAgentType(
   agentType: string | undefined,
+  custom: readonly CustomVerifier[] = [],
 ): ReadOnlyRole | null {
   if (agentType === undefined) {
     return null;
   }
   return Object.hasOwn(ROLE_OF_AGENT_TYPE, agentType)
     ? (ROLE_OF_AGENT_TYPE[agentType] ?? null)
-    : null;
+    : customRoleOfAgent(agentType, custom);
 }
 
 export const WRITE_TOOLS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];

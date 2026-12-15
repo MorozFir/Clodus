@@ -3,6 +3,7 @@
 import type { RecordedLevel } from "../../autonomy/decisions.js";
 import type { Decider } from "../../autonomy/rules.js";
 import type { EffectiveConfig } from "../tests/types.js";
+import { BUILTIN_ROLES } from "../verifiers/registry.js";
 
 export const LOOP_STATE_SCHEMA = "aidlc-loop-state/v1";
 export const CONFLICTS_SCHEMA = "aidlc-conflicts/v1";
@@ -78,13 +79,10 @@ export interface Escalation {
   counter?: string;
 }
 
-export const OUTPUT_ROLES = [
-  "security",
-  "functional",
-  "edge-case",
-  "refuter",
-] as const;
-export type OutputRole = (typeof OUTPUT_ROLES)[number];
+// EN: Roles that write an output file: the verifier roles of the bolt snapshot and `refuter`.
+// RU: Роли, записывающие выходной файл: роли верификаторов из снимка болта и `refuter`.
+export const OUTPUT_ROLES: readonly string[] = [...BUILTIN_ROLES, "refuter"];
+export type OutputRole = string;
 
 export const OUTPUT_STATUSES = ["pending", "failed", "done"] as const;
 export type OutputStatus = (typeof OUTPUT_STATUSES)[number];

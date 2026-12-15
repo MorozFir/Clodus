@@ -68,12 +68,12 @@ describe("validateLoopState", () => {
     ["an invalid config", { ...makeState(), config: { profile: 1 } }],
     ["an invalid attempts map", { ...makeState(), attempts: { "red-0": "x" } }],
     [
-      "a pending output with an unknown role",
+      "a pending output with a malformed role",
       {
         ...makeState(),
         pending_outputs: {
           "run-1": {
-            role: "poet",
+            role: "Not A Role",
             round: 1,
             output: "x.json",
             hook_blocks: 0,

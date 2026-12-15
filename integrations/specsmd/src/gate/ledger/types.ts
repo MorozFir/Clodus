@@ -2,18 +2,33 @@
 // RU: Типы библиотеки журнала замечаний (дизайн 8.1-8.4).
 import type { RecordedLevel } from "../../autonomy/decisions.js";
 import type { Decider } from "../../autonomy/rules.js";
+import { BUILTIN_ROLES, compareRoles } from "../verifiers/registry.js";
 
 export const FINDINGS_SCHEMA = "aidlc-findings/v1";
 export const VERDICT_SCHEMA = "aidlc-verdict/v1";
 export const LEDGER_SCHEMA = "aidlc-findings-ledger/v1";
 
-export const ROLES = ["security", "functional", "edge-case"] as const;
-export type Role = (typeof ROLES)[number];
+// EN: Built-in verifier roles; custom roles come from the registry of `memory-bank/verification.yaml`.
+// RU: Встроенные роли верификаторов; пользовательские роли берутся из реестра `memory-bank/verification.yaml`.
+export const ROLES: readonly string[] = BUILTIN_ROLES;
+// EN: A role id: a built-in role or a kebab-case id registered by the project.
+// RU: Идентификатор роли: встроенная роль или kebab-case идентификатор, зарегистрированный проектом.
+export type Role = string;
 
 // EN: A reporter is a verifier role or the deterministic gate itself (surviving mutants).
 // RU: Источник замечания - роль верификатора или сам гейт (выжившие мутанты).
-export const REPORTERS = [...ROLES, "gate"] as const;
-export type Reporter = (typeof REPORTERS)[number];
+export type Reporter = string;
+
+/**
+ * EN: Order of two reporters: built-in roles, custom roles alphabetically, then the gate.
+ * RU: Порядок двух источников: встроенные роли, пользовательские по алфавиту, затем гейт.
+ */
+export function compareReporters(a: Reporter, b: Reporter): number {
+  if (a === "gate" || b === "gate") {
+    return a === b ? 0 : a === "gate" ? 1 : -1;
+  }
+  return compareRoles(a, b);
+}
 
 // EN: Ordered from the most to the least severe.
 // RU: Упорядочено от самой серьезной к наименее серьезной.

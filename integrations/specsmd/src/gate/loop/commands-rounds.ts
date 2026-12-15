@@ -17,7 +17,6 @@ import {
 import { readVerdicts, tally, triagePlan } from "../ledger/triage.js";
 import {
   LENSES,
-  ROLES,
   type Ledger,
   type Lens,
   type Report,
@@ -25,6 +24,11 @@ import {
 } from "../ledger/types.js";
 import { parseJsonText, validateReport } from "../ledger/validate.js";
 import { ConfigError } from "../tests/config.js";
+import {
+  customVerifiersOf,
+  registeredRoles,
+  selectedRolesOf,
+} from "../verifiers/registry.js";
 import { extractTraceability } from "../tests/traceability.js";
 import { GATE_EXIT } from "../../shared/exit-codes.js";
 import {
@@ -43,7 +47,6 @@ import {
 import { roleReportPath, roundDir } from "./paths.js";
 import { moveTo } from "./state.js";
 import {
-  OUTPUT_ROLES,
   type LoopState,
   type OutputRole,
   type PendingOutput,
@@ -64,10 +67,7 @@ export async function runExpect(
 ): Promise<CommandOutcome> {
   const ctx = await openContext(cmd, clock);
   const round = requireRound(cmd);
-  const role = cmd.requireString("role") as OutputRole;
-  if (!OUTPUT_ROLES.includes(role)) {
-    throw new UsageError(`unknown role "${role}"`);
-  }
+  const role: OutputRole = cmd.requireString("role");
   const runId = cmd.requireString("agent-id");
   if (
     !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(runId) ||
@@ -79,6 +79,11 @@ export async function runExpect(
   }
   return locked(ctx, async () => {
     const state = await loadState(ctx);
+    if (role !== "refuter" && !selectedRolesOf(state.config).includes(role)) {
+      throw new UsageError(
+        `role "${role}" is not selected for bolt ${ctx.bolt} (selected: ${selectedRolesOf(state.config).join(", ")}) or is not a verifier role`,
+      );
+    }
     requirePhase(
       state,
       [role === "refuter" ? "triaging" : "verifying"],
@@ -147,7 +152,7 @@ function exclusionsOf(state: LoopState): ExclusionRule[] {
   return state.config.exclusions.map((rule) => {
     if (
       rule.role !== undefined &&
-      !(ROLES as readonly string[]).includes(rule.role)
+      !registeredRoles(customVerifiersOf(state.config)).includes(rule.role)
     ) {
       throw new ConfigError(
         `exclusion ${rule.id}: unknown role "${rule.role}"`,
@@ -155,7 +160,7 @@ function exclusionsOf(state: LoopState): ExclusionRule[] {
     }
     return {
       id: rule.id,
-      ...(rule.role === undefined ? {} : { role: rule.role as Role }),
+      ...(rule.role === undefined ? {} : { role: rule.role }),
       ...(rule.category === undefined ? {} : { category: rule.category }),
       ...(rule.claim === undefined ? {} : { claim: rule.claim }),
     };
@@ -315,7 +320,15 @@ export async function runIngest(
     const failedRoles: Role[] = [];
     const problems: string[] = [];
     const refs: string[] = [];
-    for (const role of ROLES) {
+    const selected = selectedRolesOf(state.config);
+    for (const role of markedFailed) {
+      if (!selected.includes(role)) {
+        throw new UsageError(
+          `--failed-role ${role} is not a selected role of bolt ${ctx.bolt} (selected: ${selected.join(", ")})`,
+        );
+      }
+    }
+    for (const role of selected) {
       const read = await readRole(ctx, state, round, role, criteria);
       if (read.report !== null) {
         reports.push(read.report);

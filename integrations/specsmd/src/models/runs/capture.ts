@@ -5,6 +5,12 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { AidlcError } from "../../shared/errors.js";
+import {
+  customRoleOfAgent,
+  readCustomVerifiers,
+  type CustomVerifier,
+} from "../../gate/verifiers/registry.js";
+import { customVerifierStage } from "../catalog/catalogue.js";
 import { loadLayers } from "../cli/context.js";
 import type { ProjectRules } from "../config/types.js";
 import {
@@ -28,6 +34,23 @@ export const STAGE_OF_AGENT_TYPE: Readonly<Record<string, string>> = {
   "aidlc-edge-case-auditor": "verify.edge-case-auditor",
   "aidlc-finding-refuter": "verify.finding-refuter",
 };
+
+/**
+ * EN: Stage key of an agent type: the fixed table or the stage `verify.<id>` of a custom verifier of the project registry;
+ * EN: `undefined` for an unknown type.
+ * RU: Ключ стадии типа агента: фиксированная таблица или стадия `verify.<id>` пользовательского верификатора реестра
+ * RU: проекта; `undefined` для неизвестного типа.
+ */
+export function stageOfAgentType(
+  agentType: string,
+  custom: readonly CustomVerifier[] = [],
+): string | undefined {
+  if (Object.hasOwn(STAGE_OF_AGENT_TYPE, agentType)) {
+    return STAGE_OF_AGENT_TYPE[agentType];
+  }
+  const role = customRoleOfAgent(agentType, custom);
+  return role === null ? undefined : customVerifierStage(role);
+}
 
 export interface CaptureOptions {
   readonly root: string;
@@ -109,9 +132,10 @@ async function readCounted(
 export async function captureSubagentUsage(
   options: CaptureOptions,
 ): Promise<RunRecord | null> {
-  const stage = Object.hasOwn(STAGE_OF_AGENT_TYPE, options.agentType)
-    ? STAGE_OF_AGENT_TYPE[options.agentType]
-    : undefined;
+  const stage = stageOfAgentType(
+    options.agentType,
+    readCustomVerifiers(options.root),
+  );
   if (stage === undefined) {
     return null;
   }

@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { boltPaths, type BoltPaths } from "../gate/loop/paths.js";
 import { validateLoopState } from "../gate/loop/state.js";
+import type { CustomVerifier } from "../gate/verifiers/registry.js";
+import { roleOfAgentType, type ReadOnlyRole } from "./types.js";
 import {
   FINAL_PHASES,
   type LoopState,
@@ -151,4 +153,40 @@ export function discoverActive(
     });
   }
   return views;
+}
+
+/**
+ * EN: Custom verifiers registered in the snapshots of the active bolts (a degraded view contributes none).
+ * RU: Пользовательские верификаторы, зарегистрированные в снимках активных болтов (урезанное представление ничего не дает).
+ */
+export function customVerifiersOfViews(
+  views: readonly GuardView[],
+): CustomVerifier[] {
+  const result = new Map<string, CustomVerifier>();
+  for (const view of views) {
+    for (const entry of view.state?.config.verifiers?.custom ?? []) {
+      result.set(entry.id, entry);
+    }
+  }
+  return [...result.values()];
+}
+
+/**
+ * EN: Read-only role of an agent type in the work tree `root`: the built-in table first, then the custom verifiers of the
+ * EN: active bolt snapshots; `null` for worker, unknown and absent types.
+ * RU: Роль только для чтения для типа агента в рабочем дереве `root`: сначала встроенная таблица, затем пользовательские
+ * RU: верификаторы из снимков активных болтов; `null` для рабочих, неизвестных и отсутствующих типов.
+ */
+export function roleOfAgentTypeAt(
+  root: string | null,
+  agentType: string | undefined,
+): ReadOnlyRole | null {
+  const builtin = roleOfAgentType(agentType);
+  if (builtin !== null || root === null || agentType === undefined) {
+    return builtin;
+  }
+  return roleOfAgentType(
+    agentType,
+    customVerifiersOfViews(discoverActive(root)),
+  );
 }

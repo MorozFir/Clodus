@@ -78,7 +78,8 @@ stages_count: 5
 This bolt type builds code test-first and verifies it before completion. Tests are written from the acceptance
 criteria by a role that has not seen an implementation, shown to fail for the right reason, and locked. The
 implementation is accepted by deterministic gates (build, lint, typecheck, tests, stability, changed-line coverage),
-then reviewed once, at the end of the bolt, by three independent verifier roles in parallel. Every finding is settled
+then reviewed once, at the end of the bolt, by the selected independent verifier roles in parallel (by default the three
+built-in roles; see "Verifier roles" in stage 4). Every finding is settled
 at CP-C; a confirmed load-bearing finding that CP-C decides to fix becomes a failing test in the single fix pass before
 it is fixed.
 
@@ -440,9 +441,12 @@ findings for CP-C
 **Activities**: the single review round, `r` = 1 (a bolt whose snapshot has no `loop.rule_version` keeps the rounds
 of its snapshot).
 
-1 - **Spawn the verifiers in parallel**: with phase `verifying`, spawn in one message `aidlc-security-verifier`,
-    `aidlc-functional-verifier` and `aidlc-edge-case-auditor`, each with its role model (see "Role Models"), so
-    they run in parallel and do not see each other's output. Give each the bolt id, the round, `base_commit`, the reviewed tree id from the last green
+1 - **Spawn the verifiers in parallel**: with phase `verifying`, read the selected roles from
+    `aidlc-gate status --bolt <id> --json` (`verifiers`; snapshotted at `init`) and spawn in one message the agent of each
+    selected role (`security` - `aidlc-security-verifier`, `functional` - `aidlc-functional-verifier`, `edge-case` -
+    `aidlc-edge-case-auditor`, a custom role - the `agent` of its entry in `verifiers` of
+    `memory-bank/verification.yaml`), each with its role model (see "Role Models"; stage `verify.<id>` for a custom
+    role), so they run in parallel, at most `verifiers_per_bolt` at a time, and do not see each other's output. Give each the bolt id, the round, `base_commit`, the reviewed tree id from the last green
     report, the paths of the stories, plan, test plan, standards and green report, and the output path
     `verification/round-<r>/<role>.json`. Optionally register each output with
     `aidlc-gate expect --bolt <id> --round <r> --role <role> --agent-id <id>`. Verifiers do not receive the
@@ -521,7 +525,14 @@ The recommendation presented at CP-C follows these rules:
 4 - **Gate code**: this is a policy of the recommendation, not gate code; `blocking.severities` already keeps low
     findings from blocking `decide`.
 
-**Artifacts**: `verification/round-<r>/{security,functional,edge-case}.json`,
+**Verifier roles**: the roles of a bolt are `verification.roles` of `bolt.md`, else `default_roles` of
+`memory-bank/verification.yaml` (default: `security`, `functional`, `edge-case`). `aidlc-gate init` refuses a selection
+that is empty, lists an unregistered role or omits a role of `required_roles` (default: `security`), and snapshots the
+result in `verification/state.json`; a later change of `bolt.md` or the project config does not change a running loop.
+Custom roles are registered in `verifiers` of `memory-bank/verification.yaml` as `{ id, agent, description }`;
+`aidlc-gate verifier check --id <id>` checks the entry, the agent definition and the model stage.
+
+**Artifacts**: `verification/round-<r>/<role>.json` (one per selected role; built-ins `security`, `functional`, `edge-case`),
 `verification/round-<r>/triage/<finding-id>.<lens>.json`, `verification/findings.json`, `review-findings.md`
 (rendered by `aidlc-gate render`; no template, because the gate writes these files)
 **Location**: `memory-bank/bolts/{bolt-id}/`
@@ -535,7 +546,7 @@ The recommendation presented at CP-C follows these rules:
 **Completion Criteria**:
 
 - [ ] `aidlc-gate decide` returned `done`, or the escalation was resolved and `decide` then returned `done`
-- [ ] The review round has outputs from all three verifier roles or a recorded failure
+- [ ] The review round has outputs from every selected verifier role or a recorded failure
 
 **Automatic validation**: the review advances on gate results only; `done` moves to stage 5 without a checkpoint.
 `escalate` stops it at the escalation options above.

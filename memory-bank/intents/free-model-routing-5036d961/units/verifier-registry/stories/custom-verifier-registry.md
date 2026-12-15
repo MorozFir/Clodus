@@ -2,11 +2,11 @@
 id: custom-verifier-registry
 unit: verifier-registry
 intent: free-model-routing-5036d961
-status: draft
+status: complete
 priority: must
-created: 2026-12-15T08:29:27Z
+created: 2026-12-15T08:29:27.000Z
 assigned_bolt: verifier-registry-selection-5036d961
-implemented: false
+implemented: true
 ---
 
 # Story: custom-verifier-registry

@@ -16,6 +16,10 @@ import { ModelConfigError } from "../config/errors.js";
 import { validateClientDescriptor } from "../config/profiles.js";
 import { COMPLEXITIES, EFFORTS, TIERS } from "../config/scales.js";
 import type { Complexity } from "../config/scales.js";
+import {
+  readCustomVerifiers,
+  type CustomVerifier,
+} from "../../gate/verifiers/registry.js";
 import type { Catalogue, StageDefault, StageEntry } from "./types.js";
 
 export const CATALOGUE_SCHEMA = "aidlc-models-catalog/v1";
@@ -173,8 +177,46 @@ export function loadCatalogue(path: string): Catalogue {
   return validateCatalogue(parsed.value, path);
 }
 
+// EN: Default of the stage of a custom verifier role.
+// RU: Значение по умолчанию стадии пользовательской роли верификатора.
+const CUSTOM_VERIFIER_DEFAULT: StageEntry = { tier: "standard" };
+
+/**
+ * EN: Stage key of a custom verifier role.
+ * RU: Ключ стадии пользовательской роли верификатора.
+ */
+export function customVerifierStage(id: string): string {
+  return `verify.${id}`;
+}
+
+/**
+ * EN: The catalogue with one stage `verify.<id>` (default tier standard) per custom verifier of the project registry; a
+ * EN: stage the catalogue already declares is kept.
+ * RU: Каталог с одной стадией `verify.<id>` (уровень standard по умолчанию) на каждый пользовательский верификатор реестра
+ * RU: проекта; стадия, уже объявленная в каталоге, сохраняется.
+ */
+export function withCustomVerifierStages(
+  catalogue: Catalogue,
+  custom: readonly CustomVerifier[],
+): Catalogue {
+  if (custom.length === 0) {
+    return catalogue;
+  }
+  const stages: Record<string, StageEntry> = { ...catalogue.stages };
+  for (const entry of custom) {
+    const key = customVerifierStage(entry.id);
+    if (!Object.hasOwn(stages, key)) {
+      stages[key] = CUSTOM_VERIFIER_DEFAULT;
+    }
+  }
+  return { ...catalogue, stages };
+}
+
 export function loadBuiltinCatalogue(root: string): Catalogue {
-  return loadCatalogue(join(root, CATALOGUE_PATH));
+  return withCustomVerifierStages(
+    loadCatalogue(join(root, CATALOGUE_PATH)),
+    readCustomVerifiers(root),
+  );
 }
 
 /**
