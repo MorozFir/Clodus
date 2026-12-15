@@ -1,0 +1,50 @@
+---
+id: free-routing-resolve-5036d961
+unit: free-routing
+intent: free-model-routing-5036d961
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - routing-rule-config
+  - resolve-free-routing
+  - cooldown-state
+created: 2026-12-15T08:21:39Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: [ opencode-client-profile-5036d961 ]
+enables_bolts: [ free-routing-fallback-5036d961 ]
+owned_paths:
+  - integrations/specsmd/src/models/config/**
+  - integrations/specsmd/src/models/resolve/**
+  - integrations/specsmd/src/models/cli/**
+  - integrations/specsmd/src/models/state/**
+  - integrations/specsmd/src/schema/models-*.schema.json
+  - .gitignore
+  - memory-bank/model-selection.yaml
+requires_units: []
+blocks: false
+review: end-of-bolt
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 1
+  max_dependencies: 1
+  testing_scope: 2
+models:
+  complexity:
+    level: medium
+    source: rubric
+    score: 6
+    risk:
+      - public-interface
+    rationale: score 6 (2+1+1+2), risk public-interface -> low+1
+    override_reason: null
+  pin: null
+---
+
+# Bolt: free-routing-resolve-5036d961
+
+## Objective
+
+`free_routing` config and validation, routing step in resolution with reasons, cooldown state file.

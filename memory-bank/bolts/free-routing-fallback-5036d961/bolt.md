@@ -1,0 +1,45 @@
+---
+id: free-routing-fallback-5036d961
+unit: free-routing
+intent: free-model-routing-5036d961
+type: tdd-verified-construction-bolt
+status: planned
+stories:
+  - limit-error-fallback
+  - free-usage-report
+created: 2026-12-15T08:21:39Z
+started: null
+completed: null
+current_stage: null
+stages_completed: []
+requires_bolts: [ free-routing-resolve-5036d961 ]
+enables_bolts: [ routing-docs-guide-5036d961 ]
+owned_paths:
+  - integrations/specsmd/src/run/**
+  - integrations/specsmd/src/models/runs/**
+  - integrations/specsmd/src/models/report/**
+  - integrations/specsmd/src/models/state/**
+requires_units: []
+blocks: false
+review: end-of-bolt
+complexity:
+  avg_complexity: 3
+  avg_uncertainty: 2
+  max_dependencies: 3
+  testing_scope: 2
+models:
+  complexity:
+    level: high
+    source: rubric
+    score: 10
+    risk: []
+    rationale: score 10 (3+2+3+2) -> high
+    override_reason: null
+  pin: null
+---
+
+# Bolt: free-routing-fallback-5036d961
+
+## Objective
+
+Limit-error classifier, one relaunch of the bolt worker on the main client, cooldown block, fallback records and report.
