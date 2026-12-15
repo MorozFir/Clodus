@@ -7,14 +7,14 @@
 - **Bolt:** `autonomous-guard-rules-3bf017c1`
 - **Rounds:** 1
 - **Last decision:** done (single-round)
-- **Open load-bearing:** 1
+- **Open load-bearing:** 0
 
 | Status | Count |
 |---|---|
-| OPEN | 11 |
-| FIXED | 0 |
+| OPEN | 0 |
+| FIXED | 1 |
 | REFUTED | 0 |
-| ACCEPTED | 0 |
+| ACCEPTED | 10 |
 
 | Severity | Count |
 |---|---|
@@ -32,133 +32,29 @@
 
 ## Open load-bearing
 
+none
+
+## Needs decision
+
+none
+
+## Open advisory
+
+none
+
+## Fixed
+
 ### f-d0ebadf3e9c5
 
-- **Status:** OPEN
+- **Status:** FIXED
 - **Severity:** medium -> low
 - **Confidence:** 0.85
 - **Roles:** functional
 - **Location:** `integrations/specsmd/src/autonomy/commands.ts:479 (runDecideAllowedCommand)`
 - **Title:** decide-allowed delegates cd- or assignment-prefixed publish lines the hook denies
 - **Spec:** `push-mr-decision-parity#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-## Needs decision
-
-### f-b07504046c69
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.75
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:393 (decidePublish)`
-- **Title:** Publish delegation trusts an autonomy level the session can raise by editing a file
-- **Spec:** `push-mr-decision-parity#AC-4`
-- **Tests:** none
-- **Resolution:** none
-
-### f-8f6d8b223905
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.75
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:406 (decidePublish)`
-- **Title:** Target-limit AC-1: must the denial name the target at levels below autonomous?
-- **Spec:** `autonomous-target-limit#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-## Open advisory
-
-### f-62ce3e8349a1
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** security
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:417 (decidePublish)`
-- **Title:** Hook checks requirements.md target, publish opens the MR to merge-request.md target
-- **Spec:** `autonomous-target-limit#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-6f879847bc40
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.72
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:170 (hostAction)`
-- **Title:** glab mr merge alias \`accept\` is not classified as push-mr
-- **Spec:** `push-mr-decision-parity#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-9eea812d9dc2
-
-- **Status:** OPEN
-- **Severity:** medium -> medium
-- **Confidence:** 0.85
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:205 (classifyPublishInvocation)`
-- **Title:** push-mr classifier treats expanded action or --confirm words as no push-mr command
-- **Spec:** `push-mr-decision-parity#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-a16878360b30
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.test.ts:356 (autonomous-target-limit AC-1 denies a protected target other than the configured one and names it)`
-- **Title:** Target name assertion passes on 'main session' at supervised and assisted
-- **Spec:** `autonomous-target-limit#AC-1`
-- **Tests:** none
-- **Resolution:** none
-
-### f-ad519d9366ec
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.82
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/autonomy/commands.ts:485 (runDecideAllowedCommand)`
-- **Title:** decide-allowed delegates lines that the hook denies (cd, assignments)
-- **Spec:** `push-mr-decision-parity#AC-3`
-- **Tests:** none
-- **Resolution:** none
-
-### f-b61ed1dea89b
-
-- **Status:** OPEN
-- **Severity:** low -> low
-- **Confidence:** 0.9
-- **Roles:** edge-case
-- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:291 (intentForm)`
-- **Title:** \`--intent --confirm\` is reported as --confirm given more than once
-- **Spec:** `autonomous-publish-allowed#AC-5`
-- **Tests:** none
-- **Resolution:** none
-
-### f-86316d981bb1
-
-- **Status:** OPEN
-- **Severity:** info -> info
-- **Confidence:** 0.85
-- **Roles:** functional
-- **Location:** `integrations/specsmd/src/hook/git-rules.ts:3133 (checkHumanOnly)`
-- **Title:** Worker AIDLC\_ROLE now gets the role-run text for every push-mr command
-- **Spec:** none
-- **Tests:** none
-- **Resolution:** none
-
-## Fixed
-
-none
+- **Tests:** `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge after cd as the hook denies it`, `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge with an assignment as the hook denies it`, `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish after cd as the hook denies it`, `integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish with an assignment as the hook denies it`
+- **Resolution:** fixed by gate in round 1
 
 ## Refuted
 
@@ -166,13 +62,9 @@ none
 
 ## Accepted/Deferred
 
-none
-
-## Pre-existing
-
 ### f-053d06b1f266
 
-- **Status:** OPEN
+- **Status:** ACCEPTED
 - **Severity:** medium -> medium
 - **Confidence:** 0.65
 - **Roles:** security
@@ -180,7 +72,119 @@ none
 - **Title:** glab mr accept (alias of mr merge) is not classified as push-mr
 - **Spec:** `push-mr-decision-parity#AC-1`
 - **Tests:** none
-- **Resolution:** none
+- **Resolution:** deferred by Egor Morozov in round 1: glab is not used by the project (pr\_tool gh); same as f-6f879847bc40 (follow-up: classify glab mr accept as push-mr)
+
+### f-62ce3e8349a1
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:417 (decidePublish)`
+- **Title:** Hook checks requirements.md target, publish opens the MR to merge-request.md target
+- **Spec:** `autonomous-target-limit#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Target of the prepared MR/PR file belongs to bolt publish-merge-command-3bf017c1 (publish reads merge-request.md) (follow-up: align the publish target with the intent git block target or deny a mismatch)
+
+### f-6f879847bc40
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.72
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:170 (hostAction)`
+- **Title:** glab mr merge alias \`accept\` is not classified as push-mr
+- **Spec:** `push-mr-decision-parity#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: glab is not used by the project (pr\_tool gh) (follow-up: classify glab mr accept as push-mr)
+
+### f-9eea812d9dc2
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.85
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:205 (classifyPublishInvocation)`
+- **Title:** push-mr classifier treats expanded action or --confirm words as no push-mr command
+- **Spec:** `push-mr-decision-parity#AC-1`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Not eligible for the fix pass (medium, not load-bearing); developer decided to fix it before delivery (follow-up: bolt autonomous-guard-hardening-3bf017c1, story expanded-push-mr-words-denied)
+
+### f-b07504046c69
+
+- **Status:** ACCEPTED
+- **Severity:** medium -> medium
+- **Confidence:** 0.75
+- **Roles:** security
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:393 (decidePublish)`
+- **Title:** Publish delegation trusts an autonomy level the session can raise by editing a file
+- **Spec:** `push-mr-decision-parity#AC-4`
+- **Tests:** none
+- **Resolution:** deferred by Egor Morozov in round 1: Not eligible for the fix pass (medium security, not load-bearing); developer decided to fix it before delivery (follow-up: bolt autonomous-guard-hardening-3bf017c1, story autonomy-level-write-guard)
+
+### f-8f6d8b223905
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.75
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:406 (decidePublish)`
+- **Title:** Target-limit AC-1: must the denial name the target at levels below autonomous?
+- **Spec:** `autonomous-target-limit#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Low: wording of the denial text below autonomous; the behavior is a denial at every level
+
+### f-a16878360b30
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.test.ts:356 (autonomous-target-limit AC-1 denies a protected target other than the configured one and names it)`
+- **Title:** Target name assertion passes on 'main session' at supervised and assisted
+- **Spec:** `autonomous-target-limit#AC-1`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Low: precision of a test assertion; the denial behavior is covered
+
+### f-ad519d9366ec
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.82
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/autonomy/commands.ts:485 (runDecideAllowedCommand)`
+- **Title:** decide-allowed delegates lines that the hook denies (cd, assignments)
+- **Spec:** `push-mr-decision-parity#AC-3`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Same cause as f-d0ebadf3e9c5 (cd and assignment prefixes); resolved by the fix pass of that finding
+
+### f-b61ed1dea89b
+
+- **Status:** ACCEPTED
+- **Severity:** low -> low
+- **Confidence:** 0.9
+- **Roles:** edge-case
+- **Location:** `integrations/specsmd/src/autonomy/publish-policy.ts:291 (intentForm)`
+- **Title:** \`--intent --confirm\` is reported as --confirm given more than once
+- **Spec:** `autonomous-publish-allowed#AC-5`
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Low: message wording for a malformed line that is denied anyway
+
+### f-86316d981bb1
+
+- **Status:** ACCEPTED
+- **Severity:** info -> info
+- **Confidence:** 0.85
+- **Roles:** functional
+- **Location:** `integrations/specsmd/src/hook/git-rules.ts:3133 (checkHumanOnly)`
+- **Title:** Worker AIDLC\_ROLE now gets the role-run text for every push-mr command
+- **Spec:** none
+- **Tests:** none
+- **Resolution:** accepted by Egor Morozov in round 1: Info: workers receive the role-run text, as intended
+
+## Pre-existing
+
+none
 
 ## Suppressed
 
