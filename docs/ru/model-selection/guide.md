@@ -667,6 +667,7 @@ note           fallback: fast -> standard
 
 - [Справочник по конфигурации](configuration.md)
 - [Измерение стоимости и качества](measurement.md)
+- [Маршрутизация на бесплатные модели](free-routing.md)
 - [Параллельное выполнение bolt](../execution/guide.md)
 - [Цикл проверяемой разработки](../verification/loop.md)
 - [Роли верификаторов и исполнителей](../verification/roles.md)

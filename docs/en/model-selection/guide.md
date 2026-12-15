@@ -659,6 +659,7 @@ deciding layers of every stage at every complexity level for the current person 
 
 - [Configuration reference](configuration.md)
 - [Cost and quality measurement](measurement.md)
+- [Free model routing](free-routing.md)
 - [Parallel bolt execution](../execution/guide.md)
 - [Verified construction loop](../verification/loop.md)
 - [Verifier and worker roles](../verification/roles.md)
