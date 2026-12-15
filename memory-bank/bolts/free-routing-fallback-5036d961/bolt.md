@@ -22,6 +22,8 @@ owned_paths:
   - integrations/specsmd/src/models/runs/**
   - integrations/specsmd/src/models/report/**
   - integrations/specsmd/src/models/state/**
+  - integrations/specsmd/src/models/resolve/freeze.ts
+  - integrations/specsmd/src/models/cli/freeze.ts
 requires_units: []
 blocks: false
 review: end-of-bolt
@@ -52,3 +54,9 @@ git:
 ## Objective
 
 Limit-error classifier, one relaunch of the bolt worker on the main client, cooldown block, fallback records and report.
+
+## Scope Decisions
+
+- 2026-12-15 developer approved: `src/models/resolve/freeze.ts` and `src/models/cli/freeze.ts` added to the scope for
+  AC-6 (freeze through the routing step). The approval reply did not reach the worker (dispatch inactive); the worker
+  made the same minimal edit in commit d0af29c9.
