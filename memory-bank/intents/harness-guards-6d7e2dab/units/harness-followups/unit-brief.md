@@ -2,7 +2,7 @@
 unit: harness-followups
 intent: harness-guards-6d7e2dab
 phase: inception
-status: stories-defined
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
 created: 2026-11-07T13:48:35.000Z
@@ -33,10 +33,10 @@ Approved coverage-extension follow-up: preserve verification evidence while allo
 
 - literal-path-and-reconciliation-boundaries (Must), assigned to harness-followups-boundary-fixes-6d7e2dab; closes the three confirmed findings of harness-followups-hardening-6d7e2dab.
 
-- coverage-test-extension (Must), assigned to harness-followups-coverage-test-extension-6d7e2dab; draft criteria require an audited fresh admission probe for the existing scanner's unbound coverage report.
+- coverage-test-extension: descoped on 2026-12-15 (coverage threshold decision of 2026-12-08, thresholds 0.2); the story and bolt harness-followups-coverage-test-extension-6d7e2dab are removed, the proposal stays in `memory-bank/proposals/coverage-test-extension.md`.
 
 ## Story Summary
 
-- Total stories: 3; Must: 3; Should: 0; Could: 0.
+- Total stories: 2; Must: 2; Should: 0; Could: 0.
 - Completed: deferred-harness-findings, literal-path-and-reconciliation-boundaries.
-- Planned: coverage-test-extension; implementation has not started.
+- Descoped: coverage-test-extension.

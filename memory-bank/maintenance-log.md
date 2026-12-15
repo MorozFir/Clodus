@@ -76,3 +76,23 @@ statuses; `units.md` lists the appended bolts in section "Changed in constructio
 | intents/model-selection/requirements.md | units-defined | complete | Intent has 4 units (4/4 complete) |
 
 ---
+
+## 2026-12-15T16:47:10.741Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| intents/harness-guards-6d7e2dab/units/harness-followups/unit-brief.md | stories-defined | complete | Unit has 3 bolts (3/3 complete) |
+
+---
+
+## 2026-12-15T16:47:16.852Z - Status Sync
+
+**Triggered by**: status-integrity script
+
+| Artifact | Old Status | New Status | Reason |
+|----------|------------|------------|--------|
+| intents/harness-guards-6d7e2dab/requirements.md | units-defined | complete | Intent has 9 units (9/9 complete) |
+
+---

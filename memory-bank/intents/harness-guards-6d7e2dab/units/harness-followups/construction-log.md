@@ -21,3 +21,5 @@ harness-followups-hardening-6d7e2dab: complete. harness-followups-boundary-fixes
 ## 2026-11-10T18:13:52.571Z — Coverage extension prerequisite
 
 Appended harness-followups-coverage-test-extension-6d7e2dab after the developer approved continuation of the concrete proposal. The scanner execution ended failed on its unchanged coverage gate; its incomplete loop, epoch 5, worktree and all evidence are preserved. A fresh audited admission probe is required for legacy failure reports lacking production binding; only new test files may be added, prior locked bytes and all budgets/thresholds remain unchanged. Execution is sequential under the memory guard.
+
+2026-12-15: harness-followups-coverage-test-extension-6d7e2dab and story coverage-test-extension descoped (coverage threshold decision 2026-12-08); branch bolt/harness-followups-coverage-test-extension-6d7e2dab is not integrated.

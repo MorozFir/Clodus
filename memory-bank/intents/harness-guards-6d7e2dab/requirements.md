@@ -1,7 +1,7 @@
 ---
 intent: harness-guards-6d7e2dab
 phase: inception
-status: units-defined
+status: complete
 created: 2026-11-06T15:24:57.000Z
 updated: 2026-11-06T20:18:18.000Z
 git:
@@ -260,6 +260,7 @@ Scope is the first intent of the adoption program recorded in `inception-log.md`
 
 - An installed mod can override a PreToolUse block in a session without managed settings or a Team or Enterprise login (https://code.claude.com/docs/en/permissions). Documented, not prevented.
 - Codex enforcement is out of scope here and moves to the verifier registry intent, when Codex joins the flow.
+- Coverage test extension (story coverage-test-extension, bolt harness-followups-coverage-test-extension-6d7e2dab) is descoped on 2026-12-15 after the coverage threshold decision of 2026-12-08 (thresholds 0.2); the proposal stays in `memory-bank/proposals/coverage-test-extension.md`, the unfinished branch `bolt/harness-followups-coverage-test-extension-6d7e2dab` is not integrated.
 
 ---
 
