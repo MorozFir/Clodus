@@ -36,6 +36,12 @@ models:
     rationale: score 10 (3+2+3+2) -> high
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/free-routing-fallback-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-free-routing-fallback-5036d961
+  base_commit: 3493a42179c666feb737c7cf2ed2f08a1a81eaa4
 ---
 
 # Bolt: free-routing-fallback-5036d961
