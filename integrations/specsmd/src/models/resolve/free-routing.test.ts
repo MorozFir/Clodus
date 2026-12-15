@@ -47,6 +47,7 @@ const rules = (patch: Partial<FreeRouting> = {}): FreeRouting => ({
   enabled: true,
   stages: [WORKER, DOC, REPORT],
   cooldown_minutes: 60,
+  models: null,
   ...patch,
 });
 
@@ -137,6 +138,7 @@ describe("routing-rule-config", () => {
       enabled: false,
       stages: [WORKER, DOC, REPORT],
       cooldown_minutes: 60,
+      models: null,
     });
     expect(validate({}).free_routing).toBeUndefined();
     expect(messages({ free_routing: { enabled: "yes" } })).toContain(
@@ -178,6 +180,42 @@ describe("routing-rule-config", () => {
           ?.cooldown_minutes,
       ).toBe(good);
     }
+  });
+});
+
+describe("free-model-choice", () => {
+  it("free_routing.models accepts distinct opencode free ids and refuses the rest", () => {
+    expect(
+      validate({
+        free_routing: { models: ["opencode/b-free", "opencode/a-free"] },
+      }).free_routing?.models,
+    ).toEqual(["opencode/b-free", "opencode/a-free"]);
+    for (const bad of [
+      [],
+      "opencode/a-free",
+      ["sonnet"],
+      ["opencode/a"],
+      ["opencode/a-free", "opencode/a-free"],
+      ["a b-free"],
+    ]) {
+      expect(messages({ free_routing: { models: bad } })).toContain(
+        "free_routing.models",
+      );
+    }
+  });
+
+  it("routing takes the first chosen model that discovery reports", () => {
+    const pick = (models: string[]) =>
+      resolveRouted(ctx({ free: { models } }), WORKER);
+    expect(pick(["opencode/b-free", "opencode/a-free"]).assignment.model).toBe(
+      "opencode/b-free",
+    );
+    expect(pick(["opencode/x-free", "opencode/a-free"]).assignment.model).toBe(
+      "opencode/a-free",
+    );
+    const none = pick(["opencode/x-free"]);
+    expect(none.routing.reason).toBe("no-free-model");
+    expect(none.assignment.client).not.toBe("opencode");
   });
 });
 

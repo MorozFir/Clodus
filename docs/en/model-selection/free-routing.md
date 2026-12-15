@@ -19,6 +19,7 @@ The block `free_routing` of `memory-bank/model-selection.yaml`:
 | `enabled` | boolean | `false` | Routing is considered only when `true` |
 | `stages` | list of stage keys | `construction.worker`, `construction.spike.document`, `construction.tdd.report` | Stages that may be routed |
 | `cooldown_minutes` | integer 1..1440 | `60` | Length of the pause after a limit or availability error |
+| `models` | list of `opencode/*-free` ids | all models of the tier `free` | Free models that may be used, in preference order |
 
 Unknown keys, an unknown stage key and an excluded stage (section 4) are rejected by validation with a message naming
 the key. The client `opencode` is declared in the built-in catalogue; its tier `free` is filled by discovery
@@ -42,6 +43,7 @@ free_routing:
   enabled: true
   stages: [construction.worker, construction.spike.document, construction.tdd.report]
   cooldown_minutes: 60
+  models: [opencode/example-free]
 ```
 
 ## 3. Routing rule and reasons
@@ -54,7 +56,8 @@ the reason:
 3. the stage key is in `free_routing.stages` (reason `not-listed`);
 4. the stage is not excluded (reason `excluded`, section 4);
 5. the stage runs through the Orca executor; `opencode` has no native subagent executor (reason `client-unavailable`);
-6. the tier `free` of `opencode` has a usable model (reason `no-free-model`);
+6. the tier `free` of `opencode` has a usable model; with `free_routing.models` set, the first model of that list
+   that the tier also contains is taken (reason `no-free-model`);
 7. no cooldown is active (reason `cooldown`, section 6).
 
 A routed stage has reason `routed` and no effort level. `resolve --json` carries the decision as

@@ -74,6 +74,9 @@ export interface FreeRouting {
   readonly enabled: boolean;
   readonly stages: readonly string[];
   readonly cooldown_minutes: number;
+  // EN: Chosen free models in preference order; null means every discovered model of the tier `free`.
+  // RU: Выбранные бесплатные модели в порядке предпочтения; null - все найденные модели уровня `free`.
+  readonly models: readonly string[] | null;
 }
 
 export interface ProjectRules {

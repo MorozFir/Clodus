@@ -91,7 +91,13 @@ export function resolveRouted(
   const entry = Object.hasOwn(context.project.clients, FREE_CLIENT)
     ? context.project.clients[FREE_CLIENT]?.tiers[FREE_TIER]
     : undefined;
-  const free = entry?.unsupported === true ? [] : (entry?.models ?? []);
+  const discovered = entry?.unsupported === true ? [] : (entry?.models ?? []);
+  // EN: A chosen list keeps its order and only the models discovery still reports.
+  // RU: Выбранный список сохраняет свой порядок и только модели, которые еще сообщает обнаружение.
+  const free =
+    rules.models === null
+      ? discovered
+      : rules.models.filter((id) => discovered.includes(id));
   const model = filterCandidates(free, context.project, context.personal)[0];
   if (model === undefined) {
     return skip(plain("no-free-model"));

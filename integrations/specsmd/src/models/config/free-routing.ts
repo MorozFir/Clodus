@@ -1,6 +1,12 @@
 // EN: Validation of the `free_routing` block of the project rules.
 // RU: Проверка блока `free_routing` правил проекта.
-import { at, isRecord, rejectUnknown, type Issues } from "./check.js";
+import {
+  at,
+  checkModelId,
+  isRecord,
+  rejectUnknown,
+  type Issues,
+} from "./check.js";
 import type { FreeRouting } from "./types.js";
 
 export const DEFAULT_FREE_STAGES: readonly string[] = [
@@ -27,6 +33,7 @@ export function defaultFreeRouting(): FreeRouting {
     enabled: false,
     stages: DEFAULT_FREE_STAGES,
     cooldown_minutes: DEFAULT_COOLDOWN_MINUTES,
+    models: null,
   };
 }
 
@@ -51,7 +58,12 @@ export function validateFreeRouting(
     issues.push({ path, message: "must be a mapping" });
     return rules;
   }
-  rejectUnknown(value, ["enabled", "stages", "cooldown_minutes"], path, issues);
+  rejectUnknown(
+    value,
+    ["enabled", "stages", "cooldown_minutes", "models"],
+    path,
+    issues,
+  );
   let enabled = rules.enabled;
   if ("enabled" in value) {
     if (typeof value["enabled"] === "boolean") {
@@ -112,7 +124,44 @@ export function validateFreeRouting(
       stages = raw as string[];
     }
   }
-  return { enabled, stages, cooldown_minutes: minutes };
+  const models =
+    "models" in value
+      ? validateFreeModels(value["models"], at(path, "models"), issues)
+      : rules.models;
+  return { enabled, stages, cooldown_minutes: minutes, models };
+}
+
+/**
+ * EN: Checks `free_routing.models`: a non-empty list of distinct `opencode/*-free` ids; null on any issue.
+ * RU: Проверяет `free_routing.models`: непустой список разных идентификаторов `opencode/*-free`; null при замечании.
+ */
+function validateFreeModels(
+  raw: unknown,
+  path: string,
+  issues: Issues,
+): readonly string[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    issues.push({ path, message: "must be a non-empty list of model ids" });
+    return null;
+  }
+  const before = issues.length;
+  const seen = new Set<string>();
+  raw.forEach((id: unknown, index) => {
+    const itemPath = `${path}[${String(index)}]`;
+    if (!checkModelId(id, itemPath, issues)) {
+      return;
+    }
+    if (!id.startsWith("opencode/") || !id.endsWith("-free")) {
+      issues.push({
+        path: itemPath,
+        message: `model "${id}" is not a free opencode model (opencode/*-free)`,
+      });
+    } else if (seen.has(id)) {
+      issues.push({ path: itemPath, message: `duplicate model "${id}"` });
+    }
+    seen.add(id);
+  });
+  return issues.length === before ? (raw as string[]) : null;
 }
 
 // EN: Stage keys with `constraints.stages.<key>.min_tier: deep`.
