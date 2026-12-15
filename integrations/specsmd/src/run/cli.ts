@@ -16,6 +16,7 @@ import {
   type CommandSpec,
 } from "../shared/cli.js";
 import { AidlcError, UsageError } from "../shared/errors.js";
+import { runFallback } from "./fallback.js";
 import { finishOutcome, finishRun, parseOutcome } from "./finish.js";
 import {
   QUESTION_COMMANDS,
@@ -302,6 +303,50 @@ function finishSpec(deps: RunDeps): CommandSpec {
   };
 }
 
+function fallbackSpec(deps: RunDeps): CommandSpec {
+  return {
+    name: "fallback",
+    summary:
+      "After a free-client worker ended (coordinator only): on a limit or availability error record the attempt, block free routing and relaunch the bolt once on the main client in the same worktree",
+    positionals: [
+      { name: "bolt-id", description: "Started bolt", required: true },
+    ],
+    options: {
+      "end-state": {
+        type: "string",
+        valueName: "failed|completed",
+        choices: ["failed", "completed"],
+        description: "How the worker ended (default failed)",
+      },
+      "output-file": {
+        type: "string",
+        valueName: "path",
+        description: "File with the last output of the worker",
+      },
+      "orca-dispatch": {
+        type: "string",
+        valueName: "id",
+        description: "Orca dispatch whose output is read with worker-read",
+      },
+    },
+    run: (context) =>
+      runFallback(
+        {
+          root: finishRoot(context.env, context.cwd),
+          env: context.env,
+          bolt: context.positionals[0] ?? "",
+          endState:
+            context.getString("end-state") === "completed"
+              ? "completed"
+              : "failed",
+          outputFile: context.getString("output-file") ?? null,
+          orcaDispatch: context.getString("orca-dispatch") ?? null,
+        },
+        deps,
+      ),
+  };
+}
+
 /**
  * EN: The command tree of `aidlc-run`: `start`, `launch`, `finish`, the question commands, `autonomy`, `decide-allowed` and the
  * EN: scheduler commands.
@@ -335,6 +380,7 @@ export function createRunCli(deps: RunDeps = {}): CliSpec {
           ),
       },
       finishSpec(deps),
+      fallbackSpec(deps),
       ...RAW_COMMANDS.map((command) => rawSpec(command, deps)),
     ],
   };

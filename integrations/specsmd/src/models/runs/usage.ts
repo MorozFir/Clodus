@@ -56,3 +56,11 @@ export function cacheWrites(usage: RunUsage): {
   const total = cached.cache_creation_input_tokens ?? five + hour;
   return { five, hour, unknown: total - five - hour, total };
 }
+
+/**
+ * EN: `opencode/<model>` of a free model id; an id that already starts with `opencode/` is kept.
+ * RU: `opencode/<model>` для идентификатора бесплатной модели; идентификатор, уже начинающийся с `opencode/`, не меняется.
+ */
+export function fallbackSource(model: string): string {
+  return model.startsWith("opencode/") ? model : `opencode/${model}`;
+}

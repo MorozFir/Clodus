@@ -26,6 +26,9 @@ export interface BriefInput {
   // RU: Запуск применяет профиль разрешений и маркер рабочего; `false` для одношагового запуска клиента, отличного от
   // RU: клиента субагентов. Отсутствие означает `true`.
   readonly profileEnforced?: boolean;
+  // EN: A previous worker ended before the bolt was complete: the worktree may be partially done.
+  // RU: Предыдущий рабочий завершился до завершения болта: worktree может быть выполнен частично.
+  readonly partial?: boolean;
 }
 
 /**
@@ -170,6 +173,16 @@ export async function renderBrief(input: BriefInput): Promise<string> {
       ? "- Permission profile: none (single-step Orca launch of the client)"
       : `- Permission profile: \`${profile}\` of the coordinator root ${input.root}`,
     "",
+    ...(input.partial === true
+      ? [
+          "## Continued run",
+          "",
+          "A previous worker on another client ended before this bolt was complete. The work in the worktree may be",
+          "partially done: read `bolt.md`, the artifacts of the bolt and `git status` first, keep the finished work and",
+          "continue from the recorded stage instead of starting over.",
+          "",
+        ]
+      : []),
     "## Worker marker",
     "",
     ...markerSection(input),

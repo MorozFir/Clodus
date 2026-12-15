@@ -50,6 +50,7 @@ export const freezeCommand: CommandSpec = {
         boltDir: bolt.dir,
         boltId: bolt.id,
         boltType: bolt.type,
+        root: layers.root,
         force: context.getFlag("force"),
       }),
     );

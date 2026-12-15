@@ -1,4 +1,5 @@
 import { evaluateCapturedCost } from "./cost/warning.js";
+import { clearCooldown } from "../models/state/cooldown.js";
 // EN: `aidlc-run finish <bolt-id>`: one run record and the end of the run in `run-state.json`.
 // RU: `aidlc-run finish <bolt-id>`: одна запись запуска и завершение запуска в `run-state.json`.
 import { join } from "node:path";
@@ -21,6 +22,12 @@ import type { CachedUsage, RunRecord } from "../models/runs/types.js";
 import type { CommandOutcome } from "../shared/cli.js";
 import { UsageError, exitCodeOf, formatError } from "../shared/errors.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
+import {
+  FALLBACK_FROM_PREFIX,
+  FALLBACK_REASON_PREFIX,
+  isFreeRun,
+  noteValue,
+} from "./fallback-class.js";
 import {
   integrableRun,
   integrateRun,
@@ -99,7 +106,7 @@ const runStartedNote = (run: RunEntry): string => `run-started:${run.started}`;
 // EN: run has none yet.
 // RU: Запись `construction.worker`, уже написанная для `run` (примечание `run-started:<started>`), `undefined`, если у
 // RU: запуска ее еще нет.
-async function recordOfRun(
+export async function recordOfRun(
   file: string,
   run: RunEntry,
 ): Promise<RunRecord | undefined> {
@@ -108,7 +115,11 @@ async function recordOfRun(
     (record) =>
       record.stage === WORKER_STAGE &&
       record.bolt === run.bolt &&
-      record.notes.includes(note),
+      record.notes.includes(note) &&
+      // EN: The record of the failed free attempt and the record of its fallback run may share a start time.
+      // RU: Запись неудавшейся бесплатной попытки и запись ее запуска-фолбэка могут иметь одно время начала.
+      (record.fallback_from !== undefined) ===
+        (noteValue(run.notes, FALLBACK_FROM_PREFIX) !== undefined),
   );
 }
 
@@ -116,19 +127,35 @@ async function recordOfRun(
 // EN: the Orca dispatch and the notes `backend-rule:<rule>` and `run-started:<started>`.
 // RU: Запись-кандидат запуска: стадия `construction.worker`, бэкенд в `executor`, итог, расход отправки Orca и
 // RU: примечания `backend-rule:<rule>` и `run-started:<started>`.
-async function composeRunRecord(
+export async function composeRunRecord(
   options: FinishOptions,
   deps: RunDeps,
   run: RunEntry,
   ts: string,
+  extraNotes: readonly string[] = [],
 ): Promise<Record<string, unknown>> {
   const { root, bolt } = options;
-  const assigned = await assignedFields({
+  const ordinary = await assignedFields({
     cwd: root,
     stage: WORKER_STAGE,
     bolt,
     client: undefined,
   });
+  // EN: A free run keeps its own client and model, not the ordinary resolution of the stage.
+  // RU: Бесплатный запуск сохраняет свой клиент и модель, а не обычное разрешение стадии.
+  const assigned = isFreeRun(run)
+    ? {
+        ...ordinary,
+        client: "opencode",
+        model: run.model,
+        provenance:
+          ordinary.provenance === null
+            ? null
+            : { ...ordinary.provenance, model: "profile" },
+      }
+    : ordinary;
+  const fallbackFrom = noteValue(run.notes, FALLBACK_FROM_PREFIX);
+  const fallbackReason = noteValue(run.notes, FALLBACK_REASON_PREFIX);
   const orca =
     options.orcaDispatch === null
       ? null
@@ -156,9 +183,13 @@ async function composeRunRecord(
     notes: [
       `backend-rule:${run.rule}`,
       runStartedNote(run),
+      ...extraNotes,
       ...(orca?.note == null ? [] : [clipNote(orca.note)]),
     ],
     prices: loadLayers(root).project.prices,
+    ...(fallbackFrom === undefined || fallbackReason === undefined
+      ? {}
+      : { fallback: { from: fallbackFrom, reason: fallbackReason } }),
   });
 }
 
@@ -215,6 +246,11 @@ export async function finishRun(
       await composeRunRecord(options, deps, run, ts),
     ));
   await evaluateCapturedCost({ root, bolt, env: options.env });
+  if (options.outcome === "completed" && isFreeRun(run)) {
+    // EN: A successful free run lifts the cooldown of free routing.
+    // RU: Успешный бесплатный запуск снимает паузу бесплатной маршрутизации.
+    await clearCooldown(root);
+  }
   const integration = await integrateRun(
     {
       root,

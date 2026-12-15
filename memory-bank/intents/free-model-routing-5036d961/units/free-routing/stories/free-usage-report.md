@@ -2,11 +2,11 @@
 id: free-usage-report
 unit: free-routing
 intent: free-model-routing-5036d961
-status: draft
+status: complete
 priority: should
-created: 2026-12-15T08:21:39Z
+created: 2026-12-15T08:21:39.000Z
 assigned_bolt: free-routing-fallback-5036d961
-implemented: false
+implemented: true
 ---
 
 # Story: free-usage-report

@@ -17,6 +17,7 @@ import {
 import { ModelsInputError } from "../cli/errors.js";
 import { ModelConfigError } from "../config/errors.js";
 import { TIERS, isTier, type Tier } from "../config/scales.js";
+import { auditLogEnabled } from "../../shared/audit-log.js";
 import { boltSources, intentSources } from "../report/collect.js";
 import { buildReport, renderReport } from "../report/report.js";
 import { tierCandidates } from "../resolve/availability.js";
@@ -273,6 +274,7 @@ async function reportRun(context: CommandContext): Promise<CommandOutcome> {
     records: sources.records,
     prices: layers.project.prices,
     signals: sources.signals,
+    auditLog: await auditLogEnabled(layers.root),
     ...(baseline === undefined ? {} : { baseline }),
   });
   return { text: renderReport(report), result: { report: sortKeys(report) } };
