@@ -28,6 +28,8 @@ FR-1, FR-4, FR-5
 - autonomous-publish-allowed (Must)
 - autonomous-target-limit (Must)
 - push-mr-decision-parity (Must)
+- expanded-push-mr-words-denied (Must, bolt autonomous-guard-hardening-3bf017c1)
+- autonomy-level-write-guard (Must, bolt autonomous-guard-hardening-3bf017c1)
 
 ## Dependencies
 

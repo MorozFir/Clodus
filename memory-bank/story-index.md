@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 277
-- **Generated**: 277
-- **Last updated**: 2026-12-15T17:12:53Z
+- **Total stories**: 279
+- **Generated**: 279
+- **Last updated**: 2026-12-15T20:35:44Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -264,9 +264,9 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 277
+- **Generated**: 279
 
-- **Generated**: 277
+- **Generated**: 279
 - **In Progress**: 0
 - **Completed**: 144
 
@@ -484,6 +484,8 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 - [ ] **autonomous-publish-allowed.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-publish-allowed.md`.
 - [ ] **autonomous-target-limit.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md`.
 - [ ] **push-mr-decision-parity.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md`.
+- [ ] **expanded-push-mr-words-denied.md** (bolt `autonomous-guard-hardening-3bf017c1`) - Must - Draft, created 2026-12-15T20:35:44Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/expanded-push-mr-words-denied.md`.
+- [ ] **autonomy-level-write-guard.md** (bolt `autonomous-guard-hardening-3bf017c1`) - Must - Draft, created 2026-12-15T20:35:44Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomy-level-write-guard.md`.
 
 ### autonomous-publish-3bf017c1 / delivery-docs
 
