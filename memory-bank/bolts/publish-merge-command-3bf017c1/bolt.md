@@ -36,6 +36,12 @@ models:
     rationale: score 8 (2+1+3+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/publish-merge-command-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-publish-merge-command-3bf017c1
+  base_commit: 821bc13906446fc454f090c90e0e96f2ec4cfc6f
 ---
 
 # Bolt: publish-merge-command-3bf017c1
