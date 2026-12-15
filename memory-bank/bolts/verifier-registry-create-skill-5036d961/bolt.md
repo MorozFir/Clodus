@@ -34,6 +34,12 @@ models:
     rationale: score 5 (1+1+2+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verifier-registry-create-skill-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verifier-registry-create-skill-5036d961
+  base_commit: 66dd2189607fddf09b924c7f0ff96053d91abdaf
 ---
 
 # Bolt: verifier-registry-create-skill-5036d961

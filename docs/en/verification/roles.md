@@ -292,3 +292,4 @@ edge-case role are listed for label review in the report. The thresholds and the
 - [Configuration reference](configuration.md)
 - [AI-DLC methodology](../aidlc/methodology.md)
 - [Project overview](../../../README.md)
+- [Verifier registry and selection](registry.md)
