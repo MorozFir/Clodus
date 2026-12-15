@@ -22,6 +22,7 @@ owned_paths:
   - docs/ru/**
   - memory-bank/autonomy.yaml
   - .specsmd/aidlc/agents/construction-agent.md
+  - .specsmd/aidlc/skills/construction/bolt-start.md
   - third_party/specsmd/patches/**
   - third_party/specsmd/UPSTREAM.yaml
 requires_units: []

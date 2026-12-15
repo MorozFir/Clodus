@@ -51,6 +51,7 @@ status: complete
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+| 2026-12-15 | `.specsmd/aidlc/skills/construction/bolt-start.md` added to `owned_paths` of `delivery-docs-guide-3bf017c1` | Line 231 states push and MR/PR stay human at every level (FR-8); developer approved | owned_paths +1 |
 | 2026-12-15T17:12:53Z | Added FR-9, unit `worker-profile`, story `edit-only-path-rules`, bolt `worker-profile-edit-rules-3bf017c1` (simple) | Worker start warns that `Write(...)` deny rules never match | +1 unit, +1 story, +1 bolt |
 
 ## Ready for Construction
