@@ -12,7 +12,7 @@ const CONTROLS = [
 
 // EN: Resolve existing links without hiding lookup errors or cycles; missing tails stay lexical.
 // RU: Разрешаем существующие ссылки, не скрывая ошибки поиска и циклы; отсутствующие хвосты остаются лексическими.
-function canonical(path: string): string {
+export function canonicalPath(path: string): string {
   const pending = path.split("/").reverse();
   let current = "/";
   let links = 0;
@@ -55,10 +55,10 @@ export function checkMcpControl(
 ): Decision {
   try {
     const absolute = isAbsolute(target) ? target : `${cwd}/${target}`;
-    const paths = [resolve(absolute), canonical(absolute)];
+    const paths = [resolve(absolute), canonicalPath(absolute)];
     for (const control of CONTROLS) {
       const named = `${root}/${control}`;
-      for (const protectedPath of [resolve(named), canonical(named)]) {
+      for (const protectedPath of [resolve(named), canonicalPath(named)]) {
         if (
           paths.some(
             (path) =>

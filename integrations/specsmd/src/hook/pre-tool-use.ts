@@ -1,9 +1,15 @@
 // EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
-import { checkBash, checkDecisions } from "./bash-rules.js";
+import {
+  checkBash,
+  checkDecisions,
+  checkLevelShellWrites,
+} from "./bash-rules.js";
+import { parseCommandLine } from "./shell.js";
 import { discoverActive, roleOfAgentTypeAt } from "./active.js";
 import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
+import { checkLevelWrite } from "./autonomy-level-guard.js";
 import { checkMcpControl } from "./mcp-controls.js";
 import { patchTargets } from "./mcp-patch.js";
 import { consumeMcpGrant, grantCommand } from "./mcp-grant.js";
@@ -99,6 +105,10 @@ export async function preToolUse(
   if (toolName !== undefined && WRITE_TOOLS.includes(toolName)) {
     try {
       const cwd = input.cwd ?? process.cwd();
+      // EN: The level files are guarded for every caller, also outside a work tree.
+      // RU: Файлы уровня защищены для любого вызывающего, в том числе вне рабочего дерева.
+      const level = checkLevelWrite(toolName, input.toolInput, cwd);
+      if (level.kind === "deny") return level;
       const root = findWorktreeRoot(cwd);
       const path = targetPath(input);
       if (root !== null && path !== undefined) {
@@ -257,14 +267,22 @@ async function baseDecision(
     // EN: Outside a work tree only the worker guard and the raise guard apply; a `cd` in the command may enter one.
     // RU: Вне рабочего дерева действуют только защита рабочих и защита от повышения уровня; `cd` в команде может войти в дерево.
     const command = input.toolInput["command"];
-    return isBash && typeof command === "string"
-      ? await checkDecisions(command, {
+    if (!isBash || typeof command !== "string") {
+      return ALLOW;
+    }
+    const level = checkLevelShellWrites(
+      command,
+      parseCommandLine(command),
+      input.cwd,
+    );
+    return level.kind === "deny"
+      ? level
+      : await checkDecisions(command, {
           root: null,
           cwd: input.cwd,
           caller,
           vars,
-        })
-      : ALLOW;
+        });
   }
   if (isBash) {
     // EN: The personal settings guard applies with or without an active bolt (plan D2).

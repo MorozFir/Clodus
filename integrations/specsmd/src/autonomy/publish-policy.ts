@@ -37,7 +37,12 @@ export type PushMrCommand =
   | "gh pr create"
   | "gh pr merge"
   | "glab mr create"
-  | "glab mr merge";
+  | "glab mr merge"
+  | typeof UNREADABLE_PUSH_MR;
+
+// EN: Name of a command that may publish but whose words are known only at run time.
+// RU: Имя команды, которая может публиковать, но слова которой известны только при запуске.
+export const UNREADABLE_PUSH_MR = "unreadable push-mr command";
 
 /**
  * EN: Input of `decidePublish`: repository root, caller and the invocation; `intent`, when given, is the intent the
@@ -184,15 +189,65 @@ const operands = (args: readonly string[]): string[] =>
 const hasConfirm = (args: readonly string[]): boolean =>
   args.some((arg) => arg === "--confirm" || arg.startsWith("--confirm="));
 
+// EN: A word whose value the shell produces at run time: a variable or command substitution, a glob or a brace expansion.
+// RU: Слово, значение которого оболочка создает при запуске: переменная или подстановка команды, шаблон или фигурные
+// RU: скобки.
+const RUN_TIME_WORD = /[$`*?[]|\{[^}]*(?:,|\.\.)[^}]*\}/;
+
+const isRunTime = (word: string | undefined): boolean =>
+  word !== undefined && RUN_TIME_WORD.test(word);
+
+/**
+ * EN: True when the command path, the action or a word that may become `--confirm` is known only at run time. For `gh`
+ * EN: and `glab` these are the group and the action after `pr` / `mr`; for `aidlc-git` the command path and every word
+ * EN: of `publish` and `pr merge`.
+ * RU: True, если путь команды, действие или слово, способное стать `--confirm`, известны только при запуске. Для `gh` и
+ * RU: `glab` это группа и действие после `pr` / `mr`; для `aidlc-git` - путь команды и каждое слово `publish` и
+ * RU: `pr merge`.
+ */
+function hasRunTimeCommandWord({ tool, args }: PublishInvocation): boolean {
+  if (tool === "git") {
+    return false;
+  }
+  if (tool === "gh" || tool === "glab") {
+    const group = tool === "gh" ? "pr" : "mr";
+    const positional = hostPositional(args);
+    return (
+      isRunTime(positional[0]) ||
+      positional.some(
+        (word, at) => word === group && isRunTime(positional[at + 1]),
+      )
+    );
+  }
+  const [first, second] = operands(args);
+  if (isRunTime(first) || (first === "pr" && isRunTime(second))) {
+    return true;
+  }
+  const publishes =
+    first === "publish" || (first === "pr" && second === MERGE_ACTION);
+  return publishes && args.some(isRunTime);
+}
+
 /**
  * EN: Name of the push-mr command of an invocation, or `null` when the invocation is not a push-mr command. An
- * EN: `aidlc-git publish` or `pr merge` without `--confirm` is a dry run and not a push-mr command.
+ * EN: `aidlc-git publish` or `pr merge` without `--confirm` is a dry run and not a push-mr command. A `gh`, `glab` or
+ * EN: `aidlc-git` command whose action is known only at run time is an unreadable push-mr command.
  * RU: Имя команды push-mr вызова либо `null`, если вызов не является командой push-mr. `aidlc-git publish` или
- * RU: `pr merge` без `--confirm` - пробный запуск, а не команда push-mr.
+ * RU: `pr merge` без `--confirm` - пробный запуск, а не команда push-mr. Команда `gh`, `glab` или `aidlc-git`,
+ * RU: действие которой известно только при запуске, - нечитаемая команда push-mr.
  */
 export function classifyPublishInvocation(
   invocation: PublishInvocation,
 ): PushMrCommand | null {
+  return (
+    literalPushMr(invocation) ??
+    (hasRunTimeCommandWord(invocation) ? UNREADABLE_PUSH_MR : null)
+  );
+}
+
+// EN: The push-mr command read from the literal words.
+// RU: Команда push-mr, прочитанная по буквальным словам.
+function literalPushMr(invocation: PublishInvocation): PushMrCommand | null {
   const { tool, args } = invocation;
   if (tool === "git") {
     return gitSubcommand(args) === "push" ? "git push" : null;
@@ -516,6 +571,11 @@ export async function decidePublish(
   if (name === null) {
     return human(
       `${invocation.tool} ${invocation.args.join(" ")} is not a push-mr command`,
+    );
+  }
+  if (name === UNREADABLE_PUSH_MR) {
+    return human(
+      "a word of the command is known only when the shell runs, so it cannot be read as other than a push or merge",
     );
   }
   if (

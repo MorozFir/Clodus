@@ -14,6 +14,11 @@ import { globMatch } from "../shared/glob.js";
 import type { GuardView } from "./active.js";
 import { checkGit, type GitContext } from "./git-rules.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
+import {
+  holdsLevelFiles,
+  levelDenial,
+  levelFileOf,
+} from "./autonomy-level-guard.js";
 import { checkMcpControl } from "./mcp-controls.js";
 import { checkRemovalPath, checkWritePath, type Caller } from "./path-rules.js";
 import {
@@ -2437,6 +2442,101 @@ function checkControlWrites(
   return ALLOW;
 }
 
+const INLINE_INTERPRETER = /^(?:python[0-9.]*|node|nodejs|perl|ruby)$/;
+const LEVEL_FILE_MENTION =
+  /memory-bank\/(?:autonomy\.yaml|intents\/[^\s'"/]+\/requirements\.md)/;
+const COPYING_COMMANDS = new Set(["cp", "mv", "install", "rsync", "ln"]);
+
+// EN: Code given on the command line or on standard input, not as a script file.
+// RU: Код, переданный в командной строке или на стандартный ввод, а не файлом скрипта.
+function runsInlineCode(command: SimpleCommand): boolean {
+  if (!INLINE_INTERPRETER.test(baseName(command.words[0] ?? ""))) {
+    return false;
+  }
+  const args = command.words.slice(1);
+  return (
+    hasFlag(args, /^(?:-[a-zA-Z]*[ceEp]|--eval|--print|-)$/) ||
+    command.redirects.some((redirect) => redirect.op.startsWith("<<")) ||
+    operands(args).length === 0
+  );
+}
+
+// EN: Paths a command writes: its write targets and, for a copy or move into a directory, the entries created there.
+// RU: Пути, записываемые командой: ее цели записи и, для копирования или перемещения в каталог, создаваемые в нем записи.
+function levelTargets(command: SimpleCommand): Target[] {
+  const targets = [...writesOf(command).targets];
+  if (!COPYING_COMMANDS.has(baseName(command.words[0] ?? ""))) {
+    return targets;
+  }
+  const words = operands(command.words.slice(1));
+  const destination = words.at(-1);
+  if (destination !== undefined) {
+    for (const source of words.slice(0, -1)) {
+      targets.push({
+        path: posix.join(destination, posix.basename(source)),
+        directory: false,
+      });
+    }
+  }
+  return targets;
+}
+
+// EN: Removal and rename take a directory of level files with them.
+// RU: Удаление и переименование забирают с собой каталог файлов уровня.
+function removedOperands(command: SimpleCommand): readonly string[] {
+  const name = baseName(command.words[0] ?? "");
+  const words = operands(command.words.slice(1));
+  if (name === "rm") return words;
+  if (name === "mv") return words.slice(0, -1);
+  return name === "git"
+    ? gitWrites(command.words.slice(1)).targets.map((target) => target.path)
+    : [];
+}
+
+/**
+ * EN: Deny a line that writes an autonomy level file with a shell tool or with inline code naming it.
+ * RU: Запрет строки, записывающей файл уровня автономности инструментом оболочки или встроенным кодом, называющим его.
+ */
+export function checkLevelShellWrites(
+  command: string,
+  parsed: ParsedCommandLine,
+  start: string,
+): Decision {
+  let cwd: string | null = start;
+  for (const simple of parsed.commands) {
+    const mention = LEVEL_FILE_MENTION.exec(command);
+    if (mention !== null && runsInlineCode(simple)) {
+      return levelDenial(mention[0], "inline code names this file");
+    }
+    for (const target of levelTargets(simple)) {
+      if (cwd === null && !isAbsolute(target.path)) {
+        if (
+          /(?:^|\/)(?:autonomy\.yaml|requirements\.md)$/.test(target.path)
+        ) {
+          return levelDenial(target.path, "the working directory is unknown");
+        }
+        continue;
+      }
+      const base = cwd ?? "/";
+      for (const path of candidates(base, target.path)) {
+        if (levelFileOf(base, path) !== null) {
+          return levelDenial(target.path, "a shell write of this file");
+        }
+      }
+    }
+    for (const operand of removedOperands(simple)) {
+      if (cwd !== null && holdsLevelFiles(cwd, operand)) {
+        return levelDenial(operand, "removal or move of the level files");
+      }
+    }
+    const name = simple.words[0];
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      cwd = nextDirectory(cwd, simple.words);
+    }
+  }
+  return ALLOW;
+}
+
 // ---------------------------------------------------------------------------
 // EN: Read-only allowlist.  RU: Список разрешенных команд только для чтения.
 // ---------------------------------------------------------------------------
@@ -2688,6 +2788,8 @@ export async function checkBash(
   const parsed = parseCommandLine(command);
   const controls = checkControlWrites(parsed, ctx);
   if (controls.kind === "deny") return controls;
+  const level = checkLevelShellWrites(command, parsed, ctx.cwd);
+  if (level.kind === "deny") return level;
   // EN: The worker guard and the raise guard run before the "no active bolt" return: a worker work tree may hold no bolt.
   // RU: Защита рабочих и защита от повышения уровня выполняются до возврата "нет активного болта": в дереве рабочего может не быть болта.
   const decisions = await decisionGuard(command, parsed, ctx);
