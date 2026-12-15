@@ -3,17 +3,20 @@ id: free-routing-fallback-5036d961
 unit: free-routing
 intent: free-model-routing-5036d961
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - limit-error-fallback
   - free-usage-report
-created: 2026-12-15T08:21:39Z
-started: null
-completed: null
+created: 2026-12-15T08:21:39.000Z
+started: 2026-12-15T09:15:00.000Z
+completed: "2026-12-15T09:28:01Z"
 current_stage: null
 stages_completed: []
-requires_bolts: [ free-routing-resolve-5036d961 ]
-enables_bolts: [ routing-docs-guide-5036d961, verifier-registry-selection-5036d961 ]
+requires_bolts:
+  - free-routing-resolve-5036d961
+enables_bolts:
+  - routing-docs-guide-5036d961
+  - verifier-registry-selection-5036d961
 owned_paths:
   - integrations/specsmd/src/run/**
   - integrations/specsmd/src/models/runs/**

@@ -2,11 +2,11 @@
 unit: free-routing
 intent: free-model-routing-5036d961
 phase: inception
-status: draft
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-12-15T08:21:39Z
-updated: 2026-12-15T08:21:39Z
+created: 2026-12-15T08:21:39.000Z
+updated: 2026-12-15T08:21:39.000Z
 ---
 
 # Unit Brief: free-routing
