@@ -162,9 +162,12 @@ Researcher:
 доставляется в целевую ветку (`target_branch`, по умолчанию `dev`). Inception, operations и session bolts коммитятся в
 тематической ветке; изолированный bolt работает в `bolt/<bolt-id>` в своем worktree и возвращается одним коммитом слияния
 `--no-ff` с трейлерами `Bolt:` и `Intent:`. `aidlc-git sync` сливает целевую ветку в тематическую, пока цикл проверки
-intent не активен. Push и создание MR/PR выполняются только командой `aidlc-git publish --confirm`. Текст MR/PR,
-записываемый `aidlc-git intent finish`, укладывается в `merge_request.body_max_length` (по умолчанию 65536 символов) за
-счёт сокращения списков файлов.
+intent не активен. Push, создание MR/PR и слияние в целевую ветку выполняет разработчик командами
+`aidlc-git publish --confirm` и `aidlc-git pr merge --confirm`, либо основная сессия намерения на уровне `autonomous`
+при допустимой целевой ветке; release, hotfix и цели в `main` остаются только за человеком. `pr merge` проверяет
+коммит вершины, успешный локальный результат набора проверок, возможность слияния и CI-гейт
+(`merge_request.require_ci`, `merge_request.ci_wait_ms`). Текст MR/PR, записываемый `aidlc-git intent finish`,
+укладывается в `merge_request.body_max_length` (по умолчанию 65536 символов) за счёт сокращения списков файлов.
 
 Формат идентификаторов: идентификатор intent — `<intent-slug>-<hash>` с 8 строчными hex-символами (`rag-indexing-87d7fac1`),
 идентификатор bolt — `<unit-slug>-<bolt-slug>-<intent-hash>`, units и stories — обычные slug. Ветка bolt называется

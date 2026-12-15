@@ -189,6 +189,22 @@ command:
 
 A failing rollback of a refused `start` is appended to the original message and never replaces it.
 
+### 4.4 Delivery of the finished intent
+
+After the last bolt is finished and `aidlc-git intent finish` has written the MR/PR file on the topic branch, the
+coordinator delivers the intent according to the level (`aidlc-run autonomy get --intent <intent-id>`):
+
+- level `autonomous`: the coordinator runs `aidlc-git publish --intent <intent-id> --confirm` and then
+  `aidlc-git pr merge --intent <intent-id> --confirm` from the topic worktree. This path is allowed only for an allowed
+  target (not a protected branch other than `target_branch`; `main` is denied) and from the main session; release,
+  hotfix and targets in `main` stay with the developer. On any failure (push, MR/PR creation, missing suite result,
+  conflict, head mismatch, red or pending CI after the wait, remote refusal) the coordinator stops, passes the failure
+  report to the developer and ends the intent flow; it does not retry with other flags, force-push, rebase, close or edit
+  the MR/PR, and the MR/PR stays open.
+- below `autonomous` (`supervised` or `assisted`): the coordinator prints both commands for the developer and runs
+  neither; the developer runs them with `!` or from the terminal. The construction agent uses the same two branches
+  (see `.specsmd/aidlc/agents/construction-agent.md`, "Intent delivery").
+
 ## 5. Stage delegation
 
 A worker runs the whole bolt, so the stages of the bolt are not delegated one by one by the session any more. The model
@@ -228,7 +244,9 @@ A coordinator runs the intent `rag-indexing-87d7fac1` with `backend: auto` and t
 two independent bolts; `start` selects `subagent` by rule `short-bolt` for the first and `orca` by rule `long-bolt` for
 the second (it has a `tdd-verified-construction-bolt` type and 5 stories). The coordinator waits in `inbox --wait`,
 answers the checkpoints that the level delegates, asks the developer for the rest, runs `finish` for each bolt as it is
-reported done, and runs `cleanup` after the last one. The developer pushes the topic branch and creates the MR/PR.
+reported done, and runs `cleanup` after the last one. After the last bolt and `aidlc-git intent finish`, the coordinator
+delivers the finished intent as described in section 4.4: at level `autonomous` it runs `aidlc-git publish --intent
+<id> --confirm` and `aidlc-git pr merge --intent <id> --confirm`, otherwise it prints both commands for the developer.
 
 ## 9. Operational notes
 

@@ -228,7 +228,10 @@ For the current stage, follow the bolt type definition:
    hand-written watcher script to reach a worker. Before each checkpoint, finding disposition, procedural approval,
    push/MR, spec-wrong, abort or scope decision run `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`
    (autonomy level per intent): on `ask-human` ask the developer, on `allow` decide by the recommendation and record
-   the decision with `decided-by: coordinator`, the level and the rule. Push and MR/PR stay human at every level.
+   the decision with `decided-by: coordinator`, the level and the rule. Push, MR/PR creation and merge stay with the
+   developer at every level except the delivery of an intent at level `autonomous`: there only `aidlc-git publish --intent
+   <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` from the main session for an allowed target are
+   delegated (see "Intent delivery" of `.specsmd/aidlc/agents/construction-agent.md`).
    Workers launched by `aidlc-run` cannot record human or coordinator decisions (`--approved-by`, human-only
    `aidlc-gate` commands): the coordinator runs the decision command in the bolt worktree.
 

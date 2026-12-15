@@ -2,15 +2,20 @@
 # EN: the human-decision commands of `aidlc-gate` and the hook. `default_level` applies to every intent without its own
 # EN: `autonomy:` key in `memory-bank/intents/<intent>/requirements.md`; without this file the level is `supervised`.
 # EN: Levels: supervised (every decision goes to the human), assisted (procedural decisions are delegated), autonomous
-# EN: (checkpoints, dispositions and procedural decisions are delegated; push/MR, spec-wrong, abort and scope stay
-# EN: with the human). Change the level with `aidlc-run autonomy set --project --level <level> --set-by <name>`, which
-# EN: appends to `history`; raising it is run from the terminal (`!`).
+# EN: (checkpoints, dispositions, procedural decisions and push/MR/merge of an intent are delegated; release/hotfix,
+# EN: spec-wrong, abort and scope stay with the human). Push/MR/merge of an intent is delegated only for
+# EN: `aidlc-git publish --intent <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` from the main session
+# EN: with an allowed target; release/hotfix and targets in `main` stay human-only. Change the level with
+# EN: `aidlc-run autonomy set --project --level <level> --set-by <name>`, which appends to `history`; raising it is run
+# EN: from the terminal (`!`).
 # RU: Настройки автономности проекта (схема aidlc-autonomy/v1), читаются `aidlc-run autonomy`,
 # RU: `aidlc-run decide-allowed`, командами решений человека `aidlc-gate` и хуком. `default_level` действует для каждого
 # RU: намерения без собственного ключа `autonomy:` в `memory-bank/intents/<intent>/requirements.md`; без этого файла
 # RU: уровень `supervised`. Уровни: supervised (каждое решение у человека), assisted (процедурные решения делегируются),
-# RU: autonomous (контрольные точки, распоряжения и процедурные решения делегируются; push/MR, spec-wrong, abort и
-# RU: scope остаются у человека). Уровень меняется командой
+# RU: autonomous (контрольные точки, распоряжения, процедурные решения и push/MR/слияние намерения делегируются;
+# RU: release/hotfix, spec-wrong, abort и scope остаются у человека). Push/MR/слияние намерения делегируется только для
+# RU: `aidlc-git publish --intent <id> --confirm` и `aidlc-git pr merge --intent <id> --confirm` из основной сессии при
+# RU: допустимой целевой ветке; release/hotfix и цели в `main` доступны только человеку. Уровень меняется командой
 # RU: `aidlc-run autonomy set --project --level <level> --set-by <name>`, которая дописывает `history`; повышение
 # RU: выполняется из терминала (`!`).
 #

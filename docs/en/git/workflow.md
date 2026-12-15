@@ -41,7 +41,7 @@ flowchart LR
 | Bolt branch into topic branch | One `git merge --no-ff` by `aidlc-git integrate`, carrying the trailers `Bolt: <bolt-id>` and `Intent: <intent-id>`; no record commit follows it |
 | Target branch into topic branch | `aidlc-git sync`, only while no bolt of the intent is in a verify loop |
 | Topic branch into the target branch, `release/*` and `hotfix/*` into `main` and `dev` | Always an MR/PR |
-| Push and MR/PR | Only `aidlc-git publish --confirm`, run by the developer |
+| Push, MR/PR and merge | The developer, or the main session of an intent at level `autonomous` through `aidlc-git publish --confirm` and `aidlc-git pr merge --confirm` for an allowed target (not a protected branch other than `target_branch`; `main` stays with the developer); release and hotfix stay with the developer |
 
 ## 3. Identifiers and branch names
 
@@ -169,7 +169,8 @@ an isolated bolt works in another worktree.
 | 6. Sync | `aidlc-git sync` | topic worktree | target branch merged into the topic branch |
 | 7. Operations | `aidlc-git commit --stage operations` | topic worktree | commit on the topic branch |
 | 8. Intent finish | `aidlc-git intent finish` | topic worktree | completion checks, MR/PR file of the topic branch |
-| 9. Publish | `aidlc-git publish --intent --confirm` | topic worktree, by the developer | push of the topic branch and the MR/PR to the target branch |
+| 9. Publish | `aidlc-git publish --intent --confirm` | topic worktree, by the developer or the main session at level `autonomous` | push of the topic branch and the MR/PR to the target branch |
+| 10. Merge | `aidlc-git pr merge --intent --confirm` | topic worktree, by the developer or the main session at level `autonomous` | merge commit of the MR/PR on the target branch after the local suite result and the CI gate |
 
 ### 6.1 Intent start (inception)
 
@@ -307,7 +308,8 @@ nothing. The integration state is read from git: `aidlc-git status` and `intent 
 with the trailer `Bolt: <bolt-id>` is reachable from the topic branch.
 
 With `bolt_integration: pr`, `integrate` merges nothing: it prints the title and the body of an MR/PR to the topic branch
-(`--breaking` and `--verification` fill the sections of the body); the MR/PR is opened by the developer.
+(`--breaking` and `--verification` fill the sections of the body); the MR/PR is opened by the developer, or by the main
+session of an intent at level `autonomous` through `aidlc-git publish`.
 
 ### 6.5 Sync with the target branch
 
@@ -375,9 +377,24 @@ On success it writes `memory-bank/intents/<intent-id>/merge-request.md` (title
 Verification). `aidlc-git pr prepare --intent <intent-id>` writes the same file without the completion checks, for a topic
 branch that is published before the intent is complete.
 
-### 6.8 Publish, release and hotfix
+### 6.8 Delivery, release and hotfix
 
-Push and MR/PR creation are never automatic. `publish` without `--confirm` prints the exact commands and has no side effects:
+Delivery of an intent is push of the topic branch, creation of the MR/PR and merge of the MR/PR into the target branch.
+The developer runs it, or the main session of an intent at level `autonomous` runs it without a `!` command through
+`aidlc-git publish --intent <intent-id> --confirm` and then `aidlc-git pr merge --intent <intent-id> --confirm`. The
+autonomous path is limited to the two commands from the main session, to an intent target that is not a protected branch
+other than `target_branch` of `memory-bank/git.yaml` (with this project `main` is refused and `dev` and non-protected
+branches are allowed), and to a worker-free run: `aidlc-git` itself refuses `publish --confirm` and `pr merge --confirm`
+under a worker role. Release, hotfix, raw `git push`, `gh pr create`, `gh pr merge`, `glab mr create` and `glab mr merge`
+stay with the developer at every level; see [Guard rules and repository hooks](hooks.md).
+
+At the end of an intent the construction agent runs the two delivery commands after `aidlc-git intent finish` when the
+intent level is `autonomous`; below `autonomous` it prints both commands for the developer and runs neither. On any
+failure the agent stops, passes the failure report to the developer and ends the intent flow; it does not retry with
+other flags, force-push, rebase, close or edit the MR/PR, and the MR/PR stays open (see
+[Parallel bolt execution](../execution/guide.md), section 4.4).
+
+`publish` without `--confirm` prints the exact commands and has no side effects:
 
 ```sh
 aidlc-git publish --intent rag-indexing-87d7fac1
@@ -387,9 +404,34 @@ aidlc-git publish --intent rag-indexing-87d7fac1 --confirm
 With `--confirm` it runs, in order, `git push <remote> refs/heads/<source>:refs/heads/<source>`, for release and hotfix
 `git push <remote> refs/tags/v<version>`, and one `pr_tool` call per prepared MR/PR file (`gh pr create` shape; `glab mr
 create` for `glab`). The MR/PR files must exist first: `pr prepare` or `intent finish` for a topic branch, `release finish`
-or `hotfix finish` for a release or a hotfix; `publish` names the command to run when a file is missing. The first failing step stops the run and names the finished and the remaining commands. `publish` is
-human-only: the Bash guard denies it, raw `git push` and `gh pr create` for roles of the verified loop and asks the developer
-to run the command with the `!` prefix (see [Guard rules and repository hooks](hooks.md)).
+or `hotfix finish` for a release or a hotfix; `publish` names the command to run when a file is missing. Re-running
+`publish --intent --confirm` when the topic branch is already pushed at the same commit and an open MR/PR from the topic
+branch to the target branch exists skips those steps and creates no second MR/PR; a remote topic branch that differs from
+the local tip by a non-fast-forward fails without force. The first failing step stops the run and prints the failure
+report: the finished steps, the failed step with the git or `pr_tool` error, the MR/PR URL when it exists and the
+remaining commands. Below `autonomous` the Bash guard denies `publish --confirm` and asks the developer to run it with the
+`!` prefix; at `autonomous` the two intent commands are allowed from the main session only (see
+[Guard rules and repository hooks](hooks.md)).
+
+`aidlc-git pr merge --intent rag-indexing-87d7fac1` without `--confirm` prints the preconditions with their state and the
+exact `pr_tool` merge command and makes no remote write; it exits `0` when all preconditions hold and non-zero otherwise.
+With `--confirm` it checks the preconditions in order and stops at the first failure:
+
+1. exactly one open MR/PR from the topic branch to the target branch of the intent exists;
+2. the head commit of the MR/PR equals the local topic tip and the remote topic branch tip (`<sha>`);
+3. a passing local suite result exists for `<sha>` (`<git-common-dir>/aidlc/suite-results/<sha>.json`); when it is missing
+   the command refuses and names `aidlc-git intent finish` and the suite command, and it never runs the suite itself;
+4. the MR/PR is mergeable without conflicts with the target branch;
+5. the CI gate holds (`merge_request.require_ci` and `merge_request.ci_wait_ms` of `memory-bank/git.yaml`, section 3.4 of
+   [Configuration](configuration.md)): a failed, cancelled or timed-out check stops the merge; pending checks are polled at
+   intervals of at least 10 s until they finish or `ci_wait_ms` elapses; with no checks, `require_ci: true` stops and names
+   the key while `require_ci: false` leaves the local suite result as the gate; `success`, `skipped` and `neutral` pass.
+
+When all checks hold, `pr merge --confirm` runs `gh pr merge <number> --merge --match-head-commit <sha>` (the `glab mr merge`
+form for `pr_tool: glab`) and prints the MR/PR URL and the merge commit. The flags `--admin`, `--auto`, `--squash`,
+`--rebase` and `--delete-branch` are never passed, so remote branch protection is not bypassed. A failure stops and prints
+the same failure report as `publish`; the agent does not retry with other flags, force-push, rebase, close or edit the
+MR/PR. See [Command reference](cli.md), section 3.12.
 
 Release and hotfix flows use SemVer `MAJOR.MINOR.PATCH` without leading zeros and tags `v<version>`; the version is passed
 explicitly and `package.json` versions are not changed.

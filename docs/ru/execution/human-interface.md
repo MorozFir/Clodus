@@ -120,7 +120,7 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 | `checkpoint` | Утверждение CP-A, CP-B или CP-C болта |
 | `disposition` | Урегулирование замечания (проход исправлений, принять, отложить); увеличение бюджета раундов снимка прежнего вида |
 | `procedural` | Конфликты lint, структуры тестов и следствий, возобновление gate и аналогичные решения без изменения объема |
-| `push-mr` | Push ветки и создание MR/PR |
+| `push-mr` | Push ветки, создание MR/PR и слияние MR/PR намерения |
 | `spec-wrong` | Конфликт, указывающий на ошибку в спецификации |
 | `abort` | Остановка болта |
 | `scope` | Изменение объема, историй или `owned_paths` болта |
@@ -129,11 +129,20 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 |---------|--------------|---------------|--------------|-----------|--------------|---------|---------|
 | `supervised` | human | human | human | human | human | human | human |
 | `assisted` | human | human | coordinator | human | human | human | human |
-| `autonomous` | coordinator | coordinator | coordinator | human | human | human | human |
+| `autonomous` | coordinator | coordinator | coordinator | coordinator | human | human | human |
 
-`push-mr`, `spec-wrong`, `abort` и `scope` принадлежат разработчику на любом уровне (правило `always-human.<kind>`).
-Матрица — это ответ команды `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`: `allow` (координатор решает
-по рекомендации рабочего) или `ask-human` (решает разработчик), с правилом (`<level>.<kind>`). Та же таблица выводится
+`spec-wrong`, `abort` и `scope` принадлежат разработчику на любом уровне (правило `always-human.<kind>`). `push-mr`
+принадлежит разработчику ниже `autonomous` (`always-human`); на уровне `autonomous` делегируется только доставка
+намерения: `aidlc-git publish --intent <id> --confirm` и `aidlc-git pr merge --intent <id> --confirm` из основной сессии
+для допустимой целевой ветки (ветки, не являющейся защищенной, либо равной `target_branch` из `memory-bank/git.yaml`;
+`main` запрещен). Голые `git push`, `gh pr create`, `gh pr merge`, `glab mr create`, `glab mr merge`, release, hotfix,
+запуски ролей (`agentId` субагента или `AIDLC_ROLE` рабочего), нестатический или повторный `--intent` и нечитаемое
+намерение, уровень или цель остаются у разработчика на любом уровне. Чтобы получить ответ для командной строки, выполните
+`aidlc-run decide-allowed --kind push-mr --intent <intent-id> --command "<command line>"`: команда использует тот же
+предикат, что и хук, и возвращает `allow` только для этих двух команд на уровне `autonomous` с допустимой целью, иначе
+`ask-human`; `--kind push-mr` без `--command` остается `ask-human` на любом уровне. Для остальных видов матрица — это
+ответ команды `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`: `allow` (координатор решает по
+рекомендации рабочего) или `ask-human` (решает разработчик), с правилом (`<level>.<kind>`). Та же таблица выводится
 командой `aidlc-run autonomy get`.
 
 Исключения, которые всегда передаются разработчику:
@@ -208,6 +217,9 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
   и записи и больше не входит в список разрешений профиля рабочего); `start`, `cleanup` и остальные команды
   планирования запрещены профилем разрешений.
 - `aidlc-hook pre-tool-use` запрещает те же команды в subagent-ах как дополнительный рубеж защиты.
+- `aidlc-git` отказывает в `publish --confirm` (intent, release, hotfix) и `pr merge --confirm` с кодом `3` под ролью
+  рабочего (`AIDLC_ROLE` не пуст и не равен `coordinator`) до любого вызова git или `pr_tool` и до любой записи файла;
+  пробные запуски без `--confirm` остаются доступны.
 
 Правило «только чтение» для рабочего и защита решений охватывают, помимо обычной командной строки, такие формы:
 
@@ -230,7 +242,9 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 
 Принятое ограничение: скрипт, который сбрасывает `AIDLC_ROLE` до запуска команды gate, хук не видит; эффект блокирует
 отказ программы gate при `AIDLC_ROLE=worker` (команды gate, запущенные через `xargs`, `coproc` или ловушку EXIT
-`bash`, через конвейер в `sh` или путь glob zsh, отклоняются там).
+`bash`, через конвейер в `sh` или путь glob zsh, отклоняются там). Процесс, сбрасывающий `AIDLC_ROLE` до `aidlc-git`,
+тоже вне отказа по роли рабочего, а основная сессия и разработчик разделяют одну идентичность процесса, поэтому
+ограничения делегирования `push-mr` (основная сессия, уровень `autonomous`, допустимая цель) обеспечиваются только хуком.
 
 Поэтому рабочий ничего не записывает от имени разработчика: он задает вопрос, завершает ход или ожидает, а после
 ответа координатор запускает команду решения в worktree болта.
@@ -262,6 +276,7 @@ aidlc-run answer <question-id> --intent <intent-id> --option "<option>" [--text 
 | `inbox --undelivered` перечисляет вопрос | Ответ дошел до рабочего, который затем простаивает, либо доставка не удалась | `answer <question-id> --redeliver` |
 | `decide-allowed` возвращает `always-human.level-untrusted` | Состояние gate болта невозможно прочитать или проверить | Проверьте `verification/state.json` болта; решайте как разработчик |
 | Рабочему отказано в `answer`, `autonomy set` или `finish` | Защита «только для разработчика» | Передайте вопрос координатору; `finish` выполняет координатор |
+| `publish --confirm` или `pr merge --confirm` завершается с кодом `3` у рабочего | `AIDLC_ROLE` помечает роль рабочего; инструмент отказывает в `--confirm` до любого вызова | Выполните доставку из основной сессии или терминала разработчика с `!`; пробный запуск остается доступен |
 | `answer` завершается с кодом `3` и `not deliverable: ...` | Ответ относится к строке эскалации или к сообщению со свободным текстом; Orca не называет запрашивающий терминал | Выполните ответ вручную |
 | `inbox` предупреждает о вопросе другого намерения | В этот почтовый ящик попало сообщение Orca для другого намерения | Направьте его вручную; в этот журнал оно не добавляется |
 | `--timeout-ms` завершается с кодом `2` | Значение выше 2147453647 | Укажите меньшее значение |
