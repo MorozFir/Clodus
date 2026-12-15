@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-ad519d9366ec",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/autonomy/commands.ts:479-496", "note": "decide-allowed sets decision coordinator when decidePublish allows the derived invocation; no cwd, assignment or line check is applied" },
+    { "ref": "integrations/specsmd/src/autonomy/command-kind.ts:145-150", "note": "classifyCommandLine takes each simple command's words (assignments held separately) and ignores a preceding cd, yielding one push-mr decision" },
+    { "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:106-114", "note": "invocationOfWords reads only words, so GIT_DIR=x or a prior cd does not affect the invocation" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3100-3111", "note": "hook lineProblem denies when inv.cwd differs after cd or when assignments precede the command" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3128-3131", "note": "hook allows only when decidePublish allows and lineProblem is null" },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md:17", "note": "the story requires the hook and decide-allowed never disagree" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether decide-allowed applies the hook's extra line conditions (cd, assignments) on top of decidePublish. runDecideAllowedCommand promotes to coordinator on decidePublish alone, and classifyCommandLine/invocationOfWords drop the preceding cd and the assignments, while the hook's lineProblem denies both forms. The two answers diverge for the same command text, contrary to the story's parity goal, and the divergence is fail-safe (the hook is stricter), so low severity fits."
+}
