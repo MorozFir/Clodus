@@ -7,7 +7,8 @@ import type {
   CommandSpec,
   OptionSpec,
 } from "../../shared/cli.js";
-import { LENSES, ROLES } from "../ledger/types.js";
+import { LENSES } from "../ledger/types.js";
+import { runVerifierCheck } from "./commands-verifier.js";
 import { runBudget } from "./commands-budget.js";
 import { runConflict, runConflictResolve } from "./commands-conflict.js";
 import { runFixPass } from "./commands-fix-pass.js";
@@ -37,7 +38,6 @@ import { DECLARED_KINDS, type Clock } from "./context.js";
 import {
   CHECKPOINT_NAMES,
   CONFLICT_RESOLUTIONS,
-  OUTPUT_ROLES,
   PHASES,
   RESULT_SCHEMA,
 } from "./types.js";
@@ -285,9 +285,8 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           round,
           role: {
             type: "string",
-            description: "Role",
+            description: "Role: a selected verifier role or refuter",
             required: true,
-            choices: OUTPUT_ROLES,
           },
           "agent-id": {
             type: "string",
@@ -316,7 +315,6 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
           "failed-role": {
             type: "string",
             description: "Record a role as failed for the round",
-            choices: ROLES,
             multiple: true,
           },
         },
@@ -450,6 +448,26 @@ export function createGateCli(options: GateCliOptions = {}): CliSpec {
               ...decisionOptions,
             },
           ),
+        ],
+      },
+      {
+        name: "verifier",
+        summary: "Registry of verifier roles",
+        subcommands: [
+          {
+            name: "check",
+            summary:
+              "Check the registry entry, agent definition and model stage of a verifier",
+            options: {
+              id: {
+                type: "string",
+                description: "Verifier role id",
+                valueName: "id",
+                required: true,
+              },
+            },
+            run: (context) => runVerifierCheck(context),
+          },
         ],
       },
       command("render", "Write review-findings.md from the ledger", runRender),

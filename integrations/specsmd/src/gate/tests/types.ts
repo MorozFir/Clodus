@@ -1,5 +1,9 @@
 // EN: Shared types of the test gates (design sections 4.12-4.15).
 // RU: Общие типы тестовых ворот (разделы 4.12-4.15 дизайна).
+import type {
+  CustomVerifier,
+  VerifierSelection,
+} from "../verifiers/registry.js";
 
 export const COMMAND_NAMES = [
   "build",
@@ -124,6 +128,15 @@ export interface VerificationConfig {
   readonly blocking: BlockingConfig;
   readonly checkpoints: { readonly implement: "auto" | "human" };
   readonly exclusions: readonly ExclusionRule[];
+  // EN: Custom verifier roles of the registry; the built-in roles are implicit.
+  // RU: Пользовательские роли верификаторов реестра; встроенные роли подразумеваются.
+  readonly verifiers: readonly CustomVerifier[];
+  // EN: Roles of a bolt that selects none (default: the three built-in roles).
+  // RU: Роли болта, не выбравшего их сам (по умолчанию три встроенные роли).
+  readonly default_roles: readonly string[];
+  // EN: Roles every selection must contain (default: `security`).
+  // RU: Роли, которые должен содержать каждый выбор (по умолчанию `security`).
+  readonly required_roles: readonly string[];
 }
 
 /** EN: Project config merged with bolt overrides, one resolved profile; the value snapshotted in `state.json`. RU: Конфигурация проекта, объединенная с переопределениями болта, один выбранный профиль; значение, сохраняемое в `state.json`. */
@@ -138,6 +151,11 @@ export interface EffectiveConfig {
   readonly checkpoints: { readonly implement: "auto" | "human" };
   readonly exclusions: readonly ExclusionRule[];
   readonly stub_files: readonly string[];
+  // EN: Verifier roles of the bolt snapshotted at `init`; absent in a snapshot written before the registry (then the
+  // EN: three built-in roles).
+  // RU: Роли верификаторов болта, зафиксированные при `init`; отсутствуют в снимке, записанном до реестра (тогда три
+  // RU: встроенные роли).
+  readonly verifiers?: VerifierSelection;
 }
 
 export const FAILURE_CLASSES = [

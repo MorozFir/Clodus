@@ -13,14 +13,11 @@ import {
 import { logEvent } from "../gate/loop/state.js";
 import type { PendingOutput } from "../gate/loop/types.js";
 import { extractTraceability } from "../gate/tests/traceability.js";
-import {
-  STAGE_OF_AGENT_TYPE,
-  captureSubagentUsage,
-} from "../models/runs/capture.js";
-import { discoverActive, type GuardView } from "./active.js";
+import { captureSubagentUsage } from "../models/runs/capture.js";
+import { discoverActive, roleOfAgentTypeAt, type GuardView } from "./active.js";
 import type { HookEnv } from "./pre-tool-use.js";
 import { mutateState } from "./state-update.js";
-import { roleOfAgentType, type HookInput } from "./types.js";
+import type { HookInput } from "./types.js";
 import { findWorktreeRoot, relativeToRoot } from "./worktree.js";
 
 export type StopDecision =
@@ -167,10 +164,9 @@ async function decideStop(
   input: HookInput,
   env: HookEnv,
 ): Promise<StopOutcome> {
-  const role = roleOfAgentType(input.agentType);
   const agentId = input.agentId;
   if (
-    role === null ||
+    input.agentType === undefined ||
     agentId === undefined ||
     !RUN_ID.test(agentId) ||
     input.cwd === undefined
@@ -179,6 +175,10 @@ async function decideStop(
   }
   const root = findWorktreeRoot(input.cwd);
   if (root === null) {
+    return PLAIN_ALLOW;
+  }
+  const role = roleOfAgentTypeAt(root, input.agentType);
+  if (role === null) {
     return PLAIN_ALLOW;
   }
   for (const view of discoverActive(root, env.stderr)) {
@@ -238,11 +238,7 @@ async function captureUsage(
   failed: boolean,
 ): Promise<void> {
   const agentType = input.agentType;
-  if (
-    agentType === undefined ||
-    !Object.hasOwn(STAGE_OF_AGENT_TYPE, agentType) ||
-    input.cwd === undefined
-  ) {
+  if (agentType === undefined || input.cwd === undefined) {
     return;
   }
   try {

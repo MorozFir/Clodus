@@ -9,6 +9,7 @@ import { AidlcError } from "../../shared/errors.js";
 import { writeAtomic } from "../../shared/fs-atomic.js";
 import { canonicalJson } from "../tests/canonical-json.js";
 import { isSingleRound, parseSnapshot } from "../tests/config.js";
+import { ROLE_ID_PATTERN } from "../verifiers/registry.js";
 import { isRecord, Shape } from "../tests/shape.js";
 import type { EffectiveConfig } from "../tests/types.js";
 import {
@@ -16,7 +17,6 @@ import {
   DECISION_MARK_KEYS,
   ESCALATION_KINDS,
   LOOP_STATE_SCHEMA,
-  OUTPUT_ROLES,
   OUTPUT_STATUSES,
   PHASES,
   type BudgetChange,
@@ -250,7 +250,13 @@ function pendingOutput(shape: Shape, value: unknown, path: string): void {
     ["role", "round", "output", "hook_blocks", "status"],
     path,
   );
-  shape.oneOf(record["role"], `${path}.role`, OUTPUT_ROLES);
+  const outputRole = record["role"];
+  if (
+    outputRole !== "refuter" &&
+    !(typeof outputRole === "string" && ROLE_ID_PATTERN.test(outputRole))
+  ) {
+    shape.fail(`${path}.role`, "must be refuter or a verifier role id");
+  }
   shape.integer(record["round"], `${path}.round`, 1);
   shape.string(record["output"], `${path}.output`);
   if (record["finding"] !== undefined) {

@@ -12,14 +12,9 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { globMatch } from "../shared/glob.js";
 import { checkDecisions, nextDirectory } from "./bash-rules.js";
+import { roleOfAgentTypeAt } from "./active.js";
 import { parseCommandLine, type Redirect } from "./shell.js";
-import {
-  WRITE_TOOLS,
-  deny,
-  roleOfAgentType,
-  type Decision,
-  type HookInput,
-} from "./types.js";
+import { WRITE_TOOLS, deny, type Decision, type HookInput } from "./types.js";
 import { BOLT_WORKER_AGENT_TYPE, WORKER_MARKERS } from "./worker-markers.js";
 import { checkConfigWrite } from "./worker-config-guard.js";
 import { readFormProblem } from "./worker-read-forms.js";
@@ -959,7 +954,10 @@ export async function checkWorkerProfile(
           cwd,
           caller: {
             agentId: input.agentId,
-            role: roleOfAgentType(input.agentType),
+            role: roleOfAgentTypeAt(
+              findWorktreeRoot(cwd, env.vars["CLAUDE_PROJECT_DIR"] ?? ""),
+              input.agentType,
+            ),
           },
           vars: { ...env.vars, AIDLC_ROLE: "worker" },
         });

@@ -26,6 +26,13 @@
           "roles": {
             "type": "object",
             "required": [],
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": ["ok", "failed"]
+            },
             "properties": {
               "security": {
                 "type": "string",
@@ -137,7 +144,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["security", "functional", "edge-case", "gate"]
+            "pattern": "^(?:gate|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$"
           },
           "minItems": 1
         },

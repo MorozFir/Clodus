@@ -1,7 +1,7 @@
 // EN: `aidlc-hook pre-tool-use`: write guard and Bash guard over all active bolts (design 6.3, failure policy 6.5).
 // RU: `aidlc-hook pre-tool-use`: защита записи и защита Bash по всем активным болтам (дизайн 6.3, политика отказов 6.5).
 import { checkBash, checkDecisions } from "./bash-rules.js";
-import { discoverActive } from "./active.js";
+import { discoverActive, roleOfAgentTypeAt } from "./active.js";
 import { checkAskUserQuestion } from "./ask-user-question.js";
 import { checkLocalSettingsAdd } from "./local-settings-rule.js";
 import { checkMcpControl } from "./mcp-controls.js";
@@ -17,7 +17,6 @@ import {
   ALLOW,
   WRITE_TOOLS,
   deny,
-  roleOfAgentType,
   type HookDecision,
   type HookInput,
 } from "./types.js";
@@ -83,7 +82,7 @@ export async function preToolUse(
             for (const view of discoverActive(root, env.stderr)) {
               const removal = checkRemovalPath(view, rel, {
                 agentId: input.agentId,
-                role: roleOfAgentType(input.agentType),
+                role: roleOfAgentTypeAt(root, input.agentType),
               });
               if (removal.kind === "deny") return removal;
             }
@@ -248,12 +247,12 @@ async function baseDecision(
   if ((!isWrite && !isBash) || input.cwd === undefined) {
     return ALLOW;
   }
-  const caller: Caller = {
-    agentId: input.agentId,
-    role: roleOfAgentType(input.agentType),
-  };
   const vars = env.vars ?? {};
   const root = findWorktreeRoot(input.cwd);
+  const caller: Caller = {
+    agentId: input.agentId,
+    role: roleOfAgentTypeAt(root, input.agentType),
+  };
   if (root === null) {
     // EN: Outside a work tree only the worker guard and the raise guard apply; a `cd` in the command may enter one.
     // RU: Вне рабочего дерева действуют только защита рабочих и защита от повышения уровня; `cd` в команде может войти в дерево.
