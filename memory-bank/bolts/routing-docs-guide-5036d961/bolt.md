@@ -35,6 +35,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/routing-docs-guide-5036d961
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-routing-docs-guide-5036d961
+  base_commit: 5e15bb0a2db5392189930a2731a51c316636e78c
 ---
 
 # Bolt: routing-docs-guide-5036d961

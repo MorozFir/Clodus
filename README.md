@@ -130,6 +130,8 @@ Model selection:
   and the personal settings, bolt files, `aidlc-models` commands and exit codes, hooks.
 - [Cost and quality measurement](docs/en/model-selection/measurement.md): reference bolts, all-`deep` and default
   assignments, worktree setup, report, thresholds.
+- [Free model routing](docs/en/model-selection/free-routing.md): configuration keys, routing rule, excluded stages,
+  fallback, cooldown, report fields, discovery, data handling.
 
 Parallel execution:
 
