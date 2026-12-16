@@ -19,6 +19,9 @@ stages_completed:
   - name: implement
     completed: 2026-12-16T10:10:00.000Z
     artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-16T10:25:00.000Z
+    artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts: []
 owned_paths:
