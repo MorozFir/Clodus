@@ -8,14 +8,15 @@ import { defineConfig } from "vitest/config";
 // RU: покрытия в режиме проектов задаются в корне и повторяют integrations/specsmd/vitest.config.ts.
 export default defineConfig({
   test: {
-    projects: ["integrations/specsmd"],
+    projects: ["integrations/specsmd", "integrations/installer"],
     coverage: {
       provider: "v8",
-      include: ["integrations/specsmd/src/**/*.ts"],
+      include: ["integrations/specsmd/src/**/*.ts", "integrations/installer/src/**/*.ts"],
       exclude: [
         "integrations/specsmd/src/**/*.test.ts",
         "integrations/specsmd/src/**/test-helpers.ts",
         "integrations/specsmd/src/bin/**",
+        "integrations/installer/src/**/*.test.ts",
       ],
       reporter: ["text-summary", "text", "lcov"],
       thresholds: {

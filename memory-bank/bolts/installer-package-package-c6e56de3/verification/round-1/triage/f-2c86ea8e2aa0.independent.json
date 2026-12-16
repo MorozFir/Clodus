@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "installer-package-package-c6e56de3",
+  "round": 1,
+  "finding": "f-2c86ea8e2aa0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/installer/src/cli/manifest.ts:104-119",
+      "note": "parsePath only rejects absolute, drive, backslash, NUL, '..' and '.' strings; it never inspects the file the path names"
+    },
+    {
+      "ref": "integrations/installer/src/cli/manifest.ts:184-187",
+      "note": "a symlink Dirent is not isDirectory(), so listFiles returns it as a managed file that the manifest may list"
+    },
+    {
+      "ref": "integrations/installer/src/cli/manifest.ts:205-208",
+      "note": "statSync plus isFile() is the only source check; no lstatSync, no realpath containment against repoRoot"
+    },
+    {
+      "ref": "node_modules/@types/node/fs.d.ts:1096-1097",
+      "note": "lstat differs from stat only in not following the link, so statSync at manifest.ts:205 resolves a symlink to its target"
+    },
+    {
+      "ref": "integrations/installer/src/cli/build.ts:46-52",
+      "note": "buildPackage relies solely on checkManifest before writing"
+    },
+    {
+      "ref": "integrations/installer/src/cli/build.ts:64-71",
+      "note": "copyFileSync(join(repoRoot, source), destination) reads through the symlink and writes the target content into dist/templates"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a manifest source that is a symlink to a file outside repoRoot can pass the build check and get copied into dist/templates. The only checks are a string check in parsePath (manifest.ts:104-119) and statSync().isFile() (manifest.ts:205-206), and statSync follows links (fs.d.ts:1096-1097); there is no lstat or realpath check, and build.ts:70 copies the resolved content. Both files are new in this bolt, so the build packs a link target from outside the checkout exactly as described, and the reported low severity fits because the trigger needs a merged symlink."
+}

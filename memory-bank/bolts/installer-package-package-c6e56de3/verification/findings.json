@@ -1,0 +1,353 @@
+{
+  "bolt": "installer-package-package-c6e56de3",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "2c86ea8e2aa0ac10c7c95cf6c4ff1f89690ed1c9bc8fc83cbc8548479dddec44",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c85b47a9c13d",
+      "history": [
+        {
+          "at": "2026-12-16T15:43:33Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T15:44:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T15:45:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-2c86ea8e2aa0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a contributor whose change with a symlinked managed file is merged into the repository",
+          "gain": "content of files from the package maintainer's build host published in the npm package"
+        },
+        "category": "path-traversal",
+        "claim": "buildPackage copies every manifest source with copyFileSync, which follows symbolic links, and the build check accepts a symlink as a regular file: listFiles lists a symlink under a managed directory as a file and checkManifest uses statSync, which resolves the link. The path validation of parsePath only inspects the string, so a source that is a symlink to a file outside the repository passes the check and its target content is written into dist/templates and published with the package.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "a symlink is not isDirectory(), so it is returned as a managed file that the manifest must list",
+            "ref": "integrations/installer/src/cli/manifest.ts:186",
+            "role": "source"
+          },
+          {
+            "note": "statSync follows the link; isFile() is true for a symlink to a file, no lstat or realpath containment check against repoRoot",
+            "ref": "integrations/installer/src/cli/manifest.ts:205",
+            "role": "missing-guard"
+          },
+          {
+            "note": "parsePath checks only the path string ('..', absolute), not the link target",
+            "ref": "integrations/installer/src/cli/manifest.ts:113",
+            "role": "missing-guard"
+          },
+          {
+            "note": "copyFileSync dereferences the link and writes the target content into the packed templates",
+            "ref": "integrations/installer/src/cli/build.ts:70",
+            "role": "sink"
+          }
+        ],
+        "impact": "Files of the maintainer's machine (registry tokens, gh credentials) can be published in the public npm tarball. Low because it requires a symlink to be merged into the repository through review and a sensitive file at the target path on the build host; it would be medium if the build ran in CI with credentials in predictable paths.",
+        "location": {
+          "file": "integrations/installer/src/cli/build.ts",
+          "line_end": 70,
+          "line_start": 70,
+          "snippet": "copyFileSync(join(repoRoot, source), destination);",
+          "symbol": "buildPackage"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "In checkManifest use lstatSync and report a symlink source (or resolve realpath and require it inside repoRoot) as a problem, so the build fails before copying.",
+        "repro": {
+          "kind": "test",
+          "language": "typescript",
+          "sketch": "it('rejects a symlinked source', () => {\n  const repo = mkdtempSync(join(tmpdir(), 'r-'));\n  const outside = join(mkdtempSync(join(tmpdir(), 'o-')), 'secret');\n  writeFileSync(outside, 'TOKEN');\n  mkdirSync(join(repo, '.claude/skills/x'), { recursive: true });\n  symlinkSync(outside, join(repo, '.claude/skills/x/SKILL.md'));\n  const manifest = join(repo, 'manifest.json');\n  writeFileSync(manifest, JSON.stringify({ entries: [{ source: '.claude/skills/x/SKILL.md', target: '.claude/skills/x/SKILL.md', kind: 'managed' }] }));\n  mkdirSync(join(repo, 'tools'));\n  expect(() => buildPackage({ repoRoot: repo, manifestPath: manifest, toolsDir: join(repo, 'tools'), outDir: join(repo, 'dist') })).toThrow();\n});"
+        },
+        "rule": "CWE-59",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Package build follows symlinked manifest sources and packs files from outside the repository",
+        "trigger": "A merged change adds `.claude/skills/x/SKILL.md` as a symlink (git mode 120000) to an absolute or relative path outside the checkout, for example `/home/<maintainer>/.npmrc` or `../../../.config/gh/hosts.yml`, and lists it in src/templates/manifest.json. The maintainer runs `npm pack` or `npm publish` (prepack runs dist/cli/build.js). checkManifest reports no problem and dist/templates/.claude/skills/x/SKILL.md holds the content of the link target. Expected: the build rejects a source that is a symlink or whose real path leaves repoRoot."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator",
+        "decided_by": "coordinator",
+        "follow_up": "Reject symlinked manifest sources in buildPackage",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Manifest sources are repository files under review; symlink rejection is hardening, not required by the stories",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2c86ea8e2aa0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "786428b6cc1e8c50717708be1f0d02b9220bb9aff75a56bdbc1d656f3d3cc66f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "88af2994c0e9",
+      "history": [
+        {
+          "at": "2026-12-16T15:43:33Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T15:45:21Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-786428b6cc1e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "deferred-scope",
+        "claim": "package-layout#AC-3 requires the package version to be the version written into the install records, but this bolt writes no install records; the plan and test plan assign that clause to the bolts implementing install, so only the --version half is verified here.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "memory-bank/intents/toolkit-installer-c6e56de3/units/installer-package/stories/package-layout.md:24",
+            "role": "spec"
+          },
+          {
+            "note": "writing the records belongs to later bolts",
+            "ref": "memory-bank/bolts/installer-package-package-c6e56de3/vc-01-plan.md:53",
+            "role": "spec"
+          },
+          {
+            "note": "records written and checked by the install bolts",
+            "ref": "memory-bank/bolts/installer-package-package-c6e56de3/vc-02-test-plan.md:122",
+            "role": "spec"
+          },
+          {
+            "note": "packageVersion equals package.json version",
+            "ref": "integrations/installer/test/cli/cli.test.ts:69-74",
+            "role": "test"
+          }
+        ],
+        "impact": "If the story is closed with this bolt, the record clause is never checked; the bolt owner decides whether the criterion stays open until the install bolt verifies it.",
+        "location": {
+          "file": "integrations/installer/src/cli/version.ts",
+          "line_end": 13,
+          "line_start": 13,
+          "snippet": "export function packageVersion(): string {",
+          "symbol": "packageVersion"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep package-layout#AC-3 open (or mark the story partially implemented) until the install bolt asserts that the written record carries packageVersion().",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "package-layout#AC-3",
+        "severity": "low",
+        "spec_ref": "package-layout#AC-3",
+        "title": "Install-record clause of package-layout#AC-3 is deferred to later bolts",
+        "trigger": "Any install run: the subcommand prints 'clodus: install is not implemented yet' and exits 1, so no record exists to carry the version."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator",
+        "decided_by": "coordinator",
+        "follow_up": "Verify version in install records in system-scope and project-scope bolts",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "The install-record clause of package-layout AC-3 is delivered by the system-scope and project-scope bolts that write the records",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "95c81b486a80f1405dcc5a6db6900fa0b31910d3b80f73f5f288794a206382d8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4a1a6e2708d4",
+      "history": [
+        {
+          "at": "2026-12-16T15:43:33Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T15:44:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T15:54:41Z",
+          "detail": "integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the license notice is a managed entry installed at the same path, integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the assembled package ships the license notice",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T17:26:14Z",
+          "detail": "re-checked by the green gate of the fix pass",
+          "event": "fixed",
+          "round": 1
+        }
+      ],
+      "id": "f-95c81b486a80",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The manifest omits .claude/THIRD_PARTY_NOTICES.md, which 16 listed managed files under .claude/ and .specsmd/ name as the location of their license texts, and the build check cannot detect the omission because MANAGED_DIRS covers only .claude/agents, .claude/skills and .claude/commands.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "the manifest lists every toolkit file",
+            "ref": "memory-bank/intents/toolkit-installer-c6e56de3/units/installer-package/stories/template-manifest.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "listed managed file points to .claude/THIRD_PARTY_NOTICES.md for the license text",
+            "ref": ".claude/skills/aidlc-findings-format/SKILL.md:7",
+            "role": "source"
+          },
+          {
+            "note": "same reference in a listed agent",
+            "ref": ".claude/agents/aidlc-functional-verifier.md:20",
+            "role": "source"
+          },
+          {
+            "note": "skill references the notices file as a toolkit reference",
+            "ref": ".claude/skills/aidlc-verifier-protocol/SKILL.md:141",
+            "role": "source"
+          },
+          {
+            "note": "check scans only the three .claude subdirectories and .specsmd; grep -c THIRD_PARTY on manifest.json returns 0",
+            "ref": "integrations/installer/src/cli/manifest.ts:33-38",
+            "role": "missing-guard"
+          },
+          {
+            "note": "completeness test relies on checkManifest and cannot observe toolkit files outside MANAGED_DIRS",
+            "ref": "integrations/installer/test/cli/manifest.test.ts:94-100",
+            "role": "test"
+          }
+        ],
+        "impact": "Projects installed from the package receive adapted MIT and Apache-2.0 files whose license notices point to a file that is not shipped, so the published package redistributes them without the notice text and the references are dangling. Raised to high if the package is published before the fix; lowered to info if the bolt owner decides the notices are not a toolkit file.",
+        "location": {
+          "file": "integrations/installer/src/cli/manifest.ts",
+          "line_end": 38,
+          "line_start": 33,
+          "snippet": "export const MANAGED_DIRS: readonly string[] = [",
+          "symbol": "MANAGED_DIRS"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Ship the license notices with the toolkit files that reference them (a managed entry for .claude/THIRD_PARTY_NOTICES.md) and make the completeness check cover it, for example by checking the root-level toolkit files of .claude/ besides the three managed subdirectories.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "test(\"every .claude/ file referenced by a listed managed file is listed\", () => {\n  const manifest = loadManifest(MANIFEST_PATH);\n  const targets = new Set(manifest.entries.map((e) => e.target));\n  for (const entry of manifest.entries) {\n    if (entry.source === undefined) continue;\n    const text = readFileSync(join(REPO_ROOT, entry.source), \"utf8\");\n    for (const [ref] of text.matchAll(/\\.claude\\/[A-Z_]+\\.md/g)) {\n      expect(targets, `${entry.source} -> ${ref}`).toContain(ref);\n    }\n  }\n});"
+        },
+        "rule": "template-manifest#AC-1",
+        "severity": "medium",
+        "spec_ref": "template-manifest#AC-1",
+        "title": "Toolkit license notice .claude/THIRD_PARTY_NOTICES.md is not in the manifest",
+        "trigger": "Build and pack the package: dist/templates/ contains .claude/skills/aidlc-findings-format/SKILL.md (header 'Full license text in .claude/THIRD_PARTY_NOTICES.md') but no .claude/THIRD_PARTY_NOTICES.md; checkManifest returns [] (test 'all toolkit files listed' passes) because listFiles never visits files directly under .claude/."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the assembled package ships the license notice",
+        "integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the license notice is a managed entry installed at the same path"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-95c81b486a80.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

@@ -1,0 +1,187 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "installer-package-package-c6e56de3",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "a0b474ffd3f52bff4f88f3a4007420596cbec420",
+  "reviewed_tree": "6a4f6c1628dd560b27e33f8bc96bedc49859cc89",
+  "coverage": [
+    { "file": ".gitignore", "verdict": "reviewed", "note": "ignores installer dist and coverage; packed contents come from package.json files" },
+    { "file": "integrations/installer/eslint.config.js", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/package.json", "verdict": "reviewed", "note": "bin, files, build and prepack scripts" },
+    { "file": "integrations/installer/src/cli/build.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/src/cli/main.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/src/cli/manifest.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/src/cli/version.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/src/templates/files/AGENTS.template.md", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/files/CLAUDE.template.md", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/files/autonomy.yaml", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/files/claude-settings.json", "verdict": "reviewed", "note": "hook commands use aidlc-hook on PATH, no repository paths" },
+    { "file": "integrations/installer/src/templates/files/execution.yaml", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/files/git.yaml", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/files/mcp.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/src/templates/files/model-selection.yaml", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/files/test-execution.md", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/src/templates/files/verification.yaml", "verdict": "reviewed", "note": "checked as seed source only" },
+    { "file": "integrations/installer/src/templates/manifest.json", "verdict": "reviewed", "note": "10 seed and 105 managed entries, no overlay-dir entry" },
+    { "file": "integrations/installer/test/cli/cli.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/test/cli/global-setup.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/test/cli/manifest.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/test/cli/package.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/test/cli/paths.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/tsconfig.build.json", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/installer/tsconfig.json", "verdict": "skipped", "note": "compiler options; typecheck gate passed" },
+    { "file": "integrations/installer/vitest.config.ts", "verdict": "reviewed", "note": "" },
+    { "file": "package-lock.json", "verdict": "skipped", "note": "generated lockfile; notes state it was edited by hand and npm install against it was not verified" },
+    { "file": "package.json", "verdict": "reviewed", "note": "root renamed to clodus-workspace, installer workspace added" },
+    { "file": "vitest.config.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "package-layout#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/installer/package.json:12-14",
+        "integrations/installer/src/cli/build.ts:62-72",
+        "integrations/installer/test/cli/package.test.ts:158-194",
+        "integrations/installer/test/cli/package.test.ts:213-273"
+      ]
+    },
+    {
+      "ref": "package-layout#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/installer/src/cli/main.ts:30-55",
+        "integrations/installer/test/cli/cli.test.ts:35-58"
+      ]
+    },
+    {
+      "ref": "package-layout#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "integrations/installer/src/cli/main.ts:40-42",
+        "integrations/installer/src/cli/version.ts:13",
+        "integrations/installer/test/cli/cli.test.ts:60-74",
+        "memory-bank/bolts/installer-package-package-c6e56de3/vc-01-plan.md:53",
+        "memory-bank/bolts/installer-package-package-c6e56de3/vc-02-test-plan.md:122"
+      ]
+    },
+    {
+      "ref": "template-manifest#AC-1",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/installer/src/cli/manifest.ts:33-38",
+        "integrations/installer/src/templates/manifest.json:3",
+        "integrations/installer/test/cli/manifest.test.ts:94-100",
+        ".claude/skills/aidlc-findings-format/SKILL.md:7"
+      ]
+    },
+    {
+      "ref": "template-manifest#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/installer/src/cli/manifest.ts:194-216",
+        "integrations/installer/src/cli/build.ts:48-52",
+        "integrations/installer/src/cli/build.ts:98-109",
+        "integrations/installer/test/cli/manifest.test.ts:177-320"
+      ]
+    },
+    {
+      "ref": "template-manifest#AC-3",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/installer/src/templates/manifest.json:3-12",
+        "integrations/installer/test/cli/manifest.test.ts:324-361"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "template-manifest#AC-1",
+      "title": "Toolkit license notice .claude/THIRD_PARTY_NOTICES.md is not in the manifest",
+      "claim": "The manifest omits .claude/THIRD_PARTY_NOTICES.md, which 16 listed managed files under .claude/ and .specsmd/ name as the location of their license texts, and the build check cannot detect the omission because MANAGED_DIRS covers only .claude/agents, .claude/skills and .claude/commands.",
+      "trigger": "Build and pack the package: dist/templates/ contains .claude/skills/aidlc-findings-format/SKILL.md (header 'Full license text in .claude/THIRD_PARTY_NOTICES.md') but no .claude/THIRD_PARTY_NOTICES.md; checkManifest returns [] (test 'all toolkit files listed' passes) because listFiles never visits files directly under .claude/.",
+      "impact": "Projects installed from the package receive adapted MIT and Apache-2.0 files whose license notices point to a file that is not shipped, so the published package redistributes them without the notice text and the references are dangling. Raised to high if the package is published before the fix; lowered to info if the bolt owner decides the notices are not a toolkit file.",
+      "location": {
+        "file": "integrations/installer/src/cli/manifest.ts",
+        "line_start": 33,
+        "line_end": 38,
+        "symbol": "MANAGED_DIRS",
+        "snippet": "export const MANAGED_DIRS: readonly string[] = ["
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/toolkit-installer-c6e56de3/units/installer-package/stories/template-manifest.md:22", "role": "spec", "note": "the manifest lists every toolkit file" },
+        { "ref": ".claude/skills/aidlc-findings-format/SKILL.md:7", "role": "source", "note": "listed managed file points to .claude/THIRD_PARTY_NOTICES.md for the license text" },
+        { "ref": ".claude/agents/aidlc-functional-verifier.md:20", "role": "source", "note": "same reference in a listed agent" },
+        { "ref": ".claude/skills/aidlc-verifier-protocol/SKILL.md:141", "role": "source", "note": "skill references the notices file as a toolkit reference" },
+        { "ref": "integrations/installer/src/cli/manifest.ts:33-38", "role": "missing-guard", "note": "check scans only the three .claude subdirectories and .specsmd; grep -c THIRD_PARTY on manifest.json returns 0" },
+        { "ref": "integrations/installer/test/cli/manifest.test.ts:94-100", "role": "test", "note": "completeness test relies on checkManifest and cannot observe toolkit files outside MANAGED_DIRS" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "template-manifest#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "test(\"every .claude/ file referenced by a listed managed file is listed\", () => {\n  const manifest = loadManifest(MANIFEST_PATH);\n  const targets = new Set(manifest.entries.map((e) => e.target));\n  for (const entry of manifest.entries) {\n    if (entry.source === undefined) continue;\n    const text = readFileSync(join(REPO_ROOT, entry.source), \"utf8\");\n    for (const [ref] of text.matchAll(/\\.claude\\/[A-Z_]+\\.md/g)) {\n      expect(targets, `${entry.source} -> ${ref}`).toContain(ref);\n    }\n  }\n});"
+      },
+      "recommendation": "Ship the license notices with the toolkit files that reference them (a managed entry for .claude/THIRD_PARTY_NOTICES.md) and make the completeness check cover it, for example by checking the root-level toolkit files of .claude/ besides the three managed subdirectories.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deferred-scope",
+      "rule": "package-layout#AC-3",
+      "title": "Install-record clause of package-layout#AC-3 is deferred to later bolts",
+      "claim": "package-layout#AC-3 requires the package version to be the version written into the install records, but this bolt writes no install records; the plan and test plan assign that clause to the bolts implementing install, so only the --version half is verified here.",
+      "trigger": "Any install run: the subcommand prints 'clodus: install is not implemented yet' and exits 1, so no record exists to carry the version.",
+      "impact": "If the story is closed with this bolt, the record clause is never checked; the bolt owner decides whether the criterion stays open until the install bolt verifies it.",
+      "location": {
+        "file": "integrations/installer/src/cli/version.ts",
+        "line_start": 13,
+        "line_end": 13,
+        "symbol": "packageVersion",
+        "snippet": "export function packageVersion(): string {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/toolkit-installer-c6e56de3/units/installer-package/stories/package-layout.md:24", "role": "spec", "note": "" },
+        { "ref": "memory-bank/bolts/installer-package-package-c6e56de3/vc-01-plan.md:53", "role": "spec", "note": "writing the records belongs to later bolts" },
+        { "ref": "memory-bank/bolts/installer-package-package-c6e56de3/vc-02-test-plan.md:122", "role": "spec", "note": "records written and checked by the install bolts" },
+        { "ref": "integrations/installer/test/cli/cli.test.ts:69-74", "role": "test", "note": "packageVersion equals package.json version" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "package-layout#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Keep package-layout#AC-3 open (or mark the story partially implemented) until the install bolt asserts that the written record carries packageVersion().",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the integration tests under integrations/installer/test/cli/ deviate from 'TS tests co-located (`*.test.ts`)' (memory-bank/standards/coding-standards.md:100)?",
+      "why_unresolved": "The plan and bolt.md place them under test/ on purpose and integrations/specsmd/test/e2e/ is an existing precedent for black-box tests; whether the rule covers tests of a built bin is a standards decision, so no standards-violation is reported."
+    },
+    {
+      "question": "Should the manifest declare overlay-dir entries (requirements FR-3: overlay files inside installed directories are never written)?",
+      "why_unresolved": "The manifest has none; implementation notes say no story or design names an overlay directory yet. template-manifest#AC-1 only defines the kind vocabulary, so this was not graded as a gap."
+    },
+    {
+      "question": "Are repository-specific references inside managed files (for example 'memory-bank/intents/verification-agents/design.md' in .claude/skills/aidlc-verifier-protocol/SKILL.md:14) acceptable in target projects?",
+      "why_unresolved": "template-manifest#AC-3 excludes project-specific files, not references inside toolkit files; the notes state only a sample of managed files was read."
+    },
+    {
+      "question": "Developer note in vc-03-implementation-notes.md:55 says integrations/installer/src/templates/files/standards.gitkeep must be deleted.",
+      "why_unresolved": "The file does not exist in the reviewed tree (ls of src/templates/files), so the note is stale; no behavior impact."
+    },
+    {
+      "question": "Does the real npm pack (with prepack, without --ignore-scripts) and npm install against the hand-edited package-lock.json succeed?",
+      "why_unresolved": "The tests use npm pack --dry-run --ignore-scripts on a prebuilt dist; the notes list both as not verified and the permission profile does not allow running them here."
+    }
+  ]
+}
