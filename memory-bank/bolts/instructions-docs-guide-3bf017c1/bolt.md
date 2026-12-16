@@ -11,8 +11,14 @@ stories:
 created: 2026-12-16T09:00:00Z
 started: 2026-12-16T09:42:37Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-12-16T09:43:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-16T10:10:00.000Z
+    artifact: implementation-walkthrough.md
 requires_bolts: []
 enables_bolts: []
 owned_paths:
