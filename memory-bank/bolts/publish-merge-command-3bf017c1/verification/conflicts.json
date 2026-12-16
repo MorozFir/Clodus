@@ -1,0 +1,26 @@
+{
+  "bolt": "publish-merge-command-3bf017c1",
+  "conflicts": [
+    {
+      "created": "2026-12-16T08:15:16Z",
+      "id": "c-52b89fab8d50",
+      "reason": "Locked EC-5 expects zero pr_tool calls after a rejected push when the remote branch already exists. Repro of f-99349ae0ef29 (publish-merge-failure-report#AC-1: report the MR/PR URL when it exists) needs one read-only pr list call in the same scenario (remote topic diverged, push rejected); the URL is unknown without it. The two cannot both hold. EC-5 predates the re-run behaviour; recommended resolution test-wrong: amend EC-5 to allow read-only pr list calls and assert no create/merge/edit call and no tag push.",
+      "ref": "publish-merge-failure-report#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-12-16T08:15:38Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/git/commands/publish.test.ts"
+        ],
+        "level": "autonomous",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/git/commands/publish.test.ts::publish --confirm > prepare-and-publish-pr EC-5 a rejected push stops the run with exit 1 before the tag and the pr_tool"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

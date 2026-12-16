@@ -3,15 +3,15 @@ id: publish-merge-command-3bf017c1
 unit: publish-merge
 intent: autonomous-publish-3bf017c1
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - pr-merge-command
   - pr-merge-ci-gate
   - publish-merge-failure-report
   - worker-role-refusal
-created: 2026-12-15T16:59:39Z
+created: 2026-12-15T16:59:39.000Z
 started: null
-completed: null
+completed: "2026-12-16T09:37:30Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
@@ -36,6 +36,12 @@ models:
     rationale: score 8 (2+1+3+2), risk public-interface -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/publish-merge-command-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-publish-merge-command-3bf017c1
+  base_commit: 821bc13906446fc454f090c90e0e96f2ec4cfc6f
 ---
 
 # Bolt: publish-merge-command-3bf017c1

@@ -1,0 +1,249 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "role": "security",
+  "base_commit": "821bc13906446fc454f090c90e0e96f2ec4cfc6f",
+  "reviewed_tree": "acd7a52814398e40aec4d7c13abb1a2a0d5e9d53",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/pr.ts",
+      "verdict": "candidate",
+      "note": "new remote-merge subcommand guarded only by the env-based worker-role check; hook human-only rule does not cover it (finding capability-escalation). intent id validated by assertIdentifier, topic and target by assertRefName before any pr_tool call."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/publish-rerun.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/publish.ts",
+      "verdict": "candidate",
+      "note": "re-run skip trusts the first open MR/PR matched by head branch name only (finding authorization-bypass, reported at pr-merge.ts). Push skip compares exact remote and local object ids; nothing forced. Worker-role refusal runs before any read. URL from pr_tool stdout is only printed."
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/role-refusal.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/start-context.ts",
+      "verdict": "no-sink",
+      "note": "adds injectable prRunner and sleep fields to GitCliDeps; types only, no input reaches a sink here"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "no-sink",
+      "note": "require_ci validated as boolean, ci_wait_ms as positive integer; remote and target_branch still pass gitAcceptsBranchName (leading '-' refused), so git ls-remote gets no option injection"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/merge-request-limit.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/pr-merge-config.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/delivery-report.ts",
+      "verdict": "no-sink",
+      "note": "argv runner without shell; processError now prints every stderr line to the invoking user's terminal (G10, no secret source identified); assertNotWorkerRole is the tool-level check discussed in the pr.ts finding"
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+      "verdict": "candidate",
+      "note": "merge pinned to head SHA with --match-head-commit / --sha; suite result read only for a 40-hex id (readSuiteResult isCommitId). Findings: MR/PR identity by branch name only; glab CI gate not pinned to the head SHA. pr_tool from repository config now also runs on the dry run; not reported because pr_tool already ran on publish --confirm and suite.commands of the same file run arbitrary commands at base (untrusted-repo-config predates the change)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+      "verdict": "no-sink",
+      "note": "assertPrTool moved unchanged from publish.ts and exported; isGlabTool is a basename comparison"
+    },
+    {
+      "file": "integrations/specsmd/src/git/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper imported only by test files (exclusion test-only-files)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "pr merge --confirm is not covered by the hook human-only rule",
+      "claim": "The new remote-merge command `aidlc-git pr merge --confirm` is gated only by the in-process AIDLC_ROLE check, while its sibling `publish --confirm` is also denied by the hook rule human-only, so a role run or a worker that overrides AIDLC_ROLE can merge the MR/PR into the target branch.",
+      "trigger": "A Task-tool role run (agentId set, AIDLC_ROLE unset in the session environment) runs `aidlc-git pr merge --intent <id> --confirm`, or an Orca worker runs `AIDLC_ROLE=coordinator aidlc-git pr merge --intent <id> --confirm`. checkHumanOnly matches only operand `publish` (git-rules.ts:3089), so the hook allows the line; isWorkerRole sees an unset or `coordinator` value and does not refuse (pr.ts:48); mergePullRequest runs the pr_tool merge call (pr-merge.ts:662).",
+      "impact": "A worker merges the topic MR/PR into dev or main without the human or coordinator decision that CLAUDE.md section 3 and the intent require. The merge still needs one open MR/PR, a passing suite result for the head and a green CI gate, and `gh pr merge` was already not denied by the hook at base_commit, so the incremental gain is small: low. The parallel bolt autonomous-guard-rules-3bf017c1 plans to add `pr merge --confirm` and `gh/glab ... merge` to decision kind push-mr; if that bolt does not reach the topic branch before delivery the gap ships, which would raise this to medium.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 662,
+        "line_end": 662,
+        "symbol": "mergePullRequest",
+        "snippet": "const call = await runCall(input.run, command, input.root);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/commands/pr.ts:47-49",
+          "role": "source",
+          "note": "only guard on the confirm path: env-based isWorkerRole; unset AIDLC_ROLE and `coordinator` pass (plan AC-3), agentId is invisible to the process"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:662",
+          "role": "sink",
+          "note": "pr_tool merge call (remote write to the target branch)"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:3081-3092",
+          "role": "missing-guard",
+          "note": "publishes() matches git push, gh pr create and `aidlc-git publish --confirm` only; `aidlc-git pr merge --confirm` is not matched"
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:41",
+          "role": "rule",
+          "note": "isWorkerRole: unset or empty AIDLC_ROLE and exactly `coordinator` are not workers"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "worker-role-refusal#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// hook test: checkGit('aidlc-git pr merge --intent x-3bf017c1 --confirm', ctxWithAgentId) is expected to deny with rule human-only, like 'aidlc-git publish --intent x-3bf017c1 --confirm'; it currently returns ALLOW."
+      },
+      "recommendation": "Make the hook treat `aidlc-git pr merge --confirm` (and `gh pr merge`, `glab mr merge`) as a publishing command with the same decision as `publish --confirm`, and make sure the bolt that does so reaches the topic branch together with this one.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model in a role run or worker session (capability gate, precedent G4)",
+        "gain": "merge of the intent MR/PR into the target branch without the delegated or human decision"
+      }
+    },
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-863",
+      "title": "MR/PR selected by head branch name only; fork MR/PRs match",
+      "claim": "The open MR/PR that `pr merge` merges and that `publish --confirm` treats as already open is selected by `--head <topic> --base <target>` only, which matches MR/PRs from any fork whose branch has the same name, so the gate checks a branch name while the merge acts on an MR/PR number of possibly another repository.",
+      "trigger": "The topic branch feature/x is pushed to a public GitHub remote. An outside user forks the repository, pushes the same tip commit to a fork branch named feature/x and opens a PR to dev. A re-run of `aidlc-git publish --intent <id> --confirm` (remote branch existed) gets the fork PR as open[0] (publish.ts:342), skips `gh pr create` and reports the fork PR URL. `aidlc-git pr merge --intent <id> --confirm` then finds exactly one PR (pr-merge.ts:529), the head SHA equals the local and remote tip, the suite result exists for that SHA, and `gh pr merge <fork-pr> --merge --match-head-commit <sha>` merges the fork PR.",
+      "impact": "The merged content is the verified commit, but the delivery record is an MR/PR authored and titled by the outside user (the default merge commit message carries its number, source and title), and the intent's own MR/PR is never created. When the first publish already created the intent's PR, a same-named fork PR makes `pr merge` refuse with two open PRs (blocking only). Low; it depends on gh/glab list filters matching fork heads, which could not be confirmed from the code.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 529,
+        "line_end": 529,
+        "symbol": "evaluate",
+        "snippet": "const request = requests.length === 1 ? requests[0] : undefined;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:136-148",
+          "role": "source",
+          "note": "gh list call filters by --head <branch name> and --base only; the JSON fields read carry no head repository owner"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:529",
+          "role": "missing-guard",
+          "note": "exactly-one rule on the list result; no check that the MR/PR head repository is the configured remote"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/publish.ts:342-347",
+          "role": "sink",
+          "note": "first listed MR/PR is accepted as the intent's MR/PR; creation is skipped and its URL reported"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:662",
+          "role": "sink",
+          "note": "merge call acts on the selected MR/PR number"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// prRunner answers the gh list call with one entry whose headRepositoryOwner differs from the remote owner and whose headRefOid equals the topic tip; expect pr merge --confirm to refuse and publish --confirm not to skip creation. Today both accept it."
+      },
+      "recommendation": "Read the head repository (gh: headRepository, headRepositoryOwner, isCrossRepository; glab: source_project_id) in the list call and accept only MR/PRs whose head is the configured remote's own repository.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "an outside user who can fork the repository and open an MR/PR",
+        "gain": "their MR/PR becomes the merged delivery record of the intent; or the merge is blocked"
+      }
+    },
+    {
+      "category": "fail-open",
+      "rule": "CWE-636",
+      "title": "glab CI gate reads the latest branch pipeline, not the head SHA",
+      "claim": "For pr_tool glab the CI gate reads `glab ci get --branch <topic>` and never compares the pipeline commit with the MR/PR head SHA that is merged, so a passing pipeline of an earlier commit satisfies the gate.",
+      "trigger": "The topic branch receives a new commit; its pipeline is not created yet (or was skipped by rules) when `aidlc-git pr merge --intent <id> --confirm` runs. `glab ci get --branch topic` returns the previous commit's successful pipeline, readChecks takes its jobs (pr-merge.ts:323) without looking at its sha, ciGate passes (pr-merge.ts:494) and `glab mr merge <iid> --sha <new head> --yes` merges a head whose CI never ran.",
+      "impact": "Code reaches the target branch without the CI run that require_ci demands; the local passing suite result for the head still applies, which limits the harm: low. Jobs with status `manual` count as passing (pr-merge.ts:286), so a blocking manual job also does not stop the merge. The gh path reads checks of the PR head and is not affected.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 257,
+        "line_end": 257,
+        "symbol": "checksArgv",
+        "snippet": "? [prTool, \"ci\", \"get\", \"--branch\", topic, \"--output\", \"json\"]"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:257",
+          "role": "source",
+          "note": "checks are selected by branch, not by the head SHA"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:323",
+          "role": "missing-guard",
+          "note": "the pipeline record is reduced to its jobs; its sha is not compared with request.head"
+        },
+        {
+          "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:243",
+          "role": "sink",
+          "note": "merge pinned to the new head SHA that the gate did not check"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "pr-merge-ci-gate#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// pr_tool glab; prRunner returns for `ci get` {\"sha\":\"<old sha>\",\"jobs\":[{\"name\":\"t\",\"status\":\"success\"}]} while the MR head is <new sha>; expect pr merge --confirm to refuse the CI gate. Today it merges."
+      },
+      "recommendation": "Select or verify the glab pipeline by the head SHA (compare the pipeline sha with request.head, treating a mismatch as pending or failing) and decide whether `manual` jobs that block the pipeline may count as passing.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "anyone who can push to the topic branch shortly before the merge, or a CI rule that skips the pipeline of a commit",
+        "gain": "a head commit merged without its CI run"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `gh pr list --head <branch>` (and `glab mr list --source-branch`) include MR/PRs from forks with the same branch name, and is the delivery remote public or open to forks?",
+      "why_unresolved": "Behaviour of the external tools and the hosting settings are outside the repository; the authorization-bypass finding depends on it."
+    },
+    {
+      "question": "Does the JSON of `glab ci get --output json` carry the pipeline sha and a `jobs` list in the shape readChecks expects?",
+      "why_unresolved": "glab output format is not in the repository; tests use a stubbed runner."
+    },
+    {
+      "question": "Will bolt autonomous-guard-rules-3bf017c1 reach the topic branch before the MR/PR, closing the hook gap for `aidlc-git pr merge --confirm`?",
+      "why_unresolved": "Planned in a parallel bolt; its code is not in the reviewed tree."
+    }
+  ]
+}

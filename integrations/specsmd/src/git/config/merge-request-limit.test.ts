@@ -155,13 +155,13 @@ function loaderAccepts(raw: unknown): boolean {
 describe("merge_request section of memory-bank/git.yaml", () => {
   it("merge-request-size-limit#AC-1 without memory-bank/git.yaml the limits are 65536 characters and 20 files", async () => {
     const config = await loadGitConfig(makeRepo());
-    expect(config.merge_request).toEqual(DEFAULT_LIMITS);
-    expect(DEFAULT_GIT_CONFIG.merge_request).toEqual(DEFAULT_LIMITS);
+    expect(config.merge_request).toMatchObject(DEFAULT_LIMITS);
+    expect(DEFAULT_GIT_CONFIG.merge_request).toMatchObject(DEFAULT_LIMITS);
   });
 
   it("merge-request-size-limit#AC-1 a file without the section takes the default limits", async () => {
     const config = await loadGitConfig(repoWithConfig("name_max_length: 90\n"));
-    expect(config.merge_request).toEqual(DEFAULT_LIMITS);
+    expect(config.merge_request).toMatchObject(DEFAULT_LIMITS);
     expect(config.name_max_length).toBe(90);
   });
 
@@ -190,7 +190,7 @@ describe("merge_request section of memory-bank/git.yaml", () => {
     "merge-request-size-limit#AC-1 custom values are read from $label, missing keys take the defaults",
     async ({ yaml, expected }) => {
       const config = await loadGitConfig(repoWithConfig(yaml));
-      expect(config.merge_request).toEqual(expected);
+      expect(config.merge_request).toMatchObject(expected);
     },
   );
 
@@ -315,12 +315,13 @@ describe("merge_request section of the committed memory-bank/git.yaml", () => {
     ) as Record<string, unknown>;
     const section = document["merge_request"] as
       Record<string, unknown> | undefined;
-    expect(Object.keys(section ?? {}).sort()).toEqual([
-      "body_max_length",
-      "module_files_threshold",
-    ]);
+    // EN: The section also holds the CI keys of the merge (story pr-merge-ci-gate), so only the limits are pinned here.
+    // RU: Секция содержит и ключи CI слияния (история pr-merge-ci-gate), поэтому здесь закреплены только ограничения.
+    expect(Object.keys(section ?? {})).toEqual(
+      expect.arrayContaining(["body_max_length", "module_files_threshold"]),
+    );
     const config = await loadGitConfig(REPOSITORY_ROOT);
-    expect(config.merge_request).toEqual(section);
+    expect(config.merge_request).toMatchObject(section ?? {});
     expect(config.merge_request.body_max_length).toBeGreaterThan(0);
     expect(config.merge_request.module_files_threshold).toBeGreaterThan(0);
   });

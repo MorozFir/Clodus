@@ -1,4 +1,5 @@
-import { basename } from "node:path";
+import { basename, isAbsolute } from "node:path";
+import { RefusalError } from "../errors.js";
 
 // EN: The ordered commands of `publish`: pushes, tag push and the `pr_tool` calls.
 // RU: Упорядоченные команды `publish`: push, push тега и вызовы `pr_tool`.
@@ -28,13 +29,35 @@ export interface PublishPlanInput {
   readonly mergeRequests: readonly PublishMergeRequest[];
 }
 
+/**
+ * EN: True when the configured `pr_tool` is `glab` (by its file name); every other tool takes the `gh` call shapes.
+ * RU: Истина, если настроенный `pr_tool` - `glab` (по имени файла); любой другой инструмент принимает формы вызовов `gh`.
+ */
+export function isGlabTool(prTool: string): boolean {
+  return basename(prTool) === "glab";
+}
+
+/**
+ * EN: `pr_tool` is a bare command name or an absolute path; a relative path with a separator would run a program of
+ * EN: the work tree and is refused (exit 3).
+ * RU: `pr_tool` - простое имя команды или абсолютный путь; относительный путь с разделителем запустил бы программу
+ * RU: рабочего дерева и отклоняется (код 3).
+ */
+export function assertPrTool(tool: string): void {
+  if (tool.includes("/") && !isAbsolute(tool)) {
+    throw new RefusalError(
+      `pr_tool "${tool}" must be a bare command name or an absolute path`,
+    );
+  }
+}
+
 // EN: `pr_tool` call of one MR/PR: `glab` takes its own verbs, every other tool the `gh` shape.
 // RU: Вызов `pr_tool` для одного MR/PR: `glab` принимает свои команды, любой другой инструмент - форму `gh`.
 function mergeRequestArgv(
   input: PublishPlanInput,
   request: PublishMergeRequest,
 ): string[] {
-  if (basename(input.prTool) === "glab") {
+  if (isGlabTool(input.prTool)) {
     return [
       input.prTool,
       "mr",

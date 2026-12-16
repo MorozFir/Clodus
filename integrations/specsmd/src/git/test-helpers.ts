@@ -15,11 +15,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import fc from "fast-check";
 import { runCli, type CliIo } from "../shared/cli.js";
 import { FrontmatterDocument } from "../shared/frontmatter.js";
+import { writeSuiteResult, type SuiteStatus } from "./suite/results.js";
 import {
   gitSync,
   gitTestEnv,
@@ -1710,4 +1711,670 @@ export function historyBoltMd(
     `# Bolt: ${bolt}`,
     "",
   ].join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// EN: Fixture of the MR/PR merge and re-run tests: an in-memory `pr_tool` (gh, or glab by the name of the configured
+// EN: program) passed as `prRunner` that records every call and never starts a process, a clock whose `sleep` only moves
+// EN: the time forward, and a delivery fixture whose topic branch is pushed to the bare remote with a suite result.
+// RU: Фикстура тестов слияния и повторного запуска MR/PR: `pr_tool` в памяти (gh или glab по имени настроенной
+// RU: программы), передаваемый как `prRunner`, который записывает каждый вызов и никогда не запускает процесс, часы, у
+// RU: которых `sleep` только сдвигает время вперед, и фикстура доставки, чья ветка topic отправлена в bare-remote с
+// RU: результатом набора проверок.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const PR_NUMBER = 7;
+export const PR_URL = `https://example.invalid/acme/demo/pull/${String(PR_NUMBER)}`;
+export const MERGE_OID = "4f".repeat(20);
+// EN: Minimum interval between two polls of the CI checks.
+// RU: Минимальный интервал между двумя опросами проверок CI.
+export const CI_POLL_MS = 10_000;
+// EN: Flags that the merge call must never carry.
+// RU: Флаги, которые вызов слияния никогда не должен содержать.
+export const MERGE_FORBIDDEN_FLAGS = [
+  "--admin",
+  "--auto",
+  "--squash",
+  "--rebase",
+  "--delete-branch",
+] as const;
+// EN: Verbs of `pr_tool` that change an MR/PR besides create and merge; no command may call them.
+// RU: Глаголы `pr_tool`, меняющие MR/PR помимо create и merge; ни одна команда не должна их вызывать.
+export const MR_CHANGING_VERBS = [
+  "close",
+  "edit",
+  "update",
+  "reopen",
+  "ready",
+  "rebase",
+] as const;
+
+/**
+ * EN: One CI check as `gh pr checks --json name,state` reports it.
+ * RU: Одна проверка CI в том виде, как ее сообщает `gh pr checks --json name,state`.
+ */
+export interface FakeCheck {
+  readonly name: string;
+  readonly state: string;
+}
+
+/**
+ * EN: An MR/PR held by the fake `pr_tool`; `state` and `mergeCommit` change when it is merged.
+ * RU: MR/PR, хранимый поддельным `pr_tool`; `state` и `mergeCommit` меняются при слиянии.
+ */
+export interface FakePullRequest {
+  number: number;
+  url: string;
+  head: string;
+  base: string;
+  headRefOid: string;
+  mergeable: string;
+  state: "OPEN" | "MERGED" | "CLOSED";
+  mergeCommit: string | null;
+}
+
+/**
+ * EN: Reply of the fake `pr_tool` to one call.
+ * RU: Ответ поддельного `pr_tool` на один вызов.
+ */
+export interface PrToolReply {
+  readonly status: number;
+  readonly stdout?: string;
+  readonly stderr?: string;
+}
+
+/**
+ * EN: One recorded call: the full argv (program first), the working directory and the time of the fake clock.
+ * RU: Один записанный вызов: полный argv (программа первой), рабочий каталог и время поддельных часов.
+ */
+export interface PrToolCall {
+  readonly argv: readonly string[];
+  readonly cwd: string | undefined;
+  readonly at: number;
+}
+
+/**
+ * EN: Result of a runner call in the shape of the result of `exec`.
+ * RU: Результат вызова исполнителя в форме результата `exec`.
+ */
+export interface PrRunnerResult {
+  readonly argv: readonly string[];
+  readonly status: number;
+  readonly signal: null;
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly stdoutBytes: Buffer;
+  readonly durationMs: number;
+}
+
+export type PrRunner = (
+  argv: readonly string[],
+  options?: { readonly cwd?: string },
+) => Promise<PrRunnerResult>;
+
+/**
+ * EN: Clock of the CI wait: `sleep` records the interval and moves the time forward without waiting.
+ * RU: Часы ожидания CI: `sleep` записывает интервал и сдвигает время вперед без ожидания.
+ */
+export interface FakeClock {
+  readonly now: () => Date;
+  readonly sleep: (ms: number) => Promise<void>;
+  /** EN: Intervals passed to `sleep`, in order. RU: Интервалы, переданные в `sleep`, по порядку. */
+  readonly sleeps: number[];
+  /** EN: Current time in milliseconds. RU: Текущее время в миллисекундах. */
+  time(): number;
+}
+
+/**
+ * EN: Creates a fake clock that starts at `start` (the fixture time by default).
+ * RU: Создает поддельные часы, начинающиеся в `start` (по умолчанию время фикстуры).
+ */
+export function makeFakeClock(start: number = Date.parse(NOW)): FakeClock {
+  let current = start;
+  const sleeps: number[] = [];
+  return {
+    now: () => new Date(current),
+    sleep: (ms) => {
+      sleeps.push(ms);
+      current += Number.isFinite(ms) && ms > 0 ? ms : 0;
+      return Promise.resolve();
+    },
+    sleeps,
+    time: () => current,
+  };
+}
+
+export interface FakePrRunnerOptions {
+  /** EN: Configured `pr_tool`; a call of another program is answered with exit 127. RU: Настроенный `pr_tool`; вызов другой программы получает код 127. */
+  readonly program: string;
+  /** EN: Bare remote that gives the head of a created MR/PR. RU: Bare-remote, дающий вершину созданного MR/PR. */
+  readonly bare?: string;
+  /** EN: MR/PRs that exist before the first call. RU: MR/PR, существующие до первого вызова. */
+  readonly pullRequests?: readonly FakePullRequest[];
+  /** EN: Checks of each poll in order, the last one repeats; `null` is "no checks reported". RU: Проверки каждого опроса по порядку, последний повторяется; `null` - "no checks reported". */
+  readonly checks?: readonly (readonly FakeCheck[] | null)[];
+  /** EN: Reply of the merge call; a successful merge by default. RU: Ответ на вызов слияния; по умолчанию успешное слияние. */
+  readonly mergeReply?: PrToolReply;
+  /** EN: Reply of the n-th create call; `null` or absent creates the MR/PR. RU: Ответ на n-й вызов create; `null` или отсутствие создает MR/PR. */
+  readonly createReplies?: readonly (PrToolReply | null)[];
+  readonly clock?: FakeClock;
+}
+
+export interface FakePrRunner {
+  readonly run: PrRunner;
+  /** EN: Current MR/PRs of the fake. RU: Текущие MR/PR подделки. */
+  readonly pullRequests: FakePullRequest[];
+  calls(): PrToolCall[];
+  /** EN: Calls whose verb (the word after `pr` or `mr`) is `verb`. RU: Вызовы, чей глагол (слово после `pr` или `mr`) равен `verb`. */
+  callsOf(verb: string): PrToolCall[];
+}
+
+// EN: Upper bound of calls: a command that loops without moving the clock gets failures instead of running forever.
+// RU: Верхняя граница вызовов: команда, зацикленная без сдвига часов, получает ошибки вместо бесконечной работы.
+const PR_CALL_LIMIT = 2000;
+const CHECK_OK = new Set(["success", "skipped", "neutral"]);
+const CHECK_PENDING = new Set([
+  "pending",
+  "in_progress",
+  "queued",
+  "waiting",
+  "requested",
+  "expected",
+]);
+// EN: glab verbs that only read; other unknown glab verbs are refused by the fake.
+// RU: Глаголы glab, которые только читают; прочие неизвестные глаголы glab подделка отклоняет.
+const GLAB_CHANGING = new Set([
+  "create",
+  "merge",
+  "close",
+  "update",
+  "reopen",
+  "rebase",
+  "approve",
+  "delete",
+]);
+
+function optionOf(args: readonly string[], ...names: string[]): string | undefined {
+  for (const name of names) {
+    const index = args.indexOf(name);
+    if (index !== -1) {
+      return args[index + 1];
+    }
+  }
+  return undefined;
+}
+
+// EN: The requested `--json` fields of a record; every field when none are requested.
+// RU: Запрошенные поля `--json` записи; все поля, если поля не запрошены.
+function pickFields(
+  record: Record<string, unknown>,
+  fields: string | undefined,
+): Record<string, unknown> {
+  if (fields === undefined) {
+    return record;
+  }
+  return Object.fromEntries(
+    fields.split(",").map((field) => [field, record[field] ?? null]),
+  );
+}
+
+function ghRecord(pr: FakePullRequest): Record<string, unknown> {
+  return {
+    number: pr.number,
+    url: pr.url,
+    headRefOid: pr.headRefOid,
+    headRefName: pr.head,
+    baseRefName: pr.base,
+    mergeable: pr.mergeable,
+    state: pr.state,
+    mergeCommit: pr.mergeCommit === null ? null : { oid: pr.mergeCommit },
+  };
+}
+
+// EN: glab record with the gitlab field names and the gh names next to them.
+// RU: Запись glab с именами полей gitlab и рядом с ними именами gh.
+function glabRecord(pr: FakePullRequest): Record<string, unknown> {
+  return {
+    ...ghRecord(pr),
+    iid: pr.number,
+    web_url: pr.url,
+    sha: pr.headRefOid,
+    source_branch: pr.head,
+    target_branch: pr.base,
+    state: pr.state === "OPEN" ? "opened" : pr.state.toLowerCase(),
+    has_conflicts: pr.mergeable === "CONFLICTING",
+    merge_status:
+      pr.mergeable === "MERGEABLE" ? "can_be_merged" : "cannot_be_merged",
+    detailed_merge_status:
+      pr.mergeable === "MERGEABLE" ? "mergeable" : "conflict",
+    merge_commit_sha: pr.mergeCommit,
+  };
+}
+
+/**
+ * EN: Creates the in-memory `pr_tool`. gh calls: `pr list --head --base --state --json`, `pr checks <n> --json`
+ * EN: (exit 8 while a check is pending, 1 when one fails, 1 with `no checks reported` and empty stdout for none),
+ * EN: `pr view <n> --json`, `pr merge <n>`, `pr create --base --head --title --body`. glab calls: `mr list`, `mr view`,
+ * EN: `mr merge <iid>`, `mr create --target-branch --source-branch`; any other reading glab call gets `[]`.
+ * RU: Создает `pr_tool` в памяти. Вызовы gh: `pr list --head --base --state --json`, `pr checks <n> --json`
+ * RU: (код 8, пока проверка ожидает, 1, если одна упала, 1 с `no checks reported` и пустым stdout, если проверок нет),
+ * RU: `pr view <n> --json`, `pr merge <n>`, `pr create --base --head --title --body`. Вызовы glab: `mr list`, `mr view`,
+ * RU: `mr merge <iid>`, `mr create --target-branch --source-branch`; любой другой читающий вызов glab получает `[]`.
+ */
+export function makeFakePrRunner(options: FakePrRunnerOptions): FakePrRunner {
+  const pullRequests: FakePullRequest[] = (options.pullRequests ?? []).map(
+    (pr) => ({ ...pr }),
+  );
+  const checks = options.checks ?? [[{ name: "build", state: "SUCCESS" }]];
+  const calls: PrToolCall[] = [];
+  const glab = basename(options.program) === "glab";
+  const group = glab ? "mr" : "pr";
+  let checkPolls = 0;
+  let creates = 0;
+  const json = (value: unknown): PrToolReply => ({
+    status: 0,
+    stdout: `${JSON.stringify(value)}\n`,
+  });
+  const byNumber = (value: string | undefined): FakePullRequest | undefined =>
+    pullRequests.find((pr) => String(pr.number) === value);
+  const list = (args: readonly string[]): PrToolReply => {
+    const head = glab
+      ? optionOf(args, "--source-branch")
+      : optionOf(args, "--head", "-H");
+    const base = glab
+      ? optionOf(args, "--target-branch")
+      : optionOf(args, "--base", "-B");
+    const state = glab
+      ? args.includes("--all")
+        ? "all"
+        : args.includes("--merged")
+          ? "merged"
+          : args.includes("--closed")
+            ? "closed"
+            : "open"
+      : optionOf(args, "--state", "-s");
+    const found = pullRequests.filter(
+      (pr) =>
+        (head === undefined || pr.head === head) &&
+        (base === undefined || pr.base === base) &&
+        (state === undefined ||
+          state === "all" ||
+          pr.state === state.toUpperCase()),
+    );
+    return json(
+      found.map((pr) =>
+        glab ? glabRecord(pr) : pickFields(ghRecord(pr), optionOf(args, "--json")),
+      ),
+    );
+  };
+  const checksOf = (args: readonly string[]): PrToolReply => {
+    const pr = byNumber(args[0]);
+    if (pr === undefined) {
+      return { status: 1, stderr: `no pull requests found for ${String(args[0])}` };
+    }
+    const entry = checks[Math.min(checkPolls, checks.length - 1)] ?? null;
+    checkPolls += 1;
+    if (entry === null) {
+      return {
+        status: 1,
+        stdout: "",
+        stderr: `no checks reported on the '${pr.head}' branch`,
+      };
+    }
+    const states = entry.map((check) => check.state.toLowerCase());
+    const failing = states.some(
+      (state) => !CHECK_OK.has(state) && !CHECK_PENDING.has(state),
+    );
+    const pending = states.some((state) => CHECK_PENDING.has(state));
+    return {
+      status: failing ? 1 : pending ? 8 : 0,
+      stdout: `${JSON.stringify(
+        entry.map((check) =>
+          pickFields({ ...check }, optionOf(args, "--json")),
+        ),
+      )}\n`,
+    };
+  };
+  const merge = (args: readonly string[]): PrToolReply => {
+    const pr = byNumber(args[0]);
+    if (pr === undefined || pr.state !== "OPEN") {
+      return { status: 1, stderr: `no open pull request ${String(args[0])}` };
+    }
+    if (options.mergeReply !== undefined && options.mergeReply.status !== 0) {
+      return options.mergeReply;
+    }
+    pr.state = "MERGED";
+    pr.mergeCommit = MERGE_OID;
+    return { status: 0, stdout: options.mergeReply?.stdout ?? "" };
+  };
+  const create = (args: readonly string[]): PrToolReply => {
+    const override = options.createReplies?.[creates] ?? null;
+    creates += 1;
+    if (override !== null && override.status !== 0) {
+      return override;
+    }
+    const head =
+      (glab
+        ? optionOf(args, "--source-branch", "-s")
+        : optionOf(args, "--head", "-H")) ?? "";
+    const base =
+      (glab
+        ? optionOf(args, "--target-branch", "-b")
+        : optionOf(args, "--base", "-B")) ?? "";
+    const number =
+      Math.max(PR_NUMBER - 1, ...pullRequests.map((pr) => pr.number)) + 1;
+    const url = `https://example.invalid/acme/demo/pull/${String(number)}`;
+    pullRequests.push({
+      number,
+      url,
+      head,
+      base,
+      headRefOid:
+        options.bare === undefined
+          ? ""
+          : gitSync(options.bare, "rev-parse", `refs/heads/${head}`),
+      mergeable: "MERGEABLE",
+      state: "OPEN",
+      mergeCommit: null,
+    });
+    return { status: 0, stdout: `${url}\n` };
+  };
+  const reply = (argv: readonly string[]): PrToolReply => {
+    if (calls.length > PR_CALL_LIMIT) {
+      return { status: 1, stderr: "fake pr_tool: call limit reached" };
+    }
+    if (argv[0] !== options.program) {
+      return {
+        status: 127,
+        stderr: `fake pr_tool: unexpected program ${String(argv[0])}`,
+      };
+    }
+    const [first, verb, ...args] = argv.slice(1);
+    if (first === group) {
+      switch (verb) {
+        case "list":
+          return list(args);
+        case "checks":
+          return checksOf(args);
+        case "view": {
+          const pr = byNumber(args[0]);
+          return pr === undefined
+            ? { status: 1, stderr: `no pull request ${String(args[0])}` }
+            : json(
+                glab ? glabRecord(pr) : pickFields(ghRecord(pr), optionOf(args, "--json")),
+              );
+        }
+        case "merge":
+          return merge(args);
+        case "create":
+          return create(args);
+        default:
+          break;
+      }
+    }
+    if (glab && !GLAB_CHANGING.has(verb ?? "")) {
+      return json([]);
+    }
+    return {
+      status: 1,
+      stderr: `fake pr_tool: unsupported call ${argv.slice(1).join(" ")}`,
+    };
+  };
+  const run: PrRunner = (argv, runOptions = {}) => {
+    const answer = reply(argv);
+    calls.push({
+      argv: [...argv],
+      cwd: runOptions.cwd,
+      at: options.clock?.time() ?? Date.now(),
+    });
+    const stdout = answer.stdout ?? "";
+    return Promise.resolve({
+      argv: [...argv],
+      status: answer.status,
+      signal: null,
+      stdout,
+      stderr: answer.stderr ?? "",
+      stdoutBytes: Buffer.from(stdout),
+      durationMs: 0,
+    });
+  };
+  return {
+    run,
+    pullRequests,
+    calls: () => [...calls],
+    callsOf: (verb) => calls.filter((call) => call.argv[2] === verb),
+  };
+}
+
+/**
+ * EN: Seams of the merge commands that `GitCliDeps` receives: the runner of `pr_tool`, the sleeper and the clock.
+ * RU: Точки подстановки команд слияния, получаемые `GitCliDeps`: исполнитель `pr_tool`, функция паузы и часы.
+ */
+export interface MergeSeams {
+  readonly prRunner?: PrRunner;
+  readonly sleep?: (ms: number) => Promise<void>;
+  readonly now?: () => Date;
+}
+
+/**
+ * EN: The dependencies `base` with the seams of the merge commands added.
+ * RU: Зависимости `base` с добавленными точками подстановки команд слияния.
+ */
+export function withSeams(base: GitCliDeps, seams: MergeSeams): GitCliDeps {
+  return Object.assign({}, base, seams);
+}
+
+export interface MergeHarness {
+  readonly runner: FakePrRunner;
+  readonly clock: FakeClock;
+  readonly deps: GitCliDeps;
+}
+
+/**
+ * EN: A fake runner and a fake clock wired into `base`.
+ * RU: Поддельный исполнитель и поддельные часы, подключенные к `base`.
+ */
+export function mergeHarness(
+  base: GitCliDeps,
+  options: FakePrRunnerOptions,
+): MergeHarness {
+  const clock = options.clock ?? makeFakeClock();
+  const runner = makeFakePrRunner({ ...options, clock });
+  return {
+    runner,
+    clock,
+    deps: withSeams(base, {
+      prRunner: runner.run,
+      sleep: clock.sleep,
+      now: clock.now,
+    }),
+  };
+}
+
+/**
+ * EN: Absolute common git directory of a work tree.
+ * RU: Абсолютный общий каталог git рабочего дерева.
+ */
+export function commonGitDir(dir: string): string {
+  return gitSync(
+    dir,
+    "rev-parse",
+    "--path-format=absolute",
+    "--git-common-dir",
+  );
+}
+
+/**
+ * EN: Writes a suite result of `commit` with `status` into `<git-common-dir>/aidlc/suite-results`.
+ * RU: Записывает результат набора проверок `commit` со статусом `status` в `<git-common-dir>/aidlc/suite-results`.
+ */
+export function recordSuiteResult(
+  commonDir: string,
+  commit: string,
+  status: SuiteStatus,
+): Promise<string> {
+  return writeSuiteResult(commonDir, {
+    commit,
+    commands: [[process.execPath, "-e", "0"]],
+    status,
+    finished_at: NOW,
+    duration_ms: 1,
+    ...(status === "failed"
+      ? { failed_command: [process.execPath, "-e", "1"] }
+      : {}),
+    ...(status === "skipped" ? { reason: "suite skipped by hand" } : {}),
+  });
+}
+
+/**
+ * EN: An open MR/PR from the topic branch of the fixture to `dev` whose head is `sha`.
+ * RU: Открытый MR/PR из ветки topic фикстуры в `dev` с вершиной `sha`.
+ */
+export function openPullRequest(
+  sha: string,
+  overrides: Partial<FakePullRequest> = {},
+): FakePullRequest {
+  return {
+    number: PR_NUMBER,
+    url: PR_URL,
+    head: TOPIC,
+    base: "dev",
+    headRefOid: sha,
+    mergeable: "MERGEABLE",
+    state: "OPEN",
+    mergeCommit: null,
+    ...overrides,
+  };
+}
+
+export interface MergeEnvOptions {
+  /** EN: Name of the configured `pr_tool`; `gh` by default. RU: Имя настроенного `pr_tool`; по умолчанию `gh`. */
+  readonly toolName?: "gh" | "glab";
+  /** EN: Lines appended to `memory-bank/git.yaml`. RU: Строки, добавляемые в `memory-bank/git.yaml`. */
+  readonly configExtra?: readonly string[];
+  /** EN: Suite result of the topic tip; `passed` by default, `null` writes none. RU: Результат набора для вершины topic; по умолчанию `passed`, `null` - без результата. */
+  readonly suite?: SuiteStatus | null;
+  /** EN: Push the topic branch to the bare remote; true by default. RU: Отправить ветку topic в bare-remote; по умолчанию true. */
+  readonly push?: boolean;
+}
+
+export interface MergeEnv {
+  readonly env: DeliveryEnv;
+  /** EN: Executable configured as `pr_tool`; it exits 1 and only logs, so a call that misses the runner is seen. RU: Исполняемый файл, настроенный как `pr_tool`; завершается с кодом 1 и только пишет журнал, поэтому вызов мимо исполнителя виден. */
+  readonly tool: FakePrTool;
+  /** EN: Tip of the topic branch. RU: Вершина ветки topic. */
+  readonly sha: string;
+  readonly commonDir: string;
+}
+
+/**
+ * EN: Delivery fixture of the merge tests: a complete topic branch, pushed to the bare remote, with a suite result.
+ * RU: Фикстура доставки тестов слияния: завершенная ветка topic, отправленная в bare-remote, с результатом набора.
+ */
+export async function makeMergeEnv(
+  options: MergeEnvOptions = {},
+): Promise<MergeEnv> {
+  const tool = makeFakePrTool({ name: options.toolName ?? "gh", exitCode: 1 });
+  const env = makeDeliveryEnv({
+    prTool: tool.path,
+    ...(options.configExtra === undefined
+      ? {}
+      : { configExtra: options.configExtra }),
+  });
+  completeTopic(env);
+  if (options.push !== false) {
+    gitSync(
+      env.topicDir,
+      "push",
+      "-q",
+      "origin",
+      `refs/heads/${TOPIC}:refs/heads/${TOPIC}`,
+    );
+  }
+  const sha = headOf(env.topicDir);
+  const commonDir = commonGitDir(env.repo);
+  const suite = options.suite === undefined ? "passed" : options.suite;
+  if (suite !== null) {
+    await recordSuiteResult(commonDir, sha, suite);
+  }
+  return { env, tool, sha, commonDir };
+}
+
+/**
+ * EN: Environment of a developer terminal: the variables that mark a worker process are empty.
+ * RU: Окружение терминала разработчика: переменные, помечающие процесс рабочего, пусты.
+ */
+export const DEVELOPER_ENV: Readonly<Record<string, string>> = {
+  AIDLC_ROLE: "",
+  AIDLC_BOLT: "",
+  AIDLC_COORDINATOR_ROOT: "",
+  AIDLC_BACKEND: "",
+};
+
+/**
+ * EN: A harness for a merge fixture: the runner holds one open MR/PR whose head is the topic tip unless overridden.
+ * RU: Обвязка для фикстуры слияния: исполнитель хранит один открытый MR/PR с вершиной topic, если не задано иное.
+ */
+export function harnessFor(
+  merge: MergeEnv,
+  overrides: Omit<FakePrRunnerOptions, "program" | "bare"> = {},
+): MergeHarness {
+  return mergeHarness(merge.env.deps, {
+    program: merge.tool.path,
+    bare: merge.env.bare,
+    pullRequests: [openPullRequest(merge.sha)],
+    ...overrides,
+  });
+}
+
+/**
+ * EN: Runs `aidlc-git pr merge --intent <id>` (with `--confirm` when asked) from a developer terminal by default.
+ * RU: Запускает `aidlc-git pr merge --intent <id>` (с `--confirm` по запросу), по умолчанию из терминала разработчика.
+ */
+export function runPrMerge(
+  cwd: string,
+  deps: GitCliDeps,
+  options: { confirm?: boolean; intent?: string; env?: NodeJS.ProcessEnv } = {},
+): Promise<CliRun> {
+  return runGitCli(
+    cwd,
+    [
+      "pr",
+      "merge",
+      "--intent",
+      options.intent ?? INTENT_ID,
+      ...(options.confirm === true ? ["--confirm"] : []),
+    ],
+    options.env ?? DEVELOPER_ENV,
+    deps,
+  );
+}
+
+/**
+ * EN: Calls that close, edit, reopen or rebase an MR/PR.
+ * RU: Вызовы, которые закрывают, редактируют, переоткрывают или перебазируют MR/PR.
+ */
+export function mrChangingCalls(runner: FakePrRunner): PrToolCall[] {
+  const verbs: readonly string[] = MR_CHANGING_VERBS;
+  return runner.calls().filter((call) => verbs.includes(call.argv[2] ?? ""));
+}
+
+/**
+ * EN: Times of the fake clock at each poll of the CI checks.
+ * RU: Время поддельных часов в момент каждого опроса проверок CI.
+ */
+export function pollTimes(runner: FakePrRunner): number[] {
+  return runner.callsOf("checks").map((call) => call.at);
+}
+
+/**
+ * EN: The line of the stop-and-report output that starts with `key:` (after an optional log level prefix).
+ * RU: Строка отчета об остановке, начинающаяся с `key:` (после необязательного префикса уровня журнала).
+ */
+export function reportLine(
+  err: string,
+  key: "finished" | "failed" | "MR/PR" | "remaining",
+): string | undefined {
+  const pattern = new RegExp(`^(?:[a-z]+:\\s+)?${key}:`);
+  return err.split("\n").find((line) => pattern.test(line.trim()));
 }
