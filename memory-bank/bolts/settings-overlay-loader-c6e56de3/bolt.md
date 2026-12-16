@@ -10,8 +10,14 @@ stories:
 created: 2026-12-16T13:40:00Z
 started: 2026-12-16T13:49:44Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: implement
+stages_completed:
+  - name: plan
+    completed: 2026-12-16T14:36:00Z
+    artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-12-16T15:10:00Z
+    artifact: vc-02-test-plan.md
 requires_bolts: []
 enables_bolts:
   - doctor-checks-c6e56de3
@@ -26,9 +32,9 @@ owned_paths:
 requires_units: []
 blocks: false
 verification:
-  roles: [security, functional]
+  roles: [ security, functional ]
   roles_selected_by: Egor Morozov
-  stub_files: [integrations/specsmd/src/shared/settings-overlay.ts]
+  stub_files: [ integrations/specsmd/src/shared/settings-overlay.ts ]
 git:
   schema: aidlc-git-state/v2
   provider: orca
