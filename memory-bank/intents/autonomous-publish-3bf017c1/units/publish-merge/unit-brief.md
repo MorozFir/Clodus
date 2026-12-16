@@ -2,11 +2,11 @@
 unit: publish-merge
 intent: autonomous-publish-3bf017c1
 phase: inception
-status: draft
+status: complete
 unit_type: cli
 default_bolt_type: tdd-verified-construction-bolt
-created: 2026-12-15T16:57:58Z
-updated: 2026-12-15T16:57:58Z
+created: 2026-12-15T16:57:58.000Z
+updated: 2026-12-15T16:57:58.000Z
 ---
 
 # Unit Brief: publish-merge

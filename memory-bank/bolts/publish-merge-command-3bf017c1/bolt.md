@@ -3,15 +3,15 @@ id: publish-merge-command-3bf017c1
 unit: publish-merge
 intent: autonomous-publish-3bf017c1
 type: tdd-verified-construction-bolt
-status: planned
+status: complete
 stories:
   - pr-merge-command
   - pr-merge-ci-gate
   - publish-merge-failure-report
   - worker-role-refusal
-created: 2026-12-15T16:59:39Z
+created: 2026-12-15T16:59:39.000Z
 started: null
-completed: null
+completed: "2026-12-16T09:37:30Z"
 current_stage: null
 stages_completed: []
 requires_bolts: []
