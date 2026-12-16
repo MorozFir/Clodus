@@ -3,20 +3,20 @@ id: verifier-selection-gate-3bf017c1
 unit: verifier-selection
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - init-refuses-unselected-roles
   - selection-recorded-in-state
-created: 2026-12-16T09:00:00Z
-started: 2026-12-16T09:42:42Z
-completed: null
-current_stage: test
+created: 2026-12-16T09:00:00.000Z
+started: 2026-12-16T09:42:42.000Z
+completed: "2026-12-16T09:58:34Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-12-16T09:45:00Z
+    completed: 2026-12-16T09:45:00.000Z
     artifact: implementation-plan.md
   - name: implement
-    completed: 2026-12-16T10:00:00Z
+    completed: 2026-12-16T10:00:00.000Z
     artifact: implementation-walkthrough.md
 requires_bolts:
   - publish-merge-command-3bf017c1
