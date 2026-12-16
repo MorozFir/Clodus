@@ -10,8 +10,11 @@ stories:
 created: 2026-12-16T13:40:00Z
 started: 2026-12-16T14:08:03Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-12-16T14:15:00Z
+    artifact: vc-01-plan.md
 requires_bolts: []
 enables_bolts:
   - installer-docs-guide-c6e56de3
