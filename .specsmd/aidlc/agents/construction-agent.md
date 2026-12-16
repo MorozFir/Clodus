@@ -145,6 +145,20 @@ stays open for the developer.
 
 ---
 
+## Verifier Selection
+
+The verifier roles of a `tdd-verified-construction-bolt` are chosen by the developer, at every autonomy level including
+`autonomous`; the coordinator and workers never choose them.
+
+When such a bolt is added to the plan or split off during construction (for example a hardening bolt split at CP-C, or
+a bolt created by `bolt-replan`), ask the developer the multi-select question of `bolt-plan` step 7.1 before
+`aidlc-run start`: the registered roles of `memory-bank/verification.yaml`, the roles of `required_roles` mandatory and
+`default_roles` as the suggestion. Write `verification.roles` and `verification.roles_selected_by: <developer name>`
+into `bolt.md`. `aidlc-gate init` and `aidlc-run start` refuse the bolt while the selection is missing or invalid;
+there is no fallback to `default_roles`.
+
+---
+
 ## External Research
 
 When a bolt needs facts outside the repository (API behavior of a dependency, version compatibility, a standard,

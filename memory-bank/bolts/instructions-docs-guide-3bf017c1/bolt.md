@@ -3,16 +3,25 @@ id: instructions-docs-guide-3bf017c1
 unit: instructions-docs
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - bolt-plan-asks-verifiers
   - verifier-selection-docs
   - hardening-rules-docs
-created: 2026-12-16T09:00:00Z
-started: null
-completed: null
+created: 2026-12-16T09:00:00.000Z
+started: 2026-12-16T09:42:37.000Z
+completed: "2026-12-16T09:50:02Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-12-16T09:43:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-16T10:10:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-16T10:25:00.000Z
+    artifact: test-walkthrough.md
 requires_bolts: []
 enables_bolts: []
 owned_paths:
@@ -43,6 +52,12 @@ models:
     rationale: score 4 (1+1+1+1) -> low
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/instructions-docs-guide-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-instructions-docs-guide-3bf017c1
+  base_commit: 12822777bd941eefefe54b8269982829a4f8092b
 ---
 
 # Bolt: instructions-docs-guide-3bf017c1

@@ -526,6 +526,26 @@ patches:
       .specsmd/aidlc/agents/construction-agent.md: 3819234fd16fdc56afa9ec71518a79cbecd4b46cec0e3a868772ca83ba25a44b
       .specsmd/aidlc/skills/construction/bolt-start.md: 225bd9753a3a63498e283a9789dd2e0fa6497174b8ec78351c51c2a430b307cb
     upstreamable: false
+  - id: verifier-selection-instructions
+    file: third_party/specsmd/patches/verifier-selection-instructions.patch
+    summary: Bolt planning asks the developer for the verifier roles of every tdd-verified bolt and records them as verification.roles and verification.roles_selected_by; review, inception and construction agents show them and never fill the keys themselves
+    rationale: The verifier roles of a tdd-verified-construction-bolt belong to the developer at every autonomy level; aidlc-gate init refuses a bolt without the selection, so the instructions must ask for it before the bolt is committed or started
+    targets:
+      - .specsmd/aidlc/agents/construction-agent.md
+      - .specsmd/aidlc/agents/inception-agent.md
+      - .specsmd/aidlc/skills/inception/bolt-plan.md
+      - .specsmd/aidlc/skills/inception/review.md
+    base_sha256:
+      .specsmd/aidlc/agents/construction-agent.md: 3819234fd16fdc56afa9ec71518a79cbecd4b46cec0e3a868772ca83ba25a44b
+      .specsmd/aidlc/agents/inception-agent.md: d9b40087708542a4153957c2a658a18714ce60843bb777b4ef46c5c9d26f0e87
+      .specsmd/aidlc/skills/inception/bolt-plan.md: 138672293c4eb3adca4421b39df04ebceb0af890dd7c7bd27c2d6ddf20088411
+      .specsmd/aidlc/skills/inception/review.md: e86cee885bd8179e1ed73f1d51ff089449b3528c9a7377a380c4cd109e40ae62
+    result_sha256:
+      .specsmd/aidlc/agents/construction-agent.md: fb6d588dbf5043aa674b9485fc78cb2f5c1ec3c3cbf93466d1d62d6c834d2034
+      .specsmd/aidlc/agents/inception-agent.md: b7641b8ff60927c1b5e2fc8e708fda77d54ce8b4f8f6d45d42e580bf4a9249ee
+      .specsmd/aidlc/skills/inception/bolt-plan.md: 59ef85874ea62d95573ba21f5980351d250292c31f80b16d201749fb7dfbc001
+      .specsmd/aidlc/skills/inception/review.md: 9233e00148fdc1693f083e95b9ad665e8c05110b249161ee12349099160a7a45
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"

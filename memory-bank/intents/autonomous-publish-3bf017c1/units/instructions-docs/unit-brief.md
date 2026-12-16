@@ -2,7 +2,7 @@
 unit: instructions-docs
 intent: autonomous-publish-3bf017c1
 phase: inception
-status: draft
+status: complete
 unit_type: documentation
 default_bolt_type: simple-construction-bolt
 created: 2026-12-16T09:00:00.000Z

@@ -94,6 +94,24 @@ Only stop at designated checkpoints (1-4 above).
 
 ---
 
+## Verifier Selection
+
+The verifier roles of every `tdd-verified-construction-bolt` are chosen by the developer, at every autonomy level
+including `autonomous`; the coordinator, a subagent and a worker never choose them.
+
+- **When**: during `bolt-plan`, one multi-select question per `tdd-verified-construction-bolt`, before the plan is
+  committed. A bolt added to the plan during construction gets the question in the `construction` agent before
+  `aidlc-run start`.
+- **Options**: every registered role of `memory-bank/verification.yaml` (`verifiers` plus the built-ins `security`,
+  `functional` and `edge-case`). The roles of `required_roles` are mandatory; `default_roles` is offered as the
+  suggested selection.
+- **Record**: `verification.roles` and `verification.roles_selected_by: <developer name>` in `bolt.md`; show the
+  selection at Checkpoint 3.
+- **Never**: fill the keys yourself or use `default_roles` as the answer. `aidlc-gate init` refuses the bolt while the
+  selection is missing or invalid.
+
+---
+
 ## External Research
 
 When a requirement, a context statement or a technology choice depends on facts outside the repository (library

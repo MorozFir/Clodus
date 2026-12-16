@@ -259,6 +259,11 @@ Establish execution order based on dependencies:
      avg_uncertainty: 1       # 1=Low, 2=Medium, 3=High
      max_dependencies: 2      # Highest dependency score among stories
      testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
+
+   # Verifier selection (REQUIRED for a tdd-verified-construction-bolt, step 7.1)
+   verification:
+     roles: [security, functional, edge-case]  # roles selected by the developer
+     roles_selected_by: {developer name}       # who selected them; never a coordinator, agent or worker
    ---
 
    ## Bolt: {unit-slug}-{bolt-slug}-{intent-hash}
@@ -289,6 +294,36 @@ Establish execution order based on dependencies:
    - auth-service-hardening-87d7fac1
    - api-service-core-87d7fac1
    ```
+
+#### 7.1 Select the verifier roles of every tdd-verified-construction-bolt
+
+The verifier roles of a bolt are chosen by the developer, at every autonomy level including `autonomous`. The
+coordinator, an agent and a worker never fill the keys: the answer is the developer's.
+
+Ask one multi-select question per `tdd-verified-construction-bolt` of the plan, before `aidlc-gate init` and before
+`aidlc-run start`:
+
+- Offer every registered role: the built-ins `security`, `functional` and `edge-case`, plus the `id` of each entry in
+  `verifiers` of `memory-bank/verification.yaml`.
+- Mark the roles of `required_roles` (default `[security]`) as mandatory: the answer must contain them.
+- Offer `default_roles` as the suggested selection, pre-selected and labelled as the suggestion; it is never applied on
+  its own.
+- Show the question and the answer at Checkpoint 3 in the `review` skill.
+
+Record the answer in the frontmatter of the bolt, next to the keys of step 7:
+
+```yaml
+verification:
+  roles: [security, functional, edge-case]   # roles selected by the developer
+  roles_selected_by: <developer name>        # who answered; never a coordinator, agent or worker
+```
+
+A bolt of another type has no verifier roles; skip the question for it.
+
+`aidlc-gate init` refuses a `tdd-verified-construction-bolt` whose `bolt.md` has no `verification.roles` or
+`verification.roles_selected_by`, whose selection is empty, names an unregistered role or omits a role of
+`required_roles`, and whose `roles_selected_by` is empty or a reserved non-human value (`coordinator`, `agent`,
+`worker`, `auto`, `default`). There is no fallback to `default_roles`.
 
 ### 8. Assess the Complexity Level
 
@@ -334,6 +369,9 @@ Check the plan against:
 - [ ] `owned_paths` - Non-empty array of path globs for a bolt that changes files
 - [ ] `complexity` - Complexity block with all 4 fields
 - [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
+- [ ] `verification.roles` - Roles selected by the developer for a `tdd-verified-construction-bolt` (step 7.1), all
+  registered and holding every role of `required_roles`
+- [ ] `verification.roles_selected_by` - Name of the developer who selected the roles; not a reserved value
 
 **Content Validation**:
 
@@ -401,6 +439,8 @@ memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md  ← CREATE THIS
 - [ ] **auth-service-foundation-87d7fac1** ({bolt-type}, level {level}): user-signup, user-login
 - [ ] **auth-service-flows-87d7fac1** ({bolt-type}, level {level}): password-reset, email-verify
 - [ ] **auth-service-hardening-87d7fac1** ({bolt-type}, level {level}): mfa-setup
+
+For a `tdd-verified-construction-bolt` append `, verifier roles: {roles} - selected by {name}` to its line (step 7.1).
 
 ### Dependency Graph
 auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1
