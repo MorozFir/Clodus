@@ -1,16 +1,14 @@
 // EN: Template manifest: the list of toolkit files with their source path, target path and kind, and the build check.
 // RU: Манифест шаблонов: список файлов инструментария с исходным путем, целевым путем и видом, и проверка сборки.
 
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, posix } from "node:path";
+
 /**
- * EN: Raised by a function whose body is not written yet.
- * RU: Выбрасывается функцией, тело которой еще не написано.
+ * EN: File name of the manifest inside the assembled templates directory; no entry may target it.
+ * RU: Имя файла манифеста в собранном каталоге шаблонов; ни одна запись не может использовать его как target.
  */
-export class NotImplementedError extends Error {
-  constructor(what: string) {
-    super(`${what} is not implemented`);
-    this.name = "NotImplementedError";
-  }
-}
+export const PACKED_MANIFEST_NAME = "manifest.json";
 
 /**
  * EN: Entry kinds: `managed` is always written, `seed` only when absent, `overlay-dir` is never written.
@@ -73,8 +71,8 @@ export interface ManifestProblem {
  * RU: Выбрасывается, когда текст манифеста некорректен или содержит небезопасный путь.
  */
 export class ManifestError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "ManifestError";
   }
 }
@@ -93,20 +91,100 @@ export class ManifestCheckError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isKind(value: unknown): value is ManifestKind {
+  return MANIFEST_KINDS.some((kind) => kind === value);
+}
+
+// EN: Accepts only a relative path that cannot leave its base directory; backslashes are refused.
+// RU: Принимает только относительный путь, не выходящий за базовый каталог; обратные слеши запрещены.
+function parsePath(value: unknown, label: string): string {
+  if (typeof value !== "string" || value === "") {
+    throw new ManifestError(`${label}: a non-empty string is required`);
+  }
+  const isUnsafe =
+    value.startsWith("/") ||
+    /^[A-Za-z]:/.test(value) ||
+    value.includes("\\") ||
+    value.includes("\0") ||
+    value.split("/").includes("..") ||
+    posix.normalize(value) === "./" ||
+    posix.normalize(value) === ".";
+  if (isUnsafe) {
+    throw new ManifestError(`${label}: unsafe path ${JSON.stringify(value)}`);
+  }
+  return value;
+}
+
+function parseEntry(value: unknown, index: number): ManifestEntry {
+  const label = `entry ${String(index)}`;
+  if (!isRecord(value)) {
+    throw new ManifestError(`${label}: an object is required`);
+  }
+  const { source, kind } = value;
+  if (!isKind(kind)) {
+    throw new ManifestError(`${label}: unknown kind ${JSON.stringify(kind)}`);
+  }
+  const target = parsePath(value["target"], `${label} target`);
+  if (kind === "overlay-dir") {
+    if (source !== undefined) {
+      throw new ManifestError(`${label}: an overlay-dir entry has no source`);
+    }
+    return { target, kind };
+  }
+  return { source: parsePath(source, `${label} source`), target, kind };
+}
+
 /**
- * EN: Parses and validates a manifest text; throws ManifestError on a malformed entry or an unsafe path.
- * RU: Разбирает и проверяет текст манифеста; выбрасывает ManifestError на некорректной записи или небезопасном пути.
+ * EN: Parses and validates a manifest text; throws ManifestError on a malformed entry, an unsafe path or a target
+ * EN: that is repeated or reserved.
+ * RU: Разбирает и проверяет текст манифеста; выбрасывает ManifestError на некорректной записи, небезопасном пути,
+ * RU: повторяющемся или зарезервированном target.
  */
-export function parseManifest(_text: string): Manifest {
-  throw new NotImplementedError("parseManifest");
+export function parseManifest(text: string): Manifest {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch (cause) {
+    throw new ManifestError("manifest is not valid JSON", { cause });
+  }
+  if (!isRecord(data) || !Array.isArray(data["entries"])) {
+    throw new ManifestError("manifest requires an entries array");
+  }
+  const entries = data["entries"].map(parseEntry);
+  const targets = new Set<string>();
+  for (const { target } of entries) {
+    const normalized = posix.normalize(target);
+    if (normalized === PACKED_MANIFEST_NAME || targets.has(normalized)) {
+      throw new ManifestError(`reserved or repeated target ${target}`);
+    }
+    targets.add(normalized);
+  }
+  return { entries };
 }
 
 /**
  * EN: Reads and parses the manifest file at `path`.
  * RU: Читает и разбирает файл манифеста по пути `path`.
  */
-export function loadManifest(_path: string): Manifest {
-  throw new NotImplementedError("loadManifest");
+export function loadManifest(path: string): Manifest {
+  return parseManifest(readFileSync(path, "utf8"));
+}
+
+// EN: Repository-relative POSIX paths of all non-directory items below `dir`; empty when `dir` is absent.
+// RU: Пути (POSIX, от корня репозитория) всех объектов ниже `dir`, кроме каталогов; пусто, если `dir` отсутствует.
+function listFiles(repoRoot: string, dir: string): string[] {
+  const path = join(repoRoot, dir);
+  if (statSync(path, { throwIfNoEntry: false }) === undefined) {
+    return [];
+  }
+  return readdirSync(path, { withFileTypes: true }).flatMap((item) => {
+    const child = `${dir}/${item.name}`;
+    return item.isDirectory() ? listFiles(repoRoot, child) : [child];
+  });
 }
 
 /**
@@ -114,8 +192,25 @@ export function loadManifest(_path: string): Manifest {
  * RU: Проверка сборки: сообщает об отсутствующих источниках и файлах MANAGED_DIRS в `repoRoot`, не указанных в записях.
  */
 export function checkManifest(
-  _manifest: Manifest,
-  _repoRoot: string,
+  manifest: Manifest,
+  repoRoot: string,
 ): ManifestProblem[] {
-  throw new NotImplementedError("checkManifest");
+  const sources = new Set<string>();
+  const problems: ManifestProblem[] = [];
+  for (const { source } of manifest.entries) {
+    if (source === undefined || sources.has(source)) {
+      continue;
+    }
+    sources.add(source);
+    const stats = statSync(join(repoRoot, source), { throwIfNoEntry: false });
+    if (stats?.isFile() !== true) {
+      problems.push({ kind: "missing-source", path: source });
+    }
+  }
+  for (const file of MANAGED_DIRS.flatMap((dir) => listFiles(repoRoot, dir))) {
+    if (!sources.has(file)) {
+      problems.push({ kind: "unlisted", path: file });
+    }
+  }
+  return problems;
 }

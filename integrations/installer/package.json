@@ -13,7 +13,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node dist/cli/build.js",
+    "prepack": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && npm run build --prefix ../specsmd && npm run build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --coverage"

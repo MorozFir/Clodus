@@ -10,11 +10,17 @@ stories:
 created: 2026-12-16T13:40:00Z
 started: 2026-12-16T14:08:03Z
 completed: null
-current_stage: test
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-12-16T14:15:00Z
     artifact: vc-01-plan.md
+  - name: test
+    completed: 2026-12-16T14:40:00Z
+    artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-12-16T15:25:00Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts: []
 enables_bolts:
   - installer-docs-guide-c6e56de3
@@ -38,6 +44,9 @@ verification:
   roles: [security, functional]
   roles_selected_by: Egor Morozov
   profile: ts
+  # Full suite with two workers ran past the project timeout of 600000 ms (green attempt 1).
+  timeouts:
+    command_ms: 1800000
   production_globs:
     - "integrations/specsmd/src/**/*.ts"
     - "integrations/installer/src/**/*.ts"
