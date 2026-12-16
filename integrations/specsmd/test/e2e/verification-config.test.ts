@@ -165,7 +165,8 @@ describe("project verification config", () => {
     const resolve = (files: Record<string, string>): string => {
       const cwd = makeTempDir();
       writeFiles(cwd, files);
-      return resolveEffectiveConfig(config, { cwd }).profile;
+      return resolveEffectiveConfig(config, { cwd, requireSelection: false })
+        .profile;
     };
     expect(resolve({ "integrations/specsmd/package.json": "{}\n" })).toBe("ts");
     expect(resolve({ "README.md": "x\n" })).toBe("ts");

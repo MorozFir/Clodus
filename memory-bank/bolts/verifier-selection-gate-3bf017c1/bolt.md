@@ -26,6 +26,7 @@ requires_bolts:
 enables_bolts: []
 owned_paths:
   - integrations/specsmd/src/**
+  - integrations/specsmd/test/**
 requires_units: []
 blocks: false
 complexity:
