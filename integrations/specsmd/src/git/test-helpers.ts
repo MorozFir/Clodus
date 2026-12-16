@@ -1894,7 +1894,10 @@ const GLAB_CHANGING = new Set([
   "delete",
 ]);
 
-function optionOf(args: readonly string[], ...names: string[]): string | undefined {
+function optionOf(
+  args: readonly string[],
+  ...names: string[]
+): string | undefined {
   for (const name of names) {
     const index = args.indexOf(name);
     if (index !== -1) {
@@ -2003,14 +2006,19 @@ export function makeFakePrRunner(options: FakePrRunnerOptions): FakePrRunner {
     );
     return json(
       found.map((pr) =>
-        glab ? glabRecord(pr) : pickFields(ghRecord(pr), optionOf(args, "--json")),
+        glab
+          ? glabRecord(pr)
+          : pickFields(ghRecord(pr), optionOf(args, "--json")),
       ),
     );
   };
   const checksOf = (args: readonly string[]): PrToolReply => {
     const pr = byNumber(args[0]);
     if (pr === undefined) {
-      return { status: 1, stderr: `no pull requests found for ${String(args[0])}` };
+      return {
+        status: 1,
+        stderr: `no pull requests found for ${String(args[0])}`,
+      };
     }
     const entry = checks[Math.min(checkPolls, checks.length - 1)] ?? null;
     checkPolls += 1;
@@ -2101,7 +2109,9 @@ export function makeFakePrRunner(options: FakePrRunnerOptions): FakePrRunner {
           return pr === undefined
             ? { status: 1, stderr: `no pull request ${String(args[0])}` }
             : json(
-                glab ? glabRecord(pr) : pickFields(ghRecord(pr), optionOf(args, "--json")),
+                glab
+                  ? glabRecord(pr)
+                  : pickFields(ghRecord(pr), optionOf(args, "--json")),
               );
         }
         case "merge":

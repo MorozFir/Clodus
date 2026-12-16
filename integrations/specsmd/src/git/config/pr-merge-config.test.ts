@@ -119,7 +119,11 @@ describe("merge_request.require_ci and merge_request.ci_wait_ms", () => {
   );
 
   it.each([
-    { label: "require_ci as the text true", key: "require_ci", value: '"true"' },
+    {
+      label: "require_ci as the text true",
+      key: "require_ci",
+      value: '"true"',
+    },
     { label: "require_ci as yes", key: "require_ci", value: "yes" },
     { label: "require_ci as 1", key: "require_ci", value: "1" },
     { label: "require_ci as 0", key: "require_ci", value: "0" },
@@ -169,8 +173,7 @@ describe("merge_request.require_ci of the committed memory-bank/git.yaml", () =>
       unknown
     >;
     const section = document["merge_request"] as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     expect(section?.["require_ci"]).toBe(false);
     const config = await loadGitConfig(REPOSITORY);
     expect(config.merge_request).toMatchObject({ require_ci: false });
@@ -187,7 +190,9 @@ describe("merge_request.require_ci of the committed memory-bank/git.yaml", () =>
     expect(english).toBeGreaterThanOrEqual(0);
     expect(russian).toBeGreaterThan(english);
     expect(lines[russian]).toMatch(/[А-Яа-яЁё]/);
-    const key = lines.findIndex((line) => /^\s+require_ci:\s*false\s*$/.test(line));
+    const key = lines.findIndex((line) =>
+      /^\s+require_ci:\s*false\s*$/.test(line),
+    );
     expect(key).toBeGreaterThan(russian);
   });
 });

@@ -564,9 +564,7 @@ describe("pr merge failure report", () => {
     ]);
     expect(mrChangingCalls(harness.runner)).toEqual([]);
     expect(harness.runner.callsOf("create")).toEqual([]);
-    expect(harness.runner.pullRequests.map((pr) => pr.state)).toEqual([
-      "OPEN",
-    ]);
+    expect(harness.runner.pullRequests.map((pr) => pr.state)).toEqual(["OPEN"]);
     expect(refsOf(merge.env.bare)).toBe(before);
     expect(merge.tool.calls()).toEqual([]);
   });

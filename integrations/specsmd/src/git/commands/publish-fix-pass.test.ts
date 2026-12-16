@@ -36,7 +36,13 @@ const BODY = "## Summary\n\nPrepared text.\n\n## Breaking changes\n\nNone.\n";
 
 function remoteTip(bare: string, branch: string): string | undefined {
   try {
-    return gitSync(bare, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`);
+    return gitSync(
+      bare,
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `refs/heads/${branch}`,
+    );
   } catch {
     return undefined;
   }

@@ -11,7 +11,11 @@
 import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanupTempDirs, gitSync, writeFiles } from "../../shared/test-helpers.js";
+import {
+  cleanupTempDirs,
+  gitSync,
+  writeFiles,
+} from "../../shared/test-helpers.js";
 import {
   DEVELOPER_ENV,
   INTENT_ID,
@@ -115,7 +119,10 @@ function harnessOf(
   });
 }
 
-function runPublish(prepared: Prepared, harness: MergeHarness): Promise<CliRun> {
+function runPublish(
+  prepared: Prepared,
+  harness: MergeHarness,
+): Promise<CliRun> {
   return runGitCli(
     prepared.env.repo,
     ["publish", ...prepared.args, "--confirm"],
@@ -126,7 +133,13 @@ function runPublish(prepared: Prepared, harness: MergeHarness): Promise<CliRun> 
 
 function remoteTip(bare: string, branch: string): string | undefined {
   try {
-    return gitSync(bare, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`);
+    return gitSync(
+      bare,
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `refs/heads/${branch}`,
+    );
   } catch {
     return undefined;
   }

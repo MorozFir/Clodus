@@ -45,7 +45,10 @@ import {
 afterEach(cleanupTempDirs);
 
 const BODY = "## Summary\n\nPrepared text.\n\n## Breaking changes\n\nNone.\n";
-const WORKER_ENV: NodeJS.ProcessEnv = { ...DEVELOPER_ENV, AIDLC_ROLE: "worker" };
+const WORKER_ENV: NodeJS.ProcessEnv = {
+  ...DEVELOPER_ENV,
+  AIDLC_ROLE: "worker",
+};
 
 // EN: The four commands of the story, without `--confirm`.
 // RU: Четыре команды истории без `--confirm`.
@@ -271,7 +274,12 @@ describe("dry runs under a worker role", () => {
     const harness = harnessOf(role);
     const before = refsOf(role.env.bare);
     for (const { argv } of COMMANDS) {
-      const run = await runGitCli(role.env.repo, argv, WORKER_ENV, harness.deps);
+      const run = await runGitCli(
+        role.env.repo,
+        argv,
+        WORKER_ENV,
+        harness.deps,
+      );
       expect(run.code, `${argv.join(" ")}: ${run.err}`).toBe(0);
     }
     expect(harness.runner.callsOf("merge")).toEqual([]);
@@ -304,9 +312,9 @@ describe("roles that are not refused", () => {
         harness.deps,
       );
       expect(published.code, published.err).toBe(0);
-      expect(
-        gitSync(role.env.bare, "rev-parse", `refs/heads/${TOPIC}`),
-      ).toBe(role.topicTip);
+      expect(gitSync(role.env.bare, "rev-parse", `refs/heads/${TOPIC}`)).toBe(
+        role.topicTip,
+      );
       expect(harness.runner.callsOf("create")).toHaveLength(1);
       const merged = await runGitCli(
         role.env.repo,
