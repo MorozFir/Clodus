@@ -3,15 +3,15 @@ id: instructions-docs-guide-3bf017c1
 unit: instructions-docs
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: in-progress
+status: complete
 stories:
   - bolt-plan-asks-verifiers
   - verifier-selection-docs
   - hardening-rules-docs
-created: 2026-12-16T09:00:00Z
-started: 2026-12-16T09:42:37Z
-completed: null
-current_stage: test
+created: 2026-12-16T09:00:00.000Z
+started: 2026-12-16T09:42:37.000Z
+completed: "2026-12-16T09:50:02Z"
+current_stage: null
 stages_completed:
   - name: plan
     completed: 2026-12-16T09:43:00.000Z
