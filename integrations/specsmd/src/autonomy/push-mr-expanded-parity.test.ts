@@ -214,23 +214,25 @@ describe("push-mr parity of the hook and decide-allowed for expanded words", () 
       ["glab", "mr", "$A"],
       ["glab", "mr", "mer[g]e", "12"],
     ];
-    const literal: readonly { words: readonly string[]; name: string | null }[] =
-      [
-        {
-          words: ["aidlc-git", "publish", "--intent", INTENT, "--confirm"],
-          name: "aidlc-git publish --confirm",
-        },
-        {
-          words: ["aidlc-git", "pr", "merge", "--intent", INTENT, "--confirm"],
-          name: "aidlc-git pr merge --confirm",
-        },
-        { words: ["aidlc-git", "publish", "--intent", INTENT], name: null },
-        { words: ["gh", "pr", "merge", "12"], name: "gh pr merge" },
-        { words: ["gh", "pr", "view", "$N"], name: null },
-        { words: ["gh", "api", "repos/$R"], name: null },
-        { words: ["glab", "mr", "create"], name: "glab mr create" },
-        { words: ["git", "push", "origin", "feature/x"], name: "git push" },
-      ];
+    const literal: readonly {
+      words: readonly string[];
+      name: string | null;
+    }[] = [
+      {
+        words: ["aidlc-git", "publish", "--intent", INTENT, "--confirm"],
+        name: "aidlc-git publish --confirm",
+      },
+      {
+        words: ["aidlc-git", "pr", "merge", "--intent", INTENT, "--confirm"],
+        name: "aidlc-git pr merge --confirm",
+      },
+      { words: ["aidlc-git", "publish", "--intent", INTENT], name: null },
+      { words: ["gh", "pr", "merge", "12"], name: "gh pr merge" },
+      { words: ["gh", "pr", "view", "$N"], name: null },
+      { words: ["gh", "api", "repos/$R"], name: null },
+      { words: ["glab", "mr", "create"], name: "glab mr create" },
+      { words: ["git", "push", "origin", "feature/x"], name: "git push" },
+    ];
 
     for (const words of expanded) {
       // EN: Act and assert: an expanded word gives the unreadable result.
@@ -247,9 +249,10 @@ describe("push-mr parity of the hook and decide-allowed for expanded words", () 
       const invocation = invocationOfWords(item.words);
       expect(invocation, item.words.join(" ")).not.toBeNull();
       if (invocation !== null) {
-        expect(classifyPublishInvocation(invocation), item.words.join(" ")).toBe(
-          item.name,
-        );
+        expect(
+          classifyPublishInvocation(invocation),
+          item.words.join(" "),
+        ).toBe(item.name);
       }
     }
   });

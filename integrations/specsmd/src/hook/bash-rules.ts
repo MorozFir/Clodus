@@ -2510,9 +2510,7 @@ export function checkLevelShellWrites(
     }
     for (const target of levelTargets(simple)) {
       if (cwd === null && !isAbsolute(target.path)) {
-        if (
-          /(?:^|\/)(?:autonomy\.yaml|requirements\.md)$/.test(target.path)
-        ) {
+        if (/(?:^|\/)(?:autonomy\.yaml|requirements\.md)$/.test(target.path)) {
           return levelDenial(target.path, "the working directory is unknown");
         }
         continue;
