@@ -22,6 +22,10 @@ enables_bolts:
 owned_paths:
   - integrations/installer/src/doctor/**
   - integrations/installer/test/doctor/**
+  - integrations/installer/src/cli/main.ts
+  - integrations/installer/test/cli/**
+  - integrations/installer/src/system/index.ts
+  - integrations/installer/src/project/index.ts
 requires_units:
   - system-scope
   - project-scope
