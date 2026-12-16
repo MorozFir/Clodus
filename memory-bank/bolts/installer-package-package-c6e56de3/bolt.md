@@ -3,14 +3,14 @@ id: installer-package-package-c6e56de3
 unit: installer-package
 intent: toolkit-installer-c6e56de3
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - package-layout
   - template-manifest
 created: 2026-12-16T13:40:00Z
-started: null
+started: 2026-12-16T14:08:03Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
@@ -25,8 +25,56 @@ owned_paths:
   - integrations/installer/src/cli/**
   - integrations/installer/src/templates/**
   - integrations/installer/test/cli/**
+  - vitest.config.ts
+  - .gitignore
+  - integrations/installer/vitest.config.ts
+  - integrations/installer/eslint.config.js
 requires_units: []
 blocks: false
+verification:
+  roles: [security, functional]
+  roles_selected_by: Egor Morozov
+  profile: ts
+  production_globs:
+    - "integrations/specsmd/src/**/*.ts"
+    - "integrations/installer/src/**/*.ts"
+    - "integrations/installer/src/templates/**"
+    - "integrations/installer/package.json"
+    - "integrations/installer/tsconfig*.json"
+    - "integrations/installer/eslint.config.js"
+    - "package.json"
+    - "package-lock.json"
+    - ".gitignore"
+  test_globs:
+    - "integrations/specsmd/**/*.test.ts"
+    - "integrations/specsmd/testdata/**"
+    - "integrations/specsmd/**/test-helpers.*"
+    - "integrations/specsmd/test/**"
+    - "integrations/specsmd/vitest.config.*"
+    - "integrations/installer/test/**"
+    - "integrations/installer/vitest.config.*"
+    - "vitest.config.ts"
+  stub_files:
+    - "integrations/installer/package.json"
+    - "integrations/installer/tsconfig.json"
+    - "integrations/installer/tsconfig.build.json"
+    - "integrations/installer/src/cli/main.ts"
+    - "integrations/installer/src/cli/manifest.ts"
+    - "integrations/installer/src/cli/version.ts"
+    - "integrations/installer/src/cli/build.ts"
+    - "package.json"
+  profiles:
+    ts:
+      commands:
+        build: [npm, run, build, --workspaces]
+        typecheck: [npm, run, typecheck, --workspaces]
+        lint: [npm, run, lint, --workspaces]
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/installer-package-package-c6e56de3
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-installer-package-package-c6e56de3
+  base_commit: a0b474ffd3f52bff4f88f3a4007420596cbec420
 ---
 
 # Bolt: installer-package-package-c6e56de3
