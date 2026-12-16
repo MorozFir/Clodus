@@ -9,6 +9,10 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Document, isMap, parseDocument } from "yaml";
 import { AidlcError, UsageError } from "../shared/errors.js";
 import { FrontmatterDocument } from "../shared/frontmatter.js";
+import {
+  overlaySettings,
+  readPersonalSettings,
+} from "../shared/settings-overlay.js";
 import { AutonomyConfigError, IntentNotFoundError } from "./errors.js";
 import {
   AUTONOMY_LEVELS,
@@ -225,13 +229,9 @@ function checkHistory(file: string, value: unknown): ProjectHistoryEntry[] {
   });
 }
 
-/**
- * EN: Reads and validates `memory-bank/autonomy.yaml` under `root`; `null` when the file does not exist.
- * RU: Читает и проверяет `memory-bank/autonomy.yaml` внутри `root`; `null`, если файла нет.
- */
-export async function readProjectFile(
-  root: string,
-): Promise<ProjectFile | null> {
+// EN: Reads and validates the project file alone; `null` when it does not exist.
+// RU: Читает и проверяет только файл проекта; `null`, если его нет.
+async function readOwnFile(root: string): Promise<ProjectFile | null> {
   const path = join(root, PROJECT_FILE);
   const file = displayPath(root, path);
   let text: string;
@@ -246,6 +246,76 @@ export async function readProjectFile(
     });
   }
   return parseProjectFile(text, file);
+}
+
+// EN: `own` is the project file alone, the only source of a rewrite; `effective` has the personal keys applied.
+// RU: `own` - только файл проекта, единственный источник перезаписи; `effective` - с наложенными персональными ключами.
+export interface ProjectLayers {
+  readonly own: ProjectFile | null;
+  readonly effective: ProjectFile | null;
+  // EN: `notify` block of the personal file and the path of that file; `null` when it sets no `notify`.
+  // RU: Блок `notify` персонального файла и путь этого файла; `null`, если `notify` там не задан.
+  readonly personalNotify: {
+    readonly file: string;
+    readonly block: Readonly<Record<string, unknown>>;
+  } | null;
+}
+
+/**
+ * EN: Reads `memory-bank/autonomy.yaml` under `root` and applies the personal `memory-bank/autonomy.local.yaml`, which
+ * EN: never sets the level or the history. A personal `notify` without a project file gives an effective file with the
+ * EN: default level.
+ * RU: Читает `memory-bank/autonomy.yaml` внутри `root` и накладывает персональный `memory-bank/autonomy.local.yaml`,
+ * RU: который никогда не задает уровень и историю. Персональный `notify` без файла проекта дает действующий файл с
+ * RU: уровнем по умолчанию.
+ */
+export async function readProjectLayers(root: string): Promise<ProjectLayers> {
+  const own = await readOwnFile(root);
+  const personal = await readPersonalSettings(
+    root,
+    "autonomy.yaml",
+    PROJECT_SCHEMA,
+    (file, key, problem, cause) =>
+      new AutonomyConfigError(file, key, problem, { cause }),
+  );
+  if (personal === null || !Object.hasOwn(personal.document, "notify")) {
+    return { own, effective: own, personalNotify: null };
+  }
+  const base =
+    own === null
+      ? { schema: PROJECT_SCHEMA }
+      : (own.document.toJS() as Record<string, unknown>);
+  const merged = overlaySettings(base, personal.document);
+  const notify = merged["notify"];
+  if (notify === null || typeof notify !== "object" || Array.isArray(notify)) {
+    throw new AutonomyConfigError(personal.file, "notify", "must be a mapping");
+  }
+  return {
+    own,
+    effective: {
+      level: own?.level ?? DEFAULT_LEVEL,
+      history: own?.history ?? [],
+      document: new Document(merged),
+    },
+    // EN: The merged block is a mapping only when the personal one is.
+    // RU: Объединенный блок является отображением, только если им является персональный.
+    personalNotify: {
+      file: personal.file,
+      block: personal.document["notify"] as Readonly<Record<string, unknown>>,
+    },
+  };
+}
+
+/**
+ * EN: Settings of `root` in effect: `memory-bank/autonomy.yaml` with the personal keys applied; `null` when neither file
+ * EN: gives any. Not a source for a rewrite of the project file.
+ * RU: Действующие настройки `root`: `memory-bank/autonomy.yaml` с наложенными персональными ключами; `null`, если ни
+ * RU: один файл их не задает. Не является источником для перезаписи файла проекта.
+ */
+export async function readProjectFile(
+  root: string,
+): Promise<ProjectFile | null> {
+  return (await readProjectLayers(root)).effective;
 }
 
 /**
@@ -312,7 +382,7 @@ export function parseProjectFile(text: string, file: string): ProjectFile {
  * RU: Уровень проекта по умолчанию: `default_level` из `memory-bank/autonomy.yaml` или `supervised`, если файла нет.
  */
 export async function resolveProjectLevel(root: string): Promise<ProjectLevel> {
-  const project = await readProjectFile(root);
+  const { own: project } = await readProjectLayers(root);
   return project === null
     ? { level: DEFAULT_LEVEL, source: "default" }
     : { level: project.level, source: "project" };
