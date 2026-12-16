@@ -1,0 +1,88 @@
+# Настройки и первый запуск
+
+[English](../../en/install/settings.md)
+
+## 1. Настройки проекта и личные настройки
+
+Файлы настроек в `memory-bank/` имеют два слоя:
+
+- Файлы проекта `memory-bank/<name>.yaml` коммитятся и общие для команды: `git.yaml`, `execution.yaml`,
+  `autonomy.yaml`, `model-selection.yaml`.
+- Личные файлы `memory-bank/<name>.local.yaml` и `CLAUDE.local.md` принадлежат одному разработчику. Они игнорируются
+  git управляемым блоком `.gitignore` и никогда не коммитятся.
+
+Личный файл переопределяет файл проекта с тем же именем: отображения объединяются по ключам, скаляры и списки
+заменяются, без личного файла файл проекта действует без изменений. Вложенные ключи получают класс своего ключа
+верхнего уровня.
+
+## 2. Классификация ключей
+
+У каждого ключа верхнего уровня есть класс. Ключи `project` допустимы только в коммитимом файле, ключи `personal`
+только в личном файле, ключи `both` в любом из них. Ключ `project` в личном файле отвергается загрузчиком настроек и
+сообщается `clodus doctor` (`project.personal-settings`), как и неизвестный ключ.
+
+| Файл | Класс | Ключи |
+|------|-------|-------|
+| `git` | project | `target_branch`, `base_branch`, `protected_branches`, `remote`, `bolt_branches`, `bolt_integration`, `merge_strategy`, `pr_tool`, `name_max_length`, `commit`, `merge_request`, `suite` |
+| `git` | both | `schema`, `worktree_provider`, `worktree_root` |
+| `execution` | project | `orca_required`, `accept_coordinator_prompts`, `audit_log`, `subagent_resume` |
+| `execution` | both | `schema`, `backend`, `cost`, `max_parallel_bolts`, `verifiers_per_bolt`, `max_parallel_refuters`, `min_free_memory_mb`, `tests` |
+| `autonomy` | project | `default_level`, `history` |
+| `autonomy` | both | `schema`, `notify` |
+| `model-selection` | project | `constraints`, `prices`, `on_unavailable`, `default_client`, `discovery`, `effort_by_complexity`, `free_routing` |
+| `model-selection` | personal | `client`, `executor`, `available_models`, `unavailable_models` |
+| `model-selection` | both | `schema`, `clients`, `stages`, `tiers` |
+
+Ключи уровня автономности (`default_level` и `history` файла `memory-bank/autonomy.yaml`) относятся только к
+проекту. Уровень никогда не записывается в личный файл и меняется только разработчиком из терминала командой
+`aidlc-run autonomy set`.
+
+Таблица задана в `integrations/specsmd/src/shared/settings-overlay.ts`; doctor повторяет ее в
+`integrations/installer/src/doctor/settings-keys.ts`.
+
+## 3. Первый запуск команды master
+
+После установки первая активация команды `/specsmd-master-agent` выполняет `clodus doctor --json` (когда `clodus`
+есть в `PATH`) и раздельно определяет два вида недостающей настройки. Пробел одного вида никогда не запускает вопросы
+другого.
+
+| Чего нет | Условие | Какой навык запускается |
+|----------|---------|-------------------------|
+| Настройка проекта | нет файлов в `memory-bank/standards/` или нет `memory-bank/project.yaml` | `project-init` |
+| Личная настройка | нет строки `agent_language:` в `CLAUDE.local.md` или нет `memory-bank/model-selection.local.yaml` | `personal-setup` |
+
+**project-init** (новый проект) знакомит с методологией и задает вопросы проекта: тип проекта и стандарты, правила
+коммитов (`aidlc-git config init`), модели, доступные команде (`aidlc-models discover`), целевую ветку, политику тестов
+и покрытия и верификаторы. Он пишет только коммитимые файлы: `memory-bank/*.yaml`, `memory-bank/standards/`,
+`memory-bank/policies/`. Уровень автономности не спрашивается.
+
+**personal-setup** сохраняет предпочтения одного разработчика: язык (`agent_language` в `CLAUDE.local.md`), клиенты и
+доступные модели (`memory-bank/model-selection.local.yaml`), личные ключи `execution`, `autonomy` и `model-selection`
+и `worktree_provider` в `memory-bank/git.local.yaml`. Он пишет только `CLAUDE.local.md` и `memory-bank/*.local.yaml`,
+только ключи, на которые ответил разработчик, и никогда ключ `project`, и никогда не добавляет в индекс и не коммитит
+личный файл. Если личный файл не игнорируется git, он сообщает об отсутствующей записи `.gitignore` и прекращает запись.
+
+Новый проект запускает `project-init`, затем `personal-setup`. Клон инициализированного проекта получает только
+`personal-setup`: коммитимые файлы проекта уже есть, вопросы проекта не задаются. Когда ничего не отсутствует,
+команда анализирует состояние проекта и маршрутизирует запрос.
+
+## 4. Примеры
+
+Личное переопределение параллелизма одного разработчика, `memory-bank/execution.local.yaml`:
+
+```yaml
+max_parallel_bolts: 2
+min_free_memory_mb: 2048
+```
+
+Тот же файл с ключом проекта отвергается:
+
+```yaml
+audit_log: false   # ключ project: допустим только в memory-bank/execution.yaml
+```
+
+Повышение уровня автономности, выполняется разработчиком в терминале:
+
+```sh
+aidlc-run autonomy set --project --level <level> --set-by <name>
+```
