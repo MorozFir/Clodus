@@ -25,8 +25,15 @@ owned_paths:
   - integrations/installer/src/cli/**
   - integrations/installer/src/templates/**
   - integrations/installer/test/cli/**
+  - vitest.config.ts
+  - .gitignore
+  - integrations/installer/vitest.config.ts
+  - integrations/installer/eslint.config.js
 requires_units: []
 blocks: false
+verification:
+  roles: [security, functional]
+  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: installer-package-package-c6e56de3

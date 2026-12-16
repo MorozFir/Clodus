@@ -27,6 +27,9 @@ requires_units:
   - project-scope
   - settings-overlay
 blocks: false
+verification:
+  roles: [security, functional]
+  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: doctor-checks-c6e56de3

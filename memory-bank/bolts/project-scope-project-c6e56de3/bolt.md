@@ -24,6 +24,9 @@ owned_paths:
 requires_units:
   - installer-package
 blocks: false
+verification:
+  roles: [security, functional]
+  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: project-scope-project-c6e56de3

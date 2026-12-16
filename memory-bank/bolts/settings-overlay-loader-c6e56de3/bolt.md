@@ -25,6 +25,9 @@ owned_paths:
   - integrations/specsmd/test/**
 requires_units: []
 blocks: false
+verification:
+  roles: [security, functional]
+  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: settings-overlay-loader-c6e56de3
