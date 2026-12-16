@@ -3,23 +3,23 @@ id: settings-overlay-loader-c6e56de3
 unit: settings-overlay
 intent: toolkit-installer-c6e56de3
 type: tdd-verified-construction-bolt
-status: in-progress
+status: complete
 stories:
   - local-overlay-loader
   - key-classification
-created: 2026-12-16T13:40:00Z
-started: 2026-12-16T13:49:44Z
-completed: null
-current_stage: verify
+created: 2026-12-16T13:40:00.000Z
+started: 2026-12-16T13:49:44.000Z
+completed: "2026-12-16T18:09:49Z"
+current_stage: null
 stages_completed:
   - name: plan
-    completed: 2026-12-16T14:36:00Z
+    completed: 2026-12-16T14:36:00.000Z
     artifact: vc-01-plan.md
   - name: test
-    completed: 2026-12-16T15:10:00Z
+    completed: 2026-12-16T15:10:00.000Z
     artifact: vc-02-test-plan.md
   - name: implement
-    completed: 2026-12-16T16:50:22Z
+    completed: 2026-12-16T16:50:22.000Z
     artifact: vc-03-implementation-notes.md
 requires_bolts: []
 enables_bolts:
@@ -37,10 +37,12 @@ owned_paths:
 requires_units: []
 blocks: false
 verification:
-  roles: [ security, functional ]
+  roles:
+    - security
+    - functional
   roles_selected_by: Egor Morozov
-  stub_files: [ integrations/specsmd/src/shared/settings-overlay.ts ]
-  # Full suite ran past the project timeout of 600000 ms (green attempts 1 and 2).
+  stub_files:
+    - integrations/specsmd/src/shared/settings-overlay.ts
   timeouts:
     command_ms: 1800000
 git:
