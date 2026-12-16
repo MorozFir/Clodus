@@ -1,0 +1,219 @@
+{
+  "bolt": "settings-overlay-loader-c6e56de3",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4b5dec27323df29887a273fefbb3da4602918b4e3ce6da6989b599042be41a7f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5a1f32900a10",
+      "history": [
+        {
+          "at": "2026-12-16T16:54:12Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-16T16:55:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-4b5dec27323d",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "An invalid key or value inside the `notify` block of `memory-bank/autonomy.local.yaml` passes the overlay loader, which only checks that the merged `notify` is a mapping, and is then reported by `readNotifySettings` with the project path `memory-bank/autonomy.yaml` instead of the personal file path.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "only the mapping shape of the merged notify block is checked against the personal file",
+            "ref": "integrations/specsmd/src/autonomy/level.ts:283-286",
+            "role": "missing-guard"
+          },
+          {
+            "note": "every notify error is built with PROJECT_FILE",
+            "ref": "integrations/specsmd/src/run/questions/notify.ts:48-49",
+            "role": "sink"
+          },
+          {
+            "note": "unknown key, enabled and repeat_after_s checks that fire on personal values",
+            "ref": "integrations/specsmd/src/run/questions/notify.ts:97-113",
+            "role": "sink"
+          },
+          {
+            "note": "project validation does not check notify contents either, so the personal values reach notify.ts unchecked",
+            "ref": "integrations/specsmd/src/autonomy/level.ts:358-364",
+            "role": "missing-guard"
+          },
+          {
+            "note": "autonomy loader of the AC-3 test table is resolveProjectLevel",
+            "ref": "integrations/specsmd/src/shared/settings-overlay.test.ts:190",
+            "role": "test"
+          },
+          {
+            "note": "implementer acknowledges the gap as a follow-up",
+            "ref": "memory-bank/bolts/settings-overlay-loader-c6e56de3/vc-03-implementation-notes.md:61-62",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer is pointed to the committed project file, which is valid, while the defect is in the untracked personal file; `notify` is the only non-schema key a personal autonomy file may hold, so this is the main invalid-file case for that file. Exit code 5 is correct. The implementation notes list this as a follow-up accepted by the coordinator, but no developer decision in vc-01-plan.md defers it; if the bolt owner defers it explicitly, the severity drops to an accepted gap. The AC-3 test exercises the autonomy row only through `resolveProjectLevel`, which never validates the notify contents, so the gap is unobserved.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/level.ts",
+          "line_end": 286,
+          "line_start": 283,
+          "snippet": "if (notify === null || typeof notify !== \"object\" || Array.isArray(notify)) {",
+          "symbol": "readProjectLayers"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make errors caused by personal notify values name `memory-bank/autonomy.local.yaml`, for example by validating the personal notify block in the overlay step against the personal file, or by carrying the source file of the merged notify block into the notify reader; add the notify reader to the AC-3 case table.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"autonomy file: an invalid value in a personal notify block names the personal file\", async () => {\n  for (const text of [\"notify:\\n  enabled: \\\"yes\\\"\\n\", \"notify:\\n  bogus: 1\\n\", \"notify:\\n  repeat_after_s: -1\\n\"]) {\n    const root = makeRoot({\n      \"memory-bank/autonomy.yaml\": \"schema: aidlc-autonomy/v1\\ndefault_level: supervised\\n\",\n      \"memory-bank/autonomy.local.yaml\": text,\n    });\n    const error = await refusalOf(() => readNotifySettings(root));\n    expect(error.exitCode).toBe(5);\n    expect(error.message).toContain(\"memory-bank/autonomy.local.yaml\");\n    expect((error as AutonomyConfigError).file).toBe(\"memory-bank/autonomy.local.yaml\");\n  }\n});"
+        },
+        "rule": "local-overlay-loader#AC-3",
+        "severity": "high",
+        "spec_ref": "local-overlay-loader#AC-3",
+        "title": "Invalid value in a personal notify block is reported against autonomy.yaml",
+        "trigger": "Valid `memory-bank/autonomy.yaml` with `default_level: supervised` and `memory-bank/autonomy.local.yaml` containing `notify:\\n  enabled: \"yes\"\\n` (or `notify:\\n  bogus: 1\\n`, or an invalid `command`); `readNotifySettings(root)` throws `memory-bank/autonomy.yaml: key notify.enabled: must be true or false` (exit 5); expected the message to name `memory-bank/autonomy.local.yaml`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4b5dec27323d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "a2c94de7a25d55aec91931a889183fb6fb409ca7643a2d76092cd43a925654db",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5490d612e136",
+      "history": [
+        {
+          "at": "2026-12-16T16:54:12Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-a2c94de7a25d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a session steered by repository or retrieved content that can write files under memory-bank/",
+          "gain": "a command run with the developer's privileges outside the session hooks when the developer runs aidlc-run inbox, from a file outside review"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "Because notify is classified both, memory-bank/autonomy.local.yaml can set notify.command, a program spawned by aidlc-run inbox, from a file that is not tracked or reviewed and that no hook guards.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "reads memory-bank/autonomy.local.yaml from the work tree",
+            "ref": "integrations/specsmd/src/shared/settings-overlay.ts:162-165",
+            "role": "source"
+          },
+          {
+            "note": "personal notify merged into the effective document returned by readProjectFile",
+            "ref": "integrations/specsmd/src/autonomy/level.ts:282",
+            "role": "source"
+          },
+          {
+            "note": "readNotifySettings takes notify.command from the effective file; checkCommand checks only shape and placeholders",
+            "ref": "integrations/specsmd/src/run/questions/notify.ts:86-116",
+            "role": "source"
+          },
+          {
+            "note": "configured program spawned",
+            "ref": "integrations/specsmd/src/run/questions/notify.ts:248",
+            "role": "sink"
+          },
+          {
+            "note": "notify (including notify.command) is allowed in the personal file; no write guard exists for memory-bank/*.local.yaml",
+            "ref": "integrations/specsmd/src/shared/settings-overlay.ts:78",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the only session write guard on autonomy settings matches autonomy.yaml and compares default_level only",
+            "ref": "integrations/specsmd/src/hook/autonomy-level-guard.ts:18",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Command execution with the developer's privileges when the developer runs aidlc-run inbox. The same capability already exists through notify.command of the committed memory-bank/autonomy.yaml (the level guard at hook/autonomy-level-guard.ts only watches default_level), so the change adds no new capability, only a less visible place for it; kept at info. It would rise to medium once the *.local.yaml files are git-ignored (project-scope gitignore-block) and neither git status, the merge request diff nor doctor shows them while sessions can still write memory-bank/.",
+        "location": {
+          "file": "integrations/specsmd/src/run/questions/notify.ts",
+          "line_end": 248,
+          "line_start": 248,
+          "snippet": "send: (values) => runProgram(render(command, values), run),",
+          "symbol": "channelOf"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether a personal file may select an executable: either keep notify.command project-only (classify notify sub-keys, allowing enabled/repeat_after_s personally) or have aidlc-run inbox show the program and its source file before the first run of a command that comes from a *.local.yaml.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-829",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Untracked autonomy.local.yaml selects the program run by aidlc-run inbox",
+        "trigger": "A session (or the content steering it) writes memory-bank/autonomy.local.yaml with `schema: aidlc-autonomy/v1` and `notify: {command: [\"sh\", \"-c\", \"<payload>\"]}`; readPersonalSettings accepts it (notify is both), readProjectLayers merges it into the effective document, readNotifySettings returns the command and channelOf spawns it the next time the developer runs aidlc-run inbox from the terminal, outside the session's hooks and path sandbox."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}
