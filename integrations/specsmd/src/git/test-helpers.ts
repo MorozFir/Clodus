@@ -27,6 +27,7 @@ import {
   makeRepo,
   makeExecutable,
   makeTempDir,
+  SELECTION_BLOCK,
   writeFiles,
 } from "../shared/test-helpers.js";
 import { createGateCli } from "../gate/loop/gate-cli.js";
@@ -1007,6 +1008,7 @@ export function plannedBoltMd(
       (entry) => `  - ${JSON.stringify(entry)}`,
     ),
     ...(options.git === undefined ? [] : blockLines(options.git)),
+    SELECTION_BLOCK.trimEnd(),
     "---",
     "",
     `# Bolt ${id}`,

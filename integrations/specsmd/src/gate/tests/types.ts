@@ -131,8 +131,8 @@ export interface VerificationConfig {
   // EN: Custom verifier roles of the registry; the built-in roles are implicit.
   // RU: Пользовательские роли верификаторов реестра; встроенные роли подразумеваются.
   readonly verifiers: readonly CustomVerifier[];
-  // EN: Roles of a bolt that selects none (default: the three built-in roles).
-  // RU: Роли болта, не выбравшего их сам (по умолчанию три встроенные роли).
+  // EN: Suggested selection at bolt planning, never applied to a bolt (default: the three built-in roles).
+  // RU: Предлагаемый выбор при планировании болта, не применяется к болту (по умолчанию три встроенные роли).
   readonly default_roles: readonly string[];
   // EN: Roles every selection must contain (default: `security`).
   // RU: Роли, которые должен содержать каждый выбор (по умолчанию `security`).

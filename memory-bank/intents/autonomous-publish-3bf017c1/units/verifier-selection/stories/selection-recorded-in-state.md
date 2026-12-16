@@ -2,11 +2,11 @@
 id: selection-recorded-in-state
 unit: verifier-selection
 intent: autonomous-publish-3bf017c1
-status: draft
+status: complete
 priority: must
 created: 2026-12-16T09:00:00.000Z
 assigned_bolt: verifier-selection-gate-3bf017c1
-implemented: false
+implemented: true
 ---
 
 # Story: selection-recorded-in-state

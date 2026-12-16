@@ -74,6 +74,7 @@ function resolved(override?: unknown): EffectiveConfig {
   return resolveEffectiveConfig(parseVerificationConfig(configText()), {
     cwd: makeTempDir("aidlc-config-"),
     override: override ?? { profile: "ts" },
+    requireSelection: false,
   });
 }
 
@@ -136,7 +137,11 @@ describe("review-mode-removal AC-3 named errors for the removed keys", () => {
     // EN: Without the key the same bolt loads.
     // RU: Без ключа тот же болт загружается.
     const clean = boltRepo("");
-    const loaded = await loadEffectiveConfig({ cwd: clean, bolt: BOLT });
+    const loaded = await loadEffectiveConfig({
+      cwd: clean,
+      bolt: BOLT,
+      requireSelection: false,
+    });
     expect(loaded.profile).toBe("ts");
   });
 

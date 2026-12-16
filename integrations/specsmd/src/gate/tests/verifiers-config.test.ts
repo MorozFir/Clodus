@@ -25,13 +25,15 @@ function config(extra: Record<string, unknown> = {}) {
   return parseVerificationConfig(stringify({ ...projectConfig(), ...extra }));
 }
 
+const SELECTOR = "Test Developer";
+
 function effective(
   extra: Record<string, unknown> = {},
-  override: unknown = { profile: "ts" },
+  override: Record<string, unknown> = { profile: "ts", roles: BUILTINS },
 ) {
   return resolveEffectiveConfig(config(extra), {
     cwd: process.cwd(),
-    override,
+    override: { roles_selected_by: SELECTOR, ...override },
   });
 }
 
@@ -106,12 +108,57 @@ describe("verifiers of the project config (custom-verifier-registry AC-1, AC-5)"
 });
 
 describe("role selection (verifier-selection AC-1..AC-4)", () => {
-  it("snapshots default_roles when the bolt selects none (AC-2)", () => {
-    const snapshot = effective();
-    expect(snapshot.verifiers).toEqual({ custom: [], roles: BUILTINS });
+  it("init-refuses-unselected-roles AC-4 refuses a bolt without roles whatever default_roles says", () => {
     expect(
-      effective({ default_roles: ["security", "functional"] }).verifiers?.roles,
-    ).toEqual(["security", "functional"]);
+      refusal(() =>
+        effective({ default_roles: ["security"] }, { profile: "ts" }),
+      ),
+    ).toMatch(/verification\.roles: missing[\s\S]*bolt planning/);
+  });
+
+  it("init-refuses-unselected-roles AC-5 without requireSelection accepts the key, a bolt without roles, and still validates present roles", () => {
+    const load = (override: Record<string, unknown>) =>
+      resolveEffectiveConfig(config(), {
+        cwd: process.cwd(),
+        override,
+        requireSelection: false,
+      });
+    expect(load({ profile: "ts" }).verifiers).toBeUndefined();
+    expect(
+      load({ profile: "ts", roles: BUILTINS, roles_selected_by: SELECTOR })
+        .verifiers?.roles,
+    ).toEqual(BUILTINS);
+    expect(refusal(() => load({ profile: "ts", roles: ["ghost"] }))).toMatch(
+      /role "ghost" is not registered/,
+    );
+  });
+
+  it("selection-recorded-in-state AC-1 the snapshot records the selector", () => {
+    const snapshot = effective();
+    expect(snapshot.verifiers).toEqual({
+      custom: [],
+      roles: BUILTINS,
+      roles_selected_by: SELECTOR,
+    });
+    expect(parseSnapshot(snapshotConfig(snapshot)).verifiers).toEqual(
+      snapshot.verifiers,
+    );
+  });
+
+  it("selection-recorded-in-state AC-3 reads a snapshot without the selector and refuses an empty one", () => {
+    const base = effective();
+    const verifiers = { custom: [], roles: BUILTINS };
+    expect(
+      parseSnapshot(JSON.stringify({ ...base, verifiers })).verifiers,
+    ).toEqual(verifiers);
+    expect(() =>
+      parseSnapshot(
+        JSON.stringify({
+          ...base,
+          verifiers: { ...verifiers, roles_selected_by: "" },
+        }),
+      ),
+    ).toThrow(ConfigError);
   });
 
   it("takes verification.roles of the bolt in canonical order (AC-1)", () => {
@@ -122,6 +169,7 @@ describe("role selection (verifier-selection AC-1..AC-4)", () => {
     expect(snapshot.verifiers).toEqual({
       custom: [PERF],
       roles: ["security", "functional", "performance"],
+      roles_selected_by: SELECTOR,
     });
   });
 
@@ -151,12 +199,6 @@ describe("role selection (verifier-selection AC-1..AC-4)", () => {
         ),
       ),
     ).toMatch(/required role "performance" is missing/);
-  });
-
-  it("refuses a default_roles that omits a required role when the bolt selects none", () => {
-    expect(refusal(() => effective({ default_roles: ["functional"] }))).toMatch(
-      /default_roles: required role "security" is missing/,
-    );
   });
 
   it("the snapshot restores to the same selection and ignores later config changes (AC-4)", () => {
