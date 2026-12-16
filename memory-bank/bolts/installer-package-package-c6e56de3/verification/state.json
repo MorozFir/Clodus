@@ -1,0 +1,184 @@
+{
+  "abort": null,
+  "attempts": {},
+  "base_commit": "a0b474ffd3f52bff4f88f3a4007420596cbec420",
+  "bolt": "installer-package-package-c6e56de3",
+  "checkpoints": {},
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_fix_attempts": 2,
+      "max_fix_passes": 1,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 3,
+      "max_red_attempts": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      },
+      "rule_version": 2
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "--workspaces"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "--workspaces"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "--workspaces"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts",
+        "integrations/installer/src/**/*.ts",
+        "integrations/installer/src/templates/**",
+        "integrations/installer/package.json",
+        "integrations/installer/tsconfig*.json",
+        "integrations/installer/eslint.config.js",
+        "package.json",
+        "package-lock.json",
+        ".gitignore"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*",
+        "integrations/installer/test/**",
+        "integrations/installer/vitest.config.*",
+        "vitest.config.ts"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/installer/package.json",
+      "integrations/installer/tsconfig.json",
+      "integrations/installer/tsconfig.build.json",
+      "integrations/installer/src/cli/main.ts",
+      "integrations/installer/src/cli/manifest.ts",
+      "integrations/installer/src/cli/version.ts",
+      "integrations/installer/src/cli/build.ts",
+      "package.json"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.2,
+      "changed_line_coverage": 0.2,
+      "stability_runs": 3
+    },
+    "verifiers": {
+      "custom": [],
+      "roles": [
+        "security",
+        "functional"
+      ],
+      "roles_selected_by": "Egor Morozov"
+    }
+  },
+  "created": "2026-12-16T14:08:12Z",
+  "escalation": null,
+  "fix_passes_used": 0,
+  "history": [
+    {
+      "at": "2026-12-16T14:08:12Z",
+      "event": "init",
+      "to": "planning"
+    }
+  ],
+  "last_green": null,
+  "last_red": null,
+  "last_red_pass": null,
+  "lock_epoch": 0,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "planning",
+  "round": 0,
+  "round_stats": [],
+  "schema": "aidlc-loop-state/v1",
+  "updated": "2026-12-16T14:08:12Z"
+}
