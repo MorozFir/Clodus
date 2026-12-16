@@ -71,7 +71,8 @@ criteria:
 properties:
   - { ref: "local-overlay-loader#AC-1", test: "integrations/specsmd/src/shared/settings-overlay.test.ts::settings overlay > merge rules > property: for any pair of mappings the overlay keeps base keys, takes personal scalars and lists and leaves prototypes unchanged" }
   - { ref: "key-classification#AC-2", test: "integrations/specsmd/src/shared/settings-overlay.test.ts::settings overlay > project keys in the personal file > property: for any personal document with a project key the loader refuses it naming the file and the key" }
-extensions: {}
+extensions:
+  "f-4b5dec27323d": { tests: ["integrations/specsmd/src/shared/settings-overlay-notify.test.ts::settings overlay personal notify block > f-4b5dec27323d an invalid key or value in the personal notify block is refused with exit 5 naming the personal file", "integrations/specsmd/src/shared/settings-overlay-notify.test.ts::settings overlay personal notify block > f-4b5dec27323d an invalid key or value in the project notify block still names the project file"], epoch: 2 }
 ```
 
 ## Properties
@@ -95,4 +96,12 @@ None. Note for `key-classification#AC-3`: the rendered key list is tested here; 
 
 ## Extensions
 
-None yet.
+Fix pass 1, new file `integrations/specsmd/src/shared/settings-overlay-notify.test.ts` (the locked
+`settings-overlay.test.ts` is unchanged). Both tests call `readNotifySettings` over a case table of five notify
+defects (`enabled: "yes"`, unknown key, `repeat_after_s: -1`, empty `command`, unknown command placeholder) and assert
+exit code 5, `AutonomyConfigError.file`, the path in the message and the key `notify.<key>`.
+
+- `f-4b5dec27323d` (epoch 2): Invalid value in a personal notify block is reported against autonomy.yaml -
+  `integrations/specsmd/src/shared/settings-overlay-notify.test.ts::settings overlay personal notify block > f-4b5dec27323d an invalid key or value in the personal notify block is refused with exit 5 naming the personal file`,
+  `integrations/specsmd/src/shared/settings-overlay-notify.test.ts::settings overlay personal notify block > f-4b5dec27323d an invalid key or value in the project notify block still names the project file`
+  (regression guard: expected to pass against the current code).

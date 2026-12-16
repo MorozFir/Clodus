@@ -253,6 +253,12 @@ async function readOwnFile(root: string): Promise<ProjectFile | null> {
 export interface ProjectLayers {
   readonly own: ProjectFile | null;
   readonly effective: ProjectFile | null;
+  // EN: `notify` block of the personal file and the path of that file; `null` when it sets no `notify`.
+  // RU: Блок `notify` персонального файла и путь этого файла; `null`, если `notify` там не задан.
+  readonly personalNotify: {
+    readonly file: string;
+    readonly block: Readonly<Record<string, unknown>>;
+  } | null;
 }
 
 /**
@@ -273,7 +279,7 @@ export async function readProjectLayers(root: string): Promise<ProjectLayers> {
       new AutonomyConfigError(file, key, problem, { cause }),
   );
   if (personal === null || !Object.hasOwn(personal.document, "notify")) {
-    return { own, effective: own };
+    return { own, effective: own, personalNotify: null };
   }
   const base =
     own === null
@@ -290,6 +296,12 @@ export async function readProjectLayers(root: string): Promise<ProjectLayers> {
       level: own?.level ?? DEFAULT_LEVEL,
       history: own?.history ?? [],
       document: new Document(merged),
+    },
+    // EN: The merged block is a mapping only when the personal one is.
+    // RU: Объединенный блок является отображением, только если им является персональный.
+    personalNotify: {
+      file: personal.file,
+      block: personal.document["notify"] as Readonly<Record<string, unknown>>,
     },
   };
 }

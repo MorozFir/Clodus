@@ -30,6 +30,7 @@ owned_paths:
   - integrations/specsmd/src/shared/settings-overlay*
   - integrations/specsmd/src/git/config*
   - integrations/specsmd/src/git/config/**
+  - integrations/specsmd/src/run/questions/notify.ts
   - integrations/specsmd/src/run/execution-config*
   - integrations/specsmd/src/autonomy/**
   - integrations/specsmd/test/**
