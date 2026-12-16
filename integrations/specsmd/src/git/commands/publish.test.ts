@@ -530,7 +530,20 @@ describe("publish --confirm", () => {
       "git push origin refs/heads/release/1.2.0:refs/heads/release/1.2.0",
     );
     expect(remoteRef(published.env.bare, "refs/tags/v1.2.0")).toBeUndefined();
-    expect(published.tool.calls()).toEqual([]);
+    // EN: Amended for f-99349ae0ef29: the report may name the open MR/PR through a read-only `pr list` lookup,
+    // EN: so only list calls are allowed and nothing is created, merged, edited or closed after the rejected push.
+    // RU: Изменено для f-99349ae0ef29: отчёт может назвать открытый MR/PR через `pr list` только для чтения,
+    // RU: поэтому разрешены только вызовы list, и после отклонённого push ничего не создаётся, не сливается,
+    // RU: не изменяется и не закрывается.
+    const calls = published.tool.calls();
+    for (const call of calls) {
+      expect(call.argv.slice(0, 2)).toEqual(["pr", "list"]);
+    }
+    expect(
+      calls.filter((call) =>
+        ["create", "merge", "edit", "close"].includes(call.argv[1] ?? ""),
+      ),
+    ).toEqual([]);
   });
 
   it("prepare-and-publish-pr EC-5 a pr_tool that cannot be started exits 1 naming it", async () => {
