@@ -2,7 +2,7 @@
 id: system-scope-system-c6e56de3
 unit: system-scope
 intent: toolkit-installer-c6e56de3
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - system-install
@@ -24,9 +24,6 @@ owned_paths:
 requires_units:
   - installer-package
 blocks: false
-verification:
-  roles: [security, functional]
-  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: system-scope-system-c6e56de3

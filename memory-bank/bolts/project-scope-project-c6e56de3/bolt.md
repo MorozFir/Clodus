@@ -2,7 +2,7 @@
 id: project-scope-project-c6e56de3
 unit: project-scope
 intent: toolkit-installer-c6e56de3
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - project-install
@@ -24,9 +24,6 @@ owned_paths:
 requires_units:
   - installer-package
 blocks: false
-verification:
-  roles: [security, functional]
-  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: project-scope-project-c6e56de3

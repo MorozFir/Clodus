@@ -2,7 +2,7 @@
 id: doctor-checks-c6e56de3
 unit: doctor
 intent: toolkit-installer-c6e56de3
-type: tdd-verified-construction-bolt
+type: simple-construction-bolt
 status: planned
 stories:
   - doctor-checks
@@ -27,9 +27,6 @@ requires_units:
   - project-scope
   - settings-overlay
 blocks: false
-verification:
-  roles: [security, functional]
-  roles_selected_by: Egor Morozov
 ---
 
 # Bolt: doctor-checks-c6e56de3

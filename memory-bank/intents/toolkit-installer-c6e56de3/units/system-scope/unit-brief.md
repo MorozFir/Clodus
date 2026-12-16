@@ -4,7 +4,7 @@ intent: toolkit-installer-c6e56de3
 phase: inception
 status: stories-defined
 unit_type: cli
-default_bolt_type: tdd-verified-construction-bolt
+default_bolt_type: simple-construction-bolt
 created: 2026-12-16T13:40:00Z
 updated: 2026-12-16T13:40:00Z
 ---
@@ -32,3 +32,4 @@ installer-package
 - system-install (Must)
 - system-uninstall (Must)
 
+Bolt type: `simple-construction-bolt` (developer decision 2026-12-16, overrides CLAUDE.md section 7 for this intent).
