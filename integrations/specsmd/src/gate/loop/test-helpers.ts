@@ -9,6 +9,7 @@ import {
   gitSync,
   makeRepo,
   PACKAGE_ROOT,
+  SELECTION_BLOCK,
   writeFiles,
 } from "../../shared/test-helpers.js";
 import { makeFinding, makeVerdict } from "../ledger/test-helpers.js";
@@ -147,7 +148,7 @@ export class Project {
       "package.json": '{"name":"fixture"}\n',
       "tools/fake-test.mjs": FAKE_TEST_TOOL,
       "memory-bank/verification.yaml": stringify(config),
-      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: ${options.boltType ?? "tdd-verified-construction-bolt"}\n---\n\n# Bolt\n`,
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: ${options.boltType ?? "tdd-verified-construction-bolt"}\n${SELECTION_BLOCK}---\n\n# Bolt\n`,
       [PROD_FILE]: "export const x = 1;\nexport const y = 2;\n",
       ".gitignore": "tools/state/\n",
     });
@@ -495,7 +496,7 @@ export function gateOutput(run: GateRun): string {
  */
 export function attachIntent(project: Project, level: Level): void {
   project.write({
-    [BOLT_FILE]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\nintent: ${INTENT}\n---\n\n# Bolt\n`,
+    [BOLT_FILE]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\nintent: ${INTENT}\n${SELECTION_BLOCK}---\n\n# Bolt\n`,
     [REQUIREMENTS_FILE]: `---\nintent: ${INTENT}\nstatus: construction\nautonomy: ${level}\n---\n\n# Requirements\n`,
   });
 }
@@ -718,7 +719,14 @@ export function projectConfig(loop?: Record<string, unknown>): Loose {
 export function singleRoundConfig(): EffectiveConfig {
   return resolveEffectiveConfig(
     parseVerificationConfig(stringify(projectConfig())),
-    { cwd: PACKAGE_ROOT, override: { profile: "ts" } },
+    {
+      cwd: PACKAGE_ROOT,
+      override: {
+        profile: "ts",
+        roles: ["security", "functional", "edge-case"],
+        roles_selected_by: "Test Developer",
+      },
+    },
   );
 }
 

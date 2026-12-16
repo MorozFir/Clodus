@@ -31,8 +31,8 @@ function setBoltTimeout(project: Project, value: number): void {
   const text = project.read(BOLT_FILE);
   project.write({
     [BOLT_FILE]: text.replace(
-      /^---\n/,
-      `---\nverification:\n  timeouts:\n    command_ms: ${String(value)}\n`,
+      /^verification:\n/m,
+      `verification:\n  timeouts:\n    command_ms: ${String(value)}\n`,
     ),
   });
 }

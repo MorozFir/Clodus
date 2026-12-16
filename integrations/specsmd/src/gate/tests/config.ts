@@ -11,6 +11,7 @@ import {
   BUILTIN_ROLES,
   DEFAULT_REQUIRED_ROLES,
   checkRoleList,
+  checkSelector,
   orderRoles,
   parseCustomVerifiers,
   selectRoles,
@@ -845,6 +846,7 @@ function normalizeOverride(override: unknown): {
   globs: Json;
   stubFiles: unknown;
   roles: unknown;
+  rolesSelectedBy: unknown;
 } {
   if (override === undefined || override === null) {
     return {
@@ -853,6 +855,7 @@ function normalizeOverride(override: unknown): {
       globs: {},
       stubFiles: [],
       roles: undefined,
+      rolesSelectedBy: undefined,
     };
   }
   if (!isRecord(override)) {
@@ -863,9 +866,12 @@ function normalizeOverride(override: unknown): {
   let profile: string | undefined;
   let stubFiles: unknown = [];
   let roles: unknown;
+  let rolesSelectedBy: unknown;
   for (const [key, value] of Object.entries(override)) {
     if (key === "roles") {
       roles = value;
+    } else if (key === "roles_selected_by") {
+      rolesSelectedBy = value;
     } else if (key === "profile") {
       if (typeof value !== "string") {
         throw new ConfigError("override.profile must be a string");
@@ -898,7 +904,41 @@ function normalizeOverride(override: unknown): {
       throw new ConfigError(`override: unknown key "${key}"`);
     }
   }
-  return { sections, profile, globs, stubFiles, roles };
+  return { sections, profile, globs, stubFiles, roles, rolesSelectedBy };
+}
+
+// EN: The selection of a bolt, refused when the roles or the selector are missing or invalid. Without
+// EN: `requireSelection` a bolt that sets no roles gets no selection; roles that are present are still validated.
+// RU: Выбор ролей болта; отказ, если роли или выбравший не заданы или неверны. Без `requireSelection` болт без ролей
+// RU: не получает выбора; заданные роли все равно проверяются.
+function verifierSelection(input: {
+  readonly custom: VerificationConfig["verifiers"];
+  readonly requiredRoles: readonly string[];
+  readonly roles: unknown;
+  readonly rolesSelectedBy: unknown;
+  readonly requireSelection: boolean;
+}): EffectiveConfig["verifiers"] {
+  if (!input.requireSelection && input.roles === undefined) {
+    return undefined;
+  }
+  const { roles, problems } = selectRoles({
+    custom: input.custom,
+    requiredRoles: input.requiredRoles,
+    requested: input.roles,
+  });
+  const selector = input.requireSelection
+    ? checkSelector(input.rolesSelectedBy, problems)
+    : "";
+  if (problems.length > 0) {
+    throw new ConfigError(
+      `verifier selection refused:\n- ${problems.join("\n- ")}`,
+    );
+  }
+  return {
+    custom: input.custom,
+    roles,
+    ...(selector === "" ? {} : { roles_selected_by: selector }),
+  };
 }
 
 function pickProfile(
@@ -938,7 +978,7 @@ function pickProfile(
  */
 export function resolveEffectiveConfig(
   config: VerificationConfig,
-  options: { cwd: string; override?: unknown },
+  options: { cwd: string; override?: unknown; requireSelection?: boolean },
 ): EffectiveConfig {
   const {
     sections,
@@ -946,6 +986,7 @@ export function resolveEffectiveConfig(
     globs,
     stubFiles,
     roles: requestedRoles,
+    rolesSelectedBy,
   } = normalizeOverride(options.override);
   const merged = mergeDeep(
     JSON.parse(JSON.stringify(config)) as Json,
@@ -978,17 +1019,13 @@ export function resolveEffectiveConfig(
   if (issues.list.length > 0) {
     throw new ConfigError(`bolt override: ${issues.list.join("; ")}`);
   }
-  const selection = selectRoles({
+  const verifiers = verifierSelection({
     custom: validated.verifiers,
-    defaultRoles: validated.default_roles,
     requiredRoles: validated.required_roles,
-    requested: requestedRoles,
+    roles: requestedRoles,
+    rolesSelectedBy,
+    requireSelection: options.requireSelection ?? true,
   });
-  if (selection.problems.length > 0) {
-    throw new ConfigError(
-      `verifier selection refused:\n- ${selection.problems.join("\n- ")}`,
-    );
-  }
   return {
     schema: "aidlc-verification/v1",
     profile: name,
@@ -1002,7 +1039,7 @@ export function resolveEffectiveConfig(
     checkpoints: validated.checkpoints,
     exclusions: validated.exclusions,
     stub_files: stubs,
-    verifiers: { custom: validated.verifiers, roles: selection.roles },
+    ...(verifiers === undefined ? {} : { verifiers }),
   };
 }
 
@@ -1014,6 +1051,7 @@ export async function loadEffectiveConfig(options: {
   cwd: string;
   bolt: string;
   configPath?: string;
+  requireSelection?: boolean;
 }): Promise<EffectiveConfig> {
   const configPath =
     options.configPath ?? join(options.cwd, "memory-bank", "verification.yaml");
@@ -1042,6 +1080,9 @@ export async function loadEffectiveConfig(options: {
   const effective = resolveEffectiveConfig(config, {
     cwd: options.cwd,
     override,
+    ...(options.requireSelection === undefined
+      ? {}
+      : { requireSelection: options.requireSelection }),
   });
   const refuters = await resolveGateRefuters({
     root: options.cwd,
@@ -1177,7 +1218,20 @@ export function parseSnapshot(text: string): EffectiveConfig {
     if (problems.length > 0) {
       throw new ConfigError(`invalid config snapshot: ${problems.join("; ")}`);
     }
-    verifiers = { custom: validated.verifiers, roles: orderRoles(roles) };
+    const selector = raw.verifiers.roles_selected_by;
+    if (
+      selector !== undefined &&
+      (typeof selector !== "string" || selector === "")
+    ) {
+      throw new ConfigError(
+        "invalid config snapshot: verifiers.roles_selected_by must be a non-empty string",
+      );
+    }
+    verifiers = {
+      custom: validated.verifiers,
+      roles: orderRoles(roles),
+      ...(selector === undefined ? {} : { roles_selected_by: selector }),
+    };
   }
   return {
     schema: "aidlc-verification/v1",

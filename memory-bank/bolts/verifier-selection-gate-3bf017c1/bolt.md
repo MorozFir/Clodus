@@ -10,8 +10,14 @@ stories:
 created: 2026-12-16T09:00:00Z
 started: 2026-12-16T09:42:42Z
 completed: null
-current_stage: plan
-stages_completed: []
+current_stage: test
+stages_completed:
+  - name: plan
+    completed: 2026-12-16T09:45:00Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-16T10:00:00Z
+    artifact: implementation-walkthrough.md
 requires_bolts:
   - publish-merge-command-3bf017c1
 enables_bolts: []

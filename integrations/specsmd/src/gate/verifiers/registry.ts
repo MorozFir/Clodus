@@ -58,7 +58,20 @@ export interface CustomVerifier {
 export interface VerifierSelection {
   readonly custom: readonly CustomVerifier[];
   readonly roles: readonly string[];
+  // EN: Developer who selected the roles (`verification.roles_selected_by`); absent in older snapshots.
+  // RU: Разработчик, выбравший роли (`verification.roles_selected_by`); отсутствует в старых снимках.
+  readonly roles_selected_by?: string;
 }
+
+// EN: Values of `roles_selected_by` that name no person; compared after trim, case-insensitively.
+// RU: Значения `roles_selected_by`, не называющие человека; сравниваются после trim без учета регистра.
+export const RESERVED_SELECTORS: readonly string[] = [
+  "coordinator",
+  "agent",
+  "worker",
+  "auto",
+  "default",
+];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -219,35 +232,49 @@ export function checkRoleList(
 }
 
 /**
- * EN: Selected roles of a bolt: `requested` (the `verification.roles` of `bolt.md`) or else `defaultRoles`; the selection
- * EN: must be non-empty, registered and contain every required role. Returns the roles in canonical order.
- * RU: Выбранные роли болта: `requested` (`verification.roles` из `bolt.md`), иначе `defaultRoles`; выбор должен быть
- * RU: непустым, зарегистрированным и содержать каждую обязательную роль. Возвращает роли в каноническом порядке.
+ * EN: Selected roles of a bolt: `requested` (the `verification.roles` of `bolt.md`); there is no fallback. The selection
+ * EN: must be present, non-empty, registered and contain every required role. Returns the roles in canonical order.
+ * RU: Выбранные роли болта: `requested` (`verification.roles` из `bolt.md`); подстановки по умолчанию нет. Выбор должен
+ * RU: быть задан, непуст, зарегистрирован и содержать каждую обязательную роль. Возвращает роли в каноническом порядке.
  */
 export function selectRoles(input: {
   readonly custom: readonly CustomVerifier[];
-  readonly defaultRoles: readonly string[];
   readonly requiredRoles: readonly string[];
   readonly requested: unknown;
 }): { roles: string[]; problems: string[] } {
   const problems: string[] = [];
-  const path = input.requested === undefined ? "default_roles" : "roles";
-  const roles = checkRoleList(
-    input.requested === undefined ? input.defaultRoles : input.requested,
-    path,
-    input.custom,
-    problems,
-  );
+  if (input.requested === undefined) {
+    problems.push(
+      "verification.roles: missing in bolt.md; the developer selects the verifier roles at bolt planning",
+    );
+    return { roles: [], problems };
+  }
+  const roles = checkRoleList(input.requested, "roles", input.custom, problems);
   if (problems.length === 0) {
     for (const required of input.requiredRoles) {
       if (!roles.includes(required)) {
         problems.push(
-          `${path}: required role "${required}" is missing from the selection (required_roles: ${input.requiredRoles.join(", ")})`,
+          `roles: required role "${required}" is missing from the selection (required_roles: ${input.requiredRoles.join(", ")})`,
         );
       }
     }
   }
   return { roles, problems };
+}
+
+/**
+ * EN: Validates `verification.roles_selected_by`: a non-empty string that is not a reserved value.
+ * RU: Проверяет `verification.roles_selected_by`: непустая строка, не являющаяся зарезервированным значением.
+ */
+export function checkSelector(value: unknown, problems: string[]): string {
+  const name = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (name === "" || RESERVED_SELECTORS.includes(name)) {
+    problems.push(
+      `verification.roles_selected_by: must name the developer who selected the roles at bolt planning (empty and ${RESERVED_SELECTORS.join(", ")} are refused)`,
+    );
+    return "";
+  }
+  return value as string;
 }
 
 /**

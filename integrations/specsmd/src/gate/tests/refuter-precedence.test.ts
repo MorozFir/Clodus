@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cleanupTempDirs,
   makeTempDir,
+  SELECTION_BLOCK,
   writeFiles,
 } from "../../shared/test-helpers.js";
 import { loadEffectiveConfig } from "./config.js";
@@ -57,12 +58,12 @@ ${refuters === undefined ? "" : `  max_parallel_refuters: ${String(refuters)}\n`
 
 function boltMd(refuters: number | undefined, form: "loop" | "flat"): string {
   if (refuters === undefined) {
-    return `---\nid: ${BOLT}\n---\n# Bolt\n`;
+    return `---\nid: ${BOLT}\n${SELECTION_BLOCK}---\n# Bolt\n`;
   }
   const block =
     form === "loop"
-      ? `verification:\n  loop:\n    max_parallel_refuters: ${String(refuters)}\n`
-      : `verification:\n  max_parallel_refuters: ${String(refuters)}\n`;
+      ? `${SELECTION_BLOCK}  loop:\n    max_parallel_refuters: ${String(refuters)}\n`
+      : `${SELECTION_BLOCK}  max_parallel_refuters: ${String(refuters)}\n`;
   return `---\nid: ${BOLT}\n${block}---\n# Bolt\n`;
 }
 

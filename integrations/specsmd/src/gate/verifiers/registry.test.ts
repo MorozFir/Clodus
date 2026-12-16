@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanupTempDirs, makeTempDir } from "../../shared/test-helpers.js";
 import {
   BUILTIN_ROLES,
+  checkSelector,
   checkVerifier,
   compareRoles,
   orderRoles,
@@ -109,15 +110,28 @@ describe("role order (custom-verifier-registry AC-2)", () => {
 describe("selectRoles (verifier-selection AC-2, AC-3)", () => {
   const base = {
     custom: [PERF],
-    defaultRoles: BUILTIN_ROLES,
     requiredRoles: ["security"],
   };
 
-  it("takes default_roles when the bolt selects none", () => {
-    expect(selectRoles({ ...base, requested: undefined })).toEqual({
-      roles: ["security", "functional", "edge-case"],
-      problems: [],
-    });
+  it("init-refuses-unselected-roles AC-4 refuses a bolt that selects no roles instead of taking a default", () => {
+    const { roles, problems } = selectRoles({ ...base, requested: undefined });
+    expect(roles).toEqual([]);
+    expect(problems.join("\n")).toContain("verification.roles: missing");
+  });
+
+  it.each(["", "  ", " Coordinator ", "AGENT", "worker", "auto", "default", 7])(
+    "init-refuses-unselected-roles AC-2 refuses the selector %j",
+    (value) => {
+      const problems: string[] = [];
+      expect(checkSelector(value, problems)).toBe("");
+      expect(problems.join("\n")).toContain("verification.roles_selected_by");
+    },
+  );
+
+  it("init-refuses-unselected-roles AC-3 keeps a developer name as written", () => {
+    const problems: string[] = [];
+    expect(checkSelector("Hana K", problems)).toBe("Hana K");
+    expect(problems).toEqual([]);
   });
 
   it("takes the requested roles in canonical order", () => {

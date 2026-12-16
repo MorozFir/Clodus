@@ -6,7 +6,10 @@
 // RU: `stub-files` (до -> после), проверяет элементы и отклоняется после red с названием фазы.
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanupTempDirs } from "../../shared/test-helpers.js";
+import {
+  cleanupTempDirs,
+  SELECTION_KEYS,
+} from "../../shared/test-helpers.js";
 import {
   BASE_TESTS,
   BOLT,
@@ -34,7 +37,7 @@ const OLD_STUB = "src/old.ts";
 async function planning(): Promise<Project> {
   const project = new Project();
   project.write({
-    [BOLT_FILE]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\nverification:\n  stub_files:\n    - ${OLD_STUB}\n---\n\n# Bolt\n`,
+    [BOLT_FILE]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\nverification:\n${SELECTION_KEYS}  stub_files:\n    - ${OLD_STUB}\n---\n\n# Bolt\n`,
   });
   await project.must("init", "--bolt", BOLT);
   expect(project.state().config.stub_files).toEqual([OLD_STUB]);

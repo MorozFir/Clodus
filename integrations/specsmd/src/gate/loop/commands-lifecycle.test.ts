@@ -3,7 +3,11 @@
 import { mkdirSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { withLock } from "../../shared/fs-atomic.js";
-import { cleanupTempDirs } from "../../shared/test-helpers.js";
+import {
+  cleanupTempDirs,
+  SELECTION_BLOCK,
+  SELECTION_KEYS,
+} from "../../shared/test-helpers.js";
 import { BOLT, Project } from "./test-helpers.js";
 import { validateLoopState } from "./state.js";
 
@@ -51,7 +55,7 @@ describe("init (AC-1)", () => {
   it("applies the verification block of bolt.md over the project config", async () => {
     const project = new Project();
     project.write({
-      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\ntype: tdd-verified-construction-bolt\nverification:\n  loop:\n    max_fix_passes: 2\n---\n`,
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\ntype: tdd-verified-construction-bolt\nverification:\n${SELECTION_KEYS}  loop:\n    max_fix_passes: 2\n---\n`,
     });
     project.commitAll();
     await project.must("init", "--bolt", BOLT);
@@ -459,7 +463,7 @@ function boltFile(bolt: string, git?: Record<string, string>): string {
       lines.push(`  ${key}: ${value}`);
     }
   }
-  lines.push("---", "", "# Bolt", "");
+  lines.push(SELECTION_BLOCK.trimEnd(), "---", "", "# Bolt", "");
   return lines.join("\n");
 }
 

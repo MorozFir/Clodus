@@ -228,7 +228,13 @@ async function verificationCommands(
   if (!existsSync(join(root, "memory-bank", "verification.yaml"))) {
     return [];
   }
-  const config = await loadEffectiveConfig({ cwd: root, bolt });
+  // EN: Only the profile commands are used; bolts that never run `gate init` need no verifier selection.
+  // RU: Нужны только команды профиля; болтам без `gate init` выбор верификаторов не требуется.
+  const config = await loadEffectiveConfig({
+    cwd: root,
+    bolt,
+    requireSelection: false,
+  });
   return unique(
     Object.values(config.profile_config.commands)
       .filter((argv): argv is readonly string[] => Array.isArray(argv))

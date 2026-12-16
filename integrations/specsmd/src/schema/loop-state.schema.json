@@ -37,7 +37,19 @@
     "updated": { "type": "string", "minLength": 1 },
     "config": {
       "type": "object",
-      "description": "Effective configuration (project config merged with the bolt override, one resolved profile); validated by the verification-config rules."
+      "description": "Effective configuration (project config merged with the bolt override, one resolved profile); validated by the verification-config rules.",
+      "properties": {
+        "verifiers": {
+          "type": "object",
+          "properties": {
+            "roles_selected_by": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Developer who selected verifiers.roles (bolt.md verification.roles_selected_by); absent in older snapshots."
+            }
+          }
+        }
+      }
     },
     "extra_rounds_used": {
       "type": "integer",
