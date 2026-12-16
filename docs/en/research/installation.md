@@ -2,6 +2,9 @@
 
 [Русский](../../ru/research/installation.md)
 
+The toolkit as a whole, including the `clodus` binary and the MCP registrations, is installed with `npx clodus install`;
+see [Installation](../install/README.md). This page describes the standalone `scripts/install.sh` flow.
+
 ## 1. Prerequisites
 
 | Need | When |

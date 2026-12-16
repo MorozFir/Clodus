@@ -2,11 +2,11 @@
 unit: installer-docs
 intent: toolkit-installer-c6e56de3
 phase: inception
-status: stories-defined
+status: complete
 unit_type: documentation
 default_bolt_type: simple-construction-bolt
-created: 2026-12-16T13:40:00Z
-updated: 2026-12-16T13:40:00Z
+created: 2026-12-16T13:40:00.000Z
+updated: 2026-12-16T13:40:00.000Z
 ---
 
 # Unit Brief: installer-docs
