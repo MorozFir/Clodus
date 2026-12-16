@@ -10,7 +10,7 @@ stories:
 created: 2026-12-16T13:40:00Z
 started: 2026-12-16T14:08:03Z
 completed: null
-current_stage: verify
+current_stage: report
 stages_completed:
   - name: plan
     completed: 2026-12-16T14:15:00Z
@@ -21,6 +21,9 @@ stages_completed:
   - name: implement
     completed: 2026-12-16T15:25:00Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-12-16T15:44:00Z
+    artifact: review-findings.md
 requires_bolts: []
 enables_bolts:
   - installer-docs-guide-c6e56de3
