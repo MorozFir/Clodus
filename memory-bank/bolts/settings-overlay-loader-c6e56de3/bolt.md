@@ -21,6 +21,12 @@ stages_completed:
   - name: implement
     completed: 2026-12-16T16:50:22.000Z
     artifact: vc-03-implementation-notes.md
+  - name: verify
+    completed: 2026-12-16T18:09:11Z
+    artifact: review-findings.md
+  - name: report
+    completed: 2026-12-16T18:09:18Z
+    artifact: vc-04-verification-report.md
 requires_bolts: []
 enables_bolts:
   - doctor-checks-c6e56de3
