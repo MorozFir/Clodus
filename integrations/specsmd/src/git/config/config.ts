@@ -12,6 +12,10 @@ import {
 import { parse as parseYaml } from "yaml";
 import { AidlcError } from "../../shared/errors.js";
 import { GIT_EXIT } from "../../shared/exit-codes.js";
+import {
+  overlaySettings,
+  readPersonalSettings,
+} from "../../shared/settings-overlay.js";
 import { gitAcceptsBranchName } from "../worktree/ref-format.js";
 
 // EN: Configuration `memory-bank/git.yaml` (schema `aidlc-git/v1`): loading, validation and defaults.
@@ -792,33 +796,70 @@ async function assertGitBranchNames(config: GitConfig): Promise<GitConfig> {
   return config;
 }
 
-/**
- * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults; `target_branch`
- * EN: and `remote` must also be branch names that git accepts, so every command that loads the configuration exits 7
- * EN: on a name that git refuses.
- * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию;
- * RU: `target_branch` и `remote` также должны быть именами веток, которые принимает git, поэтому каждая команда,
- * RU: загружающая конфигурацию, завершается с кодом 7 на имени, которое git отвергает.
- */
-export async function loadGitConfig(root: string): Promise<GitConfig> {
+// EN: Parsed `memory-bank/git.yaml`; an empty mapping when the file is absent or empty.
+// RU: Разобранный `memory-bank/git.yaml`; пустое отображение, если файла нет или он пуст.
+async function readProjectDocument(root: string): Promise<unknown> {
   const file = join(root, ...CONFIG_PATH);
   let text: string;
   try {
     text = await readFile(file, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return assertGitBranchNames(validateGitConfig({}, root));
+      return {};
     }
     throw new GitConfigError([`${file}: cannot be read`], { cause: error });
   }
-  let document: unknown;
   try {
-    document = parseYaml(text);
+    return (parseYaml(text) as unknown) ?? {};
   } catch (error) {
     throw new GitConfigError(
       [`${file}: invalid YAML: ${(error as Error).message}`],
       { cause: error },
     );
   }
-  return assertGitBranchNames(validateGitConfig(document ?? {}, root));
+}
+
+/**
+ * EN: Loads, validates and merges `memory-bank/git.yaml` of the repository `root` with the defaults and applies the
+ * EN: personal `memory-bank/git.local.yaml`; `target_branch` and `remote` must also be branch names that git accepts,
+ * EN: so every command that loads the configuration exits 7 on a name that git refuses. The project file is validated
+ * EN: alone first; errors of the personal file and of the merged configuration name the personal file.
+ * RU: Загружает, проверяет и объединяет `memory-bank/git.yaml` репозитория `root` со значениями по умолчанию и
+ * RU: накладывает персональный `memory-bank/git.local.yaml`; `target_branch` и `remote` также должны быть именами веток,
+ * RU: которые принимает git, поэтому каждая команда, загружающая конфигурацию, завершается с кодом 7 на имени, которое
+ * RU: git отвергает. Сначала отдельно проверяется файл проекта; ошибки персонального файла и объединенной конфигурации
+ * RU: называют персональный файл.
+ */
+export async function loadGitConfig(root: string): Promise<GitConfig> {
+  const document = await readProjectDocument(root);
+  const project = await assertGitBranchNames(validateGitConfig(document, root));
+  const personal = await readPersonalSettings(
+    root,
+    "git.yaml",
+    SCHEMA,
+    (file, key, problem, cause) =>
+      new GitConfigError(
+        [`${file}: ${key === null ? "" : `${key}: `}${problem}`],
+        { cause },
+      ),
+  );
+  if (personal === null) {
+    return project;
+  }
+  // EN: The branch names checked above are `project` keys, which the personal file cannot change.
+  // RU: Проверенные выше имена веток - ключи класса `project`, персональный файл не может их изменить.
+  try {
+    return validateGitConfig(
+      overlaySettings(document as Json, personal.document),
+      root,
+    );
+  } catch (error) {
+    if (!(error instanceof GitConfigError)) {
+      throw error;
+    }
+    throw new GitConfigError(
+      error.problems.map((problem) => `${personal.file}: ${problem}`),
+      { cause: error },
+    );
+  }
 }

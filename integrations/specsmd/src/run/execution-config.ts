@@ -6,6 +6,10 @@ import { parse } from "yaml";
 import { loadLayers } from "../models/cli/context.js";
 import { readFrontmatter } from "../shared/frontmatter.js";
 import {
+  overlaySettings,
+  readPersonalSettings,
+} from "../shared/settings-overlay.js";
+import {
   BACKENDS,
   RunConfigError,
   type BackendSetting,
@@ -231,39 +235,63 @@ function parseExecution(path: string, raw: unknown): ExecutionSettings {
   return { config, given: explicit };
 }
 
-/**
- * EN: Execution settings of `root` with every key and the keys the file sets itself: a missing file or key gives its
- * EN: default (`backend: auto`); an invalid value or an unknown key is a `RunConfigError` (exit 5) naming the file and
- * EN: the key.
- * RU: Настройки выполнения `root` со всеми ключами и ключами, которые задает сам файл: отсутствующий файл или ключ дает
- * RU: значение по умолчанию (`backend: auto`); неверное значение или неизвестный ключ - `RunConfigError` (код 5) с
- * RU: именем файла и ключа.
- */
-export async function loadExecutionSettings(
-  root: string,
-): Promise<ExecutionSettings> {
-  const path = join(root, EXECUTION_FILE);
+// EN: Parsed `memory-bank/execution.yaml`; an empty mapping when the file is absent.
+// RU: Разобранный `memory-bank/execution.yaml`; пустое отображение, если файла нет.
+async function readProjectDocument(path: string): Promise<unknown> {
   let text: string;
   try {
     text = await readFile(path, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return parseExecution(path, {});
+      return {};
     }
     throw new RunConfigError(`read ${path}: ${(error as Error).message}`, {
       cause: error,
     });
   }
-  let raw: unknown;
   try {
-    raw = parse(text);
+    return parse(text) as unknown;
   } catch (error) {
     throw new RunConfigError(
       `${path}: invalid YAML: ${(error as Error).message}`,
       { cause: error },
     );
   }
-  return parseExecution(path, raw);
+}
+
+/**
+ * EN: Execution settings of `root` with every key and the keys the files set themselves: the personal
+ * EN: `memory-bank/execution.local.yaml` applies over the project file, and a missing file or key gives its default
+ * EN: (`backend: auto`); an invalid value or an unknown key is a `RunConfigError` (exit 5) naming the file and the key.
+ * EN: The project file is validated alone first.
+ * RU: Настройки выполнения `root` со всеми ключами и ключами, которые задают сами файлы: персональный
+ * RU: `memory-bank/execution.local.yaml` накладывается поверх файла проекта, отсутствующий файл или ключ дает значение по
+ * RU: умолчанию (`backend: auto`); неверное значение или неизвестный ключ - `RunConfigError` (код 5) с именем файла и
+ * RU: ключа. Сначала отдельно проверяется файл проекта.
+ */
+export async function loadExecutionSettings(
+  root: string,
+): Promise<ExecutionSettings> {
+  const path = join(root, EXECUTION_FILE);
+  const raw = await readProjectDocument(path);
+  const project = parseExecution(path, raw);
+  const personal = await readPersonalSettings(
+    root,
+    "execution.yaml",
+    EXECUTION_SCHEMA,
+    (file, key, problem, cause) =>
+      new RunConfigError(
+        `${join(root, file)}: ${key === null ? "" : `key ${key}: `}${problem}`,
+        { cause },
+      ),
+  );
+  if (personal === null) {
+    return project;
+  }
+  return parseExecution(
+    join(root, personal.file),
+    overlaySettings(isRecord(raw) ? raw : {}, personal.document),
+  );
 }
 
 /**

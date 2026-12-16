@@ -1,15 +1,16 @@
 {
-  "name": "clodus",
+  "name": "clodus-workspace",
   "private": true,
   "workspaces": [
-    "integrations/specsmd"
+    "integrations/specsmd",
+    "integrations/installer"
   ],
   "engines": {
     "node": ">=20.19"
   },
   "scripts": {
     "prepare": "npm run build -w integrations/specsmd",
-    "check": "npm run check -w integrations/specsmd && if [ -f integrations/specsmd/dist/bin/aidlc-sync.js ]; then node integrations/specsmd/dist/bin/aidlc-sync.js verify; fi"
+    "check": "npm run check -w integrations/specsmd && npm run check -w integrations/installer && if [ -f integrations/specsmd/dist/bin/aidlc-sync.js ]; then node integrations/specsmd/dist/bin/aidlc-sync.js verify; fi"
   },
   "dependencies": {
     "fs-extra": "^11.1.1",

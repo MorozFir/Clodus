@@ -1,0 +1,63 @@
+# EN: Verification settings read by `aidlc-gate`. Commands are argument arrays, never shell lines; adjust the profiles
+# EN: to the layout of the project.
+# RU: Настройки проверки для `aidlc-gate`. Команды - массивы аргументов, не строки shell; подстройте профили под
+# RU: структуру проекта.
+schema: aidlc-verification/v1
+default_profile: ts
+profiles:
+  go:
+    detect: [go.mod]
+    production_globs: ["cmd/**/*.go", "internal/**/*.go", "pkg/**/*.go"]
+    test_globs: ["**/*_test.go", "**/testdata/**", "**/testutil/**", "**/testhelpers/**"]
+    commands:
+      build: [go, build, ./...]
+      typecheck: null
+      lint: [golangci-lint, run]
+      test: [go, test, -json, -race, ./...]
+      test_selected: [go, test, -json, -race, -run, "{regex}", "{packages}"]
+      coverage: [go, test, -coverprofile, "{out}", ./...]
+      mutation: null
+      list: null
+    report_format: go-test-json
+    coverage_format: go-coverprofile
+    sentinel: ErrNotImplemented
+  ts:
+    detect: [package.json]
+    production_globs: ["src/**/*.ts"]
+    test_globs: ["**/*.test.ts", "test/**", "testdata/**", "**/test-helpers.*", "vitest.config.*"]
+    commands:
+      build: [npm, run, build]
+      typecheck: [npm, run, typecheck]
+      lint: [npm, run, lint]
+      test: [npx, vitest, run, --reporter=json, "--outputFile={out}"]
+      test_selected: [npx, vitest, run, --reporter=json, "--outputFile={out}", -t, "{regex}"]
+      coverage: [npx, vitest, run, --coverage, --coverage.reporter=lcov, "--coverage.reportsDirectory={dir}"]
+      mutation: null
+      list: [npx, vitest, list, "--json={out}"]
+    report_format: vitest-json
+    coverage_format: lcov
+    sentinel: NotImplementedError
+thresholds:
+  changed_line_coverage: 0.8
+  changed_branch_coverage: 0.8
+  stability_runs: 3
+mutation:
+  mode: advisory
+loop:
+  max_fix_passes: 1
+  max_red_attempts: 3
+  max_green_attempts: 3
+  max_fix_attempts: 2
+  max_parallel_refuters: 4
+  refuter_votes: { default: 1, security_high: 3 }
+blocking:
+  severities: [critical, high]
+  min_confidence: 0.7
+checkpoints:
+  implement: auto
+timeouts:
+  command_ms: 600000
+default_roles: [security, functional, edge-case]
+required_roles: [security]
+exclusions:
+  - { id: dos-volume, role: security, category: "^(dos|rate-limit)" }

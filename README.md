@@ -38,6 +38,22 @@ The repository currently provides:
 | `deploy/`, `scripts/install.sh` | Self-hosted SearXNG compose file and the install script |
 | `docs/en/`, `docs/ru/` | Documentation in English and Russian with identical content |
 
+## Installation
+
+Requirements: Node.js `>=20.19`, git; Go only for `--from-source`, docker only for `--searxng`.
+
+```sh
+npx clodus install
+```
+
+The command installs the `aidlc-*` tools, the `clodus` binary and the MCP registrations on the machine (system scope)
+and then writes the toolkit files into the current git repository (project scope). Check, upgrade and remove with
+`clodus doctor`, `clodus upgrade` and `clodus uninstall`. On the first run of the `/specsmd-master-agent` command the
+project and the personal settings are set up; a clone of an initialized project gets only the personal questions.
+
+Guides: [Installation](docs/en/install/README.md), [Settings and first run](docs/en/install/settings.md),
+[Doctor](docs/en/install/doctor.md).
+
 ## Quick start
 
 Requirements: Node.js `>=20.19`, git `>=2.40`.
@@ -76,7 +92,8 @@ self-hosted SearXNG (local-only by default), arXiv, DeepWiki, the Context7 free 
 token. It is served as the MCP tools `research_*` and the CLI commands `clodus research ...`, and registered in Claude
 Code and Codex CLI.
 
-Install (needs Go; `--from-release` downloads a verified release archive instead) and register the clients:
+`npx clodus install` installs the `clodus` binary and registers the clients (see [Installation](#installation)). The
+script below is the standalone alternative (needs Go; `--from-release` downloads a verified release archive instead):
 
 ```sh
 scripts/install.sh --clients claude --searxng managed --providers arxiv,deepwiki,context7,github-search --yes
@@ -92,6 +109,13 @@ Documentation: [Researcher](docs/en/research/README.md), [Architecture](docs/en/
 [Operations](docs/en/research/operations.md), [Extending](docs/en/research/extending.md).
 
 ## Documentation
+
+Installation:
+
+- [Installation](docs/en/install/README.md): prerequisites, `clodus install` scopes, options, exit codes, upgrade,
+  uninstall, limitations.
+- [Settings and first run](docs/en/install/settings.md): project and personal settings, key table, first run.
+- [Doctor](docs/en/install/doctor.md): checks, `--fix`, exit codes.
 
 AI-DLC base:
 

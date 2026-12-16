@@ -1,0 +1,89 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "installer-package-package-c6e56de3",
+  "round": 1,
+  "role": "security",
+  "base_commit": "a0b474ffd3f52bff4f88f3a4007420596cbec420",
+  "reviewed_tree": "6a4f6c1628dd560b27e33f8bc96bedc49859cc89",
+  "coverage": [
+    { "file": ".gitignore", "verdict": "no-sink", "note": "ignores installer dist and coverage only" },
+    { "file": "integrations/installer/eslint.config.js", "verdict": "no-sink", "note": "lint configuration, no runtime input" },
+    { "file": "integrations/installer/package.json", "verdict": "no-sink", "note": "one runtime dependency (yaml, npm registry); prepack and build scripts take no external input; no install scripts" },
+    { "file": "integrations/installer/src/cli/build.ts", "verdict": "candidate", "note": "copyFileSync dereferences symlinked manifest sources into the package; tools copy via cpSync keeps symlinks as links" },
+    { "file": "integrations/installer/src/cli/main.ts", "verdict": "no-sink", "note": "argv only reaches stdout/stderr text; precedent G3 (CLI flags are trusted)" },
+    { "file": "integrations/installer/src/cli/manifest.ts", "verdict": "candidate", "note": "parsePath rejects absolute, drive, backslash, NUL and '..' paths; listFiles and checkManifest follow symlinks (missing guard of the build.ts finding)" },
+    { "file": "integrations/installer/src/cli/version.ts", "verdict": "no-sink", "note": "reads the package's own package.json at a fixed URL" },
+    { "file": "integrations/installer/src/templates/files/AGENTS.template.md", "verdict": "no-sink", "note": "seed instructions, no instruction-like text aimed at tools beyond project rules" },
+    { "file": "integrations/installer/src/templates/files/CLAUDE.template.md", "verdict": "no-sink", "note": "seed instructions, no capability changes" },
+    { "file": "integrations/installer/src/templates/files/autonomy.yaml", "verdict": "no-sink", "note": "default_level assisted, not autonomous" },
+    { "file": "integrations/installer/src/templates/files/claude-settings.json", "verdict": "no-sink", "note": "hook matchers identical to the repository .claude/settings.json (PreToolUse incl. ^mcp__, SubagentStop, Stop, SessionStart); no permission allow rules added; guard parity holds" },
+    { "file": "integrations/installer/src/templates/files/execution.yaml", "verdict": "no-sink", "note": "accept_coordinator_prompts false; no capability widening" },
+    { "file": "integrations/installer/src/templates/files/git.yaml", "verdict": "no-sink", "note": "protected branches main and dev, require_ci true" },
+    { "file": "integrations/installer/src/templates/files/mcp.json", "verdict": "no-sink", "note": "stdio server `clodus serve --mcp` resolved from PATH; no network exposure" },
+    { "file": "integrations/installer/src/templates/files/model-selection.yaml", "verdict": "no-sink", "note": "keeps min_tier deep for the security verifier" },
+    { "file": "integrations/installer/src/templates/files/test-execution.md", "verdict": "no-sink", "note": "policy text, no instructions aimed at reviewers" },
+    { "file": "integrations/installer/src/templates/files/verification.yaml", "verdict": "no-sink", "note": "commands are argument arrays; required_roles keeps security; blocking critical/high at 0.7; only the dos-volume exclusion" },
+    { "file": "integrations/installer/src/templates/manifest.json", "verdict": "no-sink", "note": "all sources and targets are repository-relative without '..'; no target outside project layout; authored by the package maintainer" },
+    { "file": "integrations/installer/test/cli/cli.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/installer/test/cli/global-setup.ts", "verdict": "no-sink", "note": "test helper" },
+    { "file": "integrations/installer/test/cli/manifest.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/installer/test/cli/package.test.ts", "verdict": "no-sink", "note": "test file" },
+    { "file": "integrations/installer/test/cli/paths.ts", "verdict": "no-sink", "note": "test helper" },
+    { "file": "integrations/installer/tsconfig.build.json", "verdict": "no-sink", "note": "compiler configuration" },
+    { "file": "integrations/installer/tsconfig.json", "verdict": "no-sink", "note": "compiler configuration" },
+    { "file": "integrations/installer/vitest.config.ts", "verdict": "no-sink", "note": "test configuration" },
+    { "file": "package-lock.json", "verdict": "no-sink", "note": "adds the local workspace link only; no new registry entries" },
+    { "file": "package.json", "verdict": "no-sink", "note": "workspace rename and new workspace entry" },
+    { "file": "vitest.config.ts", "verdict": "no-sink", "note": "test project and coverage include list" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-59",
+      "title": "Package build follows symlinked manifest sources and packs files from outside the repository",
+      "claim": "buildPackage copies every manifest source with copyFileSync, which follows symbolic links, and the build check accepts a symlink as a regular file: listFiles lists a symlink under a managed directory as a file and checkManifest uses statSync, which resolves the link. The path validation of parsePath only inspects the string, so a source that is a symlink to a file outside the repository passes the check and its target content is written into dist/templates and published with the package.",
+      "trigger": "A merged change adds `.claude/skills/x/SKILL.md` as a symlink (git mode 120000) to an absolute or relative path outside the checkout, for example `/home/<maintainer>/.npmrc` or `../../../.config/gh/hosts.yml`, and lists it in src/templates/manifest.json. The maintainer runs `npm pack` or `npm publish` (prepack runs dist/cli/build.js). checkManifest reports no problem and dist/templates/.claude/skills/x/SKILL.md holds the content of the link target. Expected: the build rejects a source that is a symlink or whose real path leaves repoRoot.",
+      "impact": "Files of the maintainer's machine (registry tokens, gh credentials) can be published in the public npm tarball. Low because it requires a symlink to be merged into the repository through review and a sensitive file at the target path on the build host; it would be medium if the build ran in CI with credentials in predictable paths.",
+      "location": {
+        "file": "integrations/installer/src/cli/build.ts",
+        "line_start": 70,
+        "line_end": 70,
+        "symbol": "buildPackage",
+        "snippet": "    copyFileSync(join(repoRoot, source), destination);"
+      },
+      "evidence": [
+        { "ref": "integrations/installer/src/cli/manifest.ts:186", "role": "source", "note": "a symlink is not isDirectory(), so it is returned as a managed file that the manifest must list" },
+        { "ref": "integrations/installer/src/cli/manifest.ts:205", "role": "missing-guard", "note": "statSync follows the link; isFile() is true for a symlink to a file, no lstat or realpath containment check against repoRoot" },
+        { "ref": "integrations/installer/src/cli/manifest.ts:113", "role": "missing-guard", "note": "parsePath checks only the path string ('..', absolute), not the link target" },
+        { "ref": "integrations/installer/src/cli/build.ts:70", "role": "sink", "note": "copyFileSync dereferences the link and writes the target content into the packed templates" }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "typescript",
+        "sketch": "it('rejects a symlinked source', () => {\n  const repo = mkdtempSync(join(tmpdir(), 'r-'));\n  const outside = join(mkdtempSync(join(tmpdir(), 'o-')), 'secret');\n  writeFileSync(outside, 'TOKEN');\n  mkdirSync(join(repo, '.claude/skills/x'), { recursive: true });\n  symlinkSync(outside, join(repo, '.claude/skills/x/SKILL.md'));\n  const manifest = join(repo, 'manifest.json');\n  writeFileSync(manifest, JSON.stringify({ entries: [{ source: '.claude/skills/x/SKILL.md', target: '.claude/skills/x/SKILL.md', kind: 'managed' }] }));\n  mkdirSync(join(repo, 'tools'));\n  expect(() => buildPackage({ repoRoot: repo, manifestPath: manifest, toolsDir: join(repo, 'tools'), outDir: join(repo, 'dist') })).toThrow();\n});"
+      },
+      "recommendation": "In checkManifest use lstatSync and report a symlink source (or resolve realpath and require it inside repoRoot) as a problem, so the build fails before copying.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "a contributor whose change with a symlinked managed file is merged into the repository",
+        "gain": "content of files from the package maintainer's build host published in the npm package"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the generated hook commands fail closed when `aidlc-hook` is not on PATH in an installed project?",
+      "why_unresolved": "claude-settings.json now calls `aidlc-hook` by bare name instead of the repository path; a missing binary gives a non-blocking hook error in Claude Code, which would let PreToolUse guards fail open. Whether the install subcommand guarantees the binary on PATH is outside this bolt (install is not implemented yet)."
+    },
+    {
+      "question": "Will the future install step canonicalize manifest targets against symlinks present in the destination project?",
+      "why_unresolved": "parsePath validates target strings only; the consumer that writes targets into a cloned project does not exist in this diff."
+    }
+  ]
+}

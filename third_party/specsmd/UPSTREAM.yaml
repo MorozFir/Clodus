@@ -546,11 +546,29 @@ patches:
       .specsmd/aidlc/skills/inception/bolt-plan.md: 59ef85874ea62d95573ba21f5980351d250292c31f80b16d201749fb7dfbc001
       .specsmd/aidlc/skills/inception/review.md: 9233e00148fdc1693f083e95b9ad665e8c05110b249161ee12349099160a7a45
     upstreamable: false
+  - id: first-run-setup
+    file: third_party/specsmd/patches/first-run-setup.patch
+    summary: Master agent detects project and personal setup separately and runs personal-setup
+    rationale: First activation configures committed project settings and git-ignored personal settings separately (intent toolkit-installer-c6e56de3)
+    targets:
+      - .claude/commands/specsmd-master-agent.md
+      - .specsmd/aidlc/agents/master-agent.md
+      - .specsmd/aidlc/skills/master/project-init.md
+    base_sha256:
+      .claude/commands/specsmd-master-agent.md: 5bd6c1cc98830bb1aef45f6af2811b8b41657a0a18cc2566204024dda2f20d49
+      .specsmd/aidlc/agents/master-agent.md: 920f5c3861deea89a3f33c7789107c42d7cae1f35398923990c839b5135408ab
+      .specsmd/aidlc/skills/master/project-init.md: e46a2e3c20fbc72faa4a54082b0e8619e54b2a4343c17a002cce36b1308dfe22
+    result_sha256:
+      .claude/commands/specsmd-master-agent.md: 54e63edea0024425de05e7472ef4f41f56a561ec4d857fd57ac161e4e3e406cf
+      .specsmd/aidlc/agents/master-agent.md: 41c880cdf7dea68d109fd2c720da6037e9c5ee194bec5ba2274423b917a4f1b0
+      .specsmd/aidlc/skills/master/project-init.md: 89a091d97962ab80c72b4d843777defeb3c6510e0804431acebf287c06658be4
+    upstreamable: false
 overlay:
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md"
   - ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt/**"
   - ".specsmd/aidlc/model-catalog.yaml"
   - ".specsmd/aidlc/skills/master/model-setup.md"
+  - ".specsmd/aidlc/skills/master/personal-setup.md"
 installed_manifest:
   path: .specsmd/manifest.yaml
   tools:

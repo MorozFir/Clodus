@@ -1,14 +1,20 @@
-// EN: Notification of pending human questions by `inbox`: the `notify:` block of `memory-bank/autonomy.yaml`, the
-// EN: default channel (`notify-send` on `PATH`, else the terminal bell), repeats, at most 5 per call plus one summary,
-// EN: and the `notified` lines. Programs run without a shell with a 5 s timeout.
-// RU: Уведомление об ожидающих вопросах человеку командой `inbox`: блок `notify:` в `memory-bank/autonomy.yaml`, канал
-// RU: по умолчанию (`notify-send` в `PATH`, иначе звонок терминала), повторы, не более 5 за вызов плюс одна сводка и
-// RU: строки `notified`. Программы запускаются без оболочки с тайм-аутом 5 с.
+// EN: Notification of pending human questions by `inbox`: the `notify:` block of `memory-bank/autonomy.yaml` with the
+// EN: personal `memory-bank/autonomy.local.yaml` applied, the default channel (`notify-send` on `PATH`, else the
+// EN: terminal bell), repeats, at most 5 per call plus one summary, and the `notified` lines. Programs run without a
+// EN: shell with a 5 s timeout.
+// RU: Уведомление об ожидающих вопросах человеку командой `inbox`: блок `notify:` в `memory-bank/autonomy.yaml` с
+// RU: наложенным персональным `memory-bank/autonomy.local.yaml`, канал по умолчанию (`notify-send` в `PATH`, иначе
+// RU: звонок терминала), повторы, не более 5 за вызов плюс одна сводка и строки `notified`. Программы запускаются без
+// RU: оболочки с тайм-аутом 5 с.
 import { constants } from "node:fs";
 import { access } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { AutonomyConfigError } from "../../autonomy/errors.js";
-import { PROJECT_FILE, readProjectFile } from "../../autonomy/level.js";
+import {
+  PROJECT_FILE,
+  readProjectLayers,
+  type ProjectFile,
+} from "../../autonomy/level.js";
 import { ExecError, ExecTimeoutError } from "../../shared/errors.js";
 import { exec } from "../../shared/exec.js";
 import {
@@ -45,10 +51,14 @@ export interface NotifySettings {
   readonly repeatAfterS: number;
 }
 
-const configError = (key: string, problem: string): AutonomyConfigError =>
-  new AutonomyConfigError(PROJECT_FILE, `notify.${key}`, problem);
+const configError = (
+  file: string,
+  key: string,
+  problem: string,
+): AutonomyConfigError =>
+  new AutonomyConfigError(file, `notify.${key}`, problem);
 
-function checkCommand(value: unknown): string[] {
+function checkCommand(file: string, value: unknown): string[] {
   if (
     !Array.isArray(value) ||
     value.length === 0 ||
@@ -56,6 +66,7 @@ function checkCommand(value: unknown): string[] {
     (value[0] ?? "").trim() === ""
   ) {
     throw configError(
+      file,
       "command",
       "must be a non-empty list of strings whose first element names the program",
     );
@@ -65,6 +76,7 @@ function checkCommand(value: unknown): string[] {
       const name = match[1] ?? "";
       if (!PLACEHOLDERS.includes(name)) {
         throw configError(
+          file,
           "command",
           `unknown placeholder {${name}}; allowed: ${PLACEHOLDERS.map((item) => `{${item}}`).join(", ")}`,
         );
@@ -74,19 +86,12 @@ function checkCommand(value: unknown): string[] {
   return value;
 }
 
-/**
- * EN: Reads the `notify:` block; an invalid block exits 5 naming the key (`notify.command`, ...). Without a block
- * EN: notifications are enabled on the default channel.
- * RU: Читает блок `notify:`; неверный блок дает код 5 с именем ключа (`notify.command`, ...). Без блока уведомления
- * RU: включены на канале по умолчанию.
- */
-export async function readNotifySettings(
-  root: string,
-): Promise<NotifySettings> {
-  const project = await readProjectFile(root);
-  const block = asRecord(
-    asRecord(project?.document.toJS() as unknown)?.["notify"],
-  );
+// EN: Validates one `notify:` block of `file` and fills the defaults; `null` stands for an absent block.
+// RU: Проверяет один блок `notify:` файла `file` и подставляет значения по умолчанию; `null` - блока нет.
+function parseNotify(
+  file: string,
+  block: Readonly<Record<string, unknown>> | null,
+): NotifySettings {
   if (block === null) {
     return {
       enabled: true,
@@ -97,25 +102,51 @@ export async function readNotifySettings(
   const unknown = Object.keys(block).find((key) => !NOTIFY_KEYS.includes(key));
   if (unknown !== undefined) {
     throw configError(
+      file,
       unknown,
       `unknown key; allowed: ${NOTIFY_KEYS.join(", ")}`,
     );
   }
   const { enabled, command, repeat_after_s: repeat } = block;
   if (enabled !== undefined && typeof enabled !== "boolean") {
-    throw configError("enabled", "must be true or false");
+    throw configError(file, "enabled", "must be true or false");
   }
   if (
     repeat !== undefined &&
     (typeof repeat !== "number" || !Number.isInteger(repeat) || repeat < 0)
   ) {
-    throw configError("repeat_after_s", "must be a non-negative integer");
+    throw configError(file, "repeat_after_s", "must be a non-negative integer");
   }
   return {
     enabled: enabled ?? true,
-    command: command === undefined ? null : checkCommand(command),
+    command: command === undefined ? null : checkCommand(file, command),
     repeatAfterS: repeat ?? DEFAULT_REPEAT_AFTER_S,
   };
+}
+
+const notifyBlock = (
+  settings: ProjectFile | null,
+): Record<string, unknown> | null =>
+  asRecord(asRecord(settings?.document.toJS() as unknown)?.["notify"]);
+
+/**
+ * EN: Reads the `notify:` settings in effect. The block of the project file is validated alone, then the block of the
+ * EN: personal file, so an invalid one exits 5 naming its file and the key (`notify.command`, ...); the result comes
+ * EN: from the merged blocks. Without a block notifications are enabled on the default channel.
+ * RU: Читает действующие настройки `notify:`. Сначала отдельно проверяется блок файла проекта, затем блок
+ * RU: персонального файла, поэтому неверный блок дает код 5 с именем своего файла и ключа (`notify.command`, ...);
+ * RU: результат берется из объединенных блоков. Без блока уведомления включены на канале по умолчанию.
+ */
+export async function readNotifySettings(
+  root: string,
+): Promise<NotifySettings> {
+  const { own, effective, personalNotify } = await readProjectLayers(root);
+  const project = parseNotify(PROJECT_FILE, notifyBlock(own));
+  if (personalNotify === null) {
+    return project;
+  }
+  parseNotify(personalNotify.file, personalNotify.block);
+  return parseNotify(personalNotify.file, notifyBlock(effective));
 }
 
 /**

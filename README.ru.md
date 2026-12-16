@@ -39,6 +39,22 @@ specs.md. Его область охватывает обогащение кон
 | `deploy/`, `scripts/install.sh` | Файл compose для self-hosted SearXNG и скрипт установки |
 | `docs/en/`, `docs/ru/` | Документация на английском и русском с одинаковым содержанием |
 
+## Установка
+
+Требования: Node.js `>=20.19`, git; Go только для `--from-source`, docker только для `--searxng`.
+
+```sh
+npx clodus install
+```
+
+Команда устанавливает на машину инструменты `aidlc-*`, бинарный файл `clodus` и регистрации MCP (системный уровень), а
+затем записывает файлы инструментария в текущий git-репозиторий (проектный уровень). Проверка, обновление и удаление:
+`clodus doctor`, `clodus upgrade` и `clodus uninstall`. При первом запуске команды `/specsmd-master-agent`
+настраиваются проект и личные настройки; клон инициализированного проекта получает только личные вопросы.
+
+Руководства: [Установка](docs/ru/install/README.md), [Настройки и первый запуск](docs/ru/install/settings.md),
+[Doctor](docs/ru/install/doctor.md).
+
 ## Быстрый старт
 
 Требования: Node.js `>=20.19`, git `>=2.40`.
@@ -78,7 +94,8 @@ self-hosted SearXNG (по умолчанию только локально), arX
 необязательным токеном. Researcher доступен как MCP-инструменты `research_*` и CLI-команды `clodus research ...` и
 регистрируется в Claude Code и Codex CLI.
 
-Установка (нужен Go; `--from-release` скачивает проверенный архив релиза) и регистрация клиентов:
+`npx clodus install` устанавливает бинарный файл `clodus` и регистрирует клиентов (см. [Установка](#установка)).
+Скрипт ниже - автономная альтернатива (нужен Go; `--from-release` скачивает проверенный архив релиза):
 
 ```sh
 scripts/install.sh --clients claude --searxng managed --providers arxiv,deepwiki,context7,github-search --yes
@@ -94,6 +111,13 @@ clodus setup --check
 [Эксплуатация](docs/ru/research/operations.md), [Расширение](docs/ru/research/extending.md).
 
 ## Документация
+
+Установка:
+
+- [Установка](docs/ru/install/README.md): требования, уровни `clodus install`, опции, коды выхода, обновление,
+  удаление, ограничения.
+- [Настройки и первый запуск](docs/ru/install/settings.md): настройки проекта и личные, таблица ключей, первый запуск.
+- [Doctor](docs/ru/install/doctor.md): проверки, `--fix`, коды выхода.
 
 База AI-DLC:
 

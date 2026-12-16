@@ -139,7 +139,8 @@ An existing `memory-bank/git.yaml` is kept: when the file exists, the command ex
 
 ### 8. Model discovery
 
-Model ids are never hard-coded: the models available to the team are discovered here and written to
+Model ids are never hard-coded: the models available to the team are discovered here (project mode only; the
+models of this developer are asked by `personal-setup`) and written to
 `memory-bank/model-selection.yaml`, which maps the abstract tiers `fast < standard < deep` and the effort scale
 `low < medium < high < max` to the models of each client. Run the procedure of
 `.specsmd/aidlc/skills/master/model-setup.md` in project mode:
@@ -154,6 +155,24 @@ Model ids are never hard-coded: the models available to the team are discovered 
 
 On an offline machine the human enters the candidate file by hand. A skipped step leaves model selection off: stages
 run on the session model until `model-setup` runs.
+
+### 9. Delivery, test policy and verifiers
+
+Ask the remaining project-level questions and write each answer to the committed file named below:
+
+1. **Target branch**: the branch topic branches are delivered to; default `dev` when it exists, else the default
+   branch of the repository. Write `target_branch` to `memory-bank/git.yaml`.
+2. **Test and coverage policy**: test command of the project, whether a full suite runs at the integration boundary,
+   and the changed-line and changed-branch coverage thresholds (defaults of `memory-bank/verification.yaml`). Write
+   them to `memory-bank/verification.yaml`; record the validation cadence in `memory-bank/policies/test-execution.md`.
+3. **Verifiers**: which verifier roles run in the verify stage (default `security`, `functional`, `edge-case`) and
+   how many per bolt. Write the list to `memory-bank/verification.yaml` and `verifiers_per_bolt` to
+   `memory-bank/execution.yaml`.
+
+Write only committed project files (`memory-bank/*.yaml`, `memory-bank/standards/`, `memory-bank/policies/`). Never
+write a personal file here: language, available models and personal keys belong to `personal-setup`. The autonomy
+level is not asked here; it is changed only with `aidlc-run autonomy set`. An existing file is kept, and only the
+answered keys change. After this skill the master agent runs `personal-setup` when the personal setup is missing.
 
 ---
 
