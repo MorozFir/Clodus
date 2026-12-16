@@ -3,10 +3,7 @@
 // RU: Тест-воспроизведение замечания ревью f-b2472ff5dc8f (gate-init-base-commit EC-1): detached HEAD отклоняется
 // RU: всегда, когда используется git.base_commit, с git.branch или без него.
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanupTempDirs,
-  SELECTION_BLOCK,
-} from "../../shared/test-helpers.js";
+import { cleanupTempDirs, SELECTION_BLOCK } from "../../shared/test-helpers.js";
 import { BOLT, Project } from "./test-helpers.js";
 
 afterEach(cleanupTempDirs);

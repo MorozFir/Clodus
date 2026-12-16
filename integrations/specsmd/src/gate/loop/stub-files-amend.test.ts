@@ -6,10 +6,7 @@
 // RU: `stub-files` (до -> после), проверяет элементы и отклоняется после red с названием фазы.
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  cleanupTempDirs,
-  SELECTION_KEYS,
-} from "../../shared/test-helpers.js";
+import { cleanupTempDirs, SELECTION_KEYS } from "../../shared/test-helpers.js";
 import {
   BASE_TESTS,
   BOLT,

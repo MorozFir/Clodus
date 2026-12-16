@@ -75,17 +75,28 @@
         "report": { "$ref": "#/$defs/approval" }
       }
     },
-    "last_red": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }] },
-    "last_red_pass": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }] },
-    "last_green": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }] },
+    "last_red": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }]
+    },
+    "last_red_pass": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }]
+    },
+    "last_green": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }]
+    },
     "lock_pending": { "type": "boolean" },
     "lock_epoch": { "type": "integer", "minimum": 0 },
     "pending_outputs": {
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/pending-output" }
     },
-    "round_stats": { "type": "array", "items": { "$ref": "#/$defs/round-stat" } },
-    "escalation": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/escalation" }] },
+    "round_stats": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/round-stat" }
+    },
+    "escalation": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/escalation" }]
+    },
     "abort": {
       "oneOf": [
         { "type": "null" },
@@ -104,9 +115,18 @@
         }
       ]
     },
-    "history": { "type": "array", "items": { "$ref": "#/$defs/history-entry" } },
-    "budget_history": { "type": "array", "items": { "$ref": "#/$defs/budget-change" } },
-    "selected_for_fix": { "type": "array", "items": { "$ref": "#/$defs/fix-selection" } }
+    "history": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/history-entry" }
+    },
+    "budget_history": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/budget-change" }
+    },
+    "selected_for_fix": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/fix-selection" }
+    }
   },
   "$defs": {
     "phase": {
@@ -155,7 +175,15 @@
     "gate-ref": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["round", "attempt", "ok", "exit_code", "path", "reviewed_tree", "created"],
+      "required": [
+        "round",
+        "attempt",
+        "ok",
+        "exit_code",
+        "path",
+        "reviewed_tree",
+        "created"
+      ],
       "properties": {
         "round": { "type": "integer", "minimum": 0 },
         "attempt": { "type": "integer", "minimum": 1 },
@@ -201,7 +229,16 @@
       "additionalProperties": false,
       "required": ["kind", "reasons", "summary", "at", "resume_phase"],
       "properties": {
-        "kind": { "enum": ["decision", "attempts", "tamper", "conflict", "manual", "checkpoint"] },
+        "kind": {
+          "enum": [
+            "decision",
+            "attempts",
+            "tamper",
+            "conflict",
+            "manual",
+            "checkpoint"
+          ]
+        },
         "reasons": { "type": "array", "items": { "type": "string" } },
         "summary": { "type": "string" },
         "at": { "type": "string", "minLength": 1 },
@@ -212,7 +249,13 @@
     "budget-change": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["at", "approved_by", "reason", "max_rounds", "max_extra_rounds"],
+      "required": [
+        "at",
+        "approved_by",
+        "reason",
+        "max_rounds",
+        "max_extra_rounds"
+      ],
       "properties": {
         "at": { "type": "string", "minLength": 1 },
         "approved_by": { "type": "string", "minLength": 1 },
@@ -274,7 +317,15 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "test", "ref", "reason", "status", "created", "resolution"],
+            "required": [
+              "id",
+              "test",
+              "ref",
+              "reason",
+              "status",
+              "created",
+              "resolution"
+            ],
             "properties": {
               "id": { "type": "string", "pattern": "^c-[0-9a-f]{12}$" },
               "test": { "type": "string", "minLength": 1 },
@@ -288,12 +339,27 @@
                   {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["as", "approved_by", "at", "files", "amendment_consumed"],
+                    "required": [
+                      "as",
+                      "approved_by",
+                      "at",
+                      "files",
+                      "amendment_consumed"
+                    ],
                     "properties": {
-                      "as": { "enum": ["test-wrong", "spec-wrong", "implementation-wrong"] },
+                      "as": {
+                        "enum": [
+                          "test-wrong",
+                          "spec-wrong",
+                          "implementation-wrong"
+                        ]
+                      },
                       "approved_by": { "type": "string", "minLength": 1 },
                       "at": { "type": "string", "minLength": 1 },
-                      "files": { "type": "array", "items": { "type": "string" } },
+                      "files": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                      },
                       "amendment_consumed": { "type": "boolean" },
                       "decided_by": { "$ref": "#/$defs/decided-by" },
                       "level": { "$ref": "#/$defs/recorded-level" },
