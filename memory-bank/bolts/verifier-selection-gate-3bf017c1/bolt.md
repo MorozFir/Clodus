@@ -3,14 +3,14 @@ id: verifier-selection-gate-3bf017c1
 unit: verifier-selection
 intent: autonomous-publish-3bf017c1
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - init-refuses-unselected-roles
   - selection-recorded-in-state
 created: 2026-12-16T09:00:00Z
-started: null
+started: 2026-12-16T09:42:42Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - publish-merge-command-3bf017c1
@@ -34,6 +34,12 @@ models:
     rationale: score 7 (2+1+2+2), risk security -> medium+1
     override_reason: null
   pin: null
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/verifier-selection-gate-3bf017c1
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-verifier-selection-gate-3bf017c1
+  base_commit: 892ab786521aad2c1909594c1e1b7d6007d93491
 ---
 
 # Bolt: verifier-selection-gate-3bf017c1
