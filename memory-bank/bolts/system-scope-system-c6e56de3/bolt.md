@@ -24,6 +24,12 @@ owned_paths:
 requires_units:
   - installer-package
 blocks: false
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/system-scope-system-c6e56de3
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-system-scope-system-c6e56de3
+  base_commit: b76f93968f484d1ad741630b1231b895a3428e42
 ---
 
 # Bolt: system-scope-system-c6e56de3
