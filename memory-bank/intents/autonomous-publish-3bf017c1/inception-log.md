@@ -53,6 +53,7 @@ status: complete
 
 | Date | Change | Reason | Impact |
 |------|--------|--------|--------|
+| 2026-12-16 | `integrations/specsmd/test/**` added to `owned_paths` of `verifier-selection-gate-3bf017c1` | The e2e bolt fixture ran `aidlc-gate init` without a verifier selection; 12 e2e tests failed at integration | owned_paths +1 |
 | 2026-12-16T09:00:00Z | Added FR-10, units `verifier-selection` and `instructions-docs`, stories `init-refuses-unselected-roles`, `selection-recorded-in-state`, `bolt-plan-asks-verifiers`, `verifier-selection-docs`, `hardening-rules-docs`, bolts `verifier-selection-gate-3bf017c1` (simple, requires `publish-merge-command-3bf017c1`) and `instructions-docs-guide-3bf017c1` (simple) | Developer: the agent always asks which verifiers a tdd-verified bolt uses, at bolt planning, shown at Checkpoint 3, enforced by `aidlc-gate init`, at every level; hardening docs folded into the docs bolt | +2 units, +5 stories, +2 bolts |
 | 2026-12-16 | Bolt `autonomous-guard-hardening-3bf017c1` switched to `simple-construction-bolt` during test authoring | Developer: speed; no gate and no review round, full suite at the intent boundary | -1 review round |
 | 2026-12-15T20:35:44Z | Added bolt `autonomous-guard-hardening-3bf017c1` with stories `expanded-push-mr-words-denied`, `autonomy-level-write-guard` | CP-C of autonomous-guard-rules: developer chose to fix f-9eea812d9dc2 and f-b07504046c69; the gate fix pass takes only load-bearing findings | +2 stories, +1 bolt |
