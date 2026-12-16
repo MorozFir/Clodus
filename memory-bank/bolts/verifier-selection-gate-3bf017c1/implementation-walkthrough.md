@@ -1,7 +1,7 @@
 ---
 stage: implement
 bolt: verifier-selection-gate-3bf017c1
-created: 2026-12-16T10:00:00Z
+created: 2026-12-16T09:57:00Z
 ---
 
 ## Implementation Walkthrough: verifier-selection
