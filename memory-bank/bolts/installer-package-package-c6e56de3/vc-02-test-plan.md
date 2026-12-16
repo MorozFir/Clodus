@@ -106,7 +106,12 @@ criteria:
       - "integrations/installer/test/cli/manifest.test.ts::template-manifest > AC-3 project-specific files > repository-specific files come from template files"
 properties:
   - { ref: "template-manifest#AC-2", test: "integrations/installer/test/cli/manifest.test.ts::template-manifest > AC-2 build check > check reports an unlisted managed file for any file set" }
-extensions: {}
+extensions:
+  "f-95c81b486a80":
+    tests:
+      - "integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the license notice is a managed entry installed at the same path"
+      - "integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the assembled package ships the license notice"
+    epoch: 2
 ```
 
 ## Properties
@@ -124,4 +129,6 @@ version source; the records are written and checked by the bolts that implement 
 
 ## Extensions
 
-None.
+- `f-95c81b486a80` (epoch 2): manifest omits `.claude/THIRD_PARTY_NOTICES.md`, which listed skill and agent files
+  name as the location of their license texts - `integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the license notice is a managed entry installed at the same path`,
+  `integrations/installer/test/cli/third-party-notices.test.ts::template-manifest > AC-1 third-party notices > the assembled package ships the license notice`
