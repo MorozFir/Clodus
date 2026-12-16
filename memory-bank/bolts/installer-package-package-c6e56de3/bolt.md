@@ -2,7 +2,7 @@
 id: installer-package-package-c6e56de3
 unit: installer-package
 intent: toolkit-installer-c6e56de3
-type: simple-construction-bolt
+type: tdd-verified-construction-bolt
 status: planned
 stories:
   - package-layout

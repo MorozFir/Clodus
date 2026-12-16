@@ -32,4 +32,4 @@ settings-overlay, doctor
 - split-setup-detection (Must)
 - personal-setup-skill (Must)
 
-Bolt type: `simple-construction-bolt` for all bolts of this intent (developer decision 2026-12-16).
+Bolt type: `simple-construction-bolt` (instruction and documentation files only, CLAUDE.md section 7).

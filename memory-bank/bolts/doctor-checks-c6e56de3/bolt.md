@@ -2,7 +2,7 @@
 id: doctor-checks-c6e56de3
 unit: doctor
 intent: toolkit-installer-c6e56de3
-type: simple-construction-bolt
+type: tdd-verified-construction-bolt
 status: planned
 stories:
   - doctor-checks

@@ -31,4 +31,4 @@ installer-package, system-scope, project-scope, settings-overlay, doctor, first-
 
 - install-docs (Must)
 
-Bolt type: `simple-construction-bolt` for all bolts of this intent (developer decision 2026-12-16).
+Bolt type: `simple-construction-bolt` (instruction and documentation files only, CLAUDE.md section 7).

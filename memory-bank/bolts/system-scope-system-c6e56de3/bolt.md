@@ -2,7 +2,7 @@
 id: system-scope-system-c6e56de3
 unit: system-scope
 intent: toolkit-installer-c6e56de3
-type: simple-construction-bolt
+type: tdd-verified-construction-bolt
 status: planned
 stories:
   - system-install
