@@ -138,6 +138,34 @@ branch, recording of the MR/PR state in `memory-bank/`, automatic repair after a
     unchanged.
 - **Priority**: Should
 
+### FR-10: Verifier roles selected by the developer
+- **Description**: The verifier roles of every `tdd-verified-construction-bolt` are chosen by the developer, at every
+  autonomy level including `autonomous`; the coordinator and workers never choose them. The inception agent asks the
+  question during bolt planning, one multi-select per `tdd-verified-construction-bolt`, offering the registered roles of
+  `memory-bank/verification.yaml` (built-in and custom verifiers). The roles of `required_roles` are marked mandatory,
+  and `default_roles` is offered as the suggested selection. The selection of each bolt is shown at Checkpoint 3 and
+  written to `bolt.md` as `verification.roles` and `verification.roles_selected_by: <developer name>`. A
+  `tdd-verified-construction-bolt` created during construction (for example a hardening bolt split off at CP-C) gets
+  the same question before `aidlc-run start`. `aidlc-gate init` refuses a `tdd-verified-construction-bolt` whose
+  `bolt.md` lacks `verification.roles` or `verification.roles_selected_by`, and one whose `roles_selected_by` is empty or
+  a reserved non-human value. No fallback to `default_roles` remains.
+- **Acceptance Criteria**:
+  - `aidlc-gate init` on a bolt without `verification.roles` exits with the config error code. The message names the
+    missing key and the action: the developer selects the roles at bolt planning. No `verification/state.json` is
+    written.
+  - `aidlc-gate init` on a bolt with `verification.roles` but without `verification.roles_selected_by`, or with
+    `coordinator`, `agent`, `worker`, `auto`, `default` or an empty value (case-insensitive), is refused the same way.
+  - with both keys valid, `init` proceeds as before. The existing checks on the selection stay unchanged: non-empty,
+    registered roles, required roles present. `verification/state.json` records `roles_selected_by` next to the
+    selected roles.
+  - bolts whose `verification/state.json` already exists are not affected; `aidlc-run start` accepts the new key.
+  - the bolt-plan and review (Checkpoint 3) skills of the inception agent and the construction agent require the
+    question at every level and forbid choosing the roles for the developer. They reach `.specsmd/` through
+    `third_party/specsmd/patches`.
+  - documentation in `docs/en` and `docs/ru` describes the selection, the bolt keys and the refusal, with identical
+    content.
+- **Priority**: Must
+
 ---
 
 ## Non-Functional Requirements

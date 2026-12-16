@@ -49,6 +49,22 @@ updated: 2026-12-15T16:57:58Z
 - **Dependencies**: none
 - **Interface**: `run/permissions.json` written by `aidlc-run start`.
 
+### verifier-selection
+- **Purpose**: tool-level enforcement point of FR-10: `aidlc-gate init` accepts only a verifier selection made and named
+  by the developer in `bolt.md`; no fallback to `default_roles`.
+- **Assigned Requirements**: FR-10 (tool side)
+- **Dependencies**: bolt requires `publish-merge-command-3bf017c1` (owned paths overlap on `integrations/specsmd/src/**`)
+- **Interface**: `verification.roles`, `verification.roles_selected_by` of `bolt.md`; refusal of `aidlc-gate init`;
+  `roles_selected_by` in `verification/state.json` and `aidlc-gate status`.
+
+### instructions-docs
+- **Purpose**: agent instructions that require the developer's verifier selection at every level; bilingual docs for
+  FR-10 and for the guard hardening of `autonomous-guard-hardening-3bf017c1`.
+- **Assigned Requirements**: FR-10 (instructions and docs), FR-8
+- **Dependencies**: none
+- **Interface**: inception and construction agent definitions (through `third_party/specsmd/patches`), docs.
+
 ## Dependency Graph
 
-    publish-merge | autonomous-guard | delivery-docs | worker-profile   (one wave, no scheduling dependency)
+    publish-merge | autonomous-guard | delivery-docs | worker-profile | instructions-docs   (one wave)
+    publish-merge -> verifier-selection

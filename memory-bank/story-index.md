@@ -495,3 +495,14 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ### autonomous-publish-3bf017c1 / worker-profile
 
 - [ ] **edit-only-path-rules.md** (bolt `worker-profile-edit-rules-3bf017c1`) - Should - Draft, created 2026-12-15T17:12:53Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/worker-profile/stories/edit-only-path-rules.md`.
+
+### autonomous-publish-3bf017c1 / verifier-selection
+
+- [ ] **init-refuses-unselected-roles.md** (bolt `verifier-selection-gate-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/verifier-selection/stories/init-refuses-unselected-roles.md`.
+- [ ] **selection-recorded-in-state.md** (bolt `verifier-selection-gate-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/verifier-selection/stories/selection-recorded-in-state.md`.
+
+### autonomous-publish-3bf017c1 / instructions-docs
+
+- [ ] **bolt-plan-asks-verifiers.md** (bolt `instructions-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/instructions-docs/stories/bolt-plan-asks-verifiers.md`.
+- [ ] **verifier-selection-docs.md** (bolt `instructions-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/instructions-docs/stories/verifier-selection-docs.md`.
+- [ ] **hardening-rules-docs.md** (bolt `instructions-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/instructions-docs/stories/hardening-rules-docs.md`.
