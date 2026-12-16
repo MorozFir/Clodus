@@ -11,7 +11,7 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: 
+requires_bolts:
   - installer-package-package-c6e56de3
   - system-scope-system-c6e56de3
   - project-scope-project-c6e56de3
@@ -26,7 +26,7 @@ owned_paths:
   - docs/ru/install/**
   - docs/en/research/installation.md
   - docs/ru/research/installation.md
-requires_units: 
+requires_units:
   - installer-package
   - system-scope
   - project-scope

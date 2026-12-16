@@ -13,15 +13,15 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: 
+requires_bolts:
   - installer-package-package-c6e56de3
-enables_bolts: 
-  - project-scope-project-c6e56de3
-  - project-scope-project-c6e56de3
+enables_bolts:
+  - doctor-checks-c6e56de3
+  - installer-docs-guide-c6e56de3
 owned_paths:
   - integrations/installer/src/project/**
   - integrations/installer/test/project/**
-requires_units: 
+requires_units:
   - installer-package
 blocks: false
 ---

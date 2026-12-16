@@ -13,10 +13,10 @@ completed: null
 current_stage: null
 stages_completed: []
 requires_bolts: []
-enables_bolts: 
-  - installer-package-package-c6e56de3
-  - installer-package-package-c6e56de3
-  - installer-package-package-c6e56de3
+enables_bolts:
+  - installer-docs-guide-c6e56de3
+  - project-scope-project-c6e56de3
+  - system-scope-system-c6e56de3
 owned_paths:
   - package.json
   - package-lock.json

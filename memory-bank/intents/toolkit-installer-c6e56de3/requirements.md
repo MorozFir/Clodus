@@ -9,6 +9,7 @@ git:
   topic_branch: feature/toolkit-installer
   target_branch: dev
   topic_worktree: /home/morozfir/orca/workspaces/Clodus/dev
+autonomy: autonomous
 ---
 
 # Requirements: Toolkit Installer

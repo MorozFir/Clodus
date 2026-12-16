@@ -12,16 +12,16 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: 
+requires_bolts:
   - installer-package-package-c6e56de3
-enables_bolts: 
-  - system-scope-system-c6e56de3
-  - system-scope-system-c6e56de3
+enables_bolts:
+  - doctor-checks-c6e56de3
+  - installer-docs-guide-c6e56de3
 owned_paths:
   - integrations/installer/src/system/**
   - integrations/installer/test/system/**
   - scripts/install.sh
-requires_units: 
+requires_units:
   - installer-package
 blocks: false
 ---

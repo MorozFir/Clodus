@@ -12,17 +12,17 @@ started: null
 completed: null
 current_stage: null
 stages_completed: []
-requires_bolts: 
+requires_bolts:
   - system-scope-system-c6e56de3
   - project-scope-project-c6e56de3
   - settings-overlay-loader-c6e56de3
-enables_bolts: 
-  - doctor-checks-c6e56de3
-  - doctor-checks-c6e56de3
+enables_bolts:
+  - first-run-setup-master-c6e56de3
+  - installer-docs-guide-c6e56de3
 owned_paths:
   - integrations/installer/src/doctor/**
   - integrations/installer/test/doctor/**
-requires_units: 
+requires_units:
   - system-scope
   - project-scope
   - settings-overlay
