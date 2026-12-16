@@ -3,14 +3,14 @@ id: doctor-checks-c6e56de3
 unit: doctor
 intent: toolkit-installer-c6e56de3
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - doctor-checks
   - doctor-fix
 created: 2026-12-16T13:40:00Z
-started: null
+started: 2026-12-16T21:00:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - system-scope-system-c6e56de3
@@ -31,6 +31,12 @@ requires_units:
   - project-scope
   - settings-overlay
 blocks: false
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/doctor-checks-c6e56de3
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-doctor-checks-c6e56de3
+  base_commit: 27e28d2e31b221b3586d1d102f888c1d63b067e1
 ---
 
 # Bolt: doctor-checks-c6e56de3
