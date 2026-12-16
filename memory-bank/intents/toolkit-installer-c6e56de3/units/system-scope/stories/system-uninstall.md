@@ -2,11 +2,11 @@
 id: system-uninstall
 unit: system-scope
 intent: toolkit-installer-c6e56de3
-status: draft
+status: complete
 priority: must
-created: 2026-12-16T13:40:00Z
+created: 2026-12-16T13:40:00.000Z
 assigned_bolt: system-scope-system-c6e56de3
-implemented: false
+implemented: true
 ---
 
 # Story: system-uninstall

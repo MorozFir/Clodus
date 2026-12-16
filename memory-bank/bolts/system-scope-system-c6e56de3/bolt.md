@@ -3,15 +3,24 @@ id: system-scope-system-c6e56de3
 unit: system-scope
 intent: toolkit-installer-c6e56de3
 type: simple-construction-bolt
-status: planned
+status: complete
 stories:
   - system-install
   - system-uninstall
-created: 2026-12-16T13:40:00Z
-started: null
-completed: null
+created: 2026-12-16T13:40:00.000Z
+started: 2026-12-16T14:00:00.000Z
+completed: "2026-12-16T20:16:56Z"
 current_stage: null
-stages_completed: []
+stages_completed:
+  - name: plan
+    completed: 2026-12-16T14:10:00.000Z
+    artifact: implementation-plan.md
+  - name: implement
+    completed: 2026-12-16T14:30:00.000Z
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: 2026-12-16T14:40:00.000Z
+    artifact: test-walkthrough.md
 requires_bolts:
   - installer-package-package-c6e56de3
 enables_bolts:
