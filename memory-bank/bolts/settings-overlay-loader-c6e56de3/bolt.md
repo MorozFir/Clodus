@@ -3,14 +3,14 @@ id: settings-overlay-loader-c6e56de3
 unit: settings-overlay
 intent: toolkit-installer-c6e56de3
 type: tdd-verified-construction-bolt
-status: planned
+status: in-progress
 stories:
   - local-overlay-loader
   - key-classification
 created: 2026-12-16T13:40:00Z
-started: null
+started: 2026-12-16T13:49:44Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts: []
 enables_bolts:
@@ -25,6 +25,15 @@ owned_paths:
   - integrations/specsmd/test/**
 requires_units: []
 blocks: false
+verification:
+  roles: [security, functional]
+  roles_selected_by: Egor Morozov
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/settings-overlay-loader-c6e56de3
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-settings-overlay-loader-c6e56de3
+  base_commit: a0b474ffd3f52bff4f88f3a4007420596cbec420
 ---
 
 # Bolt: settings-overlay-loader-c6e56de3
