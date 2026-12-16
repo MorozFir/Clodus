@@ -350,9 +350,7 @@ describe("target branch of the intent (autonomous-target-limit)", () => {
           invocation,
         });
 
-        expect(decision.allowed, `${level} ${shownOf(invocation)}`).toBe(
-          false,
-        );
+        expect(decision.allowed, `${level} ${shownOf(invocation)}`).toBe(false);
         expect(decision.reason, `${level} ${shownOf(invocation)}`).toMatch(
           /\bmain\b/,
         );
@@ -434,9 +432,7 @@ describe("target branch of the intent (autonomous-target-limit)", () => {
           invocation,
         });
 
-        expect(decision.allowed, `${label} ${shownOf(invocation)}`).toBe(
-          false,
-        );
+        expect(decision.allowed, `${label} ${shownOf(invocation)}`).toBe(false);
         expect(decision.reason, label).not.toBe("");
       }
     }

@@ -29,7 +29,11 @@ const NON_DELEGATED_LINES: readonly LineCase[] = [
   { name: "publish after cd", bare: PUBLISH, line: `cd sub && ${PUBLISH}` },
   { name: "pr merge after cd", bare: MERGE, line: `cd sub && ${MERGE}` },
   { name: "pr merge with an assignment", bare: MERGE, line: `FOO=1 ${MERGE}` },
-  { name: "publish with an assignment", bare: PUBLISH, line: `FOO=1 ${PUBLISH}` },
+  {
+    name: "publish with an assignment",
+    bare: PUBLISH,
+    line: `FOO=1 ${PUBLISH}`,
+  },
 ];
 
 function requirements(): string {
