@@ -3,14 +3,14 @@ id: first-run-setup-master-c6e56de3
 unit: first-run-setup
 intent: toolkit-installer-c6e56de3
 type: simple-construction-bolt
-status: planned
+status: in-progress
 stories:
   - split-setup-detection
   - personal-setup-skill
 created: 2026-12-16T13:40:00Z
-started: null
+started: 2026-12-16T21:30:00Z
 completed: null
-current_stage: null
+current_stage: plan
 stages_completed: []
 requires_bolts:
   - settings-overlay-loader-c6e56de3
@@ -23,10 +23,18 @@ owned_paths:
   - .claude/commands/specsmd-master-agent.md
   - third_party/specsmd/patches/**
   - third_party/specsmd/mapping*
+  - third_party/specsmd/UPSTREAM.yaml
+  - integrations/installer/src/templates/manifest.json
 requires_units:
   - settings-overlay
   - doctor
 blocks: false
+git:
+  schema: aidlc-git-state/v2
+  provider: orca
+  branch: bolt/first-run-setup-master-c6e56de3
+  worktree: /home/morozfir/orca/workspaces/Clodus/bolt-first-run-setup-master-c6e56de3
+  base_commit: b0e5a9e7bfcc43dfbe45265556d61517c8f874ee
 ---
 
 # Bolt: first-run-setup-master-c6e56de3
