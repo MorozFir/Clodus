@@ -10,11 +10,12 @@ created: 2026-12-16T15:48:00Z
 
 - **Bolt**: installer-package-package-c6e56de3
 - **Base commit**: a0b474ffd3f52bff4f88f3a4007420596cbec420
-- **Reviewed tree**: 6a4f6c1628dd560b27e33f8bc96bedc49859cc89
-- **Review round**: 1 (fix passes used: 0 of 1)
+- **Reviewed tree**: 44a2164fd6204c7d41d684db9e5869f5c30bbc81
+- **Review round**: 1 (fix passes used: 1 of 1)
 - **Recommendation records**: CP-A (`plan`) and CP-B (`tests`), `approved_by: recommendation`, `decided_by: coordinator`, reason `review after bolt end`
+- **CP-C**: approved by the coordinator (intent level autonomous, rule `autonomous.checkpoint`)
 - **Last decision**: done (`single-round`)
-- **Findings**: 3 OPEN, 0 FIXED, 0 REFUTED, 0 ACCEPTED
+- **Findings**: 0 OPEN, 1 FIXED, 0 REFUTED, 2 ACCEPTED (deferred)
 
 ## Rounds
 
@@ -30,32 +31,28 @@ created: 2026-12-16T15:48:00Z
 | red | 0 | 2 | 0 | pass | `verification/gates/red-0-2.json` |
 | green | 0 | 1 | 3 | fail; `test command timed out` (600000 ms) | `verification/gates/green-0-1.json` |
 | green | 0 | 2 | 0 | pass | `verification/gates/green-0-2.json` |
+| red (findings) | 1 | 1 | 0 | pass; two repro tests fail on assertion | `verification/gates/red-1-1.json` |
+| green | 1 | 1 | non-zero | fail; test step exit status 1 with no readable report (environment: temporary directory full, per the coordinator) | `verification/gates/green-1-1.json` |
+| green | 1 | 2 | 0 | pass; run by the coordinator with `TMPDIR` on disk | `verification/gates/green-1-2.json` |
 
-- Changed-line coverage: 0.2387 (threshold 0.2); changed-branch coverage: not reported by `aidlc-gate report`
-- Stability runs: 3 (34 tests), flaky tests: none
+- Changed-line coverage: 0.2384 (threshold 0.2); changed-branch coverage: 0.9231 (threshold 0.2)
+- Stability runs: 3 (36 tests), flaky tests: none
 - Mutation (advisory): not run (`not configured`)
-- Green attempt 2 ran with `verification.timeouts.command_ms: 1800000` in `bolt.md` and waited 600236 ms for a test slot.
+- Green runs from round 0 attempt 2 on used `verification.timeouts.command_ms: 1800000` of `bolt.md`.
 
 ## Findings by Status
 
 ### OPEN
 
-| Id | Severity | Title | Recommendation |
-|----|----------|-------|----------------|
-| `f-95c81b486a80` | medium, load-bearing (`template-manifest#AC-1`) | Toolkit license notice `.claude/THIRD_PARTY_NOTICES.md` is not in the manifest | fix pass |
-| `f-2c86ea8e2aa0` | low (security) | Package build follows symlinked manifest sources and packs files from outside the repository | defer |
-| `f-786428b6cc1e` | low | Install-record clause of `package-layout#AC-3` is deferred to later bolts | defer |
-
-- `f-95c81b486a80`: shipped skill files refer to the notice for their license text, so the package would distribute them
-  without it.
-- `f-2c86ea8e2aa0`: the build reads only sources of this repository; a symlink would have to be committed to it.
-  Follow-up: reject symlinked sources in `buildPackage`.
-- `f-786428b6cc1e`: no install records exist yet. Follow-up: the `project-scope` and `system-scope` bolts write
-  `packageVersion()` into their records and test it.
+None
 
 ### FIXED
 
-None
+| Id | Severity | Title | Fix |
+|----|----------|-------|-----|
+| `f-95c81b486a80` | medium (`template-manifest#AC-1`) | Toolkit license notice `.claude/THIRD_PARTY_NOTICES.md` is not in the manifest | managed entry added to `manifest.json`; two repro tests |
+
+The build check does not scan files directly under `.claude/`; removal of the entry is detected by the repro tests only.
 
 ### REFUTED
 
@@ -63,7 +60,10 @@ None
 
 ### ACCEPTED
 
-None
+| Id | Severity | Title | Follow-up |
+|----|----------|-------|-----------|
+| `f-2c86ea8e2aa0` | low (security) | Package build follows symlinked manifest sources | deferred: reject symlinked manifest sources in `buildPackage` |
+| `f-786428b6cc1e` | low | Install-record clause of `package-layout#AC-3` | deferred: verify the version in install records in the `system-scope` and `project-scope` bolts |
 
 ### Pre-existing
 
@@ -74,6 +74,7 @@ None
 | Epoch | Kind | Findings or conflict | Files | Approved by |
 |-------|------|----------------------|-------|-------------|
 | 1 | initial | - | 728 files | CP-B recommendation |
+| 2 | extension | `f-95c81b486a80` | 729 files | fix pass approved by the coordinator |
 
 ## Residual Risks
 
@@ -86,10 +87,7 @@ None
 
 None
 
-## CP-C Options
+## CP-C Decision
 
-1 - **Approve**: record `aidlc-gate checkpoint --bolt installer-package-package-c6e56de3 --name report --approved-by <human>`,
-    then `aidlc-gate complete-check` and `bolt-complete.cjs`
-2 - **Fix pass**: `aidlc-gate fix-pass --bolt installer-package-package-c6e56de3 --finding f-95c81b486a80 --approved-by <human>`
-3 - **Accept**: `aidlc-gate finding accept --bolt installer-package-package-c6e56de3 --finding <f-id> --kind accepted --rationale <text> --approved-by <human>`
-4 - **Defer**: `aidlc-gate finding accept --bolt installer-package-package-c6e56de3 --finding <f-id> --kind deferred --follow-up <text> --rationale <text> --approved-by <human>`
+Approved by the coordinator after the fix pass. Dispositions of the deferred findings are recorded in
+`verification/findings.json`.

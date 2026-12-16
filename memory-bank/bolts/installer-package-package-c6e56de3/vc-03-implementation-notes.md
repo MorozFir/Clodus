@@ -9,7 +9,7 @@ created: 2026-12-16T17:42:00Z
 ## Summary
 
 The workspace `integrations/installer` now has the `clodus` front end, a validated template manifest with its build
-check, and an assembly step that writes `dist/tools/` and `dist/templates/`. The 34 locked test cases pass.
+check, and an assembly step that writes `dist/tools/` and `dist/templates/`. The 36 locked test cases pass.
 
 ## Files Changed
 
@@ -32,6 +32,10 @@ check, and an assembly step that writes `dist/tools/` and `dist/templates/`. The
 - **No standards entry**: the standards of a target project start empty; creating the empty directory is left to the install step.
 - **Template defaults differ from this repository**: worktree provider `git`, CI required for merge, coverage thresholds 0.8, verification profiles for generic `src/` and Go layouts.
 
+## Fix Pass
+
+- Finding `f-95c81b486a80`: `.claude/THIRD_PARTY_NOTICES.md`, which toolkit files refer to for license texts, is now a `managed` manifest entry. It lies outside the directories of the build check, so the check does not require it; the locked tests of `test/cli/third-party-notices.test.ts` do.
+
 ## Deviations
 
 None from the interfaces of `vc-01-plan.md`. The manifest declares no `overlay-dir` entry: no story or design names an
@@ -52,7 +56,6 @@ None
 
 ## Developer Notes
 
-- `integrations/installer/src/templates/files/standards.gitkeep` is an empty, unlisted leftover; it must be deleted.
 - A new file under `.specsmd/` or `.claude/agents|skills|commands/` must be added to the manifest, otherwise the build fails.
 - Not verified: a real `npm pack` with `prepack`, `npm install` against the edited lockfile, running a packed tool, and loading the template YAML files with the tool loaders.
 - Managed files are copied verbatim; only a sample was read for references specific to this repository.
