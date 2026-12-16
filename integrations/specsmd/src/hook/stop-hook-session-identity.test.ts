@@ -86,10 +86,7 @@ const writeRecord = (root: string, text: string): void => {
 function isolatedLayout(phase: LoopState["phase"] = "implementing"): Layout {
   const topic = realpathSync(makeHookRepo({}));
   gitSync(topic, "branch", "-q", "-m", TOPIC_BRANCH);
-  const boltWorktree = join(
-    realpathSync(makeTempDir("aidlc-bolt-wt-")),
-    "wt",
-  );
+  const boltWorktree = join(realpathSync(makeTempDir("aidlc-bolt-wt-")), "wt");
   gitSync(topic, "worktree", "add", "-q", "-b", `bolt/${BOLT}`, boltWorktree);
   writeRecord(boltWorktree, boltRecord(`bolt/${BOLT}`, boltWorktree));
   writeState(boltWorktree, { ...hookState({ phase, round: 1 }), bolt: BOLT });
