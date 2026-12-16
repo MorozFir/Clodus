@@ -101,6 +101,7 @@ export const NON_STAGE_SKILLS: readonly string[] = [
     "answer-question",
     "explain-flow",
     "model-setup",
+    "personal-setup",
     "project-init",
   ].map((name) => `${SKILLS}/master/${name}.md`),
   `${SKILLS}/operations/navigator.md`,

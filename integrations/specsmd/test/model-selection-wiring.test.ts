@@ -359,11 +359,16 @@ describe("init-model-discovery-step", () => {
     expect(text).toContain("aidlc-models doctor");
   });
 
-  it("master-agent lists model-setup and offers personal discovery", () => {
+  it("master-agent lists model-setup and routes personal discovery to personal-setup", () => {
     const text = readFlow("agents/master-agent.md");
     expect(text).toContain(".specsmd/aidlc/skills/master/model-setup.md");
+    expect(text).toContain(".specsmd/aidlc/skills/master/personal-setup.md");
     expect(text).toContain("memory-bank/model-selection.local.yaml");
-    expect(text).toContain("--personal --probe");
+    // EN: The personal discovery command moved from the master agent to the personal-setup skill.
+    // RU: Команда персонального обнаружения перенесена из master agent в skill personal-setup.
+    expect(readFlow("skills/master/personal-setup.md")).toContain(
+      "--personal [--probe]",
+    );
   });
 
   it("the upstream manifest lists the overlay skill and the last patch", () => {

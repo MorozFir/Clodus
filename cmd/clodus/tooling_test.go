@@ -85,7 +85,7 @@ func TestTooling_NpmWorkspaceDoesNotIncludeGo(t *testing.T) {
 		Workspaces []string `json:"workspaces"`
 	}
 	require.NoError(t, json.Unmarshal([]byte(readRepoFile(t, "package.json")), &pkg))
-	assert.Equal(t, []string{"integrations/specsmd"}, pkg.Workspaces)
+	assert.Equal(t, []string{"integrations/specsmd", "integrations/installer"}, pkg.Workspaces)
 
 	goMod := readRepoFile(t, "go.mod")
 	assert.Regexp(t, regexp.MustCompile(`(?m)^module github\.com/MorozFir/clodus$`), goMod)
