@@ -23,6 +23,8 @@ owned_paths:
   - .claude/commands/specsmd-master-agent.md
   - third_party/specsmd/patches/**
   - third_party/specsmd/mapping*
+  - third_party/specsmd/UPSTREAM.yaml
+  - integrations/installer/src/templates/manifest.json
 requires_units:
   - settings-overlay
   - doctor
