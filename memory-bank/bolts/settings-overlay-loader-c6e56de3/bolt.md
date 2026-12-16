@@ -28,6 +28,7 @@ blocks: false
 verification:
   roles: [security, functional]
   roles_selected_by: Egor Morozov
+  stub_files: [integrations/specsmd/src/shared/settings-overlay.ts]
 git:
   schema: aidlc-git-state/v2
   provider: orca
