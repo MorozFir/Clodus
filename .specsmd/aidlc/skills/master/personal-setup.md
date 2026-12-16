@@ -30,7 +30,8 @@ Create or update the personal files of the developer without touching anything t
 
 - Write only `CLAUDE.local.md` and `memory-bank/<name>.local.yaml` files. Never write a committed file.
 - Never stage or commit a personal file. When `git status` lists one as untracked, report that it is missing from
-  `.gitignore` and stop writing; do not add it.
+  `.gitignore` (the project ignores `CLAUDE.local.md` and `memory-bank/*.local.yaml`), stop writing and do not
+  stage it.
 - Write only keys classified `personal` or `both` in the key classification table. A `project` key in a personal
   file is refused by the settings loader.
 - The autonomy level (`default_level` of `memory-bank/autonomy.yaml`) is a `project` key: never ask for it and never
