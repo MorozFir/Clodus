@@ -17,6 +17,7 @@ import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli } from "../shared/cli.js";
 import {
+  SELECTION_BLOCK,
   cleanupTempDirs,
   gitSync,
   makeTempDir,
@@ -80,7 +81,7 @@ async function bench(): Promise<Bench> {
   const project = new Project();
   const topic = realpathSync(project.root);
   project.write({
-    [BOLT_MD]: `---\nid: ${BOLT}\nunit: demo-unit\nintent: ${INTENT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n---\n\n# Bolt\n`,
+    [BOLT_MD]: `---\nid: ${BOLT}\nunit: demo-unit\nintent: ${INTENT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${SELECTION_BLOCK}---\n\n# Bolt\n`,
     [REQUIREMENTS]: requirements("supervised", "main", topic),
   });
   project.commitAll("attach the bolt to the intent");

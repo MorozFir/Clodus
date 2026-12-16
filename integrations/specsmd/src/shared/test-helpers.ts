@@ -84,6 +84,19 @@ export function gitTestEnv(): NodeJS.ProcessEnv {
 }
 
 /**
+ * EN: Keys of the `verification:` frontmatter block that `aidlc-gate init` requires: all built-in roles and their selector.
+ * RU: Ключи блока `verification:`, обязательные для `aidlc-gate init`: все встроенные роли и выбравший их.
+ */
+export const SELECTION_KEYS =
+  "  roles: [security, functional, edge-case]\n  roles_selected_by: Test Developer\n";
+
+/**
+ * EN: The whole `verification:` block of a fixture `bolt.md` with that selection.
+ * RU: Весь блок `verification:` фикстуры `bolt.md` с этим выбором.
+ */
+export const SELECTION_BLOCK = `verification:\n${SELECTION_KEYS}`;
+
+/**
  * EN: Creates a repository with one commit that contains `files` (path -> content).
  * RU: Создает репозиторий с одним коммитом, содержащим `files` (путь -> содержимое).
  */

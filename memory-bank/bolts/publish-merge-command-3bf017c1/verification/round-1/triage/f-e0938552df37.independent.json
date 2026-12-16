@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-e0938552df37",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:255-259", "note": "glab checks argv is `ci get --branch <topic>`; neither the MR head SHA nor a pipeline id is passed, unlike the gh path which reads `pr checks <number>`." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:306-337", "note": "readChecks takes only topic, reads the jobs of the latest branch pipeline (as its own comment states) and maps name/state; no pipeline sha is read or compared." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:458-496", "note": "ciGate passes readChecks only request.number and input.topic, never request.head; all-ok jobs give `all N CI checks passed`." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:544-565", "note": "The head precondition ties request.head to the local and remote tip only; nothing ties the CI pipeline to that head." },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-ci-gate.md:18", "note": "The story requires that a project with CI never merges on red or missing checks; checks of an earlier commit are missing checks for the head." },
+    { "ref": "integrations/specsmd/src/git/test-helpers.ts:1957-1962", "note": "The fake answers any other reading glab call, including `ci get`, with [], so the glab checks path with jobs is not exercised." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the glab CI gate binds the pipeline it reads to the MR head SHA it later merges. readChecks builds `glab ci get --branch <topic>` (pr-merge.ts:257) and ciGate never passes request.head (pr-merge.ts:466-472), so no pipeline sha is read or compared, and when the head commit has no pipeline of its own the jobs of the previous branch pipeline decide the gate. That lets a green pipeline of an earlier commit satisfy the gate for an untested head, contrary to the story's never-merge-on-missing-checks intent behind AC-5; medium fits because only pr_tool glab with a head lacking its own pipeline triggers it, and the file is new in this bolt."
+}

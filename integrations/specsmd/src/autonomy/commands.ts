@@ -34,6 +34,11 @@ import {
   setProjectLevel,
   type LevelChange,
 } from "./set-level.js";
+import {
+  decidePublish,
+  publishLineProblemOf,
+  type PublishInvocation,
+} from "./publish-policy.js";
 import { listWorktrees, resolveTrustedLevel } from "./trusted-root.js";
 
 export interface AutonomyIo {
@@ -291,7 +296,11 @@ export const LEVEL_UNTRUSTED_RULE = "always-human.level-untrusted";
 function commandOption(
   text: string,
   declared: DecisionKind | undefined,
-): { command: DecisionCommand; kind: DecisionKind } {
+): {
+  command: DecisionCommand;
+  kind: DecisionKind;
+  invocation: PublishInvocation | null;
+} {
   const result = classifyCommandLine(text);
   if (result.status === "none") {
     throw new UsageError(
@@ -307,8 +316,9 @@ function commandOption(
     throw new UsageError(`--command: ${result.reason}`);
   }
   const command = result.value;
+  const invocation = result.invocation ?? null;
   if (declared === undefined || declared === command.kind) {
-    return { command, kind: command.kind };
+    return { command, kind: command.kind, invocation };
   }
   if (declared === "procedural") {
     if (!command.isProceduralAllowed) {
@@ -316,7 +326,7 @@ function commandOption(
         `a ${command.kind} decision cannot be declared procedural (${command.command}); only resume and conflict resolve --as test-wrong|implementation-wrong may be`,
       );
     }
-    return { command, kind: "procedural" };
+    return { command, kind: "procedural", invocation };
   }
   throw new UsageError(
     `--kind ${declared} does not match the kind ${command.kind} of the command (${command.command})`,
@@ -466,6 +476,42 @@ export function runDecideAllowedCommand(
     let decision: RuleDecision | null =
       level === null ? null : decide(level, kind);
     let reason = trusted.status === "fail-closed" ? trusted.reason : null;
+    // EN: A push-mr command given by `--command` is answered by the push-mr predicate shared with the hook; the kind
+    // EN: alone stays with the human.
+    // RU: Команда push-mr, заданная через `--command`, решается предикатом push-mr, общим с хуком; один вид остается за
+    // RU: человеком.
+    if (
+      decision !== null &&
+      kind === "push-mr" &&
+      commandText !== undefined &&
+      derived !== null &&
+      derived.invocation !== null
+    ) {
+      const published = await decidePublish({
+        root: io.root,
+        caller: isWorkerRole(io.env ?? process.env) ? "worker" : "main",
+        invocation: derived.invocation,
+        intent,
+      });
+      // EN: The line condition of the hook applies as well: a change of the working directory or assignments in front
+      // EN: of the command keep it with the human.
+      // RU: Условие строки хука тоже действует: смена рабочего каталога или присваивания перед командой оставляют ее
+      // RU: за человеком.
+      const problem = published.allowed
+        ? publishLineProblemOf(commandText, io.root)
+        : null;
+      if (problem !== null) {
+        reason = problem;
+      } else if (published.allowed) {
+        decision = {
+          ...decision,
+          decision: "coordinator",
+          rule: published.rule,
+        };
+      } else {
+        reason = published.reason;
+      }
+    }
     if (decision !== null && bolt !== null) {
       const located = await locateBoltState(
         io.root,

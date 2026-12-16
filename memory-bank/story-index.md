@@ -1,9 +1,9 @@
 # Global Story Index
 
 ## Overview
-- **Total stories**: 267
-- **Generated**: 267
-- **Last updated**: 2026-10-19T18:45:00Z
+- **Total stories**: 279
+- **Generated**: 279
+- **Last updated**: 2026-12-15T20:35:44Z
 
 Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 
@@ -264,9 +264,9 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ## Stories by Status
 
 - **Planned**: 0
-- **Generated**: 267
+- **Generated**: 279
 
-- **Generated**: 267
+- **Generated**: 279
 - **In Progress**: 0
 - **Completed**: 144
 
@@ -469,3 +469,40 @@ Paths: `memory-bank/intents/<intent>/units/<unit>/stories/<story>.md`.
 ### harness-guards-6d7e2dab / harness-followups
 
 - [ ] **coverage-test-extension.md** DESCOPED 2026-12-15 (harness-followups, bolt `harness-followups-coverage-test-extension-6d7e2dab`): supported additive supplemental tests after a proven current coverage-only green failure - Must - Draft, created 2026-11-10T18:07:18Z. Path: `memory-bank/intents/harness-guards-6d7e2dab/units/harness-followups/stories/coverage-test-extension.md`.
+
+## autonomous-publish-3bf017c1
+
+### autonomous-publish-3bf017c1 / publish-merge
+
+- [ ] **pr-merge-command.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-command.md`.
+- [ ] **pr-merge-ci-gate.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-ci-gate.md`.
+- [ ] **publish-merge-failure-report.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md`.
+- [ ] **worker-role-refusal.md** (bolt `publish-merge-command-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/worker-role-refusal.md`.
+
+### autonomous-publish-3bf017c1 / autonomous-guard
+
+- [ ] **autonomous-publish-allowed.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-publish-allowed.md`.
+- [ ] **autonomous-target-limit.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md`.
+- [ ] **push-mr-decision-parity.md** (bolt `autonomous-guard-rules-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md`.
+- [ ] **expanded-push-mr-words-denied.md** (bolt `autonomous-guard-hardening-3bf017c1`) - Must - Draft, created 2026-12-15T20:35:44Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/expanded-push-mr-words-denied.md`.
+- [ ] **autonomy-level-write-guard.md** (bolt `autonomous-guard-hardening-3bf017c1`) - Must - Draft, created 2026-12-15T20:35:44Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomy-level-write-guard.md`.
+
+### autonomous-publish-3bf017c1 / delivery-docs
+
+- [ ] **construction-autonomous-delivery.md** (bolt `delivery-docs-guide-3bf017c1`) - Should - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/delivery-docs/stories/construction-autonomous-delivery.md`.
+- [ ] **autonomous-publish-docs.md** (bolt `delivery-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-15T16:58:31Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/delivery-docs/stories/autonomous-publish-docs.md`.
+
+### autonomous-publish-3bf017c1 / worker-profile
+
+- [ ] **edit-only-path-rules.md** (bolt `worker-profile-edit-rules-3bf017c1`) - Should - Draft, created 2026-12-15T17:12:53Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/worker-profile/stories/edit-only-path-rules.md`.
+
+### autonomous-publish-3bf017c1 / verifier-selection
+
+- [ ] **init-refuses-unselected-roles.md** (bolt `verifier-selection-gate-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/verifier-selection/stories/init-refuses-unselected-roles.md`.
+- [ ] **selection-recorded-in-state.md** (bolt `verifier-selection-gate-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/verifier-selection/stories/selection-recorded-in-state.md`.
+
+### autonomous-publish-3bf017c1 / instructions-docs
+
+- [ ] **bolt-plan-asks-verifiers.md** (bolt `instructions-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/instructions-docs/stories/bolt-plan-asks-verifiers.md`.
+- [ ] **verifier-selection-docs.md** (bolt `instructions-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/instructions-docs/stories/verifier-selection-docs.md`.
+- [ ] **hardening-rules-docs.md** (bolt `instructions-docs-guide-3bf017c1`) - Must - Draft, created 2026-12-16T09:00:00Z. Path: `memory-bank/intents/autonomous-publish-3bf017c1/units/instructions-docs/stories/hardening-rules-docs.md`.

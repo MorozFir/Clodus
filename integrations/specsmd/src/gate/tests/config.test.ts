@@ -13,10 +13,15 @@ import {
   parseSnapshot,
   parseVerificationConfig,
   preflightTools,
-  resolveEffectiveConfig,
+  resolveEffectiveConfig as resolveWithSelection,
   snapshotConfig,
 } from "./config.js";
 import { fixture, FIXTURES, makeEffective } from "./test-helpers.js";
+
+// EN: These tests cover profiles and overrides; the verifier selection is covered by `verifiers-config.test.ts`.
+// RU: Эти тесты проверяют профили и переопределения; выбор верификаторов проверяется в `verifiers-config.test.ts`.
+const resolveEffectiveConfig: typeof resolveWithSelection = (config, options) =>
+  resolveWithSelection(config, { ...options, requireSelection: false });
 
 afterEach(cleanupTempDirs);
 
@@ -500,7 +505,11 @@ describe("loadEffectiveConfig", () => {
       "memory-bank/bolts/b1/bolt.md",
       "---\nid: b1\nverification:\n  max_fix_attempts: 5\n---\n# Bolt\n",
     );
-    const effective = await loadEffectiveConfig({ cwd: dir, bolt: "b1" });
+    const effective = await loadEffectiveConfig({
+      cwd: dir,
+      bolt: "b1",
+      requireSelection: false,
+    });
     expect(effective.loop.max_fix_attempts).toBe(5);
     expect(effective.profile).toBe("ts");
   });
@@ -510,9 +519,13 @@ describe("loadEffectiveConfig", () => {
     write(dir, "memory-bank/verification.yaml", EXAMPLE);
     write(dir, "memory-bank/bolts/b2/bolt.md", "---\nid: b2\n---\n");
     expect(
-      loopOf(await loadEffectiveConfig({ cwd: dir, bolt: "b2" }))[
-        "max_fix_passes"
-      ],
+      loopOf(
+        await loadEffectiveConfig({
+          cwd: dir,
+          bolt: "b2",
+          requireSelection: false,
+        }),
+      )["max_fix_passes"],
     ).toBe(1);
   });
 
@@ -534,6 +547,7 @@ describe("loadEffectiveConfig", () => {
       cwd: dir,
       bolt: "b3",
       configPath: join(dir, "custom.yaml"),
+      requireSelection: false,
     });
     expect(effective.profile).toBe("ts");
   });

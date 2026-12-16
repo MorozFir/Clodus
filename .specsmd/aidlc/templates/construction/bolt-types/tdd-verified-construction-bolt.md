@@ -14,6 +14,8 @@
 
 - ✅ Every acceptance criterion maps to a test that failed for an accepted reason before implementation
 - ✅ Locked tests are unchanged at completion (hash lock verified by `aidlc-gate complete-check`)
+- ✅ The verifier roles are the developer's selection (`verification.roles`, `verification.roles_selected_by`), never a
+  default or an agent's choice
 - ✅ The single review round ends with decision `done` or with a recorded human decision
 - ✅ CP-A and CP-B are recorded by recommendation (`--recommendation`, reason `review after bolt end`) or with
   `--approved-by`; CP-C is recorded with `--approved-by`
@@ -78,8 +80,8 @@ stages_count: 5
 This bolt type builds code test-first and verifies it before completion. Tests are written from the acceptance
 criteria by a role that has not seen an implementation, shown to fail for the right reason, and locked. The
 implementation is accepted by deterministic gates (build, lint, typecheck, tests, stability, changed-line coverage),
-then reviewed once, at the end of the bolt, by the selected independent verifier roles in parallel (by default the three
-built-in roles; see "Verifier roles" in stage 4). Every finding is settled
+then reviewed once, at the end of the bolt, by the selected independent verifier roles in parallel (the roles the
+developer selected at bolt planning; see "Verifier roles" in stage 4). Every finding is settled
 at CP-C; a confirmed load-bearing finding that CP-C decides to fix becomes a failing test in the single fix pass before
 it is fixed.
 
@@ -107,10 +109,14 @@ it is fixed.
 **Per-bolt overrides**: optional `verification:` frontmatter in `bolt.md` overrides the project configuration in
 `memory-bank/verification.yaml` for that bolt only. The keys mirror the project file; `bolt-complete.cjs` keeps extra
 frontmatter keys, so the override stays with the bolt record. Give a reason for each override in `vc-01-plan.md`.
+`roles` and `roles_selected_by` are not an override but a mandatory selection: the developer chooses the verifier roles
+of every bolt of this type at bolt planning (see "Verifier roles" in stage 4).
 
 ```yaml
 verification:
   profile: ts                     # profile name from memory-bank/verification.yaml
+  roles: [security, functional]   # REQUIRED: roles selected by the developer
+  roles_selected_by: <name>       # REQUIRED: the developer who selected them
   loop: { max_fix_passes: 1 }     # fix passes after a CP-C fix decision (shorthand: max_fix_passes at top level)
   checkpoints: { implement: human }  # ask a human after the green gate instead of advancing automatically
   thresholds: { changed_line_coverage: 0.9 }
@@ -525,12 +531,18 @@ The recommendation presented at CP-C follows these rules:
 4 - **Gate code**: this is a policy of the recommendation, not gate code; `blocking.severities` already keeps low
     findings from blocking `decide`.
 
-**Verifier roles**: the roles of a bolt are `verification.roles` of `bolt.md`, else `default_roles` of
-`memory-bank/verification.yaml` (default: `security`, `functional`, `edge-case`). `aidlc-gate init` refuses a selection
-that is empty, lists an unregistered role or omits a role of `required_roles` (default: `security`), and snapshots the
-result in `verification/state.json`; a later change of `bolt.md` or the project config does not change a running loop.
+**Verifier roles**: the roles of a bolt are `verification.roles` of `bolt.md`, chosen by the developer. The planner asks
+one multi-select question per bolt of this type at every autonomy level, with the registered roles of
+`memory-bank/verification.yaml`; the roles of `required_roles` are mandatory and `default_roles` is only the suggested
+selection. The answer is recorded with `verification.roles_selected_by` in `bolt.md`; the coordinator, an agent and a
+worker never fill either key. `aidlc-gate init` refuses a selection that is missing, empty, lists an unregistered role
+or omits a role of `required_roles`, and a `roles_selected_by` that is empty or one of `coordinator`, `agent`, `worker`,
+`auto`, `default` (case-insensitive, trimmed); there is no fallback to `default_roles`. The accepted selection is
+snapshotted in `verification/state.json` with `roles_selected_by`, and `aidlc-gate status` prints the selector next to
+the verifier list; a later change of `bolt.md` or the project config does not change a running loop.
 Custom roles are registered in `verifiers` of `memory-bank/verification.yaml` as `{ id, agent, description }`;
-`aidlc-gate verifier check --id <id>` checks the entry, the agent definition and the model stage.
+`aidlc-gate verifier check --id <id>` checks the entry, the agent definition and the model stage. A bolt of this type
+added to the plan or split off during construction gets the same question before `aidlc-run start`.
 
 **Artifacts**: `verification/round-<r>/<role>.json` (one per selected role; built-ins `security`, `functional`, `edge-case`),
 `verification/round-<r>/triage/<finding-id>.<lens>.json`, `verification/findings.json`, `review-findings.md`

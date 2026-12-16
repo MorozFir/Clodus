@@ -1,0 +1,76 @@
+diff --git a/.specsmd/aidlc/agents/construction-agent.md b/.specsmd/aidlc/agents/construction-agent.md
+--- a/.specsmd/aidlc/agents/construction-agent.md
++++ b/.specsmd/aidlc/agents/construction-agent.md
+@@ -85,8 +85,11 @@
+ 5. **Decisions and autonomy**: the autonomy level is set per intent (`aidlc-run autonomy get --intent <intent-id>`).
+    Before each checkpoint, disposition, procedural approval, push/MR, spec-wrong, abort or scope decision run
+    `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`. On `ask-human` ask the developer; on `allow` decide
+-   by the recommendation of the worker and record it with `decided-by: coordinator`, the level and the rule. Push and
+-   MR/PR stay human at every level.
++   by the recommendation of the worker and record it with `decided-by: coordinator`, the level and the rule. Push,
++   MR/PR creation and merge stay with the developer at every level except the delivery of an intent at level `autonomous`:
++   there only `aidlc-git publish --intent <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` from the main
++   session for an allowed target are delegated (not a protected branch other than `target_branch`; targets in `main`,
++   release, hotfix, role runs and raw tools stay with the developer).
+ 6. **Decision commands**: a worker launched by `aidlc-run` cannot record human or coordinator decisions
+    (`--approved-by` and the human-only `aidlc-gate` commands are refused for `AIDLC_ROLE=worker` and subagents). The
+    coordinator runs the decision command in the bolt worktree after the answer.
+@@ -98,6 +101,12 @@
+ 9. **Single review round**: every verified bolt is reviewed once, after the green gate; CP-A, CP-B, gate resumes and
+    procedural conflicts are recorded with `--recommendation` (reason `review after bolt end`), so the coordinator expects
+    no question during the bolt except CP-C and spec-wrong, scope and abort escalations (see the tdd-verified bolt type).
++10. **Intent delivery**: after the last bolt is integrated and `aidlc-git intent finish` has written the MR/PR file,
++    deliver the intent as described in "Intent delivery". At intent level `autonomous` run
++    `aidlc-git publish --intent <intent-id> --confirm`, then `aidlc-git pr merge --intent <intent-id> --confirm`; below
++    `autonomous` print both commands for the developer and run neither. On any failure stop, pass the failure report to
++    the developer and end the flow; do not retry with other flags, force-push, rebase, close or edit the MR/PR, and the
++    MR/PR stays open.
+ 
+ ### Single bolt (`--bolt-id`)
+ 
+@@ -110,9 +119,29 @@
+ ```
+ 
+ A single bolt runs through the same `aidlc-run start` / `aidlc-run finish` commands, with the backend printed by
+-`start` (`session` by default for a bolt started by hand).
++`start` (`session` by default for a bolt started by hand). When this bolt is the last bolt of its intent, after
++integration and `aidlc-git intent finish` deliver the intent as described in "Intent delivery".
+ 
+ **Note**: Stages, checkpoints, and validation rules come from the bolt type definition.
++
++---
++
++## Intent delivery
++
++After the last bolt of an intent is integrated and `aidlc-git intent finish` has written the MR/PR file on the topic
++branch, check the intent level with `aidlc-run autonomy get --intent <intent-id>` and deliver the intent:
++
++- **Level `autonomous`**: run from the topic worktree `aidlc-git publish --intent <intent-id> --confirm`, then
++  `aidlc-git pr merge --intent <intent-id> --confirm`. The main session may run only these two commands for an intent
++  whose target is allowed (not a protected branch other than `target_branch` of `memory-bank/git.yaml`; targets in `main`
++  are refused). Release, hotfix, raw `git push`, `gh pr create`, `gh pr merge`, `glab mr create` and `glab mr merge` stay
++  with the developer at every level.
++- **Below `autonomous` (`supervised` or `assisted`)**: print both commands for the developer and run neither.
++
++On any failure of `publish` or `pr merge` (push refused, MR/PR creation failed, missing suite result, conflict, head
++mismatch, red or pending CI after the wait, remote refusal) stop, pass the failure report of the command to the developer
++and end the intent flow. Do not retry with other flags, do not force-push, rebase, close or edit the MR/PR; the MR/PR
++stays open for the developer.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
+--- a/.specsmd/aidlc/skills/construction/bolt-start.md
++++ b/.specsmd/aidlc/skills/construction/bolt-start.md
+@@ -228,7 +228,10 @@
+    hand-written watcher script to reach a worker. Before each checkpoint, finding disposition, procedural approval,
+    push/MR, spec-wrong, abort or scope decision run `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`
+    (autonomy level per intent): on `ask-human` ask the developer, on `allow` decide by the recommendation and record
+-   the decision with `decided-by: coordinator`, the level and the rule. Push and MR/PR stay human at every level.
++   the decision with `decided-by: coordinator`, the level and the rule. Push, MR/PR creation and merge stay with the
++   developer at every level except the delivery of an intent at level `autonomous`: there only `aidlc-git publish --intent
++   <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` from the main session for an allowed target are
++   delegated (see "Intent delivery" of `.specsmd/aidlc/agents/construction-agent.md`).
+    Workers launched by `aidlc-run` cannot record human or coordinator decisions (`--approved-by`, human-only
+    `aidlc-gate` commands): the coordinator runs the decision command in the bolt worktree.
+ 

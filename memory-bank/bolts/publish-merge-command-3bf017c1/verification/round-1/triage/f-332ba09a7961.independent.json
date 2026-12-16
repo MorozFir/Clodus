@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-332ba09a7961",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/worker-role-refusal.md:22-24",
+      "note": "AC-1 asks only for the aidlc-git tool refusal under isWorkerRole; AC-3 requires that an unset AIDLC_ROLE and AIDLC_ROLE=coordinator are not refused."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/pr.ts:47-49",
+      "note": "pr merge --confirm calls assertNotWorkerRole before openEnvironment, any git or pr_tool call, which meets AC-1."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:37-42",
+      "note": "isWorkerRole treats unset and exact coordinator as non-worker, as AC-3 demands."
+    },
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/unit-brief.md:16-24",
+      "note": "This unit owns only the tool-level part of FR-5."
+    },
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/unit-brief.md:20-24",
+      "note": "The hook rule human-only in git-rules.ts and FR-5 are assigned to unit autonomous-guard."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3081-3092",
+      "note": "publishes() indeed omits pr merge; the file is unchanged by this bolt relative to base_commit 821bc139."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the cited criterion worker-role-refusal#AC-1 requires the hook rule human-only to deny aidlc-git pr merge --confirm. AC-1 asks only for the tool-level refusal, which pr.ts:47-49 performs before any I/O, AC-3 explicitly keeps an unset AIDLC_ROLE and coordinator unrefused, and the hook rule in git-rules.ts belongs to unit autonomous-guard per its brief (lines 20-24) and is untouched by this bolt. The observation about publishes() is accurate but is the scope of FR-5 hook work in another unit, not a defect against this bolt's spec."
+}

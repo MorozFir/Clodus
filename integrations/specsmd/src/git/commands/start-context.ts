@@ -5,6 +5,7 @@ import { formatError } from "../../shared/errors.js";
 import type { Logger } from "../../shared/log.js";
 import { type GitConfig, loadGitConfig } from "../config/config.js";
 import { RefusalError } from "../errors.js";
+import type { PrRunner } from "../finish/delivery-report.js";
 import {
   isStateV2,
   readGitBlock,
@@ -34,8 +35,12 @@ import { repositoryRoot } from "./common.js";
 export interface GitCliDeps {
   /** EN: Orca client; the real client that runs `orca` by default. RU: Клиент Orca; по умолчанию настоящий клиент, запускающий `orca`. */
   readonly orca?: OrcaClient;
-  /** EN: Clock of the git events; the system clock by default. RU: Часы событий git; по умолчанию системные. */
+  /** EN: Clock of the git events and of the CI wait; the system clock by default. RU: Часы событий git и ожидания CI; по умолчанию системные. */
   readonly now?: () => Date;
+  /** EN: Runner of every `pr_tool` call; the real program by default. RU: Исполнитель каждого вызова `pr_tool`; по умолчанию настоящая программа. */
+  readonly prRunner?: PrRunner;
+  /** EN: Pause between two polls of the CI checks; a timer by default. RU: Пауза между двумя опросами проверок CI; по умолчанию таймер. */
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 export interface StartEnvironment {

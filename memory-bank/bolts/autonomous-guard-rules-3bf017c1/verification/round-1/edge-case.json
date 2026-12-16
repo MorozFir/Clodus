@@ -1,0 +1,244 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "821bc13906446fc454f090c90e0e96f2ec4cfc6f",
+  "reviewed_tree": "3a8dc0b39888b036d981ad2d3becc8fd55a37e1f",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+      "verdict": "reviewed",
+      "note": "All paths of invocationOfWords, classifyPublishInvocation, intentForm, intentTarget and decidePublish walked; fail-closed on level, target and git.yaml errors confirmed (try/catch at 330-334, 394-400, 425-435). Stricter than aidlc-git intentTarget (git/commands/topic-file.ts:100-103), which falls back to the project target on an empty value: the policy denies instead, which is fail-closed."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/command-kind.ts",
+      "verdict": "reviewed",
+      "note": "Deletion check: removed gitSubcommand/GIT_VALUE_OPTIONS and pushDecision are re-established in publish-policy.ts (superset of value options); `gh pr create` detection widened from the first two positionals to any position, which only adds denials."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/commands.ts",
+      "verdict": "reviewed",
+      "note": "push-mr branch of runDecideAllowedCommand walked; level null skips it and answers human; a declared procedural kind for a push-mr command is rejected by commandOption."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "reviewed",
+      "note": "Deletion check: removed publishes()/isGhPrCreate are replaced by pushMrOf, which is a superset (classifyPublishInvocation or parsed git sub `push`); the old operandsOf `--` handling vs the new operands filter give the same first operand for every runnable aidlc-git form, since shared/cli.ts resolve() reads the command path only from leading words."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "reviewed",
+      "note": "vars passed through to GitContext; hook-cli.ts:65 always sets vars from process.env, so the worker check is not skipped in the real hook."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "reviewed",
+      "note": "GIT_WORD extended with glab; only widens the ambiguity detection."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/publish-policy.test.ts",
+      "verdict": "reviewed",
+      "note": "Read for intended behavior; no dynamic-word or glab alias cases."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/push-mr-parity.test.ts",
+      "verdict": "reviewed",
+      "note": "Parity table covers level x caller x command x target with plain one-command lines only."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules-autonomous-publish.test.ts",
+      "verdict": "reviewed",
+      "note": "Dynamic --intent values are covered (lines 205-206); dynamic subcommand, action or --confirm words are not."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "push-mr-decision-parity#AC-1",
+      "title": "push-mr classifier treats expanded action or --confirm words as no push-mr command",
+      "claim": "classifyPublishInvocation compares literal words only, so a subcommand, action or --confirm word produced by a shell expansion falls through to `null` and the hook rule human-only lets the command run without any level, caller or target check.",
+      "trigger": "From the main session at level supervised (or from a role run), run `M=merge; aidlc-git pr \"$M\" --intent autonomous-publish-3bf017c1 --confirm`, `aidlc-git publish --intent x \"$C\"` with C=--confirm, `gh pr \"$A\" 12` with A=merge, or `glab mr \"$A\"` with A=create: operands/hostPositional see the word `$M`/`$C`/`$A`, classifyPublishInvocation returns null, pushMrOf returns null (git is null for these tools), checkHumanOnly returns null and checkResolvable returns null because inv.git is null; checkGit answers ALLOW.",
+      "impact": "A push, MR/PR creation or merge runs without the human decision the rule exists for, at every level and for role runs too; only the separate worker-role refusal inside aidlc-git (another bolt) remains for workers, and nothing remains for gh/glab. Severity would rise to high if a coordinator script is shown to build these command lines from variables in normal operation; it is the same fail-open shape the code already closes for the --intent value (AC-5).",
+      "location": {
+        "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+        "line_start": 205,
+        "line_end": 215,
+        "symbol": "classifyPublishInvocation",
+        "snippet": "if (!hasConfirm(args)) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:205-215",
+          "role": "missing-guard",
+          "note": "Guard snippet: before the literal checks, `if (args.some((arg) => DYNAMIC_TEXT.test(arg)) && (tool !== \"aidlc-git\" || [\"publish\", \"pr\"].includes(operands(args)[0] ?? \"\") || operands(args)[0]?.match(DYNAMIC_TEXT))) return <unresolvable push-mr>`; equivalently let checkHumanOnly/checkResolvable deny a gh, glab or aidlc-git invocation whose command path, action or --confirm position holds an expansion."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:157-175",
+          "role": "sink",
+          "note": "hostAction matches only the literal words create/new/merge."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:2065-2068",
+          "role": "missing-guard",
+          "note": "checkResolvable returns null for every non-git tool, so no rule denies dynamic gh/glab/aidlc-git words."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:3118-3121",
+          "role": "sink",
+          "note": "checkHumanOnly returns null when pushMrOf is null."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "push-mr-decision-parity#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\n  'aidlc-git pr \"$M\" --intent autonomous-publish-3bf017c1 --confirm',\n  'aidlc-git publish --intent autonomous-publish-3bf017c1 \"$C\"',\n  'gh pr \"$A\" 12',\n  'glab mr $A',\n])('denies a push-mr command whose action is known only at run time: %s', async (line) => {\n  const root = await project({ level: 'supervised', target: 'dev' });\n  const decision = await checkGit(line, { root, cwd: root, caller: mainCaller });\n  expect(decision.kind).toBe('deny');\n});"
+      },
+      "recommendation": "Treat a gh, glab or aidlc-git invocation whose command path, action or --confirm slot is produced by an expansion as an unreadable push-mr command and deny it in the hook (fail closed), mirroring the --intent handling.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "push-mr-decision-parity#AC-1",
+      "title": "glab mr merge alias `accept` is not classified as push-mr",
+      "claim": "hostAction recognises the create aliases (`create`, `new`) but only the literal `merge` for the merge action, so `glab mr accept` (the glab alias of `mr merge`) is not a push-mr command and the hook allows it.",
+      "trigger": "Main session or role run at any level runs `glab mr accept 42`: hostPositional gives [\"mr\",\"accept\",\"42\"], `accept` is neither in CREATE_ACTIONS nor equal to MERGE_ACTION, classifyPublishInvocation returns null and checkHumanOnly returns null.",
+      "impact": "A merge request is merged without the human decision AC-2 requires for glab mr merge. Real only if the installed glab keeps `accept` as an alias of `mr merge` (not confirmed here, see unknowns); lowered to low if glab has no such alias.",
+      "location": {
+        "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+        "line_start": 170,
+        "line_end": 172,
+        "symbol": "hostAction",
+        "snippet": "if (next === MERGE_ACTION) {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:92-95",
+          "role": "missing-guard",
+          "note": "Guard snippet: `const MERGE_ACTIONS = new Set([\"merge\", \"accept\"]);` (accept only for glab) and `if (MERGE_ACTIONS.has(next)) return \"merge\";`. The comment says the sets hold the actions 'with their aliases', but only the create alias is present."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:198-204",
+          "role": "sink",
+          "note": "glab invocation classified through hostAction only."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.72,
+      "origin": "introduced",
+      "spec_ref": "push-mr-decision-parity#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('classifies the glab merge alias as push-mr', () => {\n  expect(classifyPublishInvocation({ tool: 'glab', args: ['mr', 'accept', '42'] })).toBe('glab mr merge');\n});"
+      },
+      "recommendation": "Classify every alias of the merge actions of gh and glab (at least glab `mr accept`) as the merge command, the same way `new` is treated as create.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "push-mr-decision-parity#AC-3",
+      "title": "decide-allowed delegates lines that the hook denies (cd, assignments)",
+      "claim": "The hook adds line conditions (no prior cd, no assignments, one push-mr command) on top of decidePublish, while runDecideAllowedCommand passes the invocation from classifyCommandLine straight to decidePublish, so the two disagree for the same --command text.",
+      "trigger": "`aidlc-run decide-allowed --intent I --command 'cd /other/tree && aidlc-git publish --intent I --confirm'` or `--command 'GIT_DIR=x aidlc-git publish --intent I --confirm'` at level autonomous with target dev: classifyCommandLine returns a single push-mr decision with the invocation (cd and assignments are ignored), decidePublish allows, the answer is `coordinator`; the hook on the same line returns human-only via lineProblem.",
+      "impact": "The coordinator is told the command is delegated, runs it and is denied by the hook, so it has to re-route to the developer; no unsafe allow results because the hook is stricter. Would be higher if any caller acted on the decide-allowed answer without passing through the hook.",
+      "location": {
+        "file": "integrations/specsmd/src/autonomy/commands.ts",
+        "line_start": 485,
+        "line_end": 490,
+        "symbol": "runDecideAllowedCommand",
+        "snippet": "const published = await decidePublish({"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:3100-3111",
+          "role": "spec",
+          "note": "Hook-only line conditions: count, cwd change, assignments."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/command-kind.ts:145-149",
+          "role": "source",
+          "note": "pushCommand reads simple.words only; cd commands and assignments of the line are not considered."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/commands.ts:479-484",
+          "role": "missing-guard",
+          "note": "Guard: answer human when the --command line holds a cd/pushd/popd before the push-mr command or assignments in front of it, e.g. carry `assignments` and a `cwdChanged` flag on the found decision and reject them here with the hook's lineProblem texts."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.82,
+      "origin": "introduced",
+      "spec_ref": "push-mr-decision-parity#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each(['cd sub && ' + PUBLISH, 'FOO=1 ' + PUBLISH])('decide-allowed and the hook agree on %s', async (line) => {\n  const root = await project({ level: 'autonomous', target: 'dev' });\n  const hook = await checkGit(line, { root, cwd: root, caller: mainCaller });\n  const answer = await decideAllowed(root, ['--intent', INTENT, '--command', line]);\n  expect(answer.decision === 'human').toBe(hook.kind === 'deny');\n});"
+      },
+      "recommendation": "Apply the same line conditions in decide-allowed as in the hook (or move them into the shared predicate) so one --command text gets one answer.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "misleading-error-message",
+      "rule": null,
+      "title": "`--intent --confirm` is reported as --confirm given more than once",
+      "claim": "When `--intent` is directly followed by `--confirm`, the confirm word is consumed as the intent value, confirms stays 0, and the denial says --confirm is given more than once.",
+      "trigger": "`aidlc-git publish --intent --confirm` from the main session: hasConfirm is true, intentForm pushes `--confirm` as the intent, confirms === 0, the branch at line 291 returns '--confirm is given more than once'.",
+      "impact": "The developer or coordinator gets a wrong reason for the denial (the real problem is a missing intent id); the decision itself is correct (deny).",
+      "location": {
+        "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+        "line_start": 291,
+        "line_end": 296,
+        "symbol": "intentForm",
+        "snippet": "reason: \"--confirm is given more than once\","
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:266-268",
+          "role": "source",
+          "note": "--intent takes the next word unconditionally, also an option word."
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:291",
+          "role": "missing-guard",
+          "note": "Guard: `if (confirms === 0) return { ok: false, reason: \"--confirm is missing\" };` before the more-than-once branch, or reject an --intent value starting with `-` as a missing intent id."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "autonomous-publish-allowed#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('names the missing intent id when --intent is followed by --confirm', async () => {\n  const d = await decidePublish({ root, caller: 'main', invocation: { tool: 'aidlc-git', args: ['publish', '--intent', '--confirm'] } });\n  expect(d.allowed).toBe(false);\n  expect(d.reason).not.toContain('more than once');\n});"
+      },
+      "recommendation": "Distinguish zero from several --confirm words and report an option word after --intent as a missing intent id.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the glab version in use keep `accept` as an alias of `glab mr merge` (finding on hostAction)?",
+      "why_unresolved": "Running `glab mr merge --help` is outside the permission profile of this bolt; the alias is taken from glab documentation as remembered, not observed."
+    },
+    {
+      "question": "Launchers that invocationOfWords does not unwrap (`env`, `timeout`, `nice`, `sudo`, `npx`, `xargs`) hide every push-mr command from checkGit, e.g. `env aidlc-git pr merge --intent I --confirm` or `timeout 60 glab mr merge 1` are allowed at any level. The same gap existed for `git push` and `gh pr create` at base_commit (git-rules.ts collect/toolOf), so it predates the change but now also covers the new commands; is it closed by another layer?",
+      "why_unresolved": "bash-rules.ts unwraps these launchers only for aidlc-gate/aidlc-run (LAUNCHER_OPTIONS at 364-430); no equivalent was found for git rules. Exploitability belongs to the security role (overlap noted)."
+    },
+    {
+      "question": "Are push and merge paths outside the seven named commands (`gh api -X PUT repos/.../pulls/N/merge`, `glab api`, gh aliases from `gh alias set`) meant to be covered by kind push-mr?",
+      "why_unresolved": "The story enumerates seven commands only; whether API calls are in scope is a product decision (security overlap)."
+    }
+  ]
+}

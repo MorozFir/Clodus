@@ -85,8 +85,11 @@ aidlc-run cleanup --intent <intent-id>   # when no bolt is left
 5. **Decisions and autonomy**: the autonomy level is set per intent (`aidlc-run autonomy get --intent <intent-id>`).
    Before each checkpoint, disposition, procedural approval, push/MR, spec-wrong, abort or scope decision run
    `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`. On `ask-human` ask the developer; on `allow` decide
-   by the recommendation of the worker and record it with `decided-by: coordinator`, the level and the rule. Push and
-   MR/PR stay human at every level.
+   by the recommendation of the worker and record it with `decided-by: coordinator`, the level and the rule. Push,
+   MR/PR creation and merge stay with the developer at every level except the delivery of an intent at level `autonomous`:
+   there only `aidlc-git publish --intent <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` from the main
+   session for an allowed target are delegated (not a protected branch other than `target_branch`; targets in `main`,
+   release, hotfix, role runs and raw tools stay with the developer).
 6. **Decision commands**: a worker launched by `aidlc-run` cannot record human or coordinator decisions
    (`--approved-by` and the human-only `aidlc-gate` commands are refused for `AIDLC_ROLE=worker` and subagents). The
    coordinator runs the decision command in the bolt worktree after the answer.
@@ -98,6 +101,12 @@ aidlc-run cleanup --intent <intent-id>   # when no bolt is left
 9. **Single review round**: every verified bolt is reviewed once, after the green gate; CP-A, CP-B, gate resumes and
    procedural conflicts are recorded with `--recommendation` (reason `review after bolt end`), so the coordinator expects
    no question during the bolt except CP-C and spec-wrong, scope and abort escalations (see the tdd-verified bolt type).
+10. **Intent delivery**: after the last bolt is integrated and `aidlc-git intent finish` has written the MR/PR file,
+    deliver the intent as described in "Intent delivery". At intent level `autonomous` run
+    `aidlc-git publish --intent <intent-id> --confirm`, then `aidlc-git pr merge --intent <intent-id> --confirm`; below
+    `autonomous` print both commands for the developer and run neither. On any failure stop, pass the failure report to
+    the developer and end the flow; do not retry with other flags, force-push, rebase, close or edit the MR/PR, and the
+    MR/PR stays open.
 
 ### Single bolt (`--bolt-id`)
 
@@ -110,9 +119,43 @@ aidlc-run cleanup --intent <intent-id>   # when no bolt is left
 ```
 
 A single bolt runs through the same `aidlc-run start` / `aidlc-run finish` commands, with the backend printed by
-`start` (`session` by default for a bolt started by hand).
+`start` (`session` by default for a bolt started by hand). When this bolt is the last bolt of its intent, after
+integration and `aidlc-git intent finish` deliver the intent as described in "Intent delivery".
 
 **Note**: Stages, checkpoints, and validation rules come from the bolt type definition.
+
+---
+
+## Intent delivery
+
+After the last bolt of an intent is integrated and `aidlc-git intent finish` has written the MR/PR file on the topic
+branch, check the intent level with `aidlc-run autonomy get --intent <intent-id>` and deliver the intent:
+
+- **Level `autonomous`**: run from the topic worktree `aidlc-git publish --intent <intent-id> --confirm`, then
+  `aidlc-git pr merge --intent <intent-id> --confirm`. The main session may run only these two commands for an intent
+  whose target is allowed (not a protected branch other than `target_branch` of `memory-bank/git.yaml`; targets in `main`
+  are refused). Release, hotfix, raw `git push`, `gh pr create`, `gh pr merge`, `glab mr create` and `glab mr merge` stay
+  with the developer at every level.
+- **Below `autonomous` (`supervised` or `assisted`)**: print both commands for the developer and run neither.
+
+On any failure of `publish` or `pr merge` (push refused, MR/PR creation failed, missing suite result, conflict, head
+mismatch, red or pending CI after the wait, remote refusal) stop, pass the failure report of the command to the developer
+and end the intent flow. Do not retry with other flags, do not force-push, rebase, close or edit the MR/PR; the MR/PR
+stays open for the developer.
+
+---
+
+## Verifier Selection
+
+The verifier roles of a `tdd-verified-construction-bolt` are chosen by the developer, at every autonomy level including
+`autonomous`; the coordinator and workers never choose them.
+
+When such a bolt is added to the plan or split off during construction (for example a hardening bolt split at CP-C, or
+a bolt created by `bolt-replan`), ask the developer the multi-select question of `bolt-plan` step 7.1 before
+`aidlc-run start`: the registered roles of `memory-bank/verification.yaml`, the roles of `required_roles` mandatory and
+`default_roles` as the suggestion. Write `verification.roles` and `verification.roles_selected_by: <developer name>`
+into `bolt.md`. `aidlc-gate init` and `aidlc-run start` refuse the bolt while the selection is missing or invalid;
+there is no fallback to `default_roles`.
 
 ---
 

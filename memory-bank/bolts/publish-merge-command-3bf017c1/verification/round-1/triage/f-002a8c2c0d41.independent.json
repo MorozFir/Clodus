@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-002a8c2c0d41",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:540-549", "note": "After the list call finds one MR/PR its URL is known, then git ls-remote runs and can throw ToolReadError." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:466-472", "note": "ciGate calls readChecks after the MR/PR was found; a failed checks call throws ToolReadError." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:607-618", "note": "readFailure builds the DeliveryStepError report without a url field." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:634-639", "note": "ToolReadError from evaluate is turned into the readFailure report." },
+    { "ref": "integrations/specsmd/src/git/finish/delivery-report.ts:61", "note": "The report prints `MR/PR: none` when url is absent." },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:22", "note": "AC-1 asks for the MR/PR URL when it exists." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a read failure after the one open MR/PR was found prints its URL on the `MR/PR:` report line. readFailure (pr-merge.ts:607-618) passes no url, so a ToolReadError from ls-remote (547) or readChecks (466) reaches formatDeliveryReport, which prints `MR/PR: none` (delivery-report.ts:61). The URL does appear inside the passed `MR/PR` condition in the `finished:` line (pr-merge.ts:540-543), so the harm is a contradictory, misleading report line against AC-1 rather than a lost URL, which fits the reported low severity."
+}

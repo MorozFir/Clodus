@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-a816bb4dc52c",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:255-259", "note": "glab checks call is `glab ci get --branch <topic> --output json`; no pipeline id or SHA is passed" },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:310-337", "note": "readChecks takes only raw.jobs and reads name/status per job; the pipeline sha in the output is never read or compared" },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:458-496", "note": "ciGate passes on a non-empty job list with no failing/pending entry; request.head is not used here" },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:544-565", "note": "head precondition pins the remote branch tip to the MR head, so the gate is stale only if glab resolves the branch to a pipeline other than the tip commit's" },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:286-299", "note": "GITLAB_OK = manual, classified as ok for glab" },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-ci-gate.md:25", "note": "AC-4: no checks with require_ci true stops the merge" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the glab CI gate can accept a passing pipeline of an earlier commit when the MR head commit has none. The code confirms the gate never compares the pipeline SHA with request.head (pr-merge.ts:255-259, 310-337, 458-496), but the head check at 544-565 makes the branch tip equal the MR head. So the gate is stale only if `glab ci get --branch` returns the latest pipeline by ref and not the last pipeline of the tip commit, and that is glab/GitLab behavior outside the repository. A repro needs a GitLab project, or a recorded glab response, where the branch tip has no pipeline (for example a `[ci skip]` push) and an earlier commit has a passing one: it should show `aidlc-git` pr-merge with require_ci true either fails CI checks or passes on the stale jobs."
+}

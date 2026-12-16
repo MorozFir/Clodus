@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-07aed9186415",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:119-149", "note": "The list call filters only by branch names (--head/--base, --source-branch/--target-branch) and requests no head-repository field (json fields number,url,headRefOid,mergeable)." },
+    { "ref": "integrations/specsmd/src/git/commands/publish.ts:330-348", "note": "publish takes open[0] as the existing MR/PR with no head SHA or repository check and skips the create step." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:529-565", "note": "pr merge requires exactly one listed MR/PR whose head equals the local and remote topic tip." },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:237-253", "note": "The merge call is pinned to that head SHA (--match-head-commit / --sha), so a fork PR could only merge the already verified commit." },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:24", "note": "AC-3 speaks of an open MR/PR from topic to target, i.e. the own topic branch." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `gh pr list --head <topic>` and `glab mr list --source-branch <topic>` also return MR/PRs whose head branch of that name lives in a fork, since the code filters by branch name only and reads no head-repository field. The repository code (pr-merge.ts:119-149, publish.ts:330-348) shows no own-repository check, but the filtering is done inside the external gh/glab binaries and the forge API, which are not in the repository and cannot be read here; the merge path is additionally pinned to the verified head SHA, so the residual effect there is merging the same commit through a foreign MR/PR. A repro must run real gh (and glab) against a repository where a fork opens a PR from a branch named like the topic branch to the target, and show whether `openListArgv` output contains that PR, which would make publish skip creation and report the fork URL."
+}

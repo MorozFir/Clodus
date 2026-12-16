@@ -70,7 +70,7 @@ ${extra}`;
 function defaultSkipPatterns(): readonly string[] {
   const effective = resolveEffectiveConfig(
     parseVerificationConfig(profileYaml("")),
-    { cwd: makeTempDir("aidlc-skip-cwd-") },
+    { cwd: makeTempDir("aidlc-skip-cwd-"), requireSelection: false },
   );
   return effective.profile_config.skip_patterns;
 }

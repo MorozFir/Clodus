@@ -33,14 +33,18 @@ export interface CommitRules {
 }
 
 /**
- * EN: Size limits of the generated MR/PR body of the `merge_request:` section.
- * RU: Ограничения размера создаваемого тела MR/PR из секции `merge_request:`.
+ * EN: Size limits of the generated MR/PR body and the CI gate of `pr merge` of the `merge_request:` section.
+ * RU: Ограничения размера создаваемого тела MR/PR и шлюз CI команды `pr merge` из секции `merge_request:`.
  */
 export interface MergeRequestRules {
   /** EN: Maximum body length in UTF-16 code units. RU: Максимальная длина тела в единицах UTF-16. */
   readonly body_max_length: number;
   /** EN: A module with more files is listed as counts per status. RU: Модуль с большим числом файлов выводится как количества по статусам. */
   readonly module_files_threshold: number;
+  /** EN: An MR/PR without CI checks is not merged when true. RU: MR/PR без проверок CI не сливается, если true. */
+  readonly require_ci: boolean;
+  /** EN: Longest wait for pending CI checks, in milliseconds. RU: Наибольшее ожидание незавершенных проверок CI в миллисекундах. */
+  readonly ci_wait_ms: number;
 }
 
 /**
@@ -133,6 +137,8 @@ export const DEFAULT_GIT_CONFIG: GitConfig = {
   merge_request: {
     body_max_length: 65536,
     module_files_threshold: 20,
+    require_ci: true,
+    ci_wait_ms: 1_800_000,
   },
   suite: {
     commands: [
@@ -428,11 +434,26 @@ function validateMergeRequest(raw: unknown, issues: Issues): MergeRequestRules {
   }
   checkUnknownKeys(
     raw,
-    ["body_max_length", "module_files_threshold"],
+    ["body_max_length", "module_files_threshold", "require_ci", "ci_wait_ms"],
     "merge_request.",
     issues,
   );
+  let requireCi = defaults.require_ci;
+  const rawRequireCi = raw["require_ci"];
+  if (typeof rawRequireCi === "boolean") {
+    requireCi = rawRequireCi;
+  } else if (rawRequireCi !== undefined) {
+    issues.add("merge_request.require_ci", "must be a boolean");
+  }
   return {
+    require_ci: requireCi,
+    ci_wait_ms: pickPositiveInteger(
+      raw,
+      "ci_wait_ms",
+      "merge_request.",
+      issues,
+      defaults.ci_wait_ms,
+    ),
     body_max_length: pickPositiveInteger(
       raw,
       "body_max_length",

@@ -276,6 +276,9 @@ export async function runStatus(
     ...change,
     ...decisionMarkOf(change),
   }));
+  // EN: Snapshots written before the selector was recorded print the roles alone.
+  // RU: Снимки, записанные до появления выбравшего, выводят только роли.
+  const selector = state.config.verifiers?.roles_selected_by;
   return reply(ctx, state, "status", {
     next: nextCommand(state, stall),
     result: {
@@ -287,6 +290,7 @@ export async function runStatus(
         : { extra_rounds_used: extraRoundsUsed(state) }),
       limits: limitsOf(state),
       verifiers: [...selectedRolesOf(state.config)],
+      ...(selector === undefined ? {} : { roles_selected_by: selector }),
       budget_history: budgetHistory,
       selected_for_fix: state.selected_for_fix ?? [],
       lock_epoch: state.lock_epoch,
@@ -300,7 +304,7 @@ export async function runStatus(
       `round: ${String(state.round)}`,
       `open load-bearing: ${String(sets.loadBearing.length)}`,
       `open conflicts: ${String(open)}`,
-      `verifiers: ${selectedRolesOf(state.config).join(", ")}`,
+      `verifiers: ${selectedRolesOf(state.config).join(", ")}${selector === undefined ? "" : ` (selected by ${selector})`}`,
       ...(stall === null ? [] : [`advanceable: ${stall.reason}`]),
       ...budgetLines(state),
     ],

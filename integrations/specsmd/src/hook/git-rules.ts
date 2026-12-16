@@ -16,6 +16,18 @@ import {
 } from "../git/config/config.js";
 import { classifyBranchName } from "../git/rules/branch-names.js";
 import { validateCommitMessage } from "../git/rules/commit-message.js";
+import { isWorkerRole } from "../gate/loop/worker-role.js";
+import {
+  AIDLC_GIT_WORD,
+  classifyPublishInvocation,
+  decidePublish,
+  invocationOfWords,
+  isStaticPath,
+  publishLineProblem,
+  workingDirectories,
+  type PublishCaller,
+  type PushMrCommand,
+} from "../autonomy/publish-policy.js";
 import type { Caller } from "./path-rules.js";
 import { parseCommandLineOrdered, type SimpleCommand } from "./shell.js";
 import { ALLOW, deny, type Decision } from "./types.js";
@@ -24,6 +36,9 @@ export interface GitContext {
   readonly root: string;
   readonly cwd: string;
   readonly caller: Caller;
+  // EN: Environment of the hook process (`AIDLC_ROLE`); absent means no role variable is set.
+  // RU: Окружение процесса хука (`AIDLC_ROLE`); отсутствие означает, что переменная роли не задана.
+  readonly vars?: Readonly<Record<string, string | undefined>>;
 }
 
 type RuleId =
@@ -38,8 +53,6 @@ type RuleId =
 
 const GIT_TIMEOUT_MS = 5000;
 const MAX_MESSAGE_FILE_BYTES = 1024 * 1024;
-const AIDLC_GIT_WORD = /^aidlc-git(?:\.js|\.ts)?$/;
-const NODE_WORDS = new Set(["node", "nodejs"]);
 const DYNAMIC_TEXT = /[$`]/;
 const BRANCH_PREFIX = "refs/heads/";
 
@@ -445,11 +458,11 @@ function lex(text: string): Lexed {
 }
 
 // ---------------------------------------------------------------------------
-// EN: Invocations of git, gh and aidlc-git found in the parsed line.
-// RU: Вызовы git, gh и aidlc-git, найденные в разобранной строке.
+// EN: Invocations of git, gh, glab and aidlc-git found in the parsed line.
+// RU: Вызовы git, gh, glab и aidlc-git, найденные в разобранной строке.
 // ---------------------------------------------------------------------------
 
-type Tool = "git" | "gh" | "aidlc-git";
+type Tool = "git" | "gh" | "glab" | "aidlc-git";
 
 interface GitCall {
   readonly sub: string;
@@ -601,58 +614,14 @@ function parseGitCall(args: readonly string[]): GitCall {
   };
 }
 
+// EN: The tool of a simple command, read with the launcher forms of the push-mr predicate (`invocationOfWords`), so the
+// EN: hook and `aidlc-run decide-allowed` recognise the same invocations.
+// RU: Инструмент простой команды, читаемый с формами запуска предиката push-mr (`invocationOfWords`), чтобы хук и
+// RU: `aidlc-run decide-allowed` распознавали одни и те же вызовы.
 function toolOf(
   words: readonly string[],
 ): { tool: Tool; args: readonly string[] } | null {
-  const first = baseName(words[0] ?? "");
-  if (first === "git" || first === "gh") {
-    return { tool: first, args: words.slice(1) };
-  }
-  if (AIDLC_GIT_WORD.test(first)) {
-    return { tool: "aidlc-git", args: words.slice(1) };
-  }
-  if (NODE_WORDS.has(first) && AIDLC_GIT_WORD.test(baseName(words[1] ?? ""))) {
-    return { tool: "aidlc-git", args: words.slice(2) };
-  }
-  return null;
-}
-
-// EN: A `cd` target whose value is known before the shell runs: no expansion, no `~`, no `-`, no glob.
-// RU: Цель `cd`, значение которой известно до запуска оболочки: без подстановок, без `~`, без `-`, без шаблонов.
-const isStaticPath = (target: string): boolean =>
-  !/^(?:-$|~|\+[0-9])/.test(target) && !/[$`*?[\]{}\\]/.test(target);
-
-// EN: Working directory after `cd`, `pushd` or `popd`; `null` when it is unknown.
-// RU: Рабочий каталог после `cd`, `pushd` или `popd`; `null`, если он неизвестен.
-function nextDirectory(
-  cwd: string | null,
-  words: readonly string[],
-): string | null {
-  if (words[0] === "popd") {
-    return null;
-  }
-  const args = words.slice(1);
-  let position = 0;
-  while (position < args.length) {
-    const arg = args[position] ?? "";
-    if (arg === "--") {
-      position += 1;
-      break;
-    }
-    if (arg.startsWith("-") && arg !== "-") {
-      position += 1;
-    } else {
-      break;
-    }
-  }
-  const target = args[position];
-  if (target === undefined || !isStaticPath(target)) {
-    return null;
-  }
-  if (isAbsolute(target)) {
-    return target;
-  }
-  return cwd === null ? null : resolve(cwd, target);
+  return invocationOfWords(words);
 }
 
 function repositoryDir(
@@ -688,30 +657,13 @@ function collect(
   start: string,
 ): Invocation[] {
   const found: Invocation[] = [];
-  let cwd: string | null = start;
-  // EN: Scopes entered so far with the directory to restore when a scope ends: a `cd` inside a subshell, a pipeline
-  // EN: element or a background list does not change the directory of the commands after it.
-  // RU: Открытые области с каталогом, который восстанавливается при выходе: `cd` внутри подоболочки, элемента конвейера
-  // RU: или фонового списка не меняет каталог последующих команд.
-  const scopes: { id: number; saved: string | null }[] = [];
+  // EN: Directory of each command, tracked as `decide-allowed` tracks it (`workingDirectories`).
+  // RU: Каталог каждой команды, отслеживаемый так же, как в `decide-allowed` (`workingDirectories`).
+  const dirs = workingDirectories(commands, start);
   for (const [index, command] of commands.entries()) {
-    const wanted = command.frames ?? [];
-    for (;;) {
-      const top = scopes[scopes.length - 1];
-      if (top === undefined || wanted.includes(top.id)) {
-        break;
-      }
-      cwd = top.saved;
-      scopes.pop();
-    }
-    for (const id of wanted) {
-      if (!scopes.some((scope) => scope.id === id)) {
-        scopes.push({ id, saved: cwd });
-      }
-    }
+    const cwd = dirs[index] ?? null;
     const first = command.words[0];
     if (first === "cd" || first === "pushd" || first === "popd") {
-      cwd = nextDirectory(cwd, command.words);
       continue;
     }
     const tool = toolOf(command.words);
@@ -923,16 +875,17 @@ function changesBranch(git: GitCall): boolean {
   );
 }
 
-// EN: `gh pr checkout` switches to a branch whose name the line does not give.
-// RU: `gh pr checkout` переключает на ветку, имя которой в строке не указано.
+// EN: `gh pr checkout` and `glab mr checkout` switch to a branch whose name the line does not give.
+// RU: `gh pr checkout` и `glab mr checkout` переключают на ветку, имя которой в строке не указано.
 function ghSwitches(inv: Invocation): boolean {
-  if (inv.tool !== "gh") {
+  if (inv.tool !== "gh" && inv.tool !== "glab") {
     return false;
   }
+  const group = inv.tool === "gh" ? "pr" : "mr";
   const positional = ghPositional(inv.args);
   return positional.some(
     (word, at) =>
-      word === "pr" &&
+      word === group &&
       (positional[at + 1] === "checkout" || positional[at + 1] === "co"),
   );
 }
@@ -3052,8 +3005,8 @@ function checkHooksConfig(run: Run, inv: Invocation): Decision | null {
 // EN: Rule human-only.  RU: Правило human-only.
 // ---------------------------------------------------------------------------
 
-// EN: `gh pr create`, global options skipped (`-R <repo>` takes a value).
-// RU: `gh pr create`, глобальные опции пропускаются (`-R <repo>` принимает значение).
+// EN: Positional words of `gh` / `glab`, global options skipped (`-R <repo>` takes a value).
+// RU: Позиционные слова `gh` / `glab`, глобальные опции пропускаются (`-R <repo>` принимает значение).
 function ghPositional(args: readonly string[]): string[] {
   const positional: string[] = [];
   for (let position = 0; position < args.length; position += 1) {
@@ -3067,44 +3020,76 @@ function ghPositional(args: readonly string[]): string[] {
   return positional;
 }
 
-function isGhPrCreate(args: readonly string[]): boolean {
-  const positional = ghPositional(args);
-  // EN: Any position: the value of an unknown global option may precede `pr`.
-  // RU: Любая позиция: значение неизвестной глобальной опции может стоять перед `pr`.
-  return positional.some(
-    (word, at) =>
-      word === "pr" &&
-      (positional[at + 1] === "create" || positional[at + 1] === "new"),
-  );
-}
-
-function publishes(inv: Invocation): boolean {
-  if (inv.tool === "git") {
-    return inv.git?.sub === "push";
-  }
-  if (inv.tool === "gh") {
-    return isGhPrCreate(inv.args);
-  }
+// EN: Push-mr command of an invocation (`classifyPublishInvocation`); a git call whose parsed subcommand is `push` is one
+// EN: as well.
+// RU: Команда push-mr вызова (`classifyPublishInvocation`); вызов git, разобранная подкоманда которого `push`, - тоже.
+function pushMrOf(inv: Invocation): PushMrCommand | null {
   return (
-    operandsOf(inv.args)[0] === "publish" &&
-    inv.args.some((arg) => arg === "--confirm" || arg.startsWith("--confirm="))
+    classifyPublishInvocation({ tool: inv.tool, args: inv.args }) ??
+    (inv.git?.sub === "push" ? "git push" : null)
   );
 }
 
-function checkHumanOnly(run: Run, inv: Invocation): Decision | null {
-  if (!publishes(inv)) {
+// EN: Caller of the push-mr predicate: a role run (`agentId`), a hook process under a worker `AIDLC_ROLE`, or the main
+// EN: session.
+// RU: Вызывающий для предиката push-mr: запуск роли (`agentId`), процесс хука под ролью рабочего `AIDLC_ROLE` или
+// RU: основная сессия.
+function publishCaller(run: Run): PublishCaller {
+  if (run.caller.agentId !== undefined) {
+    return "role";
+  }
+  return isWorkerRole(run.ctx.vars) ? "worker" : "main";
+}
+
+// EN: Line condition of a delegated command (`publishLineProblem`, shared with `decide-allowed`), measured from the
+// EN: working directory of the hook call.
+// RU: Условие строки для делегированной команды (`publishLineProblem`, общее с `decide-allowed`), отсчитываемое от
+// RU: рабочего каталога вызова хука.
+function lineProblem(run: Run, inv: Invocation, count: number): string | null {
+  return publishLineProblem({
+    count,
+    cwd: inv.cwd,
+    start: run.ctx.cwd,
+    assignments: inv.command.assignments,
+  });
+}
+
+async function checkHumanOnly(
+  run: Run,
+  inv: Invocation,
+  count: number,
+): Promise<Decision | null> {
+  const name = pushMrOf(inv);
+  if (name === null) {
+    return null;
+  }
+  const caller = publishCaller(run);
+  const decision = await decidePublish({
+    root: run.ctx.root,
+    caller,
+    invocation: { tool: inv.tool, args: inv.args },
+  });
+  const problem = decision.allowed ? lineProblem(run, inv, count) : null;
+  if (decision.allowed && problem === null) {
     return null;
   }
   const command = shown(inv.command.words);
-  return run.caller.agentId !== undefined
-    ? denial(
-        "human-only",
-        `${command} publishes to the remote; a role run does not run it, the developer runs it from the main session`,
-      )
-    : denial(
-        "human-only",
-        `${command} publishes to the remote and only the developer runs it; ask the developer to run it: ! ${command}`,
-      );
+  if (caller !== "main") {
+    return denial(
+      "human-only",
+      `${command} publishes to the remote; a role run does not run it, the developer runs it from the main session`,
+    );
+  }
+  const text = `${command} publishes to the remote and only the developer runs it; ask the developer to run it: ! ${command}`;
+  // EN: The two aidlc-git commands may be delegated, so their denial says why they are not here.
+  // RU: Две команды aidlc-git могут быть делегированы, поэтому отказ для них объясняет, почему здесь это не так.
+  const delegable =
+    name === "aidlc-git publish --confirm" ||
+    name === "aidlc-git pr merge --confirm";
+  return denial(
+    "human-only",
+    delegable ? `${text} (${problem ?? decision.reason})` : text,
+  );
 }
 
 /**
@@ -3151,6 +3136,9 @@ export async function checkGit(
     effective: undefined,
   };
   await trackSwitches(run, invocations);
+  const pushMrCount = invocations.filter(
+    (inv) => pushMrOf(inv) !== null,
+  ).length;
   const rules: ((
     inv: Invocation,
   ) => Decision | null | Promise<Decision | null>)[] = [
@@ -3161,7 +3149,7 @@ export async function checkGit(
     (inv) => checkBoltMerge(run, inv),
     (inv) => checkCommitMessage(run, inv),
     (inv) => checkHooksConfig(run, inv),
-    (inv) => checkHumanOnly(run, inv),
+    (inv) => checkHumanOnly(run, inv, pushMrCount),
   ];
   for (const rule of rules) {
     for (const inv of invocations) {

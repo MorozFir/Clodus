@@ -142,9 +142,11 @@ export function completionCommand(root: string, bolt: string): string {
 // RU: Инструменты без аргумента пути, которые использует рабочий.
 const PLAIN_TOOLS = ["Read", "Glob", "Grep", "Agent", "TodoWrite"] as const;
 
-// EN: Tools whose path rules allow or deny writes.
-// RU: Инструменты, чьи правила путей разрешают или запрещают запись.
-const WRITE_TOOLS = ["Edit", "Write"] as const;
+// EN: Tools whose path rules allow or deny writes: only `Edit`, because the client reports `Write(...)` path rules as
+// EN: never matching; the hook matches every write tool against the `Edit(...)` rules.
+// RU: Инструменты, чьи правила путей разрешают или запрещают запись: только `Edit`, потому что клиент сообщает о
+// RU: правилах пути `Write(...)` как никогда не совпадающих; хук сопоставляет все инструменты записи с правилами `Edit(...)`.
+const WRITE_TOOLS = ["Edit"] as const;
 
 // EN: Gate-owned files of the bolt `verification/` directory; the round reports of the roles stay writable.
 // RU: Принадлежащие воротам файлы каталога `verification/` болта; отчеты ролей по раундам остаются доступными для записи.
@@ -226,7 +228,13 @@ async function verificationCommands(
   if (!existsSync(join(root, "memory-bank", "verification.yaml"))) {
     return [];
   }
-  const config = await loadEffectiveConfig({ cwd: root, bolt });
+  // EN: Only the profile commands are used; bolts that never run `gate init` need no verifier selection.
+  // RU: Нужны только команды профиля; болтам без `gate init` выбор верификаторов не требуется.
+  const config = await loadEffectiveConfig({
+    cwd: root,
+    bolt,
+    requireSelection: false,
+  });
   return unique(
     Object.values(config.profile_config.commands)
       .filter((argv): argv is readonly string[] => Array.isArray(argv))

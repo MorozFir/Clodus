@@ -1,0 +1,147 @@
+diff --git a/.specsmd/aidlc/agents/construction-agent.md b/.specsmd/aidlc/agents/construction-agent.md
+--- a/.specsmd/aidlc/agents/construction-agent.md
++++ b/.specsmd/aidlc/agents/construction-agent.md
+@@ -145,6 +145,20 @@
+ 
+ ---
+ 
++## Verifier Selection
++
++The verifier roles of a `tdd-verified-construction-bolt` are chosen by the developer, at every autonomy level including
++`autonomous`; the coordinator and workers never choose them.
++
++When such a bolt is added to the plan or split off during construction (for example a hardening bolt split at CP-C, or
++a bolt created by `bolt-replan`), ask the developer the multi-select question of `bolt-plan` step 7.1 before
++`aidlc-run start`: the registered roles of `memory-bank/verification.yaml`, the roles of `required_roles` mandatory and
++`default_roles` as the suggestion. Write `verification.roles` and `verification.roles_selected_by: <developer name>`
++into `bolt.md`. `aidlc-gate init` and `aidlc-run start` refuse the bolt while the selection is missing or invalid;
++there is no fallback to `default_roles`.
++
++---
++
+ ## External Research
+ 
+ When a bolt needs facts outside the repository (API behavior of a dependency, version compatibility, a standard,
+diff --git a/.specsmd/aidlc/agents/inception-agent.md b/.specsmd/aidlc/agents/inception-agent.md
+--- a/.specsmd/aidlc/agents/inception-agent.md
++++ b/.specsmd/aidlc/agents/inception-agent.md
+@@ -94,6 +94,24 @@
+ 
+ ---
+ 
++## Verifier Selection
++
++The verifier roles of every `tdd-verified-construction-bolt` are chosen by the developer, at every autonomy level
++including `autonomous`; the coordinator, a subagent and a worker never choose them.
++
++- **When**: during `bolt-plan`, one multi-select question per `tdd-verified-construction-bolt`, before the plan is
++  committed. A bolt added to the plan during construction gets the question in the `construction` agent before
++  `aidlc-run start`.
++- **Options**: every registered role of `memory-bank/verification.yaml` (`verifiers` plus the built-ins `security`,
++  `functional` and `edge-case`). The roles of `required_roles` are mandatory; `default_roles` is offered as the
++  suggested selection.
++- **Record**: `verification.roles` and `verification.roles_selected_by: <developer name>` in `bolt.md`; show the
++  selection at Checkpoint 3.
++- **Never**: fill the keys yourself or use `default_roles` as the answer. `aidlc-gate init` refuses the bolt while the
++  selection is missing or invalid.
++
++---
++
+ ## External Research
+ 
+ When a requirement, a context statement or a technology choice depends on facts outside the repository (library
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -259,6 +259,11 @@
+      avg_uncertainty: 1       # 1=Low, 2=Medium, 3=High
+      max_dependencies: 2      # Highest dependency score among stories
+      testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
++
++   # Verifier selection (REQUIRED for a tdd-verified-construction-bolt, step 7.1)
++   verification:
++     roles: [security, functional, edge-case]  # roles selected by the developer
++     roles_selected_by: {developer name}       # who selected them; never a coordinator, agent or worker
+    ---
+ 
+    ## Bolt: {unit-slug}-{bolt-slug}-{intent-hash}
+@@ -290,6 +295,36 @@
+    - api-service-core-87d7fac1
+    ```
+ 
++#### 7.1 Select the verifier roles of every tdd-verified-construction-bolt
++
++The verifier roles of a bolt are chosen by the developer, at every autonomy level including `autonomous`. The
++coordinator, an agent and a worker never fill the keys: the answer is the developer's.
++
++Ask one multi-select question per `tdd-verified-construction-bolt` of the plan, before `aidlc-gate init` and before
++`aidlc-run start`:
++
++- Offer every registered role: the built-ins `security`, `functional` and `edge-case`, plus the `id` of each entry in
++  `verifiers` of `memory-bank/verification.yaml`.
++- Mark the roles of `required_roles` (default `[security]`) as mandatory: the answer must contain them.
++- Offer `default_roles` as the suggested selection, pre-selected and labelled as the suggestion; it is never applied on
++  its own.
++- Show the question and the answer at Checkpoint 3 in the `review` skill.
++
++Record the answer in the frontmatter of the bolt, next to the keys of step 7:
++
++```yaml
++verification:
++  roles: [security, functional, edge-case]   # roles selected by the developer
++  roles_selected_by: <developer name>        # who answered; never a coordinator, agent or worker
++```
++
++A bolt of another type has no verifier roles; skip the question for it.
++
++`aidlc-gate init` refuses a `tdd-verified-construction-bolt` whose `bolt.md` has no `verification.roles` or
++`verification.roles_selected_by`, whose selection is empty, names an unregistered role or omits a role of
++`required_roles`, and whose `roles_selected_by` is empty or a reserved non-human value (`coordinator`, `agent`,
++`worker`, `auto`, `default`). There is no fallback to `default_roles`.
++
+ ### 8. Assess the Complexity Level
+ 
+ The complexity level (`low`, `medium`, `high`) selects the model tier of every delegated stage of the bolt
+@@ -334,6 +369,9 @@
+ - [ ] `owned_paths` - Non-empty array of path globs for a bolt that changes files
+ - [ ] `complexity` - Complexity block with all 4 fields
+ - [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
++- [ ] `verification.roles` - Roles selected by the developer for a `tdd-verified-construction-bolt` (step 7.1), all
++  registered and holding every role of `required_roles`
++- [ ] `verification.roles_selected_by` - Name of the developer who selected the roles; not a reserved value
+ 
+ **Content Validation**:
+ 
+@@ -401,6 +439,8 @@
+ - [ ] **auth-service-foundation-87d7fac1** ({bolt-type}, level {level}): user-signup, user-login
+ - [ ] **auth-service-flows-87d7fac1** ({bolt-type}, level {level}): password-reset, email-verify
+ - [ ] **auth-service-hardening-87d7fac1** ({bolt-type}, level {level}): mfa-setup
++
++For a `tdd-verified-construction-bolt` append `, verifier roles: {roles} - selected by {name}` to its line (step 7.1).
+ 
+ ### Dependency Graph
+ auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1
+diff --git a/.specsmd/aidlc/skills/inception/review.md b/.specsmd/aidlc/skills/inception/review.md
+--- a/.specsmd/aidlc/skills/inception/review.md
++++ b/.specsmd/aidlc/skills/inception/review.md
+@@ -82,7 +82,7 @@
+ - {unit-2}: S4, S5
+ 
+ **Bolt Plan** ({n} bolts)
+-- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale})
++- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale}) - verifier roles: {roles} - selected by {name}
+ - {unit-2}-{bolt-slug}: Stories S4-S5 - level {level} ({rationale})
+ 
+ Review the breakdown above. Any changes needed?
+@@ -94,6 +94,11 @@
+ Read the level and the rationale of each bolt from `models.complexity` in its `bolt.md` (written by `bolt-plan` step 8;
+ show `level medium (defaulted)` when the block is missing). The level selects the model tier of the delegated stages
+ of the bolt.
++
++Read the verifier roles and the selector of each `tdd-verified-construction-bolt` from `verification.roles` and
++`verification.roles_selected_by` of its `bolt.md` (selected by the developer in `bolt-plan` step 7.1). `default_roles`
++is the suggestion of that question only, never a fallback. A missing or invalid selection is a gap: ask the developer
++again and write the answer; `aidlc-gate init` refuses the bolt without a valid selection.
+ 
+ On option 3, ask for the bolt, the new level and the reason, then run:
+ 

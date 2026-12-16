@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-6f879847bc40",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:94-95", "note": "CREATE_ACTIONS holds create and new; the merge action is only the literal merge." },
+    { "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:157-175", "note": "hostAction returns null for `mr accept`, since accept is neither in CREATE_ACTIONS nor equal to MERGE_ACTION." },
+    { "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:198-204", "note": "classifyPublishInvocation returns null for glab when hostAction is null." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3078-3083", "note": "pushMrOf falls back only to git push, so glab mr accept yields null." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3113-3121", "note": "checkHumanOnly returns null (no denial) when pushMrOf is null." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3198-3218", "note": "No other git rule handles a glab merge action, so the line ends in ALLOW." },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md:22", "note": "AC-1 requires push-mr to cover glab mr merge." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether `glab mr accept` is the same command as `glab mr merge`, which AC-1 requires to be push-mr. The code shows that `glab mr accept 42` is not classified (hostAction matches only the literal merge, publish-policy.ts:170-172) and that checkHumanOnly and the remaining git rules then allow the line (git-rules.ts:3118-3121, 3218). Whether this is an AC-1 gap depends only on the installed glab registering accept as an alias of mr merge; glab's source is not in the repository, so the code here cannot settle that. A repro needs to show that `glab mr merge --help` lists accept under Aliases, and that the hook denies `glab mr accept 42` from the main session with rule human-only, the same as `glab mr merge 42`."
+}

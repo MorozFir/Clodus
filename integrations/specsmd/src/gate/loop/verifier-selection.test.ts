@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
+import { GATE_EXIT } from "../../shared/exit-codes.js";
 import { cleanupTempDirs, writeFiles } from "../../shared/test-helpers.js";
 import { BOLT, Project } from "./test-helpers.js";
 
@@ -22,12 +23,12 @@ const PERF = {
 };
 const BOLT_FILE = `memory-bank/bolts/${BOLT}/bolt.md`;
 
-// EN: Adds keys to `memory-bank/verification.yaml` and an optional `verification.roles` to `bolt.md` before `init`.
-// RU: Добавляет ключи в `memory-bank/verification.yaml` и необязательный `verification.roles` в `bolt.md` до `init`.
+// EN: Adds keys to `memory-bank/verification.yaml` and sets the selection of `bolt.md` before `init`.
+// RU: Добавляет ключи в `memory-bank/verification.yaml` и задает выбор ролей в `bolt.md` до `init`.
 function prepare(
   project: Project,
   extra: Record<string, unknown> = {},
-  roles?: readonly string[],
+  roles: readonly string[] = ["security", "functional", "edge-case"],
 ): void {
   const file = join(project.root, "memory-bank/verification.yaml");
   const config = parse(readFileSync(file, "utf8")) as Record<string, unknown>;
@@ -35,11 +36,19 @@ function prepare(
   setRoles(project, roles);
 }
 
-function setRoles(project: Project, roles?: readonly string[]): void {
+function setRoles(
+  project: Project,
+  roles?: readonly string[],
+  selector: string | null = "Test Developer",
+): void {
+  const lines = [
+    ...(roles === undefined ? [] : [`  roles: [${roles.join(", ")}]`]),
+    ...(selector === null
+      ? []
+      : [`  roles_selected_by: ${JSON.stringify(selector)}`]),
+  ];
   const verification =
-    roles === undefined
-      ? ""
-      : `verification:\n  roles: [${roles.join(", ")}]\n`;
+    lines.length === 0 ? "" : `verification:\n${lines.join("\n")}\n`;
   writeFileSync(
     join(project.root, BOLT_FILE),
     `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${verification}---\n\n# Bolt\n`,
@@ -51,7 +60,7 @@ function selected(project: Project): readonly string[] | undefined {
 }
 
 describe("init (verifier-selection AC-2, AC-3, AC-4)", () => {
-  it("snapshots the three built-in roles by default and lists them in status", async () => {
+  it("snapshots the selected built-in roles and lists them in status", async () => {
     const project = new Project();
     const init = await project.must("init", "--bolt", BOLT);
     expect(init.json["verifiers"]).toEqual([
@@ -72,11 +81,60 @@ describe("init (verifier-selection AC-2, AC-3, AC-4)", () => {
     );
   });
 
-  it("snapshots default_roles of verification.yaml", async () => {
+  it.each([
+    ["no verification block", undefined, undefined, "verification.roles"],
+    ["no roles", undefined, "Hana", "verification.roles"],
+    ["no selector", ["security"], undefined, "verification.roles_selected_by"],
+    ["an empty selector", ["security"], "", "verification.roles_selected_by"],
+    [
+      "a reserved selector",
+      ["security"],
+      " Coordinator ",
+      "verification.roles_selected_by",
+    ],
+  ])(
+    "init-refuses-unselected-roles AC-1, AC-2, AC-4 refuses a bolt with %s and writes no state",
+    async (_name, roles, selector, key) => {
+      const project = new Project();
+      prepare(project, { default_roles: ["security", "functional"] });
+      // EN: An explicit `undefined` would take the default selector of `setRoles`.
+      // RU: Явный `undefined` заменился бы выбравшим по умолчанию из `setRoles`.
+      setRoles(project, roles, selector ?? null);
+      const result = await project.run("init", "--bolt", BOLT);
+      expect(result.code).toBe(GATE_EXIT.CONFIG);
+      expect(result.stderr + result.stdout).toContain(key);
+      expect(project.exists(project.rel(project.paths.statePath))).toBe(false);
+    },
+  );
+
+  it("selection-recorded-in-state AC-1, AC-2 records the selector and prints it in status", async () => {
     const project = new Project();
-    prepare(project, { default_roles: ["security", "functional"] });
+    prepare(project);
+    setRoles(project, ["security", "functional"], "Hana K");
     await project.must("init", "--bolt", BOLT);
-    expect(selected(project)).toEqual(["security", "functional"]);
+    expect(project.state().config.verifiers?.roles_selected_by).toBe("Hana K");
+    const status = await project.must("status", "--bolt", BOLT);
+    expect(status.json["roles_selected_by"]).toBe("Hana K");
+    const plain = await project.runPlain("status", "--bolt", BOLT);
+    expect(plain.stdout).toContain(
+      "verifiers: security, functional (selected by Hana K)",
+    );
+  });
+
+  it("selection-recorded-in-state AC-3 prints the roles alone for a snapshot without the selector", async () => {
+    const project = new Project();
+    await project.must("init", "--bolt", BOLT);
+    project.patchState((state) => {
+      delete (state.config.verifiers as { roles_selected_by?: string })
+        .roles_selected_by;
+    });
+    const status = await project.must("status", "--bolt", BOLT);
+    expect(status.json).not.toHaveProperty("roles_selected_by");
+    const plain = await project.runPlain("status", "--bolt", BOLT);
+    expect(plain.stdout).toContain(
+      "verifiers: security, functional, edge-case\n",
+    );
+    expect(plain.stdout).not.toContain("selected by");
   });
 
   it("snapshots verification.roles of bolt.md", async () => {

@@ -33,6 +33,7 @@ import {
   writeFiles,
 } from "../../src/shared/test-helpers.js";
 import { makeFinding } from "../../src/gate/ledger/test-helpers.js";
+import { SELECTION_BLOCK } from "../../src/shared/test-helpers.js";
 import type { FindingBody, Role } from "../../src/gate/ledger/types.js";
 import type { LoopState } from "../../src/gate/loop/types.js";
 
@@ -341,8 +342,7 @@ export const PLAN_BASE = `criteria:
   "chunking#AC-2": { tests: ["${T_JOIN}"] }
   "chunking#EC-1": { manual: "needs a 2 GB file" }`;
 
-const LEAN_OVERRIDE = `verification:
-  stability_runs: 1
+const LEAN_OVERRIDE = `  stability_runs: 1
   profiles:
     ts:
       commands:
@@ -394,7 +394,7 @@ export class Fixture {
       })}\n`,
       [SRC_FILE]: NOT_IMPLEMENTED,
       "memory-bank/verification.yaml": options.config?.(config) ?? config,
-      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${options.lean === true ? LEAN_OVERRIDE : ""}---\n\n# Bolt\n`,
+      [`memory-bank/bolts/${BOLT}/bolt.md`]: `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${SELECTION_BLOCK}${options.lean === true ? LEAN_OVERRIDE : ""}---\n\n# Bolt\n`,
       "docs/guide.md": "guide\n",
     });
     const bin = join(root, PACKAGE_DIR, "bin");

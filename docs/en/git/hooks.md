@@ -27,7 +27,8 @@ error.
 
 The guard runs as the `PreToolUse` hook of the `Bash` tool (`aidlc-hook pre-tool-use`, wiring in
 [Verification configuration](../verification/configuration.md)). It parses the command line, including the single level of
-`bash -c` and `eval`, and denies a command with a message `git guard [<rule>]: <reason>: <command>; <what to do>`. The calls
+`bash -c` and `eval`, and denies a command with a message `git guard [<rule>]: <reason>: <command>; <what to do>`; the
+`autonomy-level` rule below uses `<path>: <why>; <what to do>`. The calls
 of `aidlc-git` and `aidlc-gate` themselves are not blocked: the guard sees only the outer command, and the CLI applies its
 own checks. The guard is best effort: indirect calls (`xargs git`, scripts, aliases) are not inspected, and the repository
 hooks are the backstop for them.
@@ -39,8 +40,24 @@ hooks are the backstop for them.
 | `force-push` | `git push` with `--force`, `--force-with-lease`, `--force-if-includes` or a `+` refspec |
 | `commit-message` | `git commit` whose inline message (`-m`, `--message`, `-F`, `--file`, `--trailer`, standard input) does not pass the `commit:` rules: not `<type>(<scope>): <summary>`, a type outside `commit.types`, a missing scope or body, a match of `commit.forbidden_patterns` (attribution signatures among them), a message that is not statically known (shell expansion, command substitution) or a message file that an earlier command of the same line may write |
 | `hooks-config` | Changing `core.hooksPath` or `aidlc.hooksInstalled` (`git config`, `-c`, `--config-env`, environment variables of git configuration) and skipping hooks with `--no-verify` or `commit -n` on `commit`, `merge`, `cherry-pick`, `revert`, `am` and `push`; the hooks are managed only by `aidlc-git hooks install` and `uninstall` |
-| `human-only` | `aidlc-git publish --confirm`, raw `git push` and `gh pr create`: publishing is run by the developer, not by a role run of the verified loop. In the main session the message asks the developer to run the command with the `!` prefix |
+| `human-only` | `aidlc-git publish --confirm`, `aidlc-git pr merge --confirm`, raw `git push`, `gh pr create`, `gh pr merge`, `glab mr create` and `glab mr merge`: publishing and merging are run by the developer, not by a role run. At intent level `autonomous` from the main session only `aidlc-git publish --intent <id> --confirm` and `aidlc-git pr merge --intent <id> --confirm` are allowed, for an allowed target (not a protected branch other than `target_branch`); `publish --release`, `publish --hotfix`, targets in `main`, role runs and the raw tools stay denied at every level. In the main session below `autonomous` the message asks the developer to run the command with the `!` prefix and adds that level `autonomous` of the intent allows the two commands. A `gh`, `glab` or `aidlc-git` line whose command path, its `pr`/`mr` action or a word that may become `--confirm` is known only at run time (a variable, command substitution, glob or brace expansion) is denied as an unreadable push-mr command: the guard cannot tell whether the line publishes |
+| `autonomy-level` | A session write that changes the autonomy level: a native `Edit`, `Write`, `MultiEdit` or `NotebookEdit` of `memory-bank/intents/<id>/requirements.md` or `memory-bank/autonomy.yaml` whose value cannot be computed or differs before and after the call, and a shell write (redirect, `tee`, `sed -i`, `cp`, `mv`, `rm` and the like) of those files or of a directory that holds them. The denial names the path and ends `only the developer changes the autonomy level, from the terminal: ! aidlc-run autonomy set (--intent <id> | --project) --level <level> --set-by <name>` |
 | `unresolvable` | A git command line the guard cannot check statically: a subcommand or a branch operand of `checkout`, `switch`, `branch`, `rebase` produced by an expansion; a global option of an unknown form; an option that decides over a protected branch and is not literal; `((`, `$((` or an open `${ }` whose text holds the words `git` or `gh` and cannot be classified as arithmetic. Arithmetic text is read the way bash reads it: every `$(` and backtick in it is a command substitution whose command is checked, quotes do not hide it, and `((` is arithmetic only when the matching `))` closes adjacent; otherwise it is two nested subshells. Plain arithmetic without git (`(( i++ ))`, `x=$(( a + 1 ))`, `16#gh`) is allowed |
+
+The delegated delivery of `human-only` applies only when all of these hold: the caller is the main session (no subagent
+`agentId` and no worker `AIDLC_ROLE`), the command is literally `aidlc-git publish --intent <id> --confirm` or `aidlc-git
+pr merge --intent <id> --confirm` with one static `--intent` value (not a variable or substitution, and no second
+`--intent` or second delivery command on the line), the effective level of that intent is `autonomous`, and the target
+branch of the intent is allowed (not a protected branch other than `target_branch` of `memory-bank/git.yaml`; with this
+project `main` is denied and `dev` and non-protected branches are allowed). An unreadable intent, level or target, an
+invalid `git.yaml` or several delivery commands on one line deny. `aidlc-run decide-allowed --kind push-mr --command
+"<command line>"` uses the same predicate and gives the same answer as the hook; `--kind push-mr` without `--command`
+stays a human decision. Raising the level stays a human decision.
+
+The limits of `human-only` and `autonomy-level`: a script file is not read, so a publish or a level write inside one is
+outside the guard; a write target held in a variable (`tee "$OUT"`) is not resolved; and global options in front of the
+`aidlc-git` command path (`aidlc-git --log-level debug publish --confirm`) are read as another command, so such a line is
+not classified as a publish or a merge.
 
 A denied command line runs no part of the command. Commit with `-F <path>` of a message file written by an earlier,
 separate tool call, or with a plain `-m` text, and use `aidlc-git commit` for stage commits so that messages come from the
@@ -127,7 +144,8 @@ uninstall first.
 | `... message matches forbidden pattern <regex>` | The text contains an attribution signature or another `commit.forbidden_patterns` match | Remove the matching text; do not add the signature |
 | `git guard [commit-message]: ... is not statically known` | The message comes from a shell expansion or a file that the same line writes | Write the message file in an earlier, separate call and pass its literal path with `-F`, or use `-m` with plain text |
 | `git guard [force-push]` or `git hook [force-push]: ... is not a fast-forward` | A history rewrite would be pushed | Fetch, merge the remote branch instead of rewriting, and push without `--force` |
-| `git guard [human-only]: ... publishes to the remote` | A push or MR/PR creation from a role run or by raw git | Prepare the files with `aidlc-git pr prepare` or `intent finish`, then the developer runs `aidlc-git publish ... --confirm` |
+| `git guard [human-only]: ...` | A delivery command from a role run, at a level below `autonomous`, for a denied target (`main`), with a non-static or repeated `--intent`, a raw `git push` / `gh pr create\|merge` / `glab mr create\|merge`, or an expanded command path, action or `--confirm` word of `gh`, `glab` or `aidlc-git` | Below `autonomous` the developer runs `aidlc-git publish --intent <id> --confirm` or `aidlc-git pr merge --intent <id> --confirm` with `!`, or raises the intent level to `autonomous` from the terminal; raw tools, release/hotfix and targets in `main` stay with the developer. Write an expanded push-mr command literally: tool name, `pr create`, `pr merge` (or the `mr` form) and `--confirm` without variables, substitutions, globs or braces |
+| `<path>: ... only the developer changes the autonomy level, from the terminal: ! aidlc-run autonomy set ...` | A native edit or a shell write of a level file (`memory-bank/intents/<id>/requirements.md` or `memory-bank/autonomy.yaml`) that changes the level | The developer runs `! aidlc-run autonomy set (--intent <id> \| --project) --level <level> --set-by <name>` from the main session, or edits the file outside the session |
 | `git guard [hooks-config]` | An attempt to change `core.hooksPath` or to skip a hook | Use `aidlc-git hooks install` / `uninstall`; remove `--no-verify` |
 | `git guard [unresolvable]: ... write the subcommand and the branch literally` | The subcommand, a branch operand or an option comes from an expansion, or a git command is inside an arithmetic construct | Write the git command literally on its own, outside `((`/`$((` and without variables in the subcommand or branch |
 | `git hook [<name>]: <path> is missing; run "npm ci" ...` | The package is not built | Run `npm ci` (the root `prepare` script builds the package) or `aidlc-git hooks uninstall` |
@@ -153,5 +171,5 @@ stops after the merge, only the removal of the branch and worktree remains; run 
 ## 8. Related documents
 
 - [Git workflow](workflow.md): lifecycle, branch names, providers, sync.
-- [Command reference](cli.md): `hooks`, `integrate`, `publish`.
+- [Command reference](cli.md): `hooks`, `integrate`, `publish`, `pr merge`.
 - [Verification configuration](../verification/configuration.md): wiring of `aidlc-hook` and the hook rules of the verified loop.

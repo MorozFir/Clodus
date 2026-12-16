@@ -82,7 +82,7 @@ Verify cross-artifact consistency:
 - {unit-2}: S4, S5
 
 **Bolt Plan** ({n} bolts)
-- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale})
+- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale}) - verifier roles: {roles} - selected by {name}
 - {unit-2}-{bolt-slug}: Stories S4-S5 - level {level} ({rationale})
 
 Review the breakdown above. Any changes needed?
@@ -94,6 +94,11 @@ Review the breakdown above. Any changes needed?
 Read the level and the rationale of each bolt from `models.complexity` in its `bolt.md` (written by `bolt-plan` step 8;
 show `level medium (defaulted)` when the block is missing). The level selects the model tier of the delegated stages
 of the bolt.
+
+Read the verifier roles and the selector of each `tdd-verified-construction-bolt` from `verification.roles` and
+`verification.roles_selected_by` of its `bolt.md` (selected by the developer in `bolt-plan` step 7.1). `default_roles`
+is the suggestion of that question only, never a fallback. A missing or invalid selection is a gap: ask the developer
+again and write the answer; `aidlc-gate init` refuses the bolt without a valid selection.
 
 On option 3, ask for the bolt, the new level and the reason, then run:
 

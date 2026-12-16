@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-a16878360b30",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/autonomy/publish-policy.test.ts:344-358",
+      "note": "Loop over LEVELS (supervised, assisted, autonomous, lines 26-30) with target main asserts only allowed false and reason matching /\\bmain\\b/."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:406-409",
+      "note": "Below autonomous the reason is 'intent ... is at level ...; level autonomous of the intent lets its main session run ...', which never names the target but contains the word main."
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:436-442",
+      "note": "Only at level autonomous is the target-naming reason produced, so the regex observes target naming at that level only."
+    },
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md:22",
+      "note": "AC-1 requires denial at every level and that the message names the target."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether /\\bmain\\b/ in the AC-1 test can pass at supervised and assisted without the reason naming target main. At those levels decidePublish returns the level sentence of publish-policy.ts:408, which contains 'main session' and no target, while the target-naming reason at lines 440-442 is reached only at level autonomous. The 'names the target' clause of AC-1 is therefore not observed below autonomous, while the main behavior (deny at every level) is asserted, so the reported low severity fits the coverage rule."
+}

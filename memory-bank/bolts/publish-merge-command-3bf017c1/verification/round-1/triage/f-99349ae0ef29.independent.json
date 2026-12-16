@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-99349ae0ef29",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:283-292",
+      "note": "url starts undefined and stop() adds it to the report only when it is set"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:308-323",
+      "note": "push steps run first; a push that does not match the remote ref is not skipped and goes on to runCall"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:325-346",
+      "note": "the open MR/PR is looked up only inside the merge-request step, so it is never reached when an earlier push fails"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish.ts:355-363",
+      "note": "a rejected push calls stop(index, ...) before any step sets url"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/delivery-report.ts:61",
+      "note": "an undefined url is printed as `MR/PR: none`"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/publish-rerun.test.ts:222-246",
+      "note": "the AC-4 test sets up an open MR/PR on the diverged topic but asserts only the failed line, not the MR/PR line"
+    },
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:22",
+      "note": "AC-1 requires the failure report to print the MR/PR URL when it exists"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a publish --confirm that fails at a push step reports an MR/PR that is already open from topic to target. In runSteps url is set only in the merge-request step (publish.ts:344, 363), and a rejected push stops at publish.ts:356-359 before that step, so delivery-report.ts:61 prints `MR/PR: none` while the MR/PR the AC-4 test sets up is open. AC-1 asks for the URL when the MR/PR exists, so the criterion is not met on this re-run path, but the harm is one wrong line of a failure report on a secondary path, which fits low rather than medium."
+}

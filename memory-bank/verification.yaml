@@ -104,12 +104,16 @@ timeouts:
   command_ms: 600000
 # EN: Verifier roles. The built-in roles security, functional and edge-case are implicit and cannot be redefined. A custom
 # EN: role is `{ id, agent, description }` (kebab-case id, agent definition `.claude/agents/<agent>.md`; check it with
-# EN: `aidlc-gate verifier check --id <id>`). `default_roles` is the selection of a bolt without `verification.roles` in
-# EN: `bolt.md`; every selection must contain `required_roles`. The selection is snapshotted by `aidlc-gate init`.
+# EN: `aidlc-gate verifier check --id <id>`). The developer selects the roles of every tdd-verified bolt at bolt planning;
+# EN: `bolt.md` carries them as `verification.roles` with `verification.roles_selected_by`, and `aidlc-gate init` refuses a
+# EN: bolt without both. `default_roles` is only the suggested selection offered in that question, never applied on its
+# EN: own; every selection must contain `required_roles`. The selection is snapshotted by `aidlc-gate init`.
 # RU: Роли верификаторов. Встроенные роли security, functional и edge-case подразумеваются и не переопределяются.
 # RU: Пользовательская роль - `{ id, agent, description }` (kebab-case id, определение агента `.claude/agents/<agent>.md`;
-# RU: проверка `aidlc-gate verifier check --id <id>`). `default_roles` - выбор болта без `verification.roles` в `bolt.md`;
-# RU: каждый выбор должен содержать `required_roles`. Выбор фиксируется в снимке командой `aidlc-gate init`.
+# RU: проверка `aidlc-gate verifier check --id <id>`). Роли каждого tdd-verified болта выбирает разработчик при планировании
+# RU: болтов; `bolt.md` хранит их в `verification.roles` вместе с `verification.roles_selected_by`, и `aidlc-gate init`
+# RU: отказывает болту без обоих ключей. `default_roles` - только предлагаемый выбор в этом вопросе и сам по себе не
+# RU: применяется; каждый выбор должен содержать `required_roles`. Выбор фиксируется в снимке командой `aidlc-gate init`.
 # verifiers: [ { id: performance, agent: aidlc-performance-reviewer, description: "Performance review" } ]
 default_roles: [security, functional, edge-case]
 required_roles: [security]

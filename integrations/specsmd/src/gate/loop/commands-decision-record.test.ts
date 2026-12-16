@@ -7,7 +7,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
-import { cleanupTempDirs, makeRepo } from "../../shared/test-helpers.js";
+import {
+  cleanupTempDirs,
+  makeRepo,
+  SELECTION_BLOCK,
+} from "../../shared/test-helpers.js";
 import type { Ledger } from "../ledger/types.js";
 import type { ConflictsFile } from "./types.js";
 import {
@@ -95,7 +99,7 @@ function output(run: GateRun): string {
 }
 
 function boltFile(intent: string | null): string {
-  return `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${intent === null ? "" : `intent: ${intent}\n`}---\n\n# Bolt\n`;
+  return `---\nid: ${BOLT}\nstatus: in-progress\ntype: tdd-verified-construction-bolt\n${intent === null ? "" : `intent: ${intent}\n`}${SELECTION_BLOCK}---\n\n# Bolt\n`;
 }
 
 function requirements(level: string | null, topic?: string): string {

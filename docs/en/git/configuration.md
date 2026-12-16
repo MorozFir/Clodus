@@ -38,10 +38,10 @@ next command, guard check or hook run, without code changes.
 | `bolt_branches` | `when-isolated` or `always` | `when-isolated` | `when-isolated`: a bolt gets the branch `bolt/<bolt-id>` and a worktree only with `bolt start --isolated`, otherwise it is a session bolt on the topic branch; `always`: every bolt is isolated |
 | `bolt_integration` | `local-merge` or `pr` | `local-merge` | How a finished isolated bolt reaches the topic branch: a local `--no-ff` merge or an MR/PR text printed by `integrate` |
 | `merge_strategy` | `no-ff` | `no-ff` | Merge strategy; only `no-ff` is supported |
-| `pr_tool` | string | `gh` | Command that opens an MR/PR in `publish --confirm`: a bare command name or an absolute path; the shape of the call is `pr create --base --head --title --body`, and `glab` receives `mr create --target-branch --source-branch --title --description` |
+| `pr_tool` | string | `gh` | Command that opens and merges an MR/PR in `publish --confirm` and `pr merge --confirm`: a bare command name or an absolute path; the open call is `pr create --base --head --title --body`, the merge call is `pr merge <number> --merge --match-head-commit <sha>`, and `glab` receives `mr create --target-branch --source-branch --title --description` and `mr merge <iid> --sha <sha> --yes` |
 | `name_max_length` | positive integer | `120` | Maximum length of branch names; longer names are refused with the id to shorten, never truncated |
 | `commit` | mapping | see 3.2 | Commit and MR/PR text rules |
-| `merge_request` | mapping | see 3.4 | Size limits of the generated MR/PR body |
+| `merge_request` | mapping | see 3.4 | Size limits of the generated MR/PR body and the CI gate of `pr merge` |
 | `suite` | mapping | see below | Project suite of `aidlc-git integrate` and `intent finish` |
 
 Branch names (`target_branch`, `base_branch`, `protected_branches`, `remote`) must match `^[A-Za-z0-9][A-Za-z0-9._/-]*$`.
@@ -110,15 +110,19 @@ commit:
 |-----|------|---------|--------|
 | `body_max_length` | positive integer | `65536` | Largest length in characters of the generated MR/PR body; the limit of a GitHub pull request body is 65536 |
 | `module_files_threshold` | positive integer | `20` | A module with more changed files than this is listed as counts when the body is condensed |
+| `require_ci` | boolean | `true` | Whether `pr merge` requires passing CI checks: with `true` no checks stops the merge and names this key; with `false` no checks satisfy the gate and the local suite result is sufficient |
+| `ci_wait_ms` | positive integer | `1800000` | How long `pr merge` waits for pending checks, polling at intervals of at least 10 s; elapsed time stops the merge and names the pending checks |
 
-Unknown keys and values that are not positive integers are refused with their JSON path. The section is declared in the
-JSON schema of the configuration and is set in the project `memory-bank/git.yaml`. How the body is condensed is described
-in [Command reference](cli.md), section 3.9.
+Unknown keys and values of the wrong type are refused with their JSON path (positive integers for the size limits and
+`ci_wait_ms`, boolean for `require_ci`). The section is declared in the JSON schema of the configuration and is set in the
+project `memory-bank/git.yaml`. How the body is condensed is described in [Command reference](cli.md), section 3.9; the
+CI gate of `pr merge` is described in [Command reference](cli.md), section 3.12.
 
 ## 4. Validation
 
 - The document must be a mapping; unknown keys at the top level and in `commit:` are errors.
-- Enumerated keys accept only the listed values; `name_max_length` a positive integer; `body_required` a boolean.
+- Enumerated keys accept only the listed values; `name_max_length` and `merge_request.ci_wait_ms` positive integers;
+  `body_required` and `merge_request.require_ci` booleans.
 - Every `forbidden_patterns` entry must compile as a JavaScript regular expression; `types` entries must be words.
 - A `worktree_root` that resolves outside the parent directory of the repository (after resolving symbolic links) is an
   error.
