@@ -10,7 +10,7 @@ stories:
 created: 2026-12-16T13:40:00Z
 started: 2026-12-16T13:49:44Z
 completed: null
-current_stage: implement
+current_stage: verify
 stages_completed:
   - name: plan
     completed: 2026-12-16T14:36:00Z
@@ -18,6 +18,9 @@ stages_completed:
   - name: test
     completed: 2026-12-16T15:10:00Z
     artifact: vc-02-test-plan.md
+  - name: implement
+    completed: 2026-12-16T16:50:22Z
+    artifact: vc-03-implementation-notes.md
 requires_bolts: []
 enables_bolts:
   - doctor-checks-c6e56de3
@@ -26,6 +29,7 @@ enables_bolts:
 owned_paths:
   - integrations/specsmd/src/shared/settings-overlay*
   - integrations/specsmd/src/git/config*
+  - integrations/specsmd/src/git/config/**
   - integrations/specsmd/src/run/execution-config*
   - integrations/specsmd/src/autonomy/**
   - integrations/specsmd/test/**
@@ -35,6 +39,9 @@ verification:
   roles: [ security, functional ]
   roles_selected_by: Egor Morozov
   stub_files: [ integrations/specsmd/src/shared/settings-overlay.ts ]
+  # Full suite ran past the project timeout of 600000 ms (green attempts 1 and 2).
+  timeouts:
+    command_ms: 1800000
 git:
   schema: aidlc-git-state/v2
   provider: orca

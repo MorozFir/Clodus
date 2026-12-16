@@ -16,7 +16,7 @@ import {
   intentLevelOf,
   PROJECT_FILE,
   PROJECT_SCHEMA,
-  readProjectFile,
+  readProjectLayers,
   readRequirements,
   resolveProjectLevel,
   type IntentRequirements,
@@ -232,10 +232,12 @@ export async function setProjectLevel(
   root: string,
   request: SetRequest,
 ): Promise<LevelChange> {
-  await readProjectFile(root);
+  await readProjectLayers(root);
   const path = join(root, PROJECT_FILE);
   return withLock(`${path}.lock`, async () => {
-    const project = await readProjectFile(root);
+    // EN: The rewrite starts from the project file alone, so personal keys never enter it.
+    // RU: Перезапись исходит только из файла проекта, поэтому персональные ключи в него не попадают.
+    const { own: project } = await readProjectLayers(root);
     const from = project?.level ?? DEFAULT_LEVEL;
     const change: LevelChange = {
       scope: "project",
