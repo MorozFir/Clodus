@@ -231,7 +231,9 @@ describe("system install", () => {
     const fake = makeFake({});
     fake.present.add("go");
     const sourceDir = join(root, "src");
-    mkdirSync(sourceDir);
+    mkdirSync(join(sourceDir, "agents"), { recursive: true });
+    mkdirSync(join(sourceDir, "deploy"), { recursive: true });
+    writeFileSync(join(sourceDir, "agents", "a.md"), "agent\n");
     writeFileSync(join(sourceDir, "go.mod"), "module x\n");
     const code = await systemInstall(options(fake, { fromSource: true, sourceDir, gitleaks: false }));
     expect(code).toBe(EXIT.ok);
@@ -239,6 +241,9 @@ describe("system install", () => {
     expect(goCall?.args).toContain("./cmd/clodus");
     expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly", GOTOOLCHAIN: "auto" });
     expect(readRecord(dataDir)?.binary?.origin).toBe("source");
+    expect(readFileSync(join(dataDir, "agents", "a.md"), "utf8")).toBe("agent\n");
+    const setup = fake.calls.find((c) => c.args[0] === "setup" && !c.args.includes("--check"));
+    expect(setup?.args[setup.args.indexOf("--source") + 1]).toBe(dataDir);
   });
 
   it("goToolchainFor gives an exact toolchain from go.mod", () => {

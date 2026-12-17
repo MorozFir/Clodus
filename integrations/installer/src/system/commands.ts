@@ -557,14 +557,14 @@ async function installSteps(
         return EXIT.error;
       }
       rec.binary = { path: binaryPath, sha256: sha256(binaryPath), origin: "source" };
+      copyDataParts(ctx, rec, source);
     }
     writeRecord(rec);
     ctx.out(`installed ${binaryPath}`);
   }
 
   if (mcpNeeded) {
-    const source =
-      rec.binary?.origin === "source" ? (ctx.opts.sourceDir ?? ctx.dataDir) : ctx.dataDir;
+    const source = ctx.dataDir;
     for (const client of clients) {
       if (!rec.mcp.some((m) => m.client === client)) {
         const probe = await ctx.runner.run(binaryPath, [
@@ -647,6 +647,24 @@ function installTools(
   }
 }
 
+/**
+ * EN: Copies agents/ and deploy/ of a release archive or a source checkout into the data directory, the --source
+ * EN: of every `clodus setup` call.
+ * RU: Копирует agents/ и deploy/ архива релиза или исходников в каталог данных, --source каждого вызова `clodus setup`.
+ */
+function copyDataParts(ctx: Ctx, rec: InstallRecord, from: string): void {
+  for (const part of ["agents", "deploy"]) {
+    const dest = join(ctx.dataDir, part);
+    const prior = rec.dataParts.find((p) => p.path === dest);
+    const existedBefore = prior?.existedBefore ?? exists(dest);
+    rmSync(dest, { recursive: true, force: true });
+    cpSync(join(from, part), dest, { recursive: true });
+    if (prior === undefined) {
+      rec.dataParts.push({ path: dest, existedBefore });
+    }
+  }
+}
+
 function installReleaseBinary(
   ctx: Ctx,
   rec: InstallRecord,
@@ -663,16 +681,7 @@ function installReleaseBinary(
   copyFileSync(join(unpacked, "clodus"), tmp);
   chmodSync(tmp, 0o755);
   renameSync(tmp, binaryPath);
-  for (const part of ["agents", "deploy"]) {
-    const dest = join(ctx.dataDir, part);
-    const prior = rec.dataParts.find((p) => p.path === dest);
-    const existedBefore = prior?.existedBefore ?? exists(dest);
-    rmSync(dest, { recursive: true, force: true });
-    cpSync(join(unpacked, part), dest, { recursive: true });
-    if (prior === undefined) {
-      rec.dataParts.push({ path: dest, existedBefore });
-    }
-  }
+  copyDataParts(ctx, rec, unpacked);
   rec.binary = {
     path: binaryPath,
     sha256: sha256(binaryPath),
@@ -774,8 +783,12 @@ async function uninstallSteps(ctx: Ctx): Promise<number> {
     if (binary === undefined || !existsSync(binary)) {
       ctx.err("clodus uninstall: clodus binary is missing, MCP registrations cannot be removed");
     } else {
+      // EN: Records of older installers registered a source build from the checkout, without data parts.
+      // RU: Записи старых установщиков регистрировали сборку из исходников из каталога исходников, без данных.
       const source =
-        rec.binary?.origin === "source" ? (ctx.opts.sourceDir ?? ctx.dataDir) : ctx.dataDir;
+        rec.binary?.origin === "source" && !existsSync(join(ctx.dataDir, "agents"))
+          ? (ctx.opts.sourceDir ?? ctx.dataDir)
+          : ctx.dataDir;
       const result = await ctx.runner.run(binary, setupArgs(ctx, source, foreignClients, false));
       if (result.status !== 0) {
         ctx.err(`clodus uninstall: clodus setup failed: ${result.stderr.trim()}`);

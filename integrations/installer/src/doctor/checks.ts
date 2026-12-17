@@ -221,8 +221,12 @@ async function checkMcp(
   if (!binaryOk) {
     return skip("system.mcp", "clodus binary check failed");
   }
+  // EN: Records of older installers registered a source build from the checkout, without data parts.
+  // RU: Записи старых установщиков регистрировали сборку из исходников из каталога исходников, без данных.
   const source =
-    record.binary?.origin === "source" ? (ctx.sourceDir ?? record.dataDir) : record.dataDir;
+    record.binary?.origin === "source" && !existsSync(join(record.dataDir, "agents"))
+      ? (ctx.sourceDir ?? record.dataDir)
+      : record.dataDir;
   const unregistered: string[] = [];
   for (const { client } of record.mcp) {
     const probe = await ctx.runner.run(binaryPath(ctx, record), [
