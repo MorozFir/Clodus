@@ -124,6 +124,26 @@ function resolveCtx(opts: SystemOptions): Ctx | undefined {
   };
 }
 
+/**
+ * EN: GOTOOLCHAIN for building the checkout: the toolchain line of go.mod, else the go line with a patch component
+ * EN: (`go 1.27` gives `go1.27.0`; older go commands would look for the missing `go1.27`), with `+auto` so a newer
+ * EN: requirement still upgrades; `auto` when go.mod names no version.
+ * RU: GOTOOLCHAIN для сборки исходников: строка toolchain из go.mod, иначе строка go с компонентом патча
+ * RU: (`go 1.27` дает `go1.27.0`; старые команды go искали бы несуществующий `go1.27`), с `+auto`, чтобы более новое
+ * RU: требование по-прежнему обновляло версию; `auto`, если go.mod не называет версию.
+ */
+export function goToolchainFor(goMod: string): string {
+  const toolchain = /^toolchain\s+(go\S+)\s*$/m.exec(goMod);
+  if (toolchain?.[1] !== undefined) {
+    return `${toolchain[1]}+auto`;
+  }
+  const go = /^go\s+(\d+)\.(\d+)(?:\.(\d+))?\s*$/m.exec(goMod);
+  if (go?.[1] !== undefined && go[2] !== undefined) {
+    return `go${go[1]}.${go[2]}.${go[3] ?? "0"}+auto`;
+  }
+  return "auto";
+}
+
 function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
@@ -476,11 +496,18 @@ async function installSteps(
         ["build", "-trimpath", "-o", binaryPath, "./cmd/clodus"],
         // EN: The build uses only go.mod of the checkout: the workspace file, GOFLAGS of the caller (for example
         // EN: -mod=mod, refused in workspace mode) and a pinned GOTOOLCHAIN older than the go line of go.mod do not
-        // EN: apply; GOTOOLCHAIN=auto downloads the toolchain go.mod requires.
+        // EN: apply; GOTOOLCHAIN from goToolchainFor downloads the toolchain go.mod requires.
         // RU: Сборка использует только go.mod исходников: файл workspace, GOFLAGS вызывающего (например -mod=mod,
         // RU: запрещенный в режиме workspace) и закрепленный GOTOOLCHAIN старше строки go из go.mod не применяются;
-        // RU: GOTOOLCHAIN=auto скачивает инструментарий, который требует go.mod.
-        { cwd: source, env: { GOWORK: "off", GOFLAGS: "-mod=readonly", GOTOOLCHAIN: "auto" } },
+        // RU: GOTOOLCHAIN из goToolchainFor скачивает инструментарий, который требует go.mod.
+        {
+          cwd: source,
+          env: {
+            GOWORK: "off",
+            GOFLAGS: "-mod=readonly",
+            GOTOOLCHAIN: goToolchainFor(readFileSync(join(source, "go.mod"), "utf8")),
+          },
+        },
       );
       if (build.status !== 0) {
         ctx.err(`clodus install: go build failed: ${build.stderr.trim()}`);

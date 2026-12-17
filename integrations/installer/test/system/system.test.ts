@@ -18,6 +18,7 @@ import { readRecord } from "../../src/system/record.js";
 import { createRealRunner } from "../../src/system/runner.js";
 import {
   TOOL_NAMES,
+  goToolchainFor,
   systemInstall,
   systemUninstall,
   systemUpgrade,
@@ -226,6 +227,13 @@ describe("system install", () => {
     expect(goCall?.args).toContain("./cmd/clodus");
     expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly", GOTOOLCHAIN: "auto" });
     expect(readRecord(dataDir)?.binary?.origin).toBe("source");
+  });
+
+  it("goToolchainFor gives an exact toolchain from go.mod", () => {
+    expect(goToolchainFor("module x\n\ngo 1.27\n")).toBe("go1.27.0+auto");
+    expect(goToolchainFor("module x\n\ngo 1.27.2\n")).toBe("go1.27.2+auto");
+    expect(goToolchainFor("module x\n\ngo 1.27\n\ntoolchain go1.27.3\n")).toBe("go1.27.3+auto");
+    expect(goToolchainFor("module x\n")).toBe("auto");
   });
 
   it("AC-4: missing prerequisites give exit 3 with instructions and install nothing", async () => {
