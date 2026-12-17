@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "finding": "f-3cabca02f04c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:104-113",
+      "note": "Every dynamic `.Run(` increments `calls`, but a call outside all `func Test*` ranges (a helper) adds no function, so a helper-only file returns { functions: [], calls: n }."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:239-243",
+      "note": "`if (runs.functions.length > 0)` is the only way a file enters `dynamic`; the helper-only file is never resolved, never given unresolved_titles = calls and never warned about (lines 256-281)."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:314-321",
+      "note": "The Go static scan sets `unresolved: 0`, so the skipped file keeps names_source scan with unresolved_titles 0."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:25",
+      "note": "AC-2: when the subtest names cannot be obtained the file falls back to scan with unresolved_titles counting the dynamic t.Run calls."
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:75-78",
+      "note": "Plan contract: every scanned `_test.go` file with dynamic runs gets runner names or the scan fallback with unresolved_titles = calls and a warning."
+    }
+  ],
+  "rationale": "The claim turns on whether a file whose dynamic t.Run calls all sit in a non-Test helper is either resolved or counted as unresolved. findDynamicRuns counts such calls but attributes them to no function (go-subtests.ts:104-113), lock.ts:240 then skips the file, and the Go static scan reports unresolved 0 (test-scan.ts:315), so the file ends as names_source scan, unresolved_titles 0, no warning. Its dynamic subtest names are neither obtained nor counted, which contradicts AC-2 and the plan contract for files with dynamic runs; medium fits a silent gap on a plausible but secondary Go idiom."
+}

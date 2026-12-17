@@ -1,0 +1,226 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "6093e2c7cc9002e40ea746f1917a3a3197ebd10e",
+  "reviewed_tree": "ba40043cb861ff4793f409150318881041d6c401",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests); note line 164 locks the Bash NUL semantics that finding 1 says must fail closed"
+    },
+    {
+      "file": "integrations/specsmd/src/hook/shell.ts",
+      "verdict": "candidate",
+      "note": "decodeAnsiC/scan feed decoded words to worker-profile, worker-read-forms, git-rules and bash-rules; two parser-differential candidates (NUL truncation in the session shell, \\x{..} of Bash). Boundary scanners closeParen/closeBrace/closeBracket/closeArithmetic and the $$ pair tracking reviewed: no fail-open found"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/bolt.md",
+      "verdict": "no-sink",
+      "note": "status and git metadata of the bolt; no instruction-like text"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/model-runs.jsonl",
+      "verdict": "no-sink",
+      "note": "usage records, no secrets"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "plan text; no instruction-like text addressed to reviewers"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "test plan text; no instruction-like text addressed to reviewers"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "implementation notes; claims of Bash parity judged against code, not taken as mitigation"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "gate output data"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/verification/state.json",
+      "verdict": "no-sink",
+      "note": "loop state data"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-ansi-c-quoting-93c27685/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "test lock hashes"
+    },
+    {
+      "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md",
+      "verdict": "no-sink",
+      "note": "one log row"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "Decoded NUL keeps the rest of the word, the zsh session shell truncates it",
+      "claim": "decodeAnsiC drops only the rest of the $'...' segment after a decoded NUL and scan joins the text after the closing quote to the word (Bash semantics), while the shell that actually runs the Bash tool here (zsh) truncates the whole argument or path at the NUL, so every guard that reads parsed words judges a different word than the one executed.",
+      "trigger": "A worker under a profile with Bash(sed -n:*) runs: sed -n $'-e\\0'p '1e touch /tmp/pwned' README.md . The parser yields the words [sed, -n, -ep, 1e touch /tmp/pwned, README.md]; sedReadProblem reads -ep as option -e with script p (worker-read-forms.ts:462-470) and the remaining words as file operands, so the call is allowed. zsh passes argv [sed, -n, -e, '1e touch /tmp/pwned', README.md] and GNU sed runs touch. Same shape: git $'push\\0'x origin dev (parser sub 'pushx', zsh runs git push) and sed -n p f > $'/home/u/.zshrc\\0'/../../../<worktree>/src/x (parser resolves into the worktree, zsh opens /home/u/.zshrc). Shell behaviour observed in this session: `ls -d $'integrations\\0'xyz` printed `integrations` (Bash would look up integrationsxyz), and `ls -d $'integration\\x{73}'` failed on 'integration', so zsh also ends the word at \\x without hex digits, which decodeAnsiC keeps as the literal text \\x.",
+  "impact": "A worker or the main session model bypasses the command allowlist of the worker profile (sed e command: arbitrary command execution), the write profile (redirect to any file, e.g. shell rc files outside the worktree) and the human-only push rule of the git guard. Before the change these words kept a leading $ and were refused (writeTarget at worker-profile.ts:772, DYNAMIC_TEXT at git-rules.ts:2070, sed script '$-e...' refused as unknown command), so the change opens them. Severity is critical where the Bash tool runs zsh (observed here); it drops to none for the NUL case if the hook only ever guards bash, but the \\x-without-digits case still differs then from neither shell.",
+  "location": {
+    "file": "integrations/specsmd/src/hook/shell.ts",
+    "line_start": 281,
+    "line_end": 283,
+    "symbol": "decodeAnsiC",
+    "snippet": "if (piece.startsWith(\"\\0\")) {"
+  },
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1036-1042",
+      "role": "source",
+      "note": "worker command text decoded and appended to the word; text after the closing quote keeps joining the same word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:281-283",
+      "role": "missing-guard",
+      "note": "decoded NUL ends only the segment; no unparsable/fail-closed result for a NUL whose meaning depends on the shell"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+      "role": "missing-guard",
+      "note": "\\x without hex digits kept as literal \\x; zsh ends the word there (observed)"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:459-471",
+      "role": "sink",
+      "note": "-ep read as -e with script p; the next word becomes a file operand"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:834-851",
+      "role": "sink",
+      "note": "read-form check and redirect write check on the parsed words and targets"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:772",
+      "role": "missing-guard",
+      "note": "only $ and backtick mark a target as run-time; the decoded target no longer has the $ that refused it before"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2070",
+      "role": "sink",
+      "note": "subcommand with $ was refused as dynamic; decoded 'pushx' is not dynamic"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3083",
+      "role": "sink",
+      "note": "human-only push rule matches only sub === push"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/ansi-c-quoting.test.ts:164",
+      "role": "test",
+      "note": "locked test asserts the Bash-only result 'a' for $'a\\0b'; the trailing-text case and the zsh shell are not covered"
+    }
+  ],
+  "severity": "critical",
+  "confidence": 0.85,
+  "origin": "introduced",
+  "spec_ref": "ansi-c-quoting-in-sed-rule#AC-1",
+  "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "import { parseCommandLine } from './shell.js';\nimport { sedReadProblem } from './worker-read-forms.js';\nit('a decoded NUL is not read as joining the following text', () => {\n  const parsed = parseCommandLine(String.raw`sed -n $'-e\\0'p '1e touch /tmp/pwned' README.md`);\n  const refused = parsed.unparsable || sedReadProblem(parsed.commands[0]!.words.slice(1)) !== null;\n  expect(refused).toBe(true); // today: words [sed,-n,-ep,...] and sedReadProblem returns null\n});\n// shell check: zsh -c \"ls -d \\$'integrations\\0'xyz\" prints integrations"
+  },
+  "recommendation": "Fail closed on every $'...' segment whose decoded value is shell-dependent: a decoded NUL (\\0, \\x00, \\u0000, \\c@ ...), \\x/\\u/\\U without digits, \\x{, \\C-/\\M- and \\c at the end should make the line unparsable (or the word dynamic) instead of producing one Bash reading; the locked test at ansi-c-quoting.test.ts:164 needs re-locking for that.",
+  "needs_decision": false,
+  "attack": {
+    "attacker": "the model of a bolt worker or of the main session (including one steered by repository or retrieved content)",
+    "gain": "run arbitrary commands through an allowed sed -n call, write files outside the write profile, and run git push despite the human-only rule"
+  }
+    },
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Bash \\x{HH} escape left undecoded hides absolute redirect targets and sed -i",
+      "claim": "decodeAnsiC treats \\x followed by { as the literal text \\x, while Bash's ansicstr (flags 2, the same mode whose \\c\\\\ rule the decoder copies) reads \\x{HH...} as a byte, so a worker hides '/' or '-i' from the guards.",
+      "trigger": "With the Bash tool running bash: sed -n p README.md > $'\\x{2f}home\\x{2f}u\\x{2f}.bashrc' after cd into a writable directory: the parser target is the relative name '\\x{2f}home\\x{2f}u\\x{2f}.bashrc' resolved inside the allowed directory (worker-profile.ts:846), bash opens /home/u/.bashrc. Also sed -n -e d $'\\x{2d}i' FILE: the parser sees the operand '\\x{2d}i' (the hook output of this session showed the decoded word as \\x{2d}i), bash passes -i and sed empties FILE in place.",
+  "impact": "A worker writes outside its write profile (redirect bypass is new: before the change the target kept a leading $ and writeTarget refused it) and still edits files in place through sed -n, which AC-1 requires to be refused. Real only when the Bash tool runs bash and that bash version decodes \\x{..} in $'...'; the shell observed in this session is zsh, where \\x{ ends the word instead (finding 1).",
+  "location": {
+    "file": "integrations/specsmd/src/hook/shell.ts",
+    "line_start": 248,
+    "line_end": 251,
+    "symbol": "decodeAnsiC",
+    "snippet": "piece = digits.length === 0 ? \"\\\\x\" : byteText(digits.value);"
+  },
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1036",
+      "role": "source",
+      "note": "redirect target and sed arguments come from the decoded word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+      "role": "missing-guard",
+      "note": "no \\x{ branch and no fail-closed result for it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:268-270",
+      "role": "rule",
+      "note": "decoder copies the flags-2 rule \\c\\\\ of ansicstr, the mode that also enables \\x{"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:846",
+      "role": "sink",
+      "note": "writeTarget resolves the undecoded name inside the current directory"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:772",
+      "role": "missing-guard",
+      "note": "braces are not treated as run-time text for targets"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434",
+      "role": "sink",
+      "note": "a word not starting with - is an operand, so '\\x{2d}i' is never checked as an option"
+    }
+  ],
+  "severity": "high",
+  "confidence": 0.6,
+  "origin": "introduced",
+  "spec_ref": "ansi-c-quoting-in-sed-rule#AC-1",
+  "repro": {
+    "kind": "command",
+    "language": "sh",
+    "sketch": "bash -c \"printf '[%s]\\n' \\$'\\\\x{2f}etc' \\$'\\\\x{2d}i'\"   # expected on bash 4.x/5.x: [/etc] [-i]; parseCommandLine gives \\x{2f}etc and \\x{2d}i"
+  },
+  "recommendation": "Make $'...' containing \\x{ fail closed (unparsable), or decode it as Bash does (hex digits up to the closing brace, value masked to one byte) and add a test for the redirect target and the sed option forms.",
+  "needs_decision": false,
+  "attack": {
+    "attacker": "the model of a bolt worker",
+    "gain": "write any file the user can write and edit files in place through an allowed sed -n call"
+  }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Which shell does the Bash tool use for workers and for the main session (bash or zsh), and is the guard meant to model both?",
+      "why_unresolved": "The parser header and the implementation notes model Bash only; the shell of this review session is zsh (error text '(eval):1: no matches found', NUL truncation observed). The answer fixes the exact severity of findings 1 and 2."
+    },
+    {
+      "question": "Does the installed bash decode \\x{HH} inside $'...' (ansicstr with flags 2)?",
+      "why_unresolved": "Running bash -c was refused by the permission profile of this bolt, so finding 2 rests on the Bash source, not on an observed run."
+    },
+    {
+      "question": "Do Bash and zsh apply ANSI-C decoding to a heredoc delimiter written as $'...' (cat <<$'A\\x41')?",
+      "why_unresolved": "scan now records the decoded delimiter (endWord at shell.ts:763-766 via line 1040); if a shell keeps the raw text instead, the parser and the shell end the heredoc body on different lines, which could hide commands after the shell's delimiter. Could not run a shell to check."
+    },
+    {
+      "question": "Are zsh-only escapes in $'...' (\\C-x, \\M-x) and the C-locale behaviour of \\u above 0x7f relevant to any guard?",
+      "why_unresolved": "decodeAnsiC keeps \\C-x literally and decodes \\u as UTF-8; the results are control or non-ASCII characters, and no guard was found that a differential in these characters defeats, but not every rule of bash-rules.ts was traced."
+    }
+  ]
+}

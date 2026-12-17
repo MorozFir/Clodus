@@ -1,0 +1,363 @@
+{
+  "abort": null,
+  "attempts": {
+    "red-0": 2
+  },
+  "base_commit": "c0f0d38d16b0a5db6271443a128aceea7a82fbff",
+  "bolt": "researcher-agent-definition",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-15T22:44:36Z"
+    },
+    "report": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-16T00:57:28Z"
+    },
+    "tests": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-15T22:50:21Z"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_extra_rounds": 1,
+      "max_fix_attempts": 2,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "max_rounds": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      }
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "go",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "go",
+          "build",
+          "./..."
+        ],
+        "coverage": [
+          "go",
+          "test",
+          "-coverprofile",
+          "{out}",
+          "./..."
+        ],
+        "lint": [
+          "golangci-lint",
+          "run"
+        ],
+        "mutation": null,
+        "test": [
+          "go",
+          "test",
+          "-json",
+          "-race",
+          "./..."
+        ],
+        "test_selected": [
+          "go",
+          "test",
+          "-json",
+          "-race",
+          "-run",
+          "{regex}",
+          "{packages}"
+        ],
+        "typecheck": null
+      },
+      "coverage_format": "go-coverprofile",
+      "detect": [
+        "go.mod"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "cmd/**/*.go",
+        "internal/**/*.go",
+        "pkg/**/*.go"
+      ],
+      "report_format": "go-test-json",
+      "sentinel": "ErrNotImplemented",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit("
+      ],
+      "test_globs": [
+        "**/*_test.go",
+        "**/testdata/**",
+        "**/testutil/**",
+        "**/testhelpers/**"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "internal/agentdef/agentdef.go",
+      "internal/agentdef/command.go",
+      "internal/agentdef/module.go"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-10-15T22:44:26Z",
+  "escalation": null,
+  "extra_rounds_used": 0,
+  "history": [
+    {
+      "at": "2026-10-15T22:44:26Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-10-15T22:44:36Z",
+      "detail": "plan approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-15T22:44:36Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-10-15T22:47:55Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-10-15T22:48:00Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-10-15T22:50:21Z",
+      "detail": "tests approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-15T22:50:21Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-15T22:50:36Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-15T22:51:46Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-15T22:52:51Z",
+      "detail": "c-bf337be777c4 test-wrong by Egor Morozov",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-15T22:53:12Z",
+      "detail": "epoch 2",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-15T22:53:22Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-15T22:54:29Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-16T00:51:54Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-16T00:54:15Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-16T00:54:23Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-16T00:55:06Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-16T00:55:06Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-16T00:56:04Z",
+      "detail": "f-339a13b6b67d accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-16T00:56:04Z",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-16T00:56:05Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-16T00:56:10Z",
+      "detail": "f-f43a61bfa5d1 deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-16T00:56:10Z",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-16T00:56:10Z",
+      "detail": "done: clean",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-10-16T00:57:28Z",
+      "detail": "f-0066562f4505 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-16T00:57:28Z",
+      "detail": "f-c4040d744b81 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-16T00:57:28Z",
+      "detail": "f-f22c1e725827 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-16T00:57:28Z",
+      "detail": "report approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-16T00:57:29Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-10-15T22:54:29.148Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/researcher-agent-definition/verification/gates/green-0-1.json",
+    "reviewed_tree": "239976d47a08e3c519859a9d8e77d93cdde2e043",
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 3,
+    "created": "2026-10-15T22:47:55.838Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/researcher-agent-definition/verification/gates/red-0-3.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 3,
+    "created": "2026-10-15T22:47:55.838Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/researcher-agent-definition/verification/gates/red-0-3.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 2,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 1,
+  "round_stats": [
+    {
+      "decision": "done",
+      "load_bearing": 0,
+      "reasons": [
+        "clean"
+      ],
+      "repro_required": 0,
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [],
+  "updated": "2026-10-16T00:57:29Z"
+}

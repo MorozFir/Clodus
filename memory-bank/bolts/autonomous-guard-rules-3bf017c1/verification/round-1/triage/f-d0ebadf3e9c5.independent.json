@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-d0ebadf3e9c5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:3100-3111", "note": "lineProblem denies a delegated push-mr command whose cwd differs from the hook cwd or that carries variable assignments." },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:716-719", "note": "A cd/pushd/popd simple command changes the tracked cwd, so `cd sub && aidlc-git publish ...` gets inv.cwd != run.ctx.cwd." },
+    { "ref": "integrations/specsmd/src/hook/shell.ts:807-810", "note": "Leading NAME=value words go to assignments, not words, so pushCommand sees bare `aidlc-git pr merge ...`." },
+    { "ref": "integrations/specsmd/src/autonomy/command-kind.ts:145-150", "note": "classifyCommandLine runs pushCommand on simple.words of every simple command with no cwd or assignment check; `cd sub` yields null, so exactly one push-mr decision is found." },
+    { "ref": "integrations/specsmd/src/autonomy/commands.ts:479-500", "note": "decide-allowed passes only the invocation (tool, args) to decidePublish and sets decision coordinator when it allows; no line-form check like lineProblem." },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md:18-24", "note": "Story requires that the hook and decide-allowed never disagree; AC-3 asks for the same answer from both." }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether decide-allowed applies the hook's line-form checks (cwd change, leading assignments) to a delegable aidlc-git publish/pr merge line. The hook denies such lines in lineProblem (git-rules.ts:3100-3111, cwd tracked at 716-719), while classifyCommandLine strips assignments (shell.ts:807-810) and ignores the preceding cd (command-kind.ts:145-150), and runDecideAllowedCommand answers coordinator from decidePublish alone (commands.ts:479-500). The two therefore disagree for these lines, against the story's never-disagree goal behind AC-3, but the hook is the stricter side and its denial names the reason, so the harm is a misleading answer and the level is low rather than medium."
+}

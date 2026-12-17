@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-aac97bd9c236",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/research/guard/secrets.go:28", "note": "url-credentials host part `[^\\s/]+` has no stop at `?`, so the match for `https://deploy:Pr0dDbPassw0rd!@git.example.com?ref=<sha>` runs to the end of the query"},
+    {"ref": "internal/research/guard/secrets.go:55-58", "note": "each whole match is passed to allowed(); an allowed match is skipped and the loop moves on"},
+    {"ref": "internal/research/guard/secrets.go:66-72", "note": "unanchored pattern.MatchString on the whole match: `[0-9a-f]{40}` matches the sha in the query, so the match is allowed"},
+    {"ref": "internal/research/guard/secrets.go:29", "note": "generic-secret-assignment needs a keyword plus a quoted value and does not match the userinfo password, so no other rule catches it"},
+    {"ref": "internal/research/guard/guard.go:92-97", "note": "CheckFetch scans the raw and decoded URL with the same Detector; both forms are allowed and nil is returned"},
+    {"ref": "internal/research/guard/module_test.go:139", "note": "the documented allow-list entry is the unanchored `[0-9a-f]{40}`"},
+    {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:18", "note": "goal: credentials never reach external providers; the allow-list in edge case line 42 is meant for false positives on hash-like tokens only"}
+  ],
+  "rationale": "The claim turns on whether an allow-list pattern matching a hash in the query suppresses the url-credentials match that also covers the userinfo password. The url-credentials host part `[^\\s/]+` (secrets.go:28) absorbs `?ref=<sha>`, allowed() tests the unanchored `[0-9a-f]{40}` against the whole match (secrets.go:66-72), Scan skips it (secrets.go:55-58), no later rule matches a plain userinfo password, and CheckFetch returns nil for both URL forms (guard.go:92-97). The password therefore leaves the machine, contrary to the story goal that credentials never reach external providers, and severity low fits because it needs an allow-list entry and allow-listed text after a slash-free host."
+}

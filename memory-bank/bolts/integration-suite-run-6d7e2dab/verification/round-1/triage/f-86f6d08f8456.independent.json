@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-86f6d08f8456",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-skip-human-only.md:24", "note": "AC-3 requires refusal 'under a worker marker'." },
+    { "ref": "docs/en/execution/human-interface.md:21", "note": "Worker markers are documented as AIDLC_ROLE, AIDLC_BACKEND, AIDLC_BOLT, AIDLC_COORDINATOR_ROOT, each marking a process as a worker." },
+    { "ref": "integrations/specsmd/src/hook/worker-markers.ts:10-15", "note": "The hook's marker table lists the same four variables." },
+    { "ref": "integrations/specsmd/src/hook/worker-markers.ts:30-39", "note": "isWorkerMarked treats any non-empty AIDLC_BOLT, AIDLC_COORDINATOR_ROOT or AIDLC_BACKEND as a worker, beyond AIDLC_ROLE." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:872-876", "note": "parseSkipSuite refuses only when isWorkerRole(context.env) is true." },
+    { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:37-42", "note": "isWorkerRole inspects only AIDLC_ROLE (non-empty and not 'coordinator')." },
+    { "ref": "integrations/specsmd/src/git/suite/test-helpers.ts:149-158", "note": "TERMINAL_ENV clears all four variables as 'the variables that mark a worker process'." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate-suite.test.ts:210-221", "note": "The only AC-3 test sets AIDLC_ROLE=worker; no other marker is exercised." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-3's 'worker marker' means only AIDLC_ROLE or any of the four documented marker variables. integrate.ts:872 refuses through isWorkerRole, which reads AIDLC_ROLE alone (worker-role.ts:37-42), while the documentation and the hook's isWorkerMarked treat a non-empty AIDLC_BOLT, AIDLC_COORDINATOR_ROOT or AIDLC_BACKEND as a worker marker too, so `--skip-suite` with AIDLC_ROLE unset and AIDLC_BOLT set is accepted and no test covers that case. The mismatch is real as stated; its practical reach is small because the runner always sets AIDLC_ROLE=worker together with the other markers (launch.ts:58-63), which fits the reported low severity."
+}

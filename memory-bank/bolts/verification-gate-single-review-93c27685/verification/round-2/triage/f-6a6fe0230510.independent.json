@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 2,
+  "finding": "f-6a6fe0230510",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1724", "note": "decisionGuard passes roleRun = ctx.caller.agentId !== undefined; the same predicate is at 1584" },
+    { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332", "note": "roleRun alone denies every human-only command, the --recommendation form included" },
+    { "ref": "integrations/specsmd/src/hook/input.ts:43-44", "note": "agentId and agentType are both read from the hook input; Caller keeps only agentId and role" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:443-446", "note": "the bolt worker is recognized by agentType aidlc-bolt-worker, separately from agentId" },
+    { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:154-157", "note": "Caller drops agentType, so the guard cannot tell the bolt worker from a role run" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:930-949", "note": "the profile check (bashProblem) runs first; checkDecisions is reached only when the profile allows the line" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:271-273", "note": "the worker profile already denies every HUMAN_ONLY_GATE_COMMANDS prefix (checkpoint, resume, conflict resolve) to workers of both backends; unchanged since base_commit" },
+    { "ref": "integrations/specsmd/src/hook/types.ts:103-112", "note": "the human-only list includes checkpoint, resume and conflict resolve" },
+    { "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:135-137", "note": "the bolt type expects the worker to record these with --recommendation, also under AIDLC_ROLE=worker" }
+  ],
+  "severity_adjustment": "lower-two",
+  "rationale": "The claim turns on whether the subagent bolt worker, which carries agent_id in its hook input, is classified as a role run and denied recommendation records by the fixed guard. bash-rules.ts:1724 and 1584 derive roleRun from agentId alone and pre-tool-use.ts:154-157 drops agentType, so the hook does deny the bolt worker at 1332, but worker-profile.ts:930-949 applies the profile first and profile.ts:271-273 already denies these gate commands by prefix to workers of both backends, unchanged since base_commit. The guard defect is real and conflicts with the bolt type text, but today it has no observable effect, since the bolt worker was denied before the fix and Orca workers are denied too; it becomes a stop on every subagent-backend checkpoint only once the profile allows these commands, so high is lowered to low."
+}

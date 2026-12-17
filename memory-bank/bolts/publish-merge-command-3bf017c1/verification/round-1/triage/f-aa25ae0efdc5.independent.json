@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-aa25ae0efdc5",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:662-689", "note": "a zero exit of the merge call leads straight to merged: true; no MR/PR state is read before returning" },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:261-265", "note": "the post-merge view requests only url and mergeCommit (gh) and is not used to check state" },
+    { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:237-253", "note": "the glab argv is mr merge <n> --sha <sha> --yes with no explicit auto-merge setting; the gh argv has no queue handling" },
+    { "ref": "integrations/specsmd/src/git/commands/pr.ts:81-97", "note": "merged outcome is printed as merged MR/PR #n with merge commit unknown when the view lacks it" },
+    { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-command.md:18-25", "note": "story requires the MR/PR to be merged and AC-4 requires printing the merge commit, which a queued merge cannot provide" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether gh pr merge (merge-queue target) or glab mr merge (pipeline still running) exits 0 without merging, because the code does treat exit 0 alone as a completed merge. pr-merge.ts:662-689 sets merged: true on a zero exit and the view at 261-265 never reads the MR/PR state, so a zero exit without a merge would be reported as merged with merge commit unknown, contrary to the story's merged-into-target outcome and AC-4's merge commit. Whether the external pr_tool binaries ever exit 0 while only queueing or enabling auto-merge is dependency behavior that is not in the repository and cannot be read here. A repro needs to run gh pr merge --merge --match-head-commit against a PR whose base requires a merge queue (or glab mr merge --sha --yes while the head pipeline is running), observe exit 0 with the MR/PR still open, and assert that the command then returns merged: false or a failed step."
+}

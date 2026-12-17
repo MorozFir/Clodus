@@ -1,0 +1,160 @@
+// EN: Repro tests of the review finding f-c1b2ecf5bf77 (the stage branch tests of f-bd6fd24f2ead were removed with the
+// EN: stage branches): the topic branch is `integrated` when its tip is a parent of a merge commit reachable from the
+// EN: remote base; a fast-forward or a rebase is not an integration, and a branch
+// EN: checked out from a remote-tracking branch is judged by its commits, not by its reflog.
+// RU: Тесты-воспроизведения замечания ревью f-c1b2ecf5bf77 (тесты веток стадий f-bd6fd24f2ead удалены вместе с
+// RU: ветками стадий): ветка topic `integrated`, если ее вершина - родитель merge-коммита, достижимого из удаленной
+// RU: базы; fast-forward и rebase не являются интеграцией, а ветка, выбранная
+// RU: из remote-tracking ветки, оценивается по коммитам, а не по reflog.
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  cleanupTempDirs,
+  gitSync,
+  writeFiles,
+} from "../../shared/test-helpers.js";
+import {
+  INTENT_ID,
+  advanceRemote,
+  makeRealTempDir,
+  makeRepoWithRemote,
+  parseSingleJson,
+  runGitCli,
+} from "../test-helpers.js";
+
+afterEach(cleanupTempDirs);
+
+const TOPIC = "feature/demo";
+const INCEPTION = `${TOPIC}--inception--${INTENT_ID}`;
+const REQUIREMENTS = `memory-bank/intents/${INTENT_ID}/requirements.md`;
+
+interface Env {
+  readonly repo: string;
+  readonly topicDir: string;
+  readonly inceptionDir: string;
+}
+
+// EN: Topic and inception branches with worktrees at origin/dev and the recorded git block.
+// RU: Ветки topic и inception с worktree на origin/dev и записанный блок git.
+function env(): Env {
+  const { repo } = makeRepoWithRemote();
+  const root = makeRealTempDir("aidlc-wtroot-");
+  const topicDir = join(root, "feature-demo");
+  const inceptionDir = join(root, `feature-demo--inception--${INTENT_ID}`);
+  gitSync(repo, "worktree", "add", "-q", "-b", TOPIC, topicDir, "origin/dev");
+  gitSync(repo, "worktree", "add", "-q", "-b", INCEPTION, inceptionDir, TOPIC);
+  writeFiles(repo, {
+    [REQUIREMENTS]: [
+      "---",
+      `intent: ${INTENT_ID}`,
+      "phase: construction",
+      "git:",
+      "  schema: aidlc-git-state/v2",
+      `  topic_branch: ${TOPIC}`,
+      "  target_branch: dev",
+      `  topic_worktree: ${JSON.stringify(topicDir)}`,
+      "  provider: git",
+      "---",
+      "",
+      "# Requirements",
+      "",
+    ].join("\n"),
+  });
+  return { repo, topicDir, inceptionDir };
+}
+
+function commitIn(dir: string, file: string): void {
+  writeFiles(dir, { [file]: `${file}\n` });
+  gitSync(dir, "add", "-A");
+  gitSync(dir, "commit", "-q", "-m", `add ${file}`);
+}
+
+async function states(repo: string): Promise<{ topic: string | undefined }> {
+  const result = await runGitCli(repo, [
+    "status",
+    "--intent",
+    INTENT_ID,
+    "--json",
+  ]);
+  expect(result.code, result.err).toBe(0);
+  const intent = (
+    parseSingleJson(result.out)["result"] as {
+      intents: Array<{
+        topic: { state: string } | null;
+      }>;
+    }
+  ).intents[0];
+  return { topic: intent?.topic?.state };
+}
+
+// EN: Publishes `branch` and makes the remote `dev` a merge commit that has the tip of `branch` as its second parent.
+// RU: Публикует `branch` и делает удаленную `dev` merge-коммитом, у которого вершина `branch` - второй родитель.
+function mergeIntoRemoteDev(repo: string, branch: string): void {
+  gitSync(repo, "push", "-q", "origin", branch);
+  const tree = gitSync(repo, "rev-parse", `${branch}^{tree}`);
+  const merge = gitSync(
+    repo,
+    "commit-tree",
+    tree,
+    "-p",
+    "origin/dev",
+    "-p",
+    branch,
+    "-m",
+    "merge",
+  );
+  gitSync(repo, "push", "-q", "origin", `${merge}:refs/heads/dev`);
+  gitSync(repo, "fetch", "-q", "origin");
+}
+
+// EN: Replaces the local branch by one checked out from its remote-tracking branch, as in a fresh clone.
+// RU: Заменяет локальную ветку выбранной из ее remote-tracking ветки, как в свежем клоне.
+function recheckoutFromRemote(repo: string, branch: string, dir: string): void {
+  gitSync(repo, "push", "-q", "origin", branch);
+  gitSync(repo, "fetch", "-q", "origin");
+  gitSync(repo, "worktree", "remove", "--force", dir);
+  gitSync(repo, "branch", "-D", branch);
+  gitSync(repo, "worktree", "add", "-q", "-b", branch, dir, `origin/${branch}`);
+}
+
+describe("status integrated is decided by merge commits", () => {
+  it("f-c1b2ecf5bf77 a topic branch that the remote base only fast-forwarded to is unmerged", async () => {
+    const e = env();
+    commitIn(e.topicDir, "topic.txt");
+    gitSync(e.repo, "push", "-q", "origin", `${TOPIC}:refs/heads/dev`);
+    gitSync(e.repo, "fetch", "-q", "origin");
+    expect((await states(e.repo)).topic).toBe("unmerged");
+  });
+
+  it("f-c1b2ecf5bf77 a topic branch rebased onto the remote base and fast-forwarded is unmerged", async () => {
+    const e = env();
+    commitIn(e.topicDir, "topic.txt");
+    const bare = gitSync(e.repo, "remote", "get-url", "origin");
+    advanceRemote(bare, "dev", { "other.txt": "other\n" });
+    gitSync(e.repo, "fetch", "-q", "origin");
+    gitSync(e.topicDir, "rebase", "-q", "origin/dev");
+    gitSync(e.repo, "push", "-q", "origin", `${TOPIC}:refs/heads/dev`);
+    gitSync(e.repo, "fetch", "-q", "origin");
+    expect((await states(e.repo)).topic).toBe("unmerged");
+  });
+
+  it("f-c1b2ecf5bf77 a topic branch merged into the remote base stays integrated after a fresh-clone style checkout", async () => {
+    const e = env();
+    commitIn(e.topicDir, "topic.txt");
+    mergeIntoRemoteDev(e.repo, TOPIC);
+    gitSync(e.repo, "worktree", "remove", "--force", e.inceptionDir);
+    gitSync(e.repo, "branch", "-D", INCEPTION);
+    recheckoutFromRemote(e.repo, TOPIC, e.topicDir);
+    gitSync(
+      e.repo,
+      "worktree",
+      "add",
+      "-q",
+      "-b",
+      INCEPTION,
+      e.inceptionDir,
+      TOPIC,
+    );
+    expect((await states(e.repo)).topic).toBe("integrated");
+  });
+});

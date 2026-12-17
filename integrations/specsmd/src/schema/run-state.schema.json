@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clodus.invalid/schema/aidlc-run-state/v1",
+  "title": "aidlc-run-state/v1",
+  "description": "Loop state of an intent: memory-bank/intents/<intent>/run-state.json. One entry per run of a bolt, in call order; machine-local, written atomically under a lock.",
+  "type": "object",
+  "required": ["schema", "intent", "runs"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "aidlc-run-state/v1" },
+    "intent": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "runs": { "type": "array", "items": { "$ref": "#/$defs/run" } }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "required": [
+        "bolt",
+        "backend",
+        "rule",
+        "model",
+        "effort",
+        "worktree",
+        "branch",
+        "handle",
+        "status",
+        "started",
+        "ended",
+        "limits",
+        "notes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bolt": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "backend": { "enum": ["orca", "subagent", "session"] },
+        "rule": { "type": "string" },
+        "model": { "type": "string" },
+        "effort": { "type": ["string", "null"] },
+        "worktree": { "type": ["string", "null"] },
+        "branch": { "type": ["string", "null"] },
+        "handle": {
+          "type": ["string", "null"],
+          "description": "Orca dispatch id or subagent agent id; null until set by 'aidlc-run state --set-handle'."
+        },
+        "status": {
+          "enum": ["starting", "running", "finished", "failed", "integrated", "cleaned"]
+        },
+        "started": { "type": "string", "minLength": 1 },
+        "ended": { "type": ["string", "null"] },
+        "limits": { "$ref": "#/$defs/limits" },
+        "notes": { "type": "array", "items": { "type": "string" } },
+        "resumes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "backend",
+        "max_parallel_bolts",
+        "verifiers_per_bolt",
+        "max_parallel_refuters",
+        "min_free_memory_mb",
+        "tests"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "backend": { "enum": ["auto", "orca", "subagent", "session"] },
+        "max_parallel_bolts": { "type": "integer", "minimum": 1 },
+        "verifiers_per_bolt": { "type": "integer", "minimum": 1 },
+        "max_parallel_refuters": { "type": "integer", "minimum": 1 },
+        "min_free_memory_mb": { "type": "integer", "minimum": 0 },
+        "tests": {
+          "type": "object",
+          "required": ["max_parallel_runs", "max_workers"],
+          "additionalProperties": false,
+          "properties": {
+            "max_parallel_runs": { "type": "integer", "minimum": 1 },
+            "max_workers": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    }
+  }
+}

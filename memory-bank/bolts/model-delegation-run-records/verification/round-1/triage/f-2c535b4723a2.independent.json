@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-delegation-run-records",
+  "round": 1,
+  "finding": "f-2c535b4723a2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/models/runs/transcript.ts:71-80", "note": "only usage.input_tokens and usage.output_tokens are read; cache_creation_input_tokens and cache_read_input_tokens are never consulted" },
+    { "ref": "integrations/specsmd/src/models/runs/transcript.ts:96-100", "note": "recorded input_tokens is the sum of input_tokens alone" },
+    { "ref": "integrations/specsmd/testdata/models/runs/transcripts/usage.jsonl:2-3", "note": "fixture carries cache_read_input_tokens 999 that the expected 360 input tokens excludes" },
+    { "ref": "integrations/specsmd/src/hook/subagent-usage.test.ts:128", "note": "expectation input_tokens 360 locks in reading A" },
+    { "ref": "memory-bank/bolts/model-delegation-run-records/model-runs.jsonl:5", "note": "whole opus security-verifier run recorded as input_tokens 38 against output_tokens 12872" },
+    { "ref": "memory-bank/intents/model-selection/units/model-delegation/stories/subagent-usage-capture.md:18-24", "note": "goal 'cost can be computed' versus AC-1 'input and output tokens are summed' without saying whether cached input counts" },
+    { "ref": "memory-bank/intents/model-selection/requirements.md:57", "note": "Must success metric computes cost from recorded usage and the price table, so excluded cached input distorts it" },
+    { "ref": "memory-bank/bolts/model-delegation-run-records/vc-01-plan.md:162-163", "note": "plan D7 fixes reading A: input_tokens and output_tokens are summed" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether recorded input tokens include cache creation and cache read tokens, which the AC-1 wording leaves open while the story goal and the Must cost metric depend on it. readTranscriptUsage reads only usage.input_tokens and output_tokens (transcript.ts:71-80), the fixture and test lock in excluding cache_read_input_tokens, and the bolt's own record shows 38 input tokens for a full opus verifier run, which cannot be the processed input. The ambiguity is real and the implemented reading makes cost figures understate input almost entirely, so the decision belongs to the bolt owner and the high level fits if reading B is chosen."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-run-state-93c27685",
+  "round": 1,
+  "finding": "f-7f3f64fe1887",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:209-228",
+      "note": "The run record is appended to memory-bank/bolts/<bolt>/model-runs.jsonl of root before integrateRun is called, so this write happens outside the finish lock."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:557-562",
+      "note": "The finish lock is taken only inside integrateRun, around integrateLocked."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:325-344",
+      "note": "The lock holder commits only its own bolt's model-runs.jsonl (commit --only -- path, lines 146-171) and the events, then spawns aidlc-git integrate in the topic worktree; the record of a waiting finish stays uncommitted."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:667",
+      "note": "aidlc-git integrate runs assertClean on the topic worktree before merging; assertClean (lines 76-91) refuses any entry."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-63",
+      "note": "statusEntries uses --porcelain=v1 --untracked-files=all, so a new or modified model-runs.jsonl of the other bolt counts as uncommitted."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:626-641",
+      "note": "The non-zero exit leaves the lock holder's run active with the misleading reason; a retry is needed."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/stories/run-finish-integration-state.md:25",
+      "note": "AC-4 requires two parallel finishes in one topic worktree to be serialized."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether finish B can write to the topic worktree while finish A, which holds the lock, is still before the clean check of aidlc-git integrate. finish.ts:209-215 appends B's record before integrateRun takes the lock at integration.ts:559, and A commits only its own model-runs.jsonl at integration.ts:325-330, so integrate.ts:667 (assertClean, which also counts untracked files) sees B's file and refuses A's merge; integration.ts:321-324 shows the design expects the record written at root to land in the topic worktree. This breaks the serialization that AC-4 asks for, through the lock this bolt added; A's run stays active and a retry recovers it, so medium fits."
+}

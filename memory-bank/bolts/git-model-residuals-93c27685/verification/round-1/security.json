@@ -1,0 +1,79 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "git-model-residuals-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "2028d0a761ef42bd0ed7369d13b7d6710ed886d7",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+      "verdict": "no-sink",
+      "note": "readIntegrationIntent now orders worktree candidates via orderHolders; all candidates are worktrees of the same repository, and the chosen topic still passes the protected_branches guard (line 156) and the registered-topic-worktree/branch checks (lines 167-180) in resolveTopicWorktree; no guard removed, no new sink"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/start-intent-unconverted.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/start-scan-enotdir.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/start.ts",
+      "verdict": "no-sink",
+      "note": "ENOTDIR skip at line 617 in assertNoActiveSession: raised only when a path component under memory-bank/bolts is not a directory, so no bolt.md record can exist there (same meaning as ENOENT); the scan is a concurrency check between bolts of one user, not a capability gate"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/status-deciding-record.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/status-sources.ts",
+      "verdict": "no-sink",
+      "note": "orderHolders is a pure sort; samePath only realpaths a record-supplied topic_worktree (no open, no write); problems hold the same read/parse error texts already passed to warn before the change, so their exposure does not widen"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/commands/status.ts",
+      "verdict": "no-sink",
+      "note": "intentBlock reorders holders and appends reader.problemsOf(file) to the RefusalError text shown to the local CLI caller; the parse errors come from repository records that the caller already reads and that were already printed through warn; no secret or personal data (G10)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/checks.ts",
+      "verdict": "no-sink",
+      "note": "bolt/<id> built from a memory-bank/bolts directory name is only added to the set compared with for-each-ref output (lines 268-299), never passed as a git argument; the change makes the finish guard stricter"
+    },
+    {
+      "file": "integrations/specsmd/src/git/finish/checks-bolt-branches.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/state/integration-history.test.ts",
+      "verdict": "no-sink",
+      "note": "test file only (exclusion: tests)"
+    },
+    {
+      "file": "integrations/specsmd/src/git/state/integration.ts",
+      "verdict": "no-sink",
+      "note": "added --grep arguments are fixed literals with no input in them; find (lines 191-199) still compares the trailer and subject exactly, so the pre-filter can only drop matches, never add a false integration (the integrated checks fail closed); the new catch only wraps the error in a RefusalError naming ref and root"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Does a user-level or repository-local git setting grep.patternType=fixed (or a similar one) make the new --grep=^Bolt: and --grep=^merge(.*): integrate bolt filters in integrations/specsmd/src/git/state/integration.ts:161-162 match nothing, so IntegrationHistory.read returns an empty history and every bolt looks not integrated?",
+      "why_unresolved": "The permission profile blocked running git -c grep.patternType=fixed log to check it. The result would be fail-closed (finish reports bolts as not integrated, integrate refuses branch-gone), and .git/config is not shipped by a clone, so this is a robustness question for the edge-case role, not a security finding. Passing --basic-regexp explicitly would make the filter independent of the setting."
+    }
+  ]
+}

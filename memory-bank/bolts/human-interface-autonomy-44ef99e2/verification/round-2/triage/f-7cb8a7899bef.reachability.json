@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 2,
+  "finding": "f-7cb8a7899bef",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:136-147",
+      "note": "The Bash command text of any worker call (AIDLC_ROLE=worker or agentId set, role null for the implementer) goes to checkBash."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1568-1571",
+      "note": "checkBash runs decisionGuard first; with no active bolt only checkGit follows, with a bolt only completion, git and write rules for a role-null caller."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:809",
+      "note": "named is GATE_OR_RUN (/aidlc-(?:gate|run)/, line 229) on the quote-stripped text; `aidlc-g?te {checkpoint,--json} ... {--approved-by=Egor,--json}` and `A=.../aidlc-g; B='ate checkpoint ...'; eval $A$B` do not match."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:357-358",
+      "note": "`aidlc-g?te` and `$A$B` (eval is unwrapped by shell.ts:1091-1092 and parseAt 1204) are run-time program words, so collectInvocations yields tool run-time."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:764-768",
+      "note": "The worker deny for a run-time program applies only when line.named is true, which it is not for these lines."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:198-219",
+      "note": "humanOnlyCommand needs a literal `checkpoint` word in args; `{checkpoint,--json}` and empty args from `$A$B` do not contain it."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:544",
+      "note": "APPROVAL_OPTION (line 248, ^--(?:approved-by|decided-by)) does not match `{--approved-by=Egor,--json}`."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:528-529",
+      "note": "For a run-time program runTimeWord uses SUBSTITUTION (/[$`]/, line 168), so brace words are not run-time words and workerGateProblem and workerRunProblem return null."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:846-857",
+      "note": "A null runTimeProblem result continues the loop and decisionGuard returns ALLOW at line 875."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:631-637",
+      "note": "`{` is treated as a reserved word only when it is a whole word at command start, so `{checkpoint,--json}` stays one literal argument in the parse."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:22-26",
+      "note": "AC-1 requires a worker's aidlc-gate checkpoint and the other human-only commands to be denied."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker-controlled Bash line can carry a human-only aidlc-gate command past decisionGuard when the program word is known only at run time and the line does not literally name the tool. Worker Bash text reaches decisionGuard via pre-tool-use.ts:140 and bash-rules.ts:1568; for `integrations/specsmd/bin/aidlc-g?te {checkpoint,--json} --bolt <b> --name tests {--approved-by=Egor,--json}` named is false (809), the deny at 764 is skipped, humanOnlyCommand and APPROVAL_OPTION see no literal match, runTimeWord ignores brace words under SUBSTITUTION (528-529), and ALLOW is returned at 875, while the glob matches the existing integrations/specsmd/bin/aidlc-gate and brace expansion yields `checkpoint ... --approved-by=Egor`. The eval form takes the same path with empty args, so the cited code is reachable from the worker's own command text, against AC-1."
+}

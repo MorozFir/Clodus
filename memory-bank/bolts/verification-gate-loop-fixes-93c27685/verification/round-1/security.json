@@ -1,0 +1,132 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "5b169c5f30348e471e49b7620b8eda6032a89cf4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/advance.ts", "verdict": "no-sink", "note": "pure stall rule over state, ledger and conflicts; the extending-tests -> reporting guard matches the decide work sets (decide.ts:131-154); reporting still passes complete-check" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "no-sink", "note": "resume is human-only (hook/types.ts:103-112); stall redirect only changes the target phase to reporting" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "no-sink", "note": "red --findings refusal in a stalled extension writes nothing" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "no-sink", "note": "runPhase extending-tests -> reporting is refused unless extensionStalled; status/phase only add next and text lines" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts", "verdict": "candidate", "note": "new worker-callable command widens the hook's production write set; validator accepts glob metacharacters the hook interprets as globs" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "candidate", "note": "registers stub-files as a plain gate command; see capability-escalation finding" },
+    { "file": "integrations/specsmd/src/gate/loop/phases.ts", "verdict": "no-sink", "note": "new transition extending-tests -> reporting owned by phase, guarded in runPhase" },
+    { "file": "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/failing-tests.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/tests/failing-tests.ts", "verdict": "no-sink", "note": "linear anchored patterns on lines <= 4096 chars; extracted names reach the green report as JSON strings, the same test output already reached output_tail (regex-dos and log-spoofing excluded)" },
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "no-sink", "note": "coverage failure detail is structured data in the gate report; at most 50 names" },
+    { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "verdict": "no-sink", "note": "output bounded to 1 MiB after capture; no new sink" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/bolt.md", "verdict": "no-sink", "note": "no instruction-like text aimed at reviewers or tools found" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/model-runs.jsonl", "verdict": "no-sink", "note": "run records only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-01-plan.md", "verdict": "no-sink", "note": "security surface read; no instruction-like text aimed at reviewers" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-02-test-plan.md", "verdict": "no-sink", "note": "no instruction-like text aimed at reviewers found" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "states stub-files is deliberately not human-only (line 113); reviewed as data" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate-written report, data only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/green-0-2.json", "verdict": "no-sink", "note": "gate-written report, data only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate-written report, data only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-2.json", "verdict": "no-sink", "note": "gate-written report, data only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-3.json", "verdict": "no-sink", "note": "gate-written report, data only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/state.json", "verdict": "no-sink", "note": "gate-written state, data only" },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/test-lock.json", "verdict": "no-sink", "note": "gate-written lock, data only" },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/construction-log.md", "verdict": "no-sink", "note": "one log line, no instruction-like text" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Worker roles can widen the hook's production write set via stub-files",
+      "claim": "The new `aidlc-gate stub-files` command rewrites `config.stub_files` of the live snapshot that the pre-tool-use hook uses to deny production writes in test-authoring, and it is runnable by any worker or role session (it is not human-only and the worker permission profile allows every aidlc-gate subcommand), so the test-author can lift the restriction that is enforced against it.",
+      "trigger": "Bolt in test-authoring before red with stub_files [integrations/specsmd/src/gate/x.ts]. The aidlc-test-author subagent (or a parallel worker with AIDLC_ROLE set) runs `aidlc-gate stub-files --bolt <id> --files integrations/specsmd/src/gate/loop/decide.ts,integrations/specsmd/src/hook/path-rules.ts`; the command exits 0 with changed:true, state.json now lists those files, and the next Write/Edit of decide.ts by the test-author is allowed by checkWritePath (path-rules.ts:119-128). Expected: the amend is a coordinator/human decision and a worker call is refused, as for `lock --upstream` and the other snapshot-changing decisions.",
+      "impact": "The role separation of the TDD loop (tests written before and apart from implementation, aidlc-test-author.md:48-50 relies on the hook to deny production files outside stub_files) can be bypassed by the session the guard targets, steerable by repository content it reads. The window is limited to planning and test-authoring before red and the change is logged as history event `stub-files`, which keeps it at medium; it would be high if review of the history is not part of CP-B, or combined with the glob differential reported separately (`**` makes every production file writable). In this repository production_globs include the hook and gate sources and `npm run build` is an allowed profile command, so a widened stub set covers the guard's own code.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts",
+        "line_start": 136,
+        "line_end": 142,
+        "symbol": "runStubFiles",
+        "snippet": "{ ...state, config: { ...state.config, stub_files: after } },"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:354-367", "role": "source", "note": "stub-files registered as a plain command with a required --files option" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:118-142", "role": "sink", "note": "parsed list written into the snapshot and saved to state.json; only phase is checked, not the caller" },
+        { "ref": "integrations/specsmd/src/hook/active.ts:147", "role": "sink", "note": "hook view takes stubFiles straight from state.config.stub_files on every call" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:119-128", "role": "sink", "note": "production write in test-authoring allowed when it matches stubFiles" },
+        { "ref": "integrations/specsmd/src/hook/types.ts:103-112", "role": "missing-guard", "note": "HUMAN_ONLY_GATE_COMMANDS does not include stub-files, so neither the hook nor worker-role.ts:81-100 refuses it for workers" },
+        { "ref": "integrations/specsmd/src/run/profile.ts:236-238", "role": "missing-guard", "note": "worker permission profile allows all aidlc-gate launcher forms; only human-only commands are denied (profile.ts:271-273)" },
+        { "ref": ".claude/agents/aidlc-test-author.md:48-50", "role": "rule", "note": "test-author must stop and report a missing stub; the write hook is the enforcement" },
+        { "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/stub-files-amend.md:16", "role": "spec", "note": "user story names the coordinator as the actor of the amend" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "stub-files-amend#AC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "# bolt in test-authoring, last_red null, stub_files [src/a.ts]\nAIDLC_ROLE=test-author aidlc-gate stub-files --bolt <id> --files src/a.ts,src/gate/loop/decide.ts\n# expected: refused (exit 3, worker role); observed: exit 0, changed:true, hook now allows writing src/gate/loop/decide.ts"
+      },
+      "recommendation": "Make the amend a coordinator decision: add `stub-files` to HUMAN_ONLY_GATE_COMMANDS (which also feeds the worker-role refusal and the profile deny rules), or require an --approved-by record, so a worker or role session cannot widen its own write set.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the test-author or worker session (the model, possibly steered by repository content it reads) in planning or test-authoring before red",
+        "gain": "write access to arbitrary production files that the hook is meant to deny in test-authoring"
+      }
+    },
+    {
+      "category": "parser-differential",
+      "rule": "CWE-436",
+      "title": "stub-files accepts glob syntax the hook reads as globs; braces make Bash guard fail open",
+      "claim": "entryRefusal treats entries as plain repo-relative file paths and lets `*`, `**`, `?`, `{` and `}` through, while the hook matches stub_files as glob patterns, so `**` makes every production file writable and an unbalanced brace makes compileGlob throw inside checkWritePath, which the pre-tool-use handler turns into ALLOW for the whole Bash command.",
+      "trigger": "In test-authoring before red run `aidlc-gate stub-files --bolt <id> --files 'src/x{'` (accepted: no control char, no absolute prefix, segments ['src','x{']). Then in the same phase run the Bash line `printf x > integrations/specsmd/src/gate/y.ts; printf y > memory-bank/bolts/<id>/verification/state.json`. checkWrites -> decide -> checkWritePath reaches globMatchAny(view.stubFiles) for y.ts, expandBraces throws GlobSyntaxError('unclosed brace'), checkBash rejects, and pre-tool-use returns ALLOW for Bash, so the later write to the gate-owned state.json is never checked. Alternatively `--files '**'` turns the stub check into match-all. Expected: entries with glob metacharacters are refused as not being file paths.",
+      "impact": "With a brace entry, every Bash command that writes a production path in test-authoring or extending-tests (the entry persists after red) skips the whole write guard for that line, including the guard on verification/ gate files and on other bolts' views in the same work tree; with `**` the production restriction is void. Write/Edit tools fail closed on the same exception, so only Bash is open. Medium because it requires the stub-files call (reported separately) and the test lock hash remains a backstop for tests; it rises to high if the gate does not detect a forged state.json.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts",
+        "line_start": 51,
+        "line_end": 58,
+        "symbol": "entryRefusal",
+        "snippet": "const segments = entry.split(/[/\\\\]/);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:119", "role": "source", "note": "--files value parsed by parseStubFiles" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:51-58", "role": "missing-guard", "note": "only .., empty and . segments are refused; glob metacharacters pass" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:123", "role": "sink", "note": "stubFiles used as glob patterns via globMatchAny" },
+        { "ref": "integrations/specsmd/src/shared/glob.ts:31-34", "role": "sink", "note": "unmatched closing brace throws GlobSyntaxError" },
+        { "ref": "integrations/specsmd/src/shared/glob.ts:51-53", "role": "sink", "note": "unclosed brace throws GlobSyntaxError" },
+        { "ref": "integrations/specsmd/src/shared/glob.ts:79-81", "role": "sink", "note": "`**` alone compiles to .* and matches every path" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2579", "role": "sink", "note": "write check per simple command; an exception aborts checkBash before later commands are checked" },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:221-228", "role": "missing-guard", "note": "internal error during Bash checks returns ALLOW (fail-open for Bash)" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "stub-files-amend#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { expect, test } from \"vitest\";\nimport { UsageError } from \"../../shared/errors.js\";\nimport { parseStubFiles } from \"./commands-stub-files.js\";\n\ntest(\"stub-files refuses glob syntax\", () => {\n  for (const entry of [\"**\", \"src/*.ts\", \"src/?.ts\", \"src/x{\", \"src/x}\"]) {\n    expect(() => parseStubFiles(entry), entry).toThrow(UsageError);\n  }\n});"
+      },
+      "recommendation": "Refuse entries that contain glob metacharacters (`*`, `?`, `[`, `{`, `}`, and a backslash escape), or validate each entry with compileGlob and match it literally in the hook; independently, make a glob syntax error in a stub entry deny rather than allow.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "a worker or test-author session that can run aidlc-gate stub-files, or a coordinator typo that the model then exploits",
+        "gain": "unrestricted production writes in test phases, and with a brace entry a Bash write guard bypass that reaches gate-owned verification files"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is `aidlc-gate stub-files` intended to be callable by worker and role sessions, or only by the coordinator? The story names the coordinator; vc-01-plan.md:112-113 calls it a plain gate command.",
+      "why_unresolved": "Design intent is not recorded beyond the plan sentence; the capability-escalation finding is marked needs_decision."
+    },
+    {
+      "question": "Does any gate command detect a state.json that was written outside aidlc-gate (for example a forged phase or checkpoint), which would bound the impact of the Bash fail-open path?",
+      "why_unresolved": "State integrity checks outside the changed files were not traced in this review."
+    }
+  ]
+}

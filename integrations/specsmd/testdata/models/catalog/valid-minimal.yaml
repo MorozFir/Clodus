@@ -1,0 +1,14 @@
+schema: aidlc-models-catalog/v1
+tier_effort: { fast: low, standard: medium, deep: high }
+clients:
+  claude-code:
+    executor_kinds: [subagent, orca]
+    orca_agent: claude
+    native_model_kind: alias
+    list_command: null
+    probe_command: [claude, -p, --model, "{model}", --output-format, json, "Reply with: ok"]
+stages:
+  master.route: { tier: fast, effort: low, interactive: true }
+  construction.simple.plan: { by_complexity: { low: standard, medium: standard, high: deep } }
+  verify.implementer: { by_complexity: { low: fast, medium: standard, high: deep } }
+  operations.build: { tier: fast }

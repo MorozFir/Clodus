@@ -1,0 +1,84 @@
+#!/bin/sh
+# EN: Launcher for aidlc-hook. Resolves the repository root from the working directory, then runs dist/bin/aidlc-hook.js.
+# RU: Launcher для aidlc-hook. Определяет корень репозитория по рабочему каталогу и запускает dist/bin/aidlc-hook.js.
+
+NAME="aidlc-hook"
+HINT='run "npm ci" at the repository root'
+
+# EN: Root of the work tree: CLAUDE_PROJECT_DIR (the session root) when $PWD lies inside it; otherwise the outermost git work
+# EN: tree that contains $PWD and holds a bolt state (else the nearest one), so a repository created inside the work tree
+# EN: does not move the root; outside git, the location of this script is used.
+# RU: Корень рабочего дерева: CLAUDE_PROJECT_DIR (корень сессии), если $PWD лежит внутри него; иначе самое внешнее
+# RU: рабочее дерево git, содержащее $PWD и состояние болта (иначе ближайшее), чтобы репозиторий внутри рабочего
+# RU: дерева не сдвигал корень; вне git используется расположение этого скрипта.
+root=""
+if [ -n "${CLAUDE_PROJECT_DIR:-}" ] && [ -d "$CLAUDE_PROJECT_DIR" ]; then
+  project=$(cd "$CLAUDE_PROJECT_DIR" 2>/dev/null && pwd -P)
+  here=$(pwd -P)
+  case "$here/" in
+    "$project"/*) root="$project" ;;
+  esac
+fi
+if [ -z "$root" ]; then
+  root=$(git rev-parse --show-toplevel 2>/dev/null)
+  current="$root"
+  while [ -n "$current" ]; do
+    outer=$(git -C "$current/.." rev-parse --show-toplevel 2>/dev/null) || break
+    if [ -z "$outer" ] || [ "$outer" = "$current" ]; then
+      break
+    fi
+    current="$outer"
+    if ls "$current"/memory-bank/bolts/*/verification/state.json >/dev/null 2>&1; then
+      root="$current"
+    fi
+  done
+fi
+if [ -z "$root" ]; then
+  root=$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd)
+fi
+entry="$root/integrations/specsmd/dist/bin/$NAME.js"
+
+# EN: Retain stdin for runtime-failure handling; MCP startup failures always use the client's blocking exit code.
+# RU: Сохраняем stdin для обработки сбоя runtime; ошибки запуска MCP всегда используют блокирующий код клиента.
+input=""
+mcp_tool=""
+if [ "$1" = "pre-tool-use" ]; then
+  input=$(cat)
+  mcp_tool=$(printf '%s' "$input" | grep -oE '"tool_name"[[:space:]]*:[[:space:]]*"mcp__[^"[:cntrl:]]*"' | head -n 1)
+fi
+
+if [ ! -f "$entry" ]; then
+  echo "$NAME: $HINT" >&2
+  if [ -n "$mcp_tool" ]; then
+    echo "$NAME: $mcp_tool: MCP runtime entry is missing: $entry; $HINT" >&2
+    exit 2
+  fi
+  # EN: Fail-closed rule (design 6.5) using only sh, ls and grep: with an active verified bolt,
+  # EN: write tools are denied until the install command is run; everything else is allowed.
+  # RU: Правило fail-closed (дизайн 6.5) только на sh, ls и grep: при активном verified-болте
+  # RU: инструменты записи запрещены до выполнения команды установки; остальное разрешено.
+  active=""
+  for state in $(ls "$root"/memory-bank/bolts/*/verification/state.json 2>/dev/null); do
+    if ! grep -Eq '"phase"[[:space:]]*:[[:space:]]*"(complete|aborted)"' "$state"; then
+      active="yes"
+    fi
+  done
+  if [ "$1" = "pre-tool-use" ] && [ -n "$active" ]; then
+    if printf '%s' "$input" | grep -Eq '"tool_name"[[:space:]]*:[[:space:]]*"(Edit|Write|MultiEdit|NotebookEdit)"'; then
+      printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"verification hooks are not built: run \"npm ci\" at the repository root"}}'
+    fi
+  fi
+  exit 0
+fi
+
+if [ "$1" = "pre-tool-use" ]; then
+  printf '%s' "$input" | node "$entry" "$@"
+  status=$?
+  if [ "$status" -ne 0 ] && [ -n "$mcp_tool" ]; then
+    echo "$NAME: $mcp_tool: MCP runtime could not load or execute (exit $status); $HINT" >&2
+    exit 2
+  fi
+  exit "$status"
+fi
+
+exec node "$entry" "$@"

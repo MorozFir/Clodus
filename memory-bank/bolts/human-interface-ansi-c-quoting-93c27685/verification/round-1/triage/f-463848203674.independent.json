@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-463848203674",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:248-251",
+      "note": "The x branch reads at most 2 hex digits with readDigits(body, index, 2, 16); at `{` the length is 0, so it emits `\\x` and the brace text stays literal. The decoder side of the claim holds."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:219-225",
+      "note": "The doc comment names only `\\xHH` (at most 2 hex digits) and claims parity with bash ansicstr."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:811-834",
+      "note": "bashProblem passes the words returned by parseCommandLine, i.e. the output of decodeAnsiC, to readFormProblem."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:119-126",
+      "note": "A literal `\\x...x` is read as a `\\cREc` address with delimiter x, so a literal like `\\x{77} /tmp/ox p` passes as address plus `p`; if Bash decodes the brace form, it runs `w /tmp/ox p`."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/ansi-c-quoting-in-sed-rule.md:22",
+      "note": "AC-1 requires a sed -n script or option written as $'...' to be refused when it reaches a write."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether Bash decodes `\\x{H...}` inside $'...' to a byte while decodeAnsiC keeps it literal. decodeAnsiC at shell.ts:248-251 reads only up to two hex digits and keeps `\\x{70}` literal, and since worker-read-forms.ts:119-126 reads a literal `\\x...x` as a regex address, a write script could pass the sed read rule; the Bash side lives in bash's strtrans.c, which is not in the repository, and the permission profile blocks running bash or reading its changelog here. If Bash decodes the brace form, the decoder misses a case AC-1 covers and a write can bypass the rule; if Bash keeps it literal, the finding does not hold. Repro: in the installed Bash, `printf '[%s]' $'\\x{70}' $'\\x{41' $'a\\x{}b'c` must print `[p][A][ac]`, and the vitest sketch must then fail on parseCommandLine(\"sed -n $'\\\\x{70}' src/x.ts\") returning `\\x{70}` instead of `p`."
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 2,
+  "finding": "f-e76a97accaee",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:212-215",
+      "note": "the coordinator runs bolt-complete.cjs with cwd = bolt worktree and the inherited environment, no AIDLC_GIT_BIN"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:559-571",
+      "note": "without AIDLC_GIT_BIN the launcher of the work tree containing cwd is chosen"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:651",
+      "note": "commit step runs that launcher in process.cwd(), the bolt worktree"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-git:10-23",
+      "note": "launcher execs node on dist/bin/aidlc-git.js of the work tree containing $PWD, i.e. the worker-built dist"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:208-216",
+      "note": "launcher forms allowed to the worker include bare, relative and <worktree>/integrations/specsmd/bin/<program>"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-243",
+      "note": "worker may write owned paths, run the verification commands (npm run build, npx vitest run) and the aidlc-git/aidlc-gate/aidlc-models and aidlc-run ask/finish launchers"
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-run:10-21",
+      "note": "aidlc-run launcher also execs the dist of the worker's own work tree"
+    },
+    {
+      "ref": "integrations/specsmd/src/bin/aidlc-run.ts:2",
+      "note": "aidlc-run imports ../run/cli.js, code inside the bolt's owned integrations/specsmd/src/run/**"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:59-62",
+      "note": "allowed verification commands rebuild dist and run vitest on worker-written code"
+    }
+  ],
+  "severity_adjustment": "lower-two",
+  "rationale": "The claim turns on whether running worker-built aidlc-git in the coordinator gives the worker writes to .claude/**, gate files, run-state.json and git push that its profile otherwise withholds. The coordinator does reach the worker's launcher and dist (integration.ts:212-215, bolt-complete.cjs:559-571 and 651, bin/aidlc-git:10-23), but the worker profile already lets it rebuild dist and run the same kind of self-written code as the same OS user through npx vitest run and the allowed <worktree>/integrations/specsmd/bin launchers, including aidlc-run ask, which imports the bolt-owned src/run (profile.ts:208-216 and 230-243, bin/aidlc-run:10-21); the deny rules only cover tool calls, which the finding itself admits. So the defect is real, but the extra gain over what the worker already has is only the coordinator's environment and the timing, far less than the claimed escalation outside the profile, and high is lowered by two levels to low."
+}

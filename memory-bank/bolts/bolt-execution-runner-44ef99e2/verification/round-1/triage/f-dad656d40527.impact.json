@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-dad656d40527",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:191",
+      "note": "GIT_COMMANDS (git diff/log/show) become prefix allow rules with any arguments, so `git log --output=<path>` matches an allow rule"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:574-593",
+      "note": "bashProblem checks only redirect targets as writes; the --output target is never passed to writeProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1998-1999",
+      "note": "gitWrites returns no target for log/diff/show, so the base Bash rules after the worker check see no write either"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-32",
+      "note": "AC-2 requires any write outside the worktree to be in deny, which this form escapes"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:182",
+      "note": "the verification argv prefixes are allowed with any arguments"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:59-62",
+      "note": "allowed prefixes include `npm run build -w integrations/specsmd` and `npx vitest run --reporter=json`, which execute repository code"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/bolt.md:42-47",
+      "note": "owned_paths include src/run/*.ts (test files) and integrations/specsmd/package.json (build script), which the worker may write and then execute"
+    }
+  ],
+  "rationale": "The claim turns on whether `git diff|log|show --output=<file>` gives a worker a write the profile is meant to deny, and whether that is a high-severity escalation. The allow rule at profile.ts:191 matches it and neither bashProblem (worker-profile.ts:574-593) nor gitWrites (bash-rules.ts:1998-1999) treats the option as a write, so a write outside the worktree passes, contrary to AC-2 (worker-permission-profile.md:28-32). The harm is smaller than stated because the same profile already lets the worker write test files and package.json scripts in owned_paths (bolt.md:42-47) and run them through the allowed verification prefixes (profile.ts:182, verification.yaml:59-62), which is arbitrary code execution with the same file system reach, so --output adds no new capability and is a real AC-2 gap of medium severity rather than a high escalation."
+}

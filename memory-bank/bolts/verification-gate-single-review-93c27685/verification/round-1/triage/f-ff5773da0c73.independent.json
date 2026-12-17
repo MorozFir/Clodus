@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-ff5773da0c73",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:772-781", "note": "checkpoints.implement: human on the first green pass sets escalation kind checkpoint, resume_phase verifying, summary 'stage 3 requires a human checkpoint'" },
+    { "ref": "integrations/specsmd/src/autonomy/rules.ts:282-283", "note": "every resume without --extra-round and --fix counts as a recommendation record, whatever the escalation kind" },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:333-361", "note": "runResume clears any non-null escalation and moves to escalation.resume_phase; no check of escalation.kind for a recommendation" },
+    { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:90-94", "note": "the same predicate exempts the command from the worker-role refusal" },
+    { "ref": "docs/en/verification/loop.md:63", "note": "unchanged contract: 'checkpoints.implement: human asks a human'" },
+    { "ref": "docs/en/verification/loop.md:599", "note": "added by the bolt: recommendation resume is documented for a procedural escalation" },
+    { "ref": "docs/en/verification/configuration.md:145", "note": "human: first green pass enters awaiting-human and waits for resume" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a plain resume with --recommendation is accepted for the checkpoint-implement escalation, which is not a procedural escalation. isRecommendationRecord accepts any plain resume (rules.ts:282-283), runResume clears any escalation and moves to resume_phase without looking at escalation.kind (commands-control.ts:333-361), and the worker exemption uses the same predicate, so the opt-in human stage-3 checkpoint from commands-gates.ts:772-781 is passed without a human, also under AIDLC_ROLE=worker. That contradicts the unchanged contract in loop.md:63 ('asks a human') and the bolt's own wording limiting recommendation resume to procedural escalations (loop.md:599); AC-2's 'gate resume inside the bolt' leaves open whether this case was meant, so the finding is real at low severity and needs a human decision."
+}

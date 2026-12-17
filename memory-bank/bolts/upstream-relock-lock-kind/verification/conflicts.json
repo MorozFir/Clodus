@@ -1,0 +1,40 @@
+{
+  "bolt": "upstream-relock-lock-kind",
+  "conflicts": [
+    {
+      "created": "2026-10-11T19:58:28Z",
+      "id": "c-bbaa74d1dba8",
+      "reason": "The merged file source(['one','two'],1) has 2 assertions, equal to the 2 of epoch 1 (source(['one'],2)), so the additive check of the previous epoch passes; the test expects the violation 'assertions decreased from 2 to 1', which no count of the file yields.",
+      "ref": "upstream-lock-epoch#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T20:00:05Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/lock-upstream.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses a hand-merged modified file with fewer assertions"
+    },
+    {
+      "created": "2026-10-11T20:59:29Z",
+      "id": "c-dc92de1ba293",
+      "reason": "The oracle counts messages per file with a substring match (v.includes(path)); generated names such as t and dht make t-new.test.ts a substring of dht-new.test.ts, so a correct one-message-per-file refusal is counted twice. The property fails nondeterministically (stability flaky in green); the messages are correct.",
+      "ref": "upstream-lock-epoch#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T20:59:29Z",
+        "files": [
+          "integrations/specsmd/src/gate/tests/lock-upstream.test.ts"
+        ]
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts::createUpstreamLock > refuses with one violation per file for any non-empty set of added files absent from the ref"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

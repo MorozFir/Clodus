@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-5131c0fcaa4d",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-record.md:83",
+      "note": "EC-1 fixes the order append -> state write and only requires exit 1 with state.json unsaved when the append fails; it asks nothing about the log when a later write fails"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:66",
+      "note": "Plan restates EC-1 with the same scope: append failure only"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:433-470",
+      "note": "recordGateDecision at 433 precedes mkdir (436), rename (456) and saveState (470), which is the order EC-1 prescribes; a failed append throws before any state or lock write"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:97-98",
+      "note": "Same append-then-save order in budget, as EC-1 requires"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a decision line must be absent or voided in events.jsonl when a write after a successful append (mkdir, lock rename, saveState) fails. The cited spec_ref EC-1 (decision-record.md:83) prescribes exactly the order the code uses at commands-lifecycle.ts:433-470 and commands-budget.ts:97-98, and only requires state.json to stay unsaved when the append itself fails, which the code meets. A leftover line after a later failure is the inherent consequence of that spec-mandated append-first order; no criterion, edge case or standard asks for compensation lines or for moving the archive steps before the append, so the finding asks for behavior the spec does not require."
+}

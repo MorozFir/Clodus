@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-9b4874ce9c46",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:506-508", "note": "removed = every previous lock path missing from the work tree, whatever deleted it" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528", "note": "a removed path is refused only when the blob exists in the ref; a bolt-authored test absent from the ref passes" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:481", "note": "any non-zero git status is treated as absent" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:578-586", "note": "new lock snapshot omits the deleted file, so it leaves the oracle" },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:395", "note": "the lock is written; the reply lines 423-426 give only a file count and the result lists files without marking removals" },
+    { "ref": "integrations/specsmd/src/gate/tests/green.ts:200-210", "note": "green tamper compares against the rewritten lock, so the deletion passes; stability at 330 reruns only tests of locked files" },
+    { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:369", "note": "the command runs only in awaiting-human/implementing from the human-only form, so a human must invoke and approve it" },
+    { "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:149-151", "note": "plan states the form cannot remove tests from files the merge did not bring verbatim" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a locked test file deleted outside any merge, but absent from the ref, is dropped from the oracle by the upstream re-lock and then passes green. lock.ts:525-528 refuses a removal only when the ref holds the path, the new snapshot at 578-586 omits the file, and green.ts:200-210 checks tamper against that rewritten lock, so the harm follows and contradicts the plan's Security Surface at vc-01-plan.md:149-151. Severity is lowered one level because the harm needs both an earlier deletion that gets past the Bash guard (or a bad hand-resolved merge) and a human who runs the human-only command (commands-gates.ts:369) with the path listed in `files`, which makes it a missing check behind another guard (medium)."
+}

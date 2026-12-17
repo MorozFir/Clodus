@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-fixes-6d7e2dab",
+  "round": 1,
+  "finding": "f-fd42c4e2ecd4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:213-220",
+      "note": "The coordinator runs launch.wait 'as given' with no command-timeout instruction and must stop without running launch.argv when the wait 'fails or times out'."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/launch.ts:120-130",
+      "note": "The wait argv is `terminal wait --terminal {terminal} --for tui-idle --timeout-ms 300000`; nothing else bounds or extends the coordinator's call."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/launch-wait.ts:4-8",
+      "note": "WAIT_TIMEOUT_MS = 300_000, chosen because a starting or updating agent takes up to a few minutes."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:372-373",
+      "note": "aidlc-run start only prints the wait step; no runner code executes the wait itself, so the coordinator's shell tool limit applies."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/worker-launch-waits-ready.md:22",
+      "note": "AC-1: for an agent that is still starting or updating, the task is sent after the tui-idle wait succeeds."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether the wait for an agent that needs more than 120 s can finish when the coordinator runs it as a shell tool call with the default timeout. The runner only prints the 300000 ms wait argv (launch.ts:120-130, start.ts:372-373), and the skill (bolt-start.md:213-220) tells the coordinator to run it as given, sets no command timeout, and says to stop without sending the task when the wait times out, so a default 120000 ms shell-tool limit ends the wait early. For the updating agent named in AC-1, the task is then never sent and the bolt stops for a human, so medium (a plausible condition, limited harm, the failure is reported) fits."
+}

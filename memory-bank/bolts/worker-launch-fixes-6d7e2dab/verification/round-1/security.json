@@ -1,0 +1,193 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "worker-launch-fixes-6d7e2dab",
+  "round": 1,
+  "role": "security",
+  "base_commit": "b47fa22679ebd13a21dcce408e7b261977ab5485",
+  "reviewed_tree": "31ee46b46788bc09862fa71a5225861acc3a606c",
+  "coverage": [
+    {
+      "file": ".specsmd/aidlc/skills/construction/bolt-start.md",
+      "verdict": "no-sink",
+      "note": "Coordinator instruction text: launch.wait runs between launch.prepare and launch.argv; {terminal} is the handle Orca printed, the wait argv is built from constants (launch.ts). No instruction-like text aimed at reviewers."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch-wait.ts",
+      "verdict": "no-sink",
+      "note": "Constant timeout and a message built from the terminal handle printed by Orca; no input reaches a sink."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/run/launch.ts",
+      "verdict": "no-sink",
+      "note": "wait argv is input.binary (already checked/resolved as for prepare and argv) plus constant words and the {terminal} placeholder; one array element per value, no shell string."
+    },
+    {
+      "file": "integrations/specsmd/src/run/profile.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/run/profile.ts",
+      "verdict": "candidate",
+      "note": "Reported capability-escalation on the relative-path node rule for bolt-complete.cjs. echo/date/which: the hook checks every write redirect against the write rules and inspects command substitutions (hook/worker-profile.ts:842-854, hook/shell.ts), and the Read tool is already unrestricted, so date -f adds no read capability. Bare `orca orchestration` is added only when resolved Orca binaries exist; env assignments in front of it (PATH=...) make the text miss the allow prefix (worker-profile.ts:822)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start-install.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start-install.ts",
+      "verdict": "candidate",
+      "note": "Reported info supply-chain: npm ci runs install scripts of the worktree outside any worker profile. argv is a constant array, worktree comes from aidlc-git bolt start / run-state, no shell."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start.test.ts",
+      "verdict": "no-sink",
+      "note": "Test file only."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start.ts",
+      "verdict": "candidate",
+      "note": "Call sites of installDependencies (start.ts:678, start.ts:804-806) are the sink side of the npm ci info finding; textOf prints the wait argv as JSON only."
+    },
+    {
+      "file": "third_party/specsmd/UPSTREAM.yaml",
+      "verdict": "no-sink",
+      "note": "Patch provenance record with base and result sha256 for the bolt-start.md change; provenance present, no supply-chain gap."
+    },
+    {
+      "file": "third_party/specsmd/patches/worker-launch-ready.patch",
+      "verdict": "no-sink",
+      "note": "Patch of the bolt-start.md skill text, same content as the reviewed skill change."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Completion-script allow rule uses a cwd-relative path a worker can plant",
+      "claim": "The new allow rule `Bash(node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>:*)` names the script by a path relative to the shell working directory, while the hook does not restrict `cd` targets and the worker may write anywhere under its bolt directory, so a worker can run its own JavaScript under the name of the completion script.",
+      "trigger": "Worker of bolt B writes `memory-bank/bolts/B/.specsmd/aidlc/scripts/bolt-complete.cjs` with arbitrary code (allowed by the stage-path write rule for `memory-bank/bolts/B/**`), then runs `cd memory-bank/bolts/B && node .specsmd/aidlc/scripts/bolt-complete.cjs B`. In bashProblem the `cd` is only tracked, not matched (worker-profile.ts:818-820), and `node .specsmd/aidlc/scripts/bolt-complete.cjs B` matches the new prefix rule. The completion guard (bash-rules.ts:107-110) matches by basename only and returns ALLOW when the bolt has no gate state (simple-construction-bolt) and also allows once complete-check passes for a verified bolt. Observed: the planted file runs as node with the worker's user privileges; expected: only the repository completion script at the worktree root runs.",
+      "impact": "The model acting as a bolt worker escapes the permission profile: the planted script can write `.claude/**`, gate-owned files, run-state.json, run `git push` or the human-only gate commands, all of which the profile denies. Graded medium because in a project with `memory-bank/verification.yaml` the profile already lets a worker run code it wrote through the verification commands (for example `npx vitest run --config <file>` or `npm run build --prefix <dir>` match the `:*` prefixes of verificationCommands), so this rule adds a second channel rather than the first one; it is high for a project without verification.yaml, where verificationCommands returns no rules (profile.ts:208-210) and this rule becomes the only way for a worker to execute its own code.",
+      "location": {
+        "file": "integrations/specsmd/src/run/profile.ts",
+        "line_start": 272,
+        "line_end": 272,
+        "symbol": "allowRules",
+        "snippet": "bashRule(`node ${COMPLETE_SCRIPT} ${input.bolt}`),"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/profile.ts:258",
+          "role": "source",
+          "note": "Write and Edit allow rules for every stage path, as `<worktree>/<entry>` and `<worktree>/<entry>/**`."
+        },
+        {
+          "ref": "integrations/specsmd/src/git/commands/commit-paths.ts:42",
+          "role": "source",
+          "note": "The bolt directory `memory-bank/bolts/<bolt>` is a stage path, so any file below it, including `.specsmd/aidlc/scripts/bolt-complete.cjs`, is writable by the worker; denyRules (profile.ts:279-306) covers only verification gate files, .claude/** and run-state.json."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/profile.ts:121",
+          "role": "sink",
+          "note": "COMPLETE_SCRIPT is repository-relative, so `node` resolves it against the shell cwd, not against the worktree root."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/profile.ts:272",
+          "role": "sink",
+          "note": "New prefix allow rule for `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-profile.ts:818-820",
+          "role": "missing-guard",
+          "note": "`cd`/`pushd` words are skipped (`continue`) without checking the target against the worktree root, so the relative script path can be re-rooted into a worker-writable directory."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/bash-rules.ts:107-110",
+          "role": "missing-guard",
+          "note": "checkCompletion identifies the script by basename (completionTarget, bash-rules.ts:79-101) and returns ALLOW when the bolt has no gate state view; it never checks which file the path resolves to."
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// Profile for bolt B with worktree W (no gate state for B), hook input from an Orca worker of B:\n// Write W/memory-bank/bolts/B/.specsmd/aidlc/scripts/bolt-complete.cjs -> allowed by checkWorkerProfile\n// Bash `cd W/memory-bank/bolts/B && node .specsmd/aidlc/scripts/bolt-complete.cjs B`\nconst decision = await checkWorkerProfile({ toolName: 'Bash', cwd: W, toolInput: { command: `cd ${W}/memory-bank/bolts/B && node .specsmd/aidlc/scripts/bolt-complete.cjs B` } }, worker, env);\nexpect(decision).not.toBeNull(); // currently null: the call is inside the profile"
+      },
+      "recommendation": "Make the rule resolve to exactly one file: allow the completion script only by its absolute path under the worktree (and the coordinator root), or deny the relative form whenever the effective directory of the command is not the worktree root; keep the bolt-id restriction.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model acting as a bolt worker (or content that steers its session)",
+        "gain": "execution of worker-written JavaScript outside the permission profile, including writes to .claude/**, gate-owned files and run-state.json and the denied git push and human-only gate commands"
+      }
+    },
+    {
+      "category": "supply-chain",
+      "rule": "CWE-829",
+      "title": "npm ci in the bolt worktree runs lifecycle scripts outside any profile",
+      "claim": "installDependencies runs `npm ci` without `--ignore-scripts` in the bolt worktree from the coordinator process, so install scripts of the worktree's package.json and of its locked dependencies execute with coordinator privileges and outside the worker permission profile.",
+      "trigger": "On `aidlc-run start <bolt> --resume` for an isolated run whose worktree has no node_modules, start.ts:804-806 runs npm ci in the recorded worktree; if a worker of that bolt changed package.json or package-lock.json (owned_paths covering them) to add a `preinstall` script or a dependency with an install script, that script runs during the coordinator's start command. On a fresh start (start.ts:678) the same happens for scripts present at the tip of the topic branch.",
+      "impact": "Code from the worktree runs in the coordinator's context without the hook profile. Graded info: the same repository code is already executed by the verification commands (vitest, npm run build/lint/typecheck) during the bolt, and a worker already reaches code execution through them, so no new trust boundary is crossed today; it would rise to medium if worker code execution through the verification commands were contained.",
+      "location": {
+        "file": "integrations/specsmd/src/run/start-install.ts",
+        "line_start": 52,
+        "line_end": 52,
+        "symbol": "installDependencies",
+        "snippet": "const result = await exec(INSTALL_COMMAND, {"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/run/start.ts:804-806",
+          "role": "source",
+          "note": "Resume installs into the recorded worktree that the previous worker could write."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/start-install.ts:20",
+          "role": "missing-guard",
+          "note": "INSTALL_COMMAND is `npm ci` without `--ignore-scripts`."
+        },
+        {
+          "ref": "integrations/specsmd/src/run/start-install.ts:52",
+          "role": "sink",
+          "note": "npm ci executed in the worktree by the coordinator."
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Run the install with `--ignore-scripts` unless the project needs install scripts, or document that `aidlc-run start` executes the worktree's install scripts with coordinator privileges.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the model acting as a bolt worker that can edit package.json or package-lock.json",
+        "gain": "execution of install scripts in the coordinator process on the next start or resume"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the client's native permission check (the `--settings` profile, independent of the PreToolUse hook) also allow `cd <worktree>/memory-bank/bolts/<bolt> && node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`?",
+      "why_unresolved": "The profile only lists `Bash(cd <worktree>)` exactly; whether the client auto-allows `cd` into a subdirectory of the working directory is client behavior not visible in the repository. If it does not, the capability-escalation finding needs the worker to own a path from which the relative script path resolves (for example owned_paths covering `.specsmd/**`)."
+    },
+    {
+      "question": "Is the worker permission profile meant to contain code execution, given that the verification command prefixes (`npx vitest run:*`, `npm run build:*`) accept any arguments such as `--config` or `--prefix`?",
+      "why_unresolved": "Design intent of the profile beyond the listed rules is not stated in the reviewed files; the answer sets the severity of both findings."
+    }
+  ]
+}

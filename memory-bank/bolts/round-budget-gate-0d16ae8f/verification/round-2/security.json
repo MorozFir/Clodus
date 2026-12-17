@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 2,
+  "role": "security",
+  "base_commit": "fb32aa9ce4460fbf46575478cc183ff9022ab1bf",
+  "reviewed_tree": "3d99d6e134d47af55f0818c27c0a080093aa4b68",
+  "coverage": [
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "no-sink", "note": "human-only command; amounts are validated positive safe integers, reason and approver non-blank, written only to state.json; no path, shell or network sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "no-sink", "note": "--fix ids are checked against the ledger (exist, OPEN) and stored as data; resume stays human-only; no sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "no-sink", "note": "stored selection feeds a pure set computation; no sink"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "no-sink", "note": "status output gains read-only limits and history lines"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/commands-resume-fix.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/decide.ts", "verdict": "no-sink", "note": "pure set selection over the ledger and validated state"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "no-sink", "note": "option declarations only"},
+    {"file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "no-sink", "note": "adds read-only fields to the report document"},
+    {"file": "integrations/specsmd/src/gate/loop/state.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "no-sink", "note": "strict validation of the new optional keys (unknown keys rejected, typed integers and strings); defaults on read"},
+    {"file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "no-sink", "note": "type declarations"},
+    {"file": "integrations/specsmd/src/hook/bash-rules-budget.test.ts", "verdict": "no-sink", "note": "test file"},
+    {"file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "no-sink", "note": "budget joins checkpoint, resume, abort in humanOnlyCommand; guard parity holds"},
+    {"file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "no-sink", "note": "optional keys with additionalProperties false"},
+    {"file": "integrations/specsmd/testdata/verification-gates-loop-control/report.golden.json", "verdict": "no-sink", "note": "golden test data"}
+  ],
+  "previous": [
+    {"id": "f-2ba507fb4b23", "state": "resolved", "evidence": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-03-implementation-notes.md:56"},
+    {"id": "f-66c95d5873fc", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/decide.ts:76"},
+    {"id": "f-75e2002d0700", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:128"},
+    {"id": "f-879cd561a67e", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/decide.ts:123"},
+    {"id": "f-ac2d4004f856", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-budget.ts:67"},
+    {"id": "f-fd48d5a8226d", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:256"}
+  ],
+  "findings": [],
+  "unknowns": [
+    {"question": "Does gateArguments recognise wrappers such as env or command prefixing aidlc-gate for budget, resume and abort?", "why_unresolved": "The parser differential predates this change and applies equally to the existing human-only commands, so it was not traced."}
+  ],
+  "ac_verdicts": []
+}

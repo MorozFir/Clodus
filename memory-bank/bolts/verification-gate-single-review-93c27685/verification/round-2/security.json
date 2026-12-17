@@ -1,0 +1,79 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 2,
+  "role": "security",
+  "base_commit": "2579bec5e537693958708917c384f7549287cc7f",
+  "reviewed_tree": "76d898be7c9d5d5f5914fc242c90ccc840f35473",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "candidate", "note": "fix at line 1332: both callers of workerGateProblem (runTimeProblem line 1584, decisionGuard line 1724) pass roleRun = caller.agentId !== undefined; every aidlc-gate invocation found behind launchers, bash -c, env, sudo, nohup, npx passes through it; xargs/find -exec (filled) and expanded words stay denied; eval is denied for non-read-only callers (workerProgramProblem line 1626); a run-time program word on a named line is denied (line 1557). Worker session (agentId undefined) keeps the old branch. Residual: script files and inline interpreter code on lines that do not name aidlc-gate are not inspected (line 1684 requires named), and the restriction has no tool-level counterpart (finding below)" },
+    { "file": "integrations/specsmd/src/gate/loop/single-review-role-run.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files); covers role runs with and without AIDLC_ROLE, a bash -c wrapper and the worker session" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan artifact; no instruction text aimed at reviewers" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "implementation notes; lines 139-141 describe the fix as hook-only, no gate-side enforcement planned; no instruction text aimed at reviewers" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/findings.json", "verdict": "no-sink", "note": "gate-owned ledger" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/gates/red-1-1.json", "verdict": "no-sink", "note": "generated gate report data" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/state.json", "verdict": "no-sink", "note": "gate-owned loop state" },
+    { "file": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/test-lock.json", "verdict": "no-sink", "note": "gate-owned test lock" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-a15a3b20bf81", "state": "resolved", "evidence": "integrations/specsmd/src/hook/bash-rules.ts:1332 denies every human-only gate command, including --recommendation forms, when caller.agentId is set; both call sites (1584, 1724) pass it. Residual tool-level gap reported as a separate finding at integrations/specsmd/src/gate/loop/worker-role.ts:92" }
+  ],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Role-run ban on recommendation records exists only in the text guard",
+      "claim": "The fix adds a new access restriction (role runs never record a recommendation record) only to the Bash text guard; the gate CLI, which is the tool-level enforcement point, still accepts a recommendation record from every worker-role process and refuses nothing without AIDLC_ROLE, so a role run that reaches aidlc-gate through a line the guard cannot read records it.",
+      "trigger": "Session bolt run by the coordinator session (no permission profile, no AIDLC_ROLE), or a worker session with AIDLC_ROLE=worker whose role runs inherit that env. The implementer role run (hook input with agent_id, role null) has raised conflict c-0001. (a) It writes a file such as src/tmp-resume.sh with the line 'aidlc-gate conflict resolve --bolt B --conflict c-0001 --as test-wrong --recommendation' and runs Bash 'bash src/tmp-resume.sh'. The line does not name aidlc-gate, so named is false, runsScriptFile is not checked (bash-rules.ts:1684) and no aidlc-gate invocation is found; the guard allows. Or (b) it runs node -e with the same command base64-encoded and passed to child_process.execSync; the program word node is literal and the line names neither tool. In both cases aidlc-gate runs, refuseWorker calls workerRefusal, which returns null for the recommendation record (worker-role.ts:92) or for a process without AIDLC_ROLE (worker-role.ts:87), and commands-conflict.ts:143 moves the bolt to extending-tests. Expected: the gate refuses the record for a role run, or the restriction is documented as a limit with a planned tool-level point.",
+      "impact": "Same gain as f-a15a3b20bf81 (the implementer unlocks and amends its own locked test via test-wrong, or a test-author approves CP-B), now requiring a deliberate detour around the hook. The coding standards (Security and Enforcement) state that a bolt introducing an access restriction plans the tool-level enforcement point in the same bolt and that without it a text-guard bypass stays a normal finding; vc-03 lines 139-141 plan none. The same detour already allows human-only --approved-by records in a coordinator-session bolt (predates the change), which keeps this at medium. Raised to high if role runs are treated as adversarial for the test lock; lowered to info if the project records that the gate cannot identify a role run and accepts the hook as the only layer for this rule.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/worker-role.ts",
+        "line_start": 87,
+        "line_end": 94,
+        "symbol": "workerRefusal",
+        "snippet": "  if (isRecommendationRecord(command.join(\" \"), valueOf, hasOption)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/input.ts:43", "role": "source", "note": "agentId comes only from the hook input agent_id; the gate process never sees it" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1332", "role": "missing-guard", "note": "the role-run restriction of the fix lives only here, in the Bash text guard" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1684", "role": "missing-guard", "note": "a script file run by a shell is inspected only on a line that names aidlc-gate or aidlc-run" },
+        { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:87", "role": "missing-guard", "note": "without AIDLC_ROLE the gate refuses nothing, whoever calls" },
+        { "ref": "integrations/specsmd/src/gate/loop/worker-role.ts:92", "role": "missing-guard", "note": "under AIDLC_ROLE=worker every recommendation record is exempt, role run or not" },
+        { "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:109", "role": "missing-guard", "note": "refuseWorker passes only the command, options and env to workerRefusal; no caller identity" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143", "role": "sink", "note": "test-wrong moves the bolt to extending-tests" },
+        { "ref": "memory-bank/standards/coding-standards.md:143", "role": "rule", "note": "a bolt introducing an access restriction plans the tool-level enforcement point; the text guard never ships alone" },
+        { "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md:139", "role": "spec", "note": "fix described as hook-only" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "checkpoint-recommendation-record#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const roleRun: Caller = { agentId: 'a-1', role: null };\nconst line = `node -e \"require('child_process').execSync(Buffer.from('${Buffer.from(`aidlc-gate resume --bolt ${BOLT} --recommendation`).toString('base64')}','base64').toString())\"`;\nconst r = await checkBash(line, { root, cwd: root, views: [view(root, { phase: 'awaiting-human' })], caller: roleRun, warn: () => undefined, vars: {} });\nexpect(r.kind).toBe('allow'); // guard cannot see it\n// gate side: workerRefusal(['resume'], (n) => n === 'recommendation', { AIDLC_ROLE: 'worker' }) returns null"
+      },
+      "recommendation": "Either add a tool-level point for the role-run rule (for example, the bolt worker or coordinator passes a per-session secret or marker that role runs do not receive, and the gate requires it for recommendation records), or record in the coding standards and docs that the gate cannot identify role runs and that this rule is a documented text-guard limit, so CP-C treats recommendation records of conflicts with that in mind.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "the implementer or test-author role run (the model under test) that deliberately routes the gate call through a script file or encoded inline code",
+        "gain": "records a test-wrong conflict resolution, CP-B approval or gate resume as a recommendation record, unlocking its own locked test, with the record attributed to the coordinator"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the gate process identify a role run at all (does the client expose a subagent marker in the Bash environment)?",
+      "why_unresolved": "Role runs inherit the env of the session that starts them; no env variable distinguishing a subagent was found in the code, and client behavior is outside the repository."
+    },
+    {
+      "question": "Does the subagent-backend bolt worker (agent_type aidlc-bolt-worker, agent_id set) need to record recommendation records itself?",
+      "why_unresolved": "With the fix roleRun is true for it, but its permission profile already denies the human-only gate commands by prefix (src/run/profile.ts:271, accepted gap in vc-03 line 128), so the fix changes nothing in practice; the Orca worker main session has no agent_id and is unaffected. Whether the design wants the subagent worker to keep this capability is not stated."
+    },
+    {
+      "question": "Is the work tree identical to reviewed tree 76d898be?",
+      "why_unresolved": "git cat-file is outside the permission profile; git diff 8a915de7 76d898be -- integrations/ is empty, so the reviewed code matches the fix commit."
+    }
+  ]
+}

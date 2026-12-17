@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-b4ec9ea2973a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-output.ts:116-118",
+      "note": "complete-check success hint is still `node .specsmd/aidlc/scripts/bolt-complete.cjs ${ctx.bolt}` (relative form); file unchanged since base ab436398."
+    },
+    {
+      "ref": ".specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md:572-576",
+      "note": "Stage 5 step 4 names the relative command `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt-id>` as the final step."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:133-135",
+      "note": "completionCommand resolves the script against the coordinator root, producing an absolute path."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:286",
+      "note": "The only completion allow rule is `Bash(node <root>/.specsmd/aidlc/scripts/bolt-complete.cjs <bolt>:*)`; the bolt diff removed the relative rule."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:345-349",
+      "note": "defaultMode dontAsk denies any Bash call matching no allow rule, so the relative form is denied for a worker."
+    },
+    {
+      "ref": "integrations/specsmd/src/run/brief.ts:119-124",
+      "note": "The worker brief names the absolute completionCommand, which limits the harm to a misleading hint."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the complete-check hint and stage 5 of the bolt type name a completion command the new worker profile no longer allows. commands-output.ts:116-118 and the bolt type at 572-576 still print the relative `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`, while profile.ts:286 now allows only the absolute root form and defaultMode dontAsk (profile.ts:347) denies everything else, a change this bolt introduced in profile.ts. AC-1 itself is met, but the bolt's change leaves a misleading instruction that a worker following the hint would see denied; the brief (brief.ts:121) names the correct command, so `low` fits as a misleading-message defect."
+}

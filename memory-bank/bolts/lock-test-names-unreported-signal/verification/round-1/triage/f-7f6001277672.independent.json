@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-unreported-signal",
+  "round": 1,
+  "finding": "f-7f6001277672",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:223-232",
+      "note": "argumentEnd runs on lexed.code (comments blanked), but the suite name is content.slice(argsAt, end).trim(), so inner comments and line breaks of the raw text stay in node.name; trim only strips the ends"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:27-50",
+      "note": "lex blanks comments only in the code copy and keeps newlines, so the raw content still carries them at the same offsets"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:272-279",
+      "note": "the unnormalized expression is joined into the recorded test name"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:101-109",
+      "note": "scan.tests become the locked names of scan-sourced files"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-unreported-signal/vc-01-plan.md:32",
+      "note": "criterion asks for the title expression as written; it does not settle whether comments and line breaks belong to the name"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the non-literal describe.each/suite.each title stored as the suite name keeps comments and line breaks from the source. Line 229 slices the raw content between argsAt and the argument end found on the comment-blanked copy, and only trims the ends, so a multi-line expression or an inner /* */ comment ends up verbatim in node.name and thus in the locked test name built at lines 272-279. The defect is introduced by this bolt (absent at base_commit) and the reported low severity fits, since it needs a multi-line or commented title expression in a scan-sourced file."
+}

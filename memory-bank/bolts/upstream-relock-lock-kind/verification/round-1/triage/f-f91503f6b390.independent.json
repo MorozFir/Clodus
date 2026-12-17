@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-f91503f6b390",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:471-481",
+      "note": "blobAt runs `git cat-file blob <commit>:<path>` and returns null for every non-zero status, without looking at stderr"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/exec.ts:45",
+      "note": "exec treats a non-zero status as a result, not an error, so no exception reaches the caller"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-531",
+      "note": "null is read as absence: a removed file is accepted and an added file is refused as absent from the ref"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/worktree.ts:26-29",
+      "note": "the neighbouring git call throws GitError with stderr on a non-zero status"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a git failure other than a missing path is told apart from absence when reading the ref blob. blobAt returns null for any non-zero exit of git cat-file (lock.ts:481), exec does not throw on a non-zero status (exec.ts:45), and createUpstreamLock reads null as 'not in the ref', accepting a removal at lock.ts:525-528 and refusing an added file as absent at lock.ts:530-531. So an unreadable blob (partial clone offline, damaged object store) silently weakens the AC-3 refusal of a removed file present in the ref; the low severity fits the rare trigger."
+}

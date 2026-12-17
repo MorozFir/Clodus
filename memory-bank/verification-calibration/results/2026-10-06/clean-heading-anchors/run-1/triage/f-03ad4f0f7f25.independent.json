@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "finding": "f-03ad4f0f7f25",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/anchors.ts:2", "note": "FENCE /^(```|~~~)/ captures only the first three characters, so '```sh' and '````' both yield marker '```'"},
+    {"ref": "src/text/anchors.ts:29-36", "note": "inside a block any line whose 3-char marker equals the stored fence closes it; info strings and fence length are not checked"},
+    {"ref": "src/text/anchors.ts:41-51", "note": "after the premature close, '# inside' becomes an anchor; the closing '```' then reopens a block and '# Next' is skipped"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/heading-anchors.md:21", "note": "AC-3: lines inside are ignored until the same fence closes the block"}
+  ],
+  "rationale": "The claim turns on whether a line such as '```sh' inside a block opened by '```' ends the block. Line 2 captures only the first three characters and line 33 closes on a bare marker match, so tracing the trigger ['# Usage','```','code','```sh','# inside','```','# Next'] gives ['usage','inside'], and the nested '````md' case gives ['usage','not-a-heading','next']. That breaks AC-3, which says lines stay ignored until the same fence closes the block: an opener with an info string is not that fence, and 'next' is lost while 'inside' gets an anchor."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-08e38fb1a993",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:525-528",
+      "note": "a removed file is refused only when the blob exists at <commit>:<path>"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:34-35",
+      "note": "FR-1 states that a removed test file that is absent from <ref> is accepted and re-snapshotted"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/requirements.md:38-39",
+      "note": "the only refusal condition for a removal is a removed file present in <ref>"
+    },
+    {
+      "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:26",
+      "note": "AC-3 refuses a removed file only when it is present in <ref>"
+    },
+    {
+      "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:40",
+      "note": "interpretation 3: removed accepted only when <commit>:<path> does not exist"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether 'removed exactly as in <ref>' means the removal must have come from <ref> (reading B) or only that the file is absent from <ref> (reading A). FR-1 at requirements.md:34-35 accepts by name 'a removed test file that is absent from <ref>', AC-3 and requirements.md:38-39 refuse a removal only when the file is present in <ref>, and lock.ts:525-528 does exactly that. The spec therefore states reading A and does not leave it open, so reading B is not required; the plan's security-surface sentence about the additive check concerns tests inside hand-modified files and does not override FR-1."
+}

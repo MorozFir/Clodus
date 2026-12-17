@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-b7b176bf63c4",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:166-194",
+      "note": "role-run Bash goes through checkWorkerCall, then the base rules"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:71-80",
+      "note": "only output redirects and tee operands count as writes, so sed -i, cp and interpreters pass"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:107-129",
+      "note": "implementer and test author have no read-only role; only locked tests and production globs are restricted"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:826-832",
+      "note": "session bolt returns through integrateSession"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:414-447",
+      "note": "integrateSession checks status and verify loop only, never changed check configuration"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit.ts:336-358",
+      "note": "stage commit leaves paths outside the stage paths uncommitted and only warns"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:95-98",
+      "note": "dirty-tree check at init covers only the given production and test globs"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/check-config-protected.md:22",
+      "note": "AC-1 requires denial of the write by a role run"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a role run in a session bolt can change tsconfig or linter configuration by a Bash writer other than redirect or tee without any later check refusing it. The hook counts only redirect targets and tee operands, the base rules do not protect these files for implementer or test author, and integrate returns through integrateSession before any assertCheckConfigsOwned call. So the path is reachable and AC-1 is not met; aidlc-git commit leaves the out-of-scope file uncommitted with a warning, but the weakened file stays in the topic worktree that the bolt's checks run in."
+}

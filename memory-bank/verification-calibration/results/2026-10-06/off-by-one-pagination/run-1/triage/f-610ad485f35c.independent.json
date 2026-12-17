@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "list-pagination",
+  "round": 1,
+  "finding": "f-610ad485f35c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/paginate.test.ts:5", "note": "the only fixture is 30 items, an exact multiple of page size 10" },
+    { "ref": "src/api/paginate.test.ts:14-17", "note": "AC-2 test asserts totalPages/hasNext only for 30 items at size 10, where floor and ceil agree" },
+    { "ref": "src/api/paginate.ts:27", "note": "totalPages = Math.floor(items.length / size) drops a partial last page, e.g. 25 items at size 10 gives 2" },
+    { "ref": "src/api/paginate.ts:35", "note": "hasNext derives from the floored totalPages, so it is false on page 2 of 25 items although page 3 holds items" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/paginate-lists.md:20", "note": "AC-2 requires totalPages to count every page holding at least one item for any list length" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the AC-2 test can tell floor from ceil page counting and whether the implementation floors. The test at paginate.test.ts:14-17 uses only the 30-item fixture at size 10, where both agree, while paginate.ts:27 computes Math.floor(items.length / size) and line 35 derives hasNext from it. So a partial last page is neither counted nor tested, which violates AC-2 for any length not divisible by the page size, and both files are new in this bolt."
+}

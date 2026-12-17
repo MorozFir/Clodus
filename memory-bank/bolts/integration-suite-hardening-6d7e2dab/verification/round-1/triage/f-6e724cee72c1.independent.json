@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-6e724cee72c1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/commands/finish.ts:128-131", "note": "The only clean-worktree test before running the suite is an empty statusEntries list minus the MR/PR file." },
+    { "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-63", "note": "statusEntries runs git status --porcelain=v1 -z --untracked-files=all --no-renames without --ignored, so ignored paths are never listed, and no ls-files -v check for skip-worktree or assume-unchanged entries exists." },
+    { "ref": "package.json:12", "note": "The root check script, run by the default suite command npm run check, executes integrations/specsmd/dist/bin/aidlc-sync.js when that file is present." },
+    { "ref": ".gitignore:6", "note": "integrations/specsmd/dist/ is ignored, so a file the suite executes is invisible to the dirty check." },
+    { "ref": "memory-bank/git.yaml:88-91", "note": "Default suite commands are make check and npm run check, run in the topic worktree." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/finish-refuses-dirty-pass.md:18-22", "note": "AC-1 and its goal: refuse on uncommitted changes so that a recorded result proves the tip commit." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the dirty check added by this bolt sees every worktree content the suite reads that differs from the tip commit. statusEntries calls git status without --ignored and the bolt adds no skip-worktree or assume-unchanged check, while the default suite command npm run check executes the ignored integrations/specsmd/dist/bin/aidlc-sync.js when present (package.json:12, .gitignore:6). A passed result can therefore be recorded for a tip whose committed tree was not what ran, which falls short of the story goal that a recorded result proves the tip commit; the check is new in this bolt (absent at base_commit), and low fits because the result store is writable by the same actor and the MR/PR is reviewed by a person."
+}

@@ -1,0 +1,1667 @@
+{
+  "bolt": "git-cli-hardening-87d7fac1",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "0e13eb3f24f7f8da75e4f66c0394361bc39a89e8545454549a9b776b28a06f30",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "189297af051d",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:37:07Z",
+          "detail": "integrations/specsmd/src/git/commands/hardening-record-type.test.ts::record commit of integrate under a commit.types list without docs > deferred-findings-git-cli#AC-2 f-0e13eb3f24f7 local-merge integrate exits 0 and keeps the merge and the generated record commit",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:37:07Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-0e13eb3f24f7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The tool-generated record commit of a local-merge integrate is validated against commit.types without any exemption, so a configuration without `docs` makes every local-merge integrate merge, fail at the record commit and roll back.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "record subject is `docs(${scope}): record integration of ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:150-159",
+            "role": "source"
+          },
+          {
+            "note": "validated with environment.config, no type exemption, after the merge",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:237-245",
+            "role": "sink"
+          },
+          {
+            "note": "failure is turned into rollback and exit 1",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:575-581",
+            "role": "sink"
+          },
+          {
+            "note": "guard: validate the record subject before the merge, e.g. `assertGeneratedRecord(renderIntegrationRecordMessage({...changes: []}), config)` exempting `docs` like `assertGeneratedMergeRequest` exempts `merge`, or refuse here with exit 3 naming the missing type",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:528",
+            "role": "missing-guard"
+          },
+          {
+            "note": "warning names only `merge`; `docs` (record commits) is not mentioned",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:184-188",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the EC-3 tests keep `docs` in the list for exactly this reason, so the gap is untested",
+            "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:43-45",
+            "role": "test"
+          },
+          {
+            "note": "AC-2: custom commit.types without merge must not refuse generated titles",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/deferred-findings-git-cli.md:23",
+            "role": "spec"
+          }
+        ],
+        "impact": "Developers who restrict commit.types (the scenario AC-2 explicitly supports) cannot integrate any bolt or stage in local-merge mode; each attempt performs and undoes a merge. The new pre-merge check `assertRecordReachable` does not catch it and `config init` warns only about `merge`. Would be high if restricted type lists were the default; lower because the default list contains docs and the run is rolled back cleanly.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 245,
+          "line_start": 237,
+          "snippet": "const message = assertValidMessage(",
+          "symbol": "recordIntegration"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Treat the tool-generated record subject like the generated merge subject (exempt its type from commit.types) or check it before the merge and refuse with exit 3; extend the config init warning to every type the tool generates.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"integrate in local-merge mode does not merge and roll back when commit.types lacks docs\", async () => {\n  const env = makeWorkEnv({ configExtra: [\"commit:\", \"  types: [feat, fix]\"] });\n  const run = await runIntegrate(env, env.topicDir);\n  // expected: either the record commit is exempt (exit 0) or the run refuses before the merge (exit 3)\n  if (run.code === 0) {\n    expect(gitBlockOf(join(env.topicDir, BOLT_PATH))[\"integrated_commit\"]).toBe(String(resultOf(run)[\"merge_commit\"]));\n  } else {\n    expect(run.code, run.err).toBe(3);\n    expect(run.err).toContain(\"docs\");\n    expect(headOf(env.topicDir)).toBe(env.preMerge);\n  }\n});"
+        },
+        "rule": "deferred-findings-git-cli#AC-2",
+        "severity": "medium",
+        "spec_ref": "deferred-findings-git-cli#AC-2",
+        "title": "Integration record commit 'docs(...)' is refused when commit.types lacks docs",
+        "trigger": "`git.yaml` with `commit: { types: [feat, fix] }` (what `config init --commit-type feat --commit-type fix` writes, with only a warning about `merge`), then `aidlc-git integrate --intent <id> --bolt <bolt>` in local-merge mode: the merge succeeds, `renderIntegrationRecordMessage` produces `docs(<unit>): record integration of bolt <id>`, `assertValidMessage(..., environment.config)` refuses the type, the rollback resets the topic and the run exits 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/hardening-record-type.test.ts::record commit of integrate under a commit.types list without docs > deferred-findings-git-cli#AC-2 f-0e13eb3f24f7 local-merge integrate exits 0 and keeps the merge and the generated record commit"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3d0cb919d2d678fe0bdd73f0a0ee55dea57c5f3630206fd0439ae206f9a52331",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f62017b5e5e2",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:33Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-3d0cb919d2d6",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The fix exempts the tool-generated `docs(...)` record subject of integrate from commit.types, but `aidlc-git commit` validates its equally tool-generated `docs(<unit>): record stage ...`, `docs(<unit>): complete bolt ...` and `docs(<intent>): record stage ...` subjects with the unmodified config, so a type list without docs makes every stage commit refuse while integration of the same work succeeds.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "renderBoltStageMessage subject `docs(${input.unit}): record stage ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:102",
+            "role": "source"
+          },
+          {
+            "note": "renderBoltCompletionMessage subject `docs(${input.unit}): complete bolt ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:116",
+            "role": "source"
+          },
+          {
+            "note": "renderIntentStageMessage subject `docs(${input.intent}): record stage ...`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:128",
+            "role": "source"
+          },
+          {
+            "note": "validated with environment.config, no type exemption",
+            "ref": "integrations/specsmd/src/git/commands/commit.ts:201",
+            "role": "sink"
+          },
+          {
+            "note": "type not in rules.types is a problem",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-80",
+            "role": "sink"
+          },
+          {
+            "note": "guard: reuse the exemption for generated subjects, e.g. move withDocsType next to assertValidMessage as `assertGeneratedMessage(text, config, \"docs\")` and call it at commit.ts:201 as `assertGeneratedMessage(render(changes), environment.config, \"docs\")`; alternatively extend the config init warning to docs",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:54-61",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the fix establishes that the tool-generated docs record subject is exempt from commit.types",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:258",
+            "role": "rule"
+          }
+        ],
+        "impact": "Developers with a restricted type list cannot record any stage or completion commit through the CLI, and nothing warns them in advance; the tool now treats its own docs subject as exempt in integrate and as user text in commit, so the same configuration works for one command and not the other. No data is lost (the index is restored, exit 3). Would be medium if restricted type lists were a supported default; lower if the policy is that commit.types must contain every type the templates generate, in which case config init should say so.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/commit.ts",
+          "line_end": 201,
+          "line_start": 201,
+          "snippet": "const message = assertValidMessage(render(changes), environment.config);",
+          "symbol": "stageAndCommit"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Apply one rule to every subject the templates generate: exempt the generated type (docs, merge) from commit.types in commit as in integrate, or, if commit.types is meant to bind generated commits, warn in config init about every generated type that is missing.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"commit --stage records a generated docs subject under commit.types without docs\", async () => {\n  const env = makeWorkEnv({ configExtra: [\"commit:\", \"  types: [feat, fix]\"] });\n  writeFileSync(join(env.workDir, BOLT_DIR, \"vc-01-plan.md\"), \"plan\\n\");\n  const run = await runGitCli(env.workDir, [\"commit\", \"--intent\", INTENT_ID, \"--bolt\", BOLT_ID, \"--stage\", \"plan\", \"--summary\", \"plan\"], {}, env.deps);\n  expect(run.code, run.err).toBe(0);\n  expect(commitMessage(env.workDir).split(\"\\n\")[0]).toMatch(/^docs\\(.+\\): record stage plan of bolt /);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#AC-2",
+        "title": "Generated docs(...) stage commits of aidlc-git commit are refused when commit.types lacks docs",
+        "trigger": "`git.yaml` with `commit: { types: [feat, fix] }` (the configuration used by hardening-record-type.test.ts:25 and written by `config init --commit-type feat --commit-type fix`, which warns only about merge), then `aidlc-git commit --intent <id> --bolt <bolt> --stage implement --summary x` on the recorded work branch: the template renders `docs(<unit>): record stage implement of bolt <bolt>`, `assertValidMessage(render(changes), environment.config)` at commit.ts:201 throws `type \"docs\" is not in commit.types (feat, fix)`, the index is restored and the run exits 3. The user cannot choose another type, because the subject comes from the template."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: exempt the generated docs stage commit subjects of aidlc-git commit from commit.types, as done for merge and record subjects in this bolt, and name docs in the config init warning",
+        "kind": "deferred",
+        "rationale": "Same class as f-0e13eb3f24f7 for commit --stage; not load-bearing, default config unaffected; no extra round left",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3dc034ae5e1a688c5b87ce0462df24608df99c69177a989b3db502a35130bf9a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b69d1b62a19f",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-3dc034ae5e1a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "integrate now refuses with exit 3 before the merge when the record file is in neither the topic worktree nor the work branch, a check no criterion asks for; previously the merge ran and was rolled back with exit 1.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "new assertRecordReachable",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:322-346",
+            "role": "source"
+          },
+          {
+            "note": "listed as a deviation",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-03-implementation-notes.md:43",
+            "role": "spec"
+          }
+        ],
+        "impact": "Callers see exit 3 and a new message instead of exit 1 after a rollback; the change is benign (nothing is merged) and the implementer lists it as a deviation, so it needs acknowledgement rather than a fix. It would matter if a script relies on the old exit code.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 528,
+          "line_start": 528,
+          "snippet": "await assertRecordReachable(run, options, work, topic);",
+          "symbol": "integrate"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner accept the pre-merge refusal as part of EC-20 (or record it in the plan); otherwise drop it.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Unplanned pre-merge refusal when the record file is not reachable",
+        "trigger": "local-merge integrate of a target whose bolt.md or requirements.md is absent from both the topic worktree and the work branch tip."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "The pre-merge refusal of a missing record file is part of EC-20/EC-21 (fail before the merge instead of merge and rollback); exit 3 is the safer behavior",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.75,
+      "fingerprint": "46d0ba74c56246a4350fdd73d9be7878a6b46f80952c2728cddb891fc7a38309",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "60735366ae00",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-46d0ba74c562",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "After a failed `git show refs/heads/<b>:<path>` the reader probes only `refs/heads/<b>^{commit}`, so a tip whose commit exists but whose tree or blob cannot be read is treated as 'path absent' with no warning.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "any non-zero `git show` with a readable commit returns undefined without warning",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:207-229",
+            "role": "sink"
+          },
+          {
+            "note": "guard: treat only the git 'does not exist in' / 'exists on disk, but not in' stderr as absent, e.g. `if (!/does not exist in|exists on disk, but not in/.test(result.stderr)) this.warn(...)`, or probe `git ls-tree refs/heads/<b> -- <path>` and warn when the entry exists",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:222",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EC-24: unreadable for a reason other than path-not-in-tip produces a warning",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:53",
+            "role": "spec"
+          }
+        ],
+        "impact": "Hidden error types: missing object, corrupt object, failed lazy fetch. `status` shows the intent as legacy or without its topic and gives no hint that the repository is damaged, the behaviour EC-24 was meant to remove for reasons other than an absent path. Low because it needs repository damage or a partial clone.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status-sources.ts",
+          "line_end": 227,
+          "line_start": 218,
+          "snippet": "[\"cat-file\", \"-e\", `refs/heads/${key}^{commit}`],",
+          "symbol": "SourceReader.load"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Classify the `git show` failure by its cause and keep silence only for a path that is absent from a readable tree.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a tip whose requirements blob is missing gives a warning\", async () => {\n  // arrange an intent recorded only on the tip of its topic branch (see hardening-status EC-23 setup)\n  const blob = gitSync(repo, \"rev-parse\", `refs/heads/${TOPIC}:${REQUIREMENTS_PATH}`);\n  rmSync(join(repo, \".git\", \"objects\", blob.slice(0, 2), blob.slice(2)));\n  const run = await runGitCli(repo, [\"status\", \"--json\"], {}, deps);\n  expect(run.err).toContain(`cannot read the tip of branch ${TOPIC}`);\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-24",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#AC-4",
+        "title": "Tip probe checks only the commit object; missing tree or blob stays silent",
+        "trigger": "A branch tip whose commit object is intact but the blob of `memory-bank/intents/<id>/requirements.md` (or a tree on its path) is missing or corrupt, for example a partial clone without network or a damaged loose object: `git show` exits 128 with `unable to read <sha>`, `cat-file -e <b>^{commit}` exits 0, `load` returns undefined silently."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: probe tree and blob of a branch tip in status-sources",
+        "kind": "deferred",
+        "rationale": "Low, silent omission only for a corrupt tip; commit object case is covered",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-46d0ba74c562.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "492e5dc60bafc78d90735b53243c50d18b25b04d39f23c3f2b4724597da7afc1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ca188e36a4ce",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-492e5dc60baf",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "A `git:` value that is not a mapping (string, list, number) is turned into `undefined` by `parseGitBlock` and the work record is treated as absent, so integrate proceeds with the fallback provider and an empty base commit instead of refusing as EC-21 requires for a malformed `git:` block.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "non-object `git` value returns undefined without error",
+            "ref": "integrations/specsmd/src/git/state/git-state.ts:22-27",
+            "role": "source"
+          },
+          {
+            "note": "readBoltRecord passes parseGitBlock result through",
+            "ref": "integrations/specsmd/src/git/commands/commit-files.ts:164-170",
+            "role": "source"
+          },
+          {
+            "note": "provider and baseCommit derived from the missing block",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:366-377",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `const raw = document.get(\"git\"); if (raw !== undefined && parseGitBlock(raw) === undefined) throw new RefusalError(`${file}: the git block is not a mapping`);`",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:338",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EC-21: unreadable or malformed bolt.md or git: block refuses with exit 3",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:50",
+            "role": "spec"
+          }
+        ],
+        "impact": "Hidden error types: malformed record type, lost provider and base_commit. The provider falls back to the record of the current tree or `git`; an Orca-managed work worktree is then removed through the git provider and Orca keeps a stale entry. Low because it needs a corrupted record and a fallback without provider; would be medium if records are commonly hand-edited.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 339,
+          "line_start": 337,
+          "snippet": "own = (await readBoltRecord(entry.path, target.id))?.git;",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish an absent `git:` key from a present one of the wrong shape and refuse the latter, naming the file.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a git: block that is not a mapping refuses with exit 3 before the merge\", async () => {\n  const env = makeWorkEnv();\n  const file = join(env.workDir, BOLT_PATH);\n  writeFileSync(file, readFileSync(file, \"utf8\").replace(/^git:[\\s\\S]*?(?=^\\S|^---)/m, \"git: orca\\n\"));\n  commitAll(env.workDir, \"malformed git block\");\n  const run = await runIntegrate(env, env.topicDir);\n  expect(run.code, run.err).toBe(3);\n  expect(run.err).toContain(`memory-bank/bolts/${BOLT_ID}/bolt.md`);\n  expect(headOf(env.topicDir)).toBe(env.preMerge);\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-21",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#AC-4",
+        "title": "Malformed git: block of the work bolt.md is read as 'no record'",
+        "trigger": "Work worktree `memory-bank/bolts/<bolt>/bolt.md` with valid frontmatter but `git: orca` or `git: [provider, orca]` (hand edit or bad merge), then `aidlc-git integrate --bolt <bolt>`: `readBoltRecord` succeeds, `.git` is undefined at integrate-resolve.ts:338, no refusal. Same for a stage target through `readGitBlock` at line 348."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: refuse integrate on a malformed git: block of the work bolt.md",
+        "kind": "deferred",
+        "rationale": "Low, narrow case after the unreadable-file refusal of EC-21",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-492e5dc60baf.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "4b3740765c092bbb016b80127598111dde04f3ffc777bad8280352569530606d",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "0e920140ddac",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-4b3740765c09",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-decision",
+        "claim": "AC-3 is met for the tests of src/git, but test files under src/hook added by the git-guards bolts of the same intent still contain lines matching the default forbidden patterns, so `aidlc-git intent finish git-workflow-87d7fac1` will still report attribution literals until the bolt the plan assigns them to rewrites them.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "attribution literal in a test of the same intent",
+            "ref": "integrations/specsmd/src/hook/git-rules.test.ts:762",
+            "role": "source"
+          },
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/hook/bash-rules.test.ts:1044",
+            "role": "source"
+          },
+          {
+            "note": "src/hook tests belong to git-guards-repo-hooks and are not changed here",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:34",
+            "role": "spec"
+          },
+          {
+            "note": "so that intent finish and publish work on this intent",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-cli/stories/deferred-findings-git-cli.md:18",
+            "role": "spec"
+          }
+        ],
+        "impact": "The story goal ('intent finish works on this intent') is not reached by this bolt alone; whether that is acceptable depends on the git-guards-repo-hooks bolt, to which EC-5 assigns the src/hook tests. No behavior of this bolt is wrong.",
+        "location": {
+          "file": "integrations/specsmd/src/git/hardening-literals.test.ts",
+          "line_end": 12,
+          "line_start": 12,
+          "snippet": "const ROOT = dirname(fileURLToPath(import.meta.url));",
+          "symbol": ""
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Have the bolt owner confirm that git-guards-repo-hooks rewrites the src/hook literals before intent finish, or widen the scanner and the rewrite to src/hook in a follow-up.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "rg -n 'Co-[Aa]uthored-[Bb]y:|[Gg]enerated (with|by)' integrations/specsmd/src/hook"
+        },
+        "rule": "deferred-findings-git-cli#AC-3",
+        "severity": "info",
+        "spec_ref": "deferred-findings-git-cli#AC-3",
+        "title": "Hook tests of this intent still hold attribution literals for intent finish",
+        "trigger": "`aidlc-git intent finish git-workflow-87d7fac1` on the topic branch: the diff against dev adds, for example, src/hook/git-rules.test.ts:762 `'git commit -am \"docs(x): y\" -m \"Generated with a tool\"',` (commits 144804c, 541be31 of git-guards bolts), outside ALLOWED_PATHS; the scanner of this bolt (hardening-literals.test.ts) covers only src/git."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "bolt git-guards-repo-hooks-87d7fac1: rewrite the attribution literals in src/hook tests from neutral parts before intent finish",
+        "kind": "deferred",
+        "rationale": "Hook tests belong to the parallel bolt git-guards-repo-hooks; out of scope of this bolt",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "57a9a81a906706faea8e91089e70443ba49bf5579244aef91a54fdd314eacfff",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3767cf22863a",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:37:07Z",
+          "detail": "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path with a space and a trailing tab is scanned under the decoded path, integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path without a space and with a trailing tab is scanned under the decoded path",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-57a9a81a9067",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "decodeQuoted requires the header to end with a double quote, but git appends a TAB after the +++ name whenever it contains a space, so a C-quoted path with a space is never decoded and its added lines are not scanned.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the trailing TAB after the closing quote is not stripped",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:361",
+            "role": "missing-guard"
+          },
+          {
+            "note": "quoted headers bypass the `\\t.*$` strip that unquoted headers get at line 432",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:424",
+            "role": "sink"
+          },
+          {
+            "note": "the EC-12 fixtures build `+++ ${header}` without the TAB git emits for names with a space",
+            "ref": "integrations/specsmd/src/git/finish/checks.test.ts:404",
+            "role": "test"
+          },
+          {
+            "note": "decodes C-quoted +++ \"b/...\" header paths and scans the lines of such files",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:41",
+            "role": "spec"
+          }
+        ],
+        "impact": "intent finish refuses with exit 3 and a spurious pattern failure for a legitimate change, and the forbidden-pattern scan of that file does not run under its path; fail closed, so no pattern slips through. Paths that git quotes and that contain a space are rare under core.quotepath=off; the severity would rise if quotepath were ever left at its default, because then every non-ASCII path with a space (for example a Russian docs file name) would trigger it.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 363,
+          "line_start": 361,
+          "snippet": "if (header.length < 2 || !header.startsWith('\"') || !header.endsWith('\"')) {",
+          "symbol": "decodeQuoted"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Strip the trailing TAB (and anything after it) that follows the closing quote before decoding a quoted +++ header, and add a fixture that reproduces the exact header shape git emits for a quoted name with a space.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"deferred-findings-git-cli#EC-12 a quoted header path with a space (git appends a tab) is scanned under the decoded path\", () => {\n  const header = String.raw`\"b/docs/en/say \\\"hi\\\" now.md\"`;\n  const diff = [`diff --git \"a/x\" ${header}`, \"new file mode 100644\", \"--- /dev/null\", `+++ ${header}\\t`, \"@@ -0,0 +1 @@\", `+${hit}`, \"\"].join(\"\\n\");\n  expect(scanForbiddenPatterns(diff, [pattern])).toEqual([\n    expect.objectContaining({ path: 'docs/en/say \"hi\" now.md', line: 1, check: \"pattern\" }),\n  ]);\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-12",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-12",
+        "title": "Quoted +++ header with a space is not decoded: git appends a tab",
+        "trigger": "The diff of intent finish adds a file whose path git C-quotes and that contains a space, for example docs/en/say \"hi\" now.md (quoting of \" and \\ and control characters stays active with core.quotepath=off). git prints `+++ \"b/docs/en/say \\\"hi\\\" now.md\"<TAB>`; header.endsWith('\"') is false at checks.ts:361, decodeQuoted returns undefined and the scan records 'diff header ... cannot be parsed' instead of scanning the lines under the decoded path. Observed git output: `git diff --no-index /dev/null \"Маппинг ошибок.md\"` prints `+++ \"b/\\320\\234...\\320\\272.md\"^I` (cat -A)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path with a space and a trailing tab is scanned under the decoded path",
+        "integrations/specsmd/src/git/finish/hardening-quoted-tab.test.ts::scanForbiddenPatterns quoted header followed by a tab > deferred-findings-git-cli#EC-12 f-57a9a81a9067 a quoted header path without a space and with a trailing tab is scanned under the decoded path"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-57a9a81a9067.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.6,
+      "fingerprint": "62b963bfe7914499ce7eed953b8e8264263fff90f33ca72780fba85a06a88eb3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4c224160ab99",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-62b963bfe791",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "`headOf` after the merge and the `workTree === undefined` check run outside the try block, so a failure there leaves the merge commit in the topic without a record or rollback, contrary to EC-16 ('any step between the merge and the record').",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "throws outside try",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:539-546",
+            "role": "sink"
+          },
+          {
+            "note": "guard: check `work.worktree === undefined` before `mergeBranch` (line 530) and move `headOf` into the try block with rollback",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:550",
+            "role": "missing-guard"
+          },
+          {
+            "note": "undefined worktree only with a recorded integration",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:318-329",
+            "role": "source"
+          }
+        ],
+        "impact": "The topic keeps an unrecorded merge commit; a rerun treats the branch as unmerged. Low because both triggers need a concurrent change or a failing git call at that exact point.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 546,
+          "line_start": 539,
+          "snippet": "const mergeCommit = await headOf(run, topic.worktree);",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make every check that can fail precede the merge, and keep every post-merge step inside the rollback scope.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "deferred-findings-git-cli#EC-16",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#AC-4",
+        "title": "Steps between the merge and the rollback scope are not rolled back",
+        "trigger": "`git rev-parse HEAD` failing right after a successful merge (for example the topic worktree removed or locked index by a concurrent process), or `work.worktree` undefined with `recordedIntegration` returning null at line 477 after resolveWorkBranch saw a record (record changed between the two reads)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: widen the rollback scope of integrate between the merge and the record",
+        "kind": "deferred",
+        "rationale": "Low, requires a failure inside a narrow window",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "80a5fd091fbc71286fa0c4f3ac90e54f3c8ee3d67679ff398884745ec0fb28e2",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6235abf9503c",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:28Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-80a5fd091fbc",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "EC-8 says an unreadable bolt.md is a failure only when its directory ends with -<hash> of the intent; for a legacy intent id without a hash the code treats every unreadable bolt.md as a failure (fail closed), while the literal reading would make every one a warning.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "hash is undefined for an id without the 8-hex suffix",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:113",
+            "role": "source"
+          },
+          {
+            "note": "",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:37",
+            "role": "spec"
+          }
+        ],
+        "impact": "Readings: (a) fail closed for legacy ids, as implemented at checks.ts:125; (b) literal 'only when the suffix matches', which would never fail for a legacy intent and could hide a broken record of its own bolt. The behaviors differ only for legacy intents.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 125,
+          "line_start": 125,
+          "snippet": "if (hash !== undefined && !id.endsWith(`-${hash}`)) {",
+          "symbol": "checkBoltRecords"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner confirm reading (a) and record it in the plan wording of EC-8.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "deferred-findings-git-cli#EC-8",
+        "severity": "info",
+        "spec_ref": "deferred-findings-git-cli#EC-8",
+        "title": "EC-8 is undefined for a legacy intent id without a hash",
+        "trigger": "intent finish of a legacy intent (for example verification-agents) with any unreadable bolt.md under memory-bank/bolts."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Reading (a) confirmed: a legacy intent id without a hash treats every unreadable bolt.md as a failure (fail closed); recorded in the report",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "9dcf7bc54e1e61d1e9d5ae67acdc9990bad4fb3dea503a96ec7cd986713357a7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "382809261314",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-9dcf7bc54e1e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-error-message",
+        "claim": "`git merge-base --is-ancestor` exit 128 (error) is treated like exit 1 (not an ancestor), so a tag that does not peel to a commit or a damaged repository is reported as a tag that does not belong to the branch.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "any non-zero status gives the same refusal",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:216-229",
+            "role": "sink"
+          },
+          {
+            "note": "guard: `if (contained.status !== 1 && contained.status !== 0) throw new RefusalError(`cannot check tag ${tag}: ${gitOutput(contained)}`)`",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:225",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Wrong diagnosis only; nothing is pushed in either case. Same pattern in deleteMergedBranch (integrate.ts:386).",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/publish.ts",
+          "line_end": 229,
+          "line_start": 225,
+          "snippet": "if (contained.status !== 0) {",
+          "symbol": "prepare"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Separate 'not an ancestor' (exit 1) from git errors and report the git output for the latter.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "deferred-findings-git-cli#AC-4",
+        "title": "merge-base errors reported as 'tag is not an ancestor'",
+        "trigger": "Tag `v1.2.0` pointing at a tree or blob, or an unreadable object: `refs/tags/v1.2.0^{commit}` fails with 128 and the refusal says the tag is not an ancestor of the source tip."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: distinguish merge-base errors from not-ancestor in publish",
+        "kind": "deferred",
+        "rationale": "Info, wording only; exit code 3 and no push are correct",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.8,
+      "fingerprint": "a095da03edfbdd7d69564511e1e72868c16ffcd6d9f90888d3fad1df8965b72d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "638c77e56fab",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:34Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-a095da03edfb",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "EC-21 covers an unreadable bolt.md or git: block of the work worktree, but only the bolt.md branch is tested; the stage branch that refuses an unreadable requirements.md of the work worktree has no test.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "stage branch of the refusal",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:352",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the bolt.md case",
+            "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:236",
+            "role": "test"
+          },
+          {
+            "note": "",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:50",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression of the stage case (for example falling back to 'no record' again) would pass the gate; the bolt case is observed.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate-resolve.ts",
+          "line_end": 356,
+          "line_start": 347,
+          "snippet": "`cannot read ${requirements}: ${formatError(error)}`,",
+          "symbol": "resolveWorkBranch"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a stage-target test for an unreadable requirements.md of the work worktree.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const env = makeWorkEnv();\nwriteFileSync(join(env.inceptionDir, REQUIREMENTS_PATH), \"---\\ngit: [unclosed\\n---\\n\");\ncommitAll(env.inceptionDir, \"break the record\");\nconst run = await integrateInception(env, env.topicDir);\nexpect(run.code).toBe(3);\nexpect(run.err).toContain(REQUIREMENTS_PATH);\nexpect(headOf(env.topicDir)).toBe(env.preMerge);"
+        },
+        "rule": "deferred-findings-git-cli#EC-21",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-21",
+        "title": "EC-21 refusal for an unreadable work requirements.md is untested",
+        "trigger": "integrate --stage inception with a malformed requirements.md in the inception worktree reaches integrate-resolve.ts:347-355; no test runs that path."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: test for an unreadable work requirements.md",
+        "kind": "deferred",
+        "rationale": "Low, missing test; behavior implemented in integrate-resolve.ts",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a095da03edfb.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "acb747b0dd3bc08fdd13bea334ca1d63b0f17949f43552e07a29098e06c5cd16",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e363a5d1d774",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-acb747b0dd3b",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The test named 'when no record is found the refusal mentions the skipped worktree' passes through assertRecordReachable, because the main worktree still holds a readable record, so the refusal of readIntegrationIntent that lists skipped worktrees when no record is found is not observed by any test.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only the inception record is dropped; the main worktree record stays",
+            "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:223-232",
+            "role": "test"
+          },
+          {
+            "note": "no-record refusal with the skipped list, unexercised",
+            "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:102",
+            "role": "missing-guard"
+          },
+          {
+            "note": "refusal the test actually observes",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:343",
+            "role": "sink"
+          },
+          {
+            "note": "the notes confirm the record is found in this test",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-03-implementation-notes.md:38",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression of the EC-20 clause 'when no record is found, the refusal mentions the skipped worktrees' would go unnoticed; the main EC-20 behavior (skip and use a readable record) is observed by the first test.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts",
+          "line_end": 232,
+          "line_start": 223,
+          "snippet": "expect(run.err).toContain(other);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the no-record test remove every readable record so that the refusal of readIntegrationIntent is the one asserted, and assert its wording.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// also drop the record from the main worktree so that no worktree holds a readable record\ngitSync(env.repo, \"rm\", \"-q\", REQUIREMENTS_PATH);\ncommitAll(env.repo, \"drop the record\");\nconst other = addBrokenWorktree(env);\nconst run = await integrateInception(env, env.topicDir);\nexpect(run.code).toBe(3);\nexpect(run.err).toContain(\"skipped worktrees with an unreadable record\");\nexpect(run.err).toContain(other);"
+        },
+        "rule": "deferred-findings-git-cli#EC-20",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-20",
+        "title": "EC-20 no-record test never reaches the no-record refusal branch",
+        "trigger": "In the test, env.repo keeps memory-bank/intents/<intent>/requirements.md, so the fallback search finds it (chosen is defined) and the refusal that the test sees is the pre-merge check of integrate.ts:343; the branch at integrate-resolve.ts:102-108 is not executed. Dropping the skipped list from that refusal would leave every test green."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: reach the no-record refusal branch in the EC-20 test",
+        "kind": "deferred",
+        "rationale": "Low, test strength; skipped-worktree behavior is covered by the other EC-20 test",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-acb747b0dd3b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.9,
+      "fingerprint": "b1558a6d4ca9385dff2081cd74cc5afba8177bbaa363253ae07c9e9a3d84adc3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "852da6de5ea3",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-b1558a6d4ca9",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-error-message",
+        "claim": "In pr mode the generated merge message (which carries --summary) is validated first without the `MR/PR text` subject, so a forbidden phrase in --summary is reported as `commit message is refused by the commit rules` although pr mode creates no commit and the summary lands in the MR/PR body.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "no subject argument, default `commit message` from templates.ts:206",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:449-456",
+            "role": "sink"
+          },
+          {
+            "note": "summary is the Summary section of the MR/PR body",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:180-186",
+            "role": "source"
+          },
+          {
+            "note": "guard: pass `\"MR/PR text\"` to the line 449 call too, or drop the first check in pr mode since line 464 validates the same summary in the body",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:464",
+            "role": "missing-guard"
+          },
+          {
+            "note": "EC-18 test uses --verification only, which is not part of the merge message",
+            "ref": "integrations/specsmd/src/git/commands/hardening-integrate.test.ts:154-164",
+            "role": "test"
+          }
+        ],
+        "impact": "The developer is told a commit message was refused while preparing MR/PR text, the wording EC-18 was meant to remove; exit code 3 and the listed problems are correct, so only the message misleads.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 456,
+          "line_start": 449,
+          "snippet": "assertGeneratedMergeRequest(",
+          "symbol": "integrate"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Every refusal raised on the pr-mode path names the MR/PR text.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a forbidden phrase in --summary of pr mode names the MR/PR text\", async () => {\n  const env = makeWorkEnv({ configExtra: [\"bolt_integration: pr\"] });\n  const run = await runIntegrate(env, env.topicDir, [\"--summary\", FORBIDDEN_TEXT]);\n  expect(run.code).toBe(3);\n  expect(run.err).toContain(\"MR/PR text is refused by the commit rules:\");\n  expect(run.err).not.toContain(\"commit message is refused\");\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-18",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-18",
+        "title": "pr mode refuses a forbidden --summary as a 'commit message'",
+        "trigger": "`git.yaml` with `bolt_integration: pr`, then `aidlc-git integrate --intent <id> --bolt <bolt> --summary \"<text matching a forbidden pattern>\"`: line 449 throws before the MR/PR text check at line 464."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: label the summary refusal of pr mode as MR/PR text",
+        "kind": "deferred",
+        "rationale": "Low, wording of a refusal that still exits 3",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b1558a6d4ca9.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.75,
+      "fingerprint": "c94be90a99d0f8c394d81c8d533391a21da481e3517ad44fecce8608dea4b0eb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a0943f9b809d",
+      "history": [
+        {
+          "at": "2026-10-11T03:31:04Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:33:02Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:17Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c94be90a99d0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "The body is now an argv element; a body containing a NUL byte makes Node's spawn throw ERR_INVALID_ARG_VALUE at the merge-request step, after the branch and tag were already pushed, while the pre-push guard only checks the size.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "body taken verbatim from the file",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:171-176",
+            "role": "source"
+          },
+          {
+            "note": "spawn with argv array; Node rejects strings with null bytes",
+            "ref": "integrations/specsmd/src/shared/exec.ts:67-74",
+            "role": "sink"
+          },
+          {
+            "note": "guard next to the size check: `if (step.argv.some((e) => e.includes(\"\\0\"))) throw new RefusalError(`the MR/PR to ${step.target} contains a NUL byte; nothing is pushed`)`",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:306",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The publish stops half way with the branch and tag on the remote and no MR/PR; with `--body-file` before this change the same file worked. Low because a NUL byte in a Markdown body is rare.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 63,
+          "line_start": 62,
+          "snippet": "request.body,",
+          "symbol": "mergeRequestArgv"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject argv elements that cannot be passed to a process (NUL bytes) in the same pre-push check as the size bound.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a body with a NUL byte is refused before any push\", async () => {\n  // prepare a topic MR/PR file as in hardening-publish, then append \"\\u0000\" to its body\n  const run = await runGitCli(topicDir, [\"publish\", \"--intent\", INTENT_ID, \"--confirm\"], {}, deps);\n  expect(run.code).toBe(3);\n  expect(remoteHasBranch(remote, TOPIC)).toBe(false);\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-1",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#AC-1",
+        "title": "NUL byte in MR/PR body fails pr_tool spawn after the pushes",
+        "trigger": "A prepared `merge-request.md` / `to-main.md` whose body contains `\\u0000` (FrontmatterDocument accepts NUL in the body, shared/frontmatter.test.ts:159), then `aidlc-git publish --confirm`: push-branch and push-tag succeed, `exec` rejects for the `gh pr create ... --body <body>` step, PublishStepError exit 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: refuse NUL bytes in publish argv before any push",
+        "kind": "deferred",
+        "rationale": "Low, requires a NUL byte in a prepared MR/PR file",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-c94be90a99d0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e58745d0a53a5f93063f06c47c4692be086ec751e1626aaa00f984926c2edf28",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "8f1c9fd9c283",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-e58745d0a53a",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The EC-2 tests use bodies of 200000, 140000 and 130072 bytes only, so neither the exact limit (an element of 131072 bytes is refused, 131071 passes) nor the title clause of EC-2 is observed by an assertion.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "every argv element of a merge-request step is checked with >=",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:114-118",
+            "role": "source"
+          },
+          {
+            "note": "200000-byte body",
+            "ref": "integrations/specsmd/src/git/commands/hardening-publish.test.ts:224",
+            "role": "test"
+          },
+          {
+            "note": "below-limit case is LIMIT - 1000, far from the boundary",
+            "ref": "integrations/specsmd/src/git/commands/hardening-publish.test.ts:259",
+            "role": "test"
+          },
+          {
+            "note": "one argv element (title or body) of 131072 bytes or longer is refused",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:31",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression at the boundary or for the title would pass the gate; the main behavior (a clearly oversized body is refused before any push, in dry run and confirm, for gh and glab) is observed. Low because only the edge of the criterion is unobserved.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 118,
+          "line_start": 114,
+          "snippet": "if (bytes >= MAX_ARGV_ELEMENT_BYTES) {",
+          "symbol": "findOversizedStep"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Observe the exact boundary on both sides and an oversized title, so that the comparison and the set of checked elements cannot drift unnoticed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"deferred-findings-git-cli#EC-2 an element of exactly 131072 bytes is refused and 131071 is accepted\", () => {\n  const plan = (body: string, title = \"merge(x): t\") => buildPublishPlan({ prTool: \"gh\", remote: \"origin\", source: \"feature/x\", mergeRequests: [{ target: \"dev\", title, body, file: \"/f\" }] });\n  expect(findOversizedStep(plan(\"a\".repeat(131072)))?.bytes).toBe(131072);\n  expect(findOversizedStep(plan(\"a\".repeat(131071)))).toBeUndefined();\n  expect(findOversizedStep(plan(\"ok\", \"t\".repeat(200000)))?.bytes).toBe(200000);\n});"
+        },
+        "rule": "deferred-findings-git-cli#EC-2",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-2",
+        "title": "EC-2 boundary 131072 and the oversized title clause are untested",
+        "trigger": "Change the comparison at publish-plan.ts:116 to `bytes > MAX_ARGV_ELEMENT_BYTES`, or restrict the loop to the body element: every EC-2 test still passes, while a body of exactly 131072 bytes, or a title of 200000 bytes, is no longer refused before the push."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: boundary and title tests of the 131072-byte guard",
+        "kind": "deferred",
+        "rationale": "Low, missing boundary test; guard implemented and tested for oversized bodies",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "ea2e5158224ee8b696a08c0bf7c0d615c7abbee2926dea85b956a09dd96b8c85",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "2339365e1346",
+      "history": [
+        {
+          "at": "2026-10-11T03:57:32Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T03:59:35Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ea2e5158224e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "EC-11 requires the 'still present' report also when the tag deletion itself throws, but only the non-zero-exit and the successful deletion paths are tested; the catch branch at flow.ts:253-254 is not reached by any test.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "catch branch of the deletion",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:253-254",
+            "role": "source"
+          },
+          {
+            "note": "hook makes git tag -d exit non-zero; it does not throw",
+            "ref": "integrations/specsmd/src/git/commands/hardening-flow.test.ts:135-148",
+            "role": "test"
+          },
+          {
+            "note": "flow.ts changed lines covered 12 of 14",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/verification/gates/green-1-1.json:31-34",
+            "role": "test"
+          },
+          {
+            "note": "also when the delete itself fails or throws",
+            "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:40",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression of the throw case would claim a removal that did not happen, the behavior EC-11 removes; the main case (git tag -d exits non-zero) is observed. Low because a rejected spawn of git is rare.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/flow.ts",
+          "line_end": 254,
+          "line_start": 253,
+          "snippet": "tagState = `tag ${tag} was not deleted and is still present (${formatError(removalError)})`;",
+          "symbol": "finishFlow"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a case in which the deletion call rejects (for example by removing the git executable from PATH for the deletion only, or by a unit-level seam) and assert the 'still present' wording with the original write error.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "deferred-findings-git-cli#EC-11",
+        "severity": "low",
+        "spec_ref": "deferred-findings-git-cli#EC-11",
+        "title": "EC-11 report when git tag -d throws is untested",
+        "trigger": "Replace the message at flow.ts:254 with `tag ${tag} was deleted again` (or rethrow the removal error and lose the original write error): both EC-11 tests still pass, because neither makes defaultGitRun reject."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt: test for git tag -d throwing",
+        "kind": "deferred",
+        "rationale": "Low, missing test; the non-zero status path is tested",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

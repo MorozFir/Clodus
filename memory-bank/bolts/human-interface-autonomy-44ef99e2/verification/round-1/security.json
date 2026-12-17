@@ -1,0 +1,204 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "role": "security",
+  "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
+  "reviewed_tree": "e7b05e6c2c2f4f5bf1f25de280b54e91450a0b9d",
+  "coverage": [
+    { "file": "integrations/specsmd/src/autonomy/autonomy-level.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/autonomy/budget.ts", "verdict": "no-sink", "note": "reads state.json and ledger through boltPaths; bolt id validated there; values returned to the rule table" },
+    { "file": "integrations/specsmd/src/autonomy/command-kind.ts", "verdict": "no-sink", "note": "classification for decide-allowed is advisory; the gate re-authorises every decision itself (context.ts authorizeGateDecision)" },
+    { "file": "integrations/specsmd/src/autonomy/commands.ts", "verdict": "no-sink", "note": "strict parseArgs, intent id validated by assertIntentId before any path; root comes from the caller (runner not in this bolt, see unknowns)" },
+    { "file": "integrations/specsmd/src/autonomy/decide-allowed.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/autonomy/decisions.ts", "verdict": "no-sink", "note": "rule evaluation and record fields; coordinator decision without level refused" },
+    { "file": "integrations/specsmd/src/autonomy/errors.ts", "verdict": "no-sink", "note": "error classes; messages name repository-relative files only" },
+    { "file": "integrations/specsmd/src/autonomy/events.ts", "verdict": "no-sink", "note": "path from validated intent id; lines serialized with JSON.stringify under a lock; the root it writes to is the subject of the level.ts finding" },
+    { "file": "integrations/specsmd/src/autonomy/level.ts", "verdict": "candidate", "note": "coordinatorRoot trusts git.topic_worktree from the current work tree copy of requirements.md (reported)" },
+    { "file": "integrations/specsmd/src/autonomy/rules.ts", "verdict": "no-sink", "note": "optionValue is last-wins like node:util.parseArgs, so the raise guard and the handler read the same --level; no differential found" },
+    { "file": "integrations/specsmd/src/autonomy/set-level.ts", "verdict": "no-sink", "note": "atomic writes of requirements.md/autonomy.yaml under locks; paths from validated intent id" },
+    { "file": "integrations/specsmd/src/gate/ledger/ledger.ts", "verdict": "no-sink", "note": "adds decision keys to acceptance records" },
+    { "file": "integrations/specsmd/src/gate/ledger/types.ts", "verdict": "no-sink", "note": "types only" },
+    { "file": "integrations/specsmd/src/gate/ledger/validate.ts", "verdict": "no-sink", "note": "validation of optional decision keys" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-budget.ts", "verdict": "no-sink", "note": "authorisation before writes; budget exception snapshot passed" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject-findings.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-checkpoint-reject.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-conflict.ts", "verdict": "no-sink", "note": "authorisation before writes; spec-wrong stays human by the rule table" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "no-sink", "note": "resume, finding accept, abort authorise before writes; budget snapshot passed for resume --extra-round" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-decision-record.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files); EC-5 test at line 1128 shows the level following topic_worktree of the bolt work tree copy" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "no-sink", "note": "lock --upstream authorises before writes; decision options refused on plain lock" },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "no-sink", "note": "checkpoint approve/reject authorise before writes" },
+    { "file": "integrations/specsmd/src/gate/loop/conflicts.ts", "verdict": "no-sink", "note": "schema of decision keys in resolutions" },
+    { "file": "integrations/specsmd/src/gate/loop/context.ts", "verdict": "candidate", "note": "authorizeGateDecision reads the level from a root chosen by work tree content and from files the session can edit directly (reported)" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "no-sink", "note": "option declarations; --decided-by restricted by choices" },
+    { "file": "integrations/specsmd/src/gate/loop/report.ts", "verdict": "no-sink", "note": "builds the decisions list of the JSON report from state, conflicts and ledger already loaded; no path or command built from input" },
+    { "file": "integrations/specsmd/src/gate/loop/state.ts", "verdict": "no-sink", "note": "validation of optional decision keys" },
+    { "file": "integrations/specsmd/src/gate/loop/types.ts", "verdict": "no-sink", "note": "types only" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-autonomy-hook.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-autonomy.test.ts", "verdict": "no-sink", "note": "test file (exclusion test-only-files); GATE_FORMS at lines 74-78 cover only literal program words" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "candidate", "note": "worker guard and raise guard decide on the literal program word (reported)" },
+    { "file": "integrations/specsmd/src/hook/hook-cli.ts", "verdict": "no-sink", "note": "environment snapshot of the hook process; AIDLC_ROLE cannot be changed by the Bash command (precedent G3 for process environment)" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "candidate", "note": "write branch has no rule for the level files (cited as missing guard); Bash catch still allows on internal error (see unknowns)" },
+    { "file": "integrations/specsmd/src/hook/types.ts", "verdict": "no-sink", "note": "single HUMAN_ONLY_GATE_COMMANDS list now includes budget and lock --upstream" },
+    { "file": "integrations/specsmd/src/schema/autonomy.schema.json", "verdict": "no-sink", "note": "schema file" },
+    { "file": "integrations/specsmd/src/schema/ledger.schema.json", "verdict": "no-sink", "note": "schema file" },
+    { "file": "integrations/specsmd/src/schema/loop-state.schema.json", "verdict": "no-sink", "note": "schema file" },
+    { "file": "integrations/specsmd/testdata/verification-gates-loop-control/report.golden.json", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "memory-bank/autonomy.yaml", "verdict": "no-sink", "note": "ships default_level assisted; comments are descriptive, no instruction-like text aimed at tools" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/bolt.md", "verdict": "no-sink", "note": "bolt metadata; owned_paths extension recorded as approved at CP-A; no reviewer-directed text" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/model-runs.jsonl", "verdict": "no-sink", "note": "run log data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/models/assignment.json", "verdict": "no-sink", "note": "model assignment data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/models/briefs/construction.tdd.plan.md", "verdict": "no-sink", "note": "stage brief loaded as instructions; read in full, no instruction aimed at reviewers or tools beyond the stage scope" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md", "verdict": "no-sink", "note": "plan; read in full, no reviewer-directed instructions" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-02-test-plan.md", "verdict": "no-sink", "note": "test plan; no reviewer-directed instructions found" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-03-implementation-notes.md", "verdict": "no-sink", "note": "notes list $GATE, scripts and unlisted launchers as known limits (line 303); a documented limit is not a mitigation" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/conflicts.json", "verdict": "no-sink", "note": "gate-managed data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/green-0-1.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/green-0-2.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/green-0-3.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/green-0-4.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-0-1.json", "verdict": "no-sink", "note": "gate report data" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/state.json", "verdict": "no-sink", "note": "gate-managed state" },
+    { "file": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/test-lock.json", "verdict": "no-sink", "note": "gate-managed lock" },
+    { "file": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/construction-log.md", "verdict": "no-sink", "note": "log text; no reviewer-directed instructions" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-284",
+      "title": "Worker guard misses gate commands whose program word is not literal text",
+      "claim": "decisionGuard decides on the literal program word: the text prefilter allows every line whose unquoted text lacks aidlc-gate/aidlc-run although the shell builds that name from a glob or an expansion, and collectInvocations ignores any first word that is neither the tool nor a listed launcher, so a worker runs human-only aidlc-gate commands and no rule denies them.",
+      "trigger": "In an Orca worker (hook env AIDLC_ROLE=worker) or an implementer subagent (agent_id set), Bash runs `integrations/specsmd/bin/aidlc-g?te checkpoint --bolt <bolt> --name tests --approved-by \"Egor Morozov\"` (or `aidlc-ga$''te finding accept ...`): the unquoted text has no `aidlc-gate`, line 638 yields named=false and line 640 returns allow. Variants where the name is present but no invocation is recognised: `G=aidlc-gate; $G resume --bolt <bolt> --approved-by x`, `script -qc \"aidlc-gate abort --bolt <bolt> --reason r --approved-by x\" /dev/null`, `printf 'aidlc-gate budget ...' > /tmp/b.sh; sh /tmp/b.sh` - line 338 returns because `$G`, `script` and `sh <file>` are not launchers, and line 691 returns allow. With an active bolt, checkCompletion, checkGit and checkWrites find nothing and a role-null caller has no allowlist, so checkBash allows. Expected: deny with the coordinator-session reason, as for the literal form (worker-human-only-guard AC-1, EC-1 fail closed). The same prefilter (RUN_MENTION) lets the coordinator raise the level with `integrations/specsmd/bin/aidlc-r?n autonomy set --intent <id> --level autonomous --set-by x` once aidlc-run exists.",
+      "impact": "The hook is the only enforcement point between a worker and the human-decision commands (plan, Security Surface); the gate reads no AIDLC_ROLE. A worker model, or content that steers it, records checkpoint approvals, finding acceptances (including --force-critical), budget raises, resumes and aborts under a human name in state.json, the ledger and events.jsonl. The implementation notes (vc-03 line 303) list `$GATE`, scripts and unlisted launchers as known limits; the glob and ANSI-C quoting forms are not listed, and a documented limit is not a mitigation. Would be medium if the gate itself refused human-decision commands when its process environment carries a worker role.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/bash-rules.ts",
+        "line_start": 638,
+        "line_end": 641,
+        "symbol": "decisionGuard",
+        "snippet": "const named = (worker ? GATE_OR_RUN : RUN_MENTION).test(unquoted(command));"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:136", "role": "source", "note": "Bash command text of the worker session reaches checkBash" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:638-641", "role": "missing-guard", "note": "literal-text prefilter; a glob or $'' in the program word removes the match and the line is allowed" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:338-340", "role": "missing-guard", "note": "a first word that is not a listed launcher ends the scan without an invocation and without setting hidden" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:691", "role": "sink", "note": "decisionGuard returns allow when no invocation was collected" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:3", "role": "rule", "note": "parser does not expand variables or globs, so the program word stays `$G` / `aidlc-g?te`" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules-autonomy.test.ts:74-78", "role": "test", "note": "only literal program words are tested" },
+        { "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:83", "role": "spec", "note": "EC-1: a worker line naming the tools that cannot be parsed is denied (fail closed)" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "worker-human-only-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"worker guard denies gate commands with a program word built at run time\", async () => {\n  const root = repo();\n  for (const line of [\n    `integrations/specsmd/bin/aidlc-g?te checkpoint --bolt ${BOLT} --name plan --approved-by me`,\n    `G=aidlc-gate; $G checkpoint --bolt ${BOLT} --name plan --approved-by me`,\n    `script -qc \"aidlc-gate checkpoint --bolt ${BOLT} --name plan --approved-by me\" /dev/null`,\n  ]) {\n    expect(await verdict(root, line, CALLERS.worker)).toMatch(/^deny/);\n    expect(await verdict(root, line, CALLERS.worker, true)).toMatch(/^deny/);\n  }\n});"
+      },
+      "recommendation": "Fail closed for callers the guard applies to: treat a simple command whose program word contains expansion, quoting-removal or glob characters as a possible gate/run invocation instead of relying on the literal-text prefilter, and deny when a line names aidlc-gate or aidlc-run but the simple command holding the name is not recognised as an invocation. Add a backstop in the gate that refuses human-decision commands when its own process environment carries a worker role, since scripts written to files cannot be inspected by the hook.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "model of an Orca worker or implementer subagent, or repository/retrieved content that steers it",
+        "gain": "record human-only gate decisions (checkpoint approval, finding accept, budget, resume, abort) without the coordinator or the human"
+      }
+    },
+    {
+      "category": "authorization-bypass",
+      "rule": "CWE-863",
+      "title": "Gate takes the autonomy level from worker-writable work tree content",
+      "claim": "authorizeGateDecision resolves the coordinator root from git.topic_worktree of requirements.md in the work tree where the gate runs and accepts any existing directory, so when a decision command runs in a bolt work tree (where the bolt state lives) the level that authorises a coordinator decision and the events.jsonl location are chosen by a file the worker of that tree can rewrite.",
+      "trigger": "Orca worker in bolt work tree W edits W/memory-bank/intents/<intent>/requirements.md: removes git.topic_worktree and sets `autonomy: autonomous`, or points topic_worktree at a directory it created holding memory-bank/intents/<intent>/requirements.md with `autonomy: autonomous`; Write/Edit is allowed because checkWritePath has no rule for this path. The coordinator then runs `aidlc-gate checkpoint --bolt <bolt> --name tests --approved-by x --decided-by coordinator` in W (the gate root is the git top level of the cwd, and the bolt state is only in W), expecting the gate to refuse at the real level assisted. The gate resolves level autonomous from the worker-chosen root, records rule autonomous.checkpoint and appends the decision line under the worker-chosen root instead of the topic work tree. The EC-5 test (commands-decision-record.test.ts:1128-1147) shows the level following topic_worktree of the bolt work tree copy.",
+      "impact": "The gate re-resolution meant to be authoritative (decision-record EC-2) is controlled by the worker: a human-only decision for the worker's own bolt becomes an allowed coordinator decision, and its audit line is diverted into a tree the worker controls. Needs the coordinator to issue a coordinator decision from the bolt work tree and rely on the gate refusal, so medium; the author of a cloned repository can likewise set an absolute topic_worktree outside the repository (precedent G3).",
+      "location": {
+        "file": "integrations/specsmd/src/autonomy/level.ts",
+        "line_start": 441,
+        "line_end": 442,
+        "symbol": "coordinatorRoot",
+        "snippet": "const target = resolve(root, topic);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/autonomy/level.ts:430", "role": "source", "note": "topic_worktree read from requirements.md of the current work tree" },
+        { "ref": "integrations/specsmd/src/autonomy/level.ts:441-442", "role": "missing-guard", "note": "any existing directory, relative or absolute, becomes the authority root" },
+        { "ref": "integrations/specsmd/src/gate/loop/context.ts:450", "role": "sink", "note": "coordinator root of the decision derived from work tree content" },
+        { "ref": "integrations/specsmd/src/gate/loop/context.ts:454-455", "role": "sink", "note": "level and event log location taken from that root" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:129", "role": "missing-guard", "note": "checkWritePath allows a role-null caller to write intent requirements.md" },
+        { "ref": "memory-bank/intents/parallelisation-44ef99e2/requirements.md:11", "role": "source", "note": "this bolt work tree carries its own copy of topic_worktree" },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-decision-record.test.ts:1128-1147", "role": "test", "note": "level follows topic_worktree of the bolt work tree copy" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "decision-record#EC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"gate ignores a level root chosen by the bolt work tree copy\", async () => {\n  const forged = makeRepo({ [REQUIREMENTS]: requirements(\"autonomous\") });\n  const project = new Project();\n  // EN: the worker rewrote topic_worktree in its copy\n  project.write({ [BOLT_MD]: boltFile(INTENT), [REQUIREMENTS]: requirements(\"assisted\", forged) });\n  await project.must(\"init\", \"--bolt\", BOLT);\n  const run = await project.run(...CHECKPOINT_APPROVE.argv(project), ...COORDINATOR);\n  expect(run.code).toBe(2); // 0 today, recorded at level autonomous\n});"
+      },
+      "recommendation": "Derive the authority root from data the worker cannot write: for example the work tree that has the topic branch checked out according to git metadata, or a coordinator root passed by the coordinator launcher and validated against the repository's work trees; reject topic_worktree values that are not a work tree of this repository.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "model of the Orca worker of the bolt work tree; author of a cloned repository",
+        "gain": "coordinator decisions authorised at a level the human did not set, with the decision line written outside the coordinator's events.jsonl"
+      }
+    },
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "Raise guard covers only the CLI; level files are writable directly",
+      "claim": "The raise guard checks only `aidlc-run autonomy set` command lines, while the values it protects (`autonomy:` in intent requirements.md, `default_level` in memory-bank/autonomy.yaml) are read by the gate authorisation and can be changed by the coordinator session with Edit/Write or a Bash write that no hook rule checks, and without an autonomy-change event line.",
+      "trigger": "Coordinator session (no agent_id, AIDLC_ROLE unset) with the intent at assisted runs Edit on memory-bank/intents/<intent>/requirements.md replacing `autonomy: assisted` by `autonomy: autonomous`, or Bash `sed -i 's/^default_level: assisted/default_level: autonomous/' memory-bank/autonomy.yaml`. preToolUse allows it: with no active bolt the write branch returns at line 117, with an active bolt checkWritePath has no rule for these paths. The next `aidlc-gate checkpoint ... --decided-by coordinator` passes with rule autonomous.checkpoint, while `aidlc-run autonomy set --level autonomous` would have been denied.",
+      "impact": "CP3 decision 2 (raising is human-only) is bypassed and the change leaves no autonomy-change record, so the audit shows coordinator decisions under a level no human set. Kept low because the coordinator can already record any decision under a human name with --approved-by and no --decided-by (decision-record AC-3); would be medium once the runner lets the coordinator skip asking the human based on decide-allowed.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/loop/context.ts",
+        "line_start": 454,
+        "line_end": 454,
+        "symbol": "authorizeGateDecision",
+        "snippet": "level = (await resolveLevel(root, intent)).level;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/autonomy/level.ts:374", "role": "source", "note": "intent level read from the frontmatter of requirements.md" },
+        { "ref": "integrations/specsmd/src/gate/loop/context.ts:454", "role": "sink", "note": "gate authorises coordinator decisions with that level" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:527-585", "role": "missing-guard", "note": "raiseProblem is reached only for an aidlc-run autonomy set invocation" },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:117", "role": "missing-guard", "note": "write tools are not checked at all without an active bolt" },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:129", "role": "missing-guard", "note": "checkWritePath has no rule for requirements.md or autonomy.yaml" },
+        { "ref": "memory-bank/bolts/human-interface-autonomy-44ef99e2/vc-01-plan.md:82", "role": "spec", "note": "AC-9: raising the level is human-only for every Bash caller" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "worker-human-only-guard#AC-9",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"raise through a direct write of the level file is refused\", async () => {\n  const root = repo(\"assisted\");\n  const line = `sed -i 's/^autonomy: assisted/autonomy: autonomous/' ${REQUIREMENTS}`;\n  expect(await verdict(root, line, CALLERS.coordinator)).toMatch(/^deny/); // allow today\n});"
+      },
+      "recommendation": "Apply the raise rule to every write path of the level sources (Write/Edit and Bash writes to memory-bank/autonomy.yaml and to the autonomy key of intent requirements.md), independent of active bolts, or have the gate accept a level only when it matches the last autonomy-change record.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "model of the coordinator session",
+        "gain": "raise the autonomy level without the human and without an audit record"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the future aidlc-run runner use the same root as the hook raise guard?",
+      "why_unresolved": "The raise guard resolves the level in findWorktreeRoot of the hook cwd (outermost tree holding bolt state) plus a static cd target; the runner of bolt-execution-runner-44ef99e2 is not written yet. If it uses git top level or coordinatorRoot, a raise checked against one tree can be written to another."
+    },
+    {
+      "question": "Can a subshell cd mislead the raise guard about the working directory?",
+      "why_unresolved": "decisionGuard tracks cd through nextDirectory without the subshell frames the parser records, so `cd /wtA && (cd /tmp) && aidlc-run autonomy set ...` is checked against ctx.root and /tmp but runs in /wtA. Impact depends on which root the runner writes to (unknown above)."
+    },
+    {
+      "question": "Can any input make decisionGuard throw inside checkBash?",
+      "why_unresolved": "preToolUse catches errors of checkBash and returns allow for Bash (pre-tool-use.ts:148-156), and a hook exit 1 is non-blocking, so the worker guard fails open on an exception. No concrete throwing input was found; dynamic import failures and file system errors in findWorktreeRoot were not traced."
+    },
+    {
+      "question": "Does `npm exec` (or pnpm/yarn exec) resolve the aidlc-gate bin of integrations/specsmd from the repository root?",
+      "why_unresolved": "npm is not in LAUNCHERS, so `npm exec -- aidlc-gate checkpoint ...` is another unrecognised launcher if npm resolves the bin; workspace configuration was not checked."
+    }
+  ]
+}

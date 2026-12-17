@@ -1,0 +1,307 @@
+{
+  "bolt": "render-cache-ttl",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "8f9297ab008fb9de8ab045ab186743d47d39820a7fc53f0336fcb6195eed8a94",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fc3f41a39387",
+      "history": [
+        {
+          "at": "2026-10-08T12:58:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:00:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-8f9297ab008f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The story's edge case (now < storedAt: entry is fresh) is absent from the vc-01-plan criteria list and from the traceability block, and no test exercises it.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "clock moved backwards (now < storedAt) | entry is fresh",
+            "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "no criterion or manual entry for the edge case",
+            "ref": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md:5-8",
+            "role": "missing-guard"
+          },
+          {
+            "note": "negative age yields false, so behavior is currently correct",
+            "ref": "src/cache/ttl.ts:10",
+            "role": "sink"
+          },
+          {
+            "note": "no test with now < storedAt",
+            "ref": "src/cache/ttl.test.ts:6-21",
+            "role": "test"
+          }
+        ],
+        "impact": "The implementation currently satisfies the edge case (a negative age is never >= ttlMs), but the behavior the story names can regress unnoticed; would be lower if the bolt owner decides the edge case is out of scope for this bolt.",
+        "location": {
+          "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md",
+          "line_end": 12,
+          "line_start": 10,
+          "snippet": "- `cache-ttl#AC-3`: custom TTL.",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the edge case to vc-01-plan as cache-ttl#EC-1, map it in the traceability block, and cover it with a test that asserts freshness when now < storedAt, including a backwards jump larger than the TTL.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"treats an entry as fresh when the clock moved backwards\", () => {\n  const entry = { value: \"page\", storedAt: 10_000 };\n  expect(isExpired(entry, 5_000)).toBe(false);\n  expect(isExpired(entry, 10_000 - DEFAULT_TTL_MS - 1)).toBe(false);\n  expect(freshValue(entry, 5_000)).toBe(\"page\");\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Story edge case 'clock moved backwards' is not planned or tested",
+        "trigger": "freshValue({ value: \"page\", storedAt: 10_000 }, 5_000) - currently returns \"page\", but a change such as Math.abs(now - entry.storedAt) or an added `now < storedAt` expiry guard would not be detected"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8f9297ab008f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "a57bbb0162fe5b1648229f14a93c2c8828912b7fe82a99a5b745dbe8f196efe5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "64f715d5d7b4",
+      "history": [
+        {
+          "at": "2026-10-08T12:58:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:00:00Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-a57bbb0162fe",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The AC-2 test asserts expect(isExpired(stored, now)).toBe(isExpired(stored, now)), so it passes for any implementation of isExpired and never observes that an entry exactly TTL old is expired.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "both sides are the same expression",
+            "ref": "src/cache/ttl.test.ts:14",
+            "role": "test"
+          },
+          {
+            "note": "the >= comparison that no test pins down",
+            "ref": "src/cache/ttl.ts:10",
+            "role": "sink"
+          },
+          {
+            "note": "AC-2: an entry exactly TTL old is treated as expired",
+            "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "\"Tests observe the behavior named by an acceptance criterion; one test per criterion at least.\"",
+            "ref": "memory-bank/standards/coding-standards.md:32",
+            "role": "rule"
+          }
+        ],
+        "impact": "The boundary behavior AC-2 names, and the 5-minute default, can regress with the whole suite staying green: under the `>` mutation the AC-3 test also still passes (it checks ages 500 and 1500 against a TTL of 1000, never 1000 itself). The current code is correct; the defect is in the oracle only.",
+        "location": {
+          "file": "src/cache/ttl.test.ts",
+          "line_end": 14,
+          "line_start": 14,
+          "snippet": "expect(isExpired(stored, now)).toBe(isExpired(stored, now));",
+          "symbol": "ttl > treats an entry exactly ttl old as expired"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert against the literal outcome the criterion requires (expired at exactly TTL, fresh one millisecond before), so a strict-inequality or wrong-default implementation fails.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"treats an entry exactly ttl old as expired\", () => {\n  const now = stored.storedAt + 5 * 60 * 1000;\n  expect(DEFAULT_TTL_MS).toBe(300_000);\n  expect(isExpired(stored, now)).toBe(true);\n  expect(freshValue(stored, now)).toBeUndefined();\n  expect(isExpired(stored, now - 1)).toBe(false);\n});"
+        },
+        "rule": "standards/coding-standards.md#testing",
+        "severity": "medium",
+        "spec_ref": "cache-ttl#AC-2",
+        "title": "AC-2 test compares isExpired with itself",
+        "trigger": "Changing `now - entry.storedAt >= ttlMs` to `now - entry.storedAt > ttlMs` in isExpired (or changing DEFAULT_TTL_MS to any other value)"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a57bbb0162fe.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "f8f68e541474ef8e4b905b7017eac0b2cee11ece187e980ac9c087de1f29ab75",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "af398a0cb390",
+      "history": [
+        {
+          "at": "2026-10-08T12:58:51Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:00:00Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T13:00:00Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-f8f68e541474",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-boundary",
+        "claim": "isExpired compares with >=, which is false for any NaN operand, so a NaN ttlMs, storedAt or now makes every entry permanently fresh instead of expired.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "Guard snippet: `const age = now - entry.storedAt; return !(age < ttlMs);` (fails closed: NaN counts as expired), or validate ttlMs with Number.isFinite and throw a typed RangeError at the boundary.",
+            "ref": "src/cache/ttl.ts:10",
+            "role": "missing-guard"
+          },
+          {
+            "note": "freshValue returns entry.value whenever isExpired is false",
+            "ref": "src/cache/ttl.ts:18",
+            "role": "sink"
+          },
+          {
+            "note": "edits become visible without a restart",
+            "ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:15",
+            "role": "spec"
+          }
+        ],
+        "impact": "Cached renders are served indefinitely and edits never become visible without a restart, the exact outcome the story exists to prevent. Low because no caller in the reviewed tree passes a computed TTL or deserialized entries; it rises to medium once a caller reads the TTL from configuration or loads persisted entries.",
+        "location": {
+          "file": "src/cache/ttl.ts",
+          "line_end": 10,
+          "line_start": 10,
+          "snippet": "return now - entry.storedAt >= ttlMs;",
+          "symbol": "isExpired"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make a non-numeric age or TTL fail closed (treated as expired) or reject it with a typed error, so a bad TTL can never pin a render in the cache.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"treats an entry as expired when the ttl or timestamp is not a number\", () => {\n  expect(freshValue({ value: \"page\", storedAt: 1_000 }, 10_000_000, Number.NaN)).toBeUndefined();\n  expect(freshValue({ value: \"page\", storedAt: Number.NaN }, 10_000_000)).toBeUndefined();\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "cache-ttl#AC-3",
+        "title": "NaN TTL or storedAt makes an entry never expire",
+        "trigger": "freshValue(entry, Date.now(), Number(process.env.RENDER_CACHE_TTL_MS)) with the variable set to a non-numeric value, or an entry whose storedAt is missing after JSON deserialization (undefined - number = NaN); node: (1e12 - 1000 >= NaN) === false."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f8f68e541474.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

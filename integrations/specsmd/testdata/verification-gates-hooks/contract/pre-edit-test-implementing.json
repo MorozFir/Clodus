@@ -1,0 +1,27 @@
+{
+  "story": "phase-write-guard-hook#AC-2",
+  "description": "Edit of a test file in implementing is denied and names the conflict command",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "src/x.test.ts"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "aidlc-gate conflict --bolt demo-bolt"
+    ]
+  }
+}

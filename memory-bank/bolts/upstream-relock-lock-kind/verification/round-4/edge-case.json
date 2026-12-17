@@ -1,0 +1,125 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 4,
+  "role": "edge-case",
+  "base_commit": "f4771246879e204a3e0a9b6a967445465e4d2c17",
+  "reviewed_tree": "9b67c4cbda138ffcef0f733842db3514cad81e6b",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "resolveCommit, runUpstreamLock, runLock option pairing; write order lock-then-state is the same as plain runLock (pre-existing), not reported" },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "option declarations only" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round1.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command-round2.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts", "verdict": "reviewed", "note": "no-lock refusal oracle at line 270 still matches any output containing 'lock'" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream-round2.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts", "verdict": "reviewed", "note": "covers the base-branch-deleted path and a bolt file never in the ref history; no case with a ref that contains the bolt's own commits or a path with glob characters" },
+    { "file": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/gate/tests/lock.ts", "verdict": "reviewed", "note": "existsAt, inHistory, existedBefore, blobAt, createUpstreamLock walked path by path (added / removed / modified x blob present / absent / equal / different)" },
+    { "file": "integrations/specsmd/src/gate/tests/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-upstream-round3.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules-upstream.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "humanOnlyCommand widened match; bypass spellings and over-broad denial are guard questions owned by the security and functional reports of this round, not repeated here" },
+    { "file": "integrations/specsmd/src/schema/test-lock.schema.json", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-08e38fb1a993", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:620-626 refuses a removed file absent at base, upstream entries and ref history; integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts:142 observes it (see the new deleted-contract finding for refs that contain the bolt's commits)" },
+    { "id": "f-23e42f4d7bea", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:183 accepts a non-additive modified file equal to the ref" },
+    { "id": "f-54b919639d44", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:620-626; same as f-08e38fb1a993 for refs that do not contain the bolt's commits" },
+    { "id": "f-56876a0d3753", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:385 resolves the ref with no ancestry check (accepted, deferred)" },
+    { "id": "f-60f1db440d1f", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:542 falls back to inHistory; integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts:113 observes the acceptance" },
+    { "id": "f-64ebc224d3b4", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:488 throws GitError" },
+    { "id": "f-66b3d0d4bdba", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:386-389 maps every access() error to false and line 391 reports it as 'not locked yet'" },
+    { "id": "f-81735e3a3763", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:349 forces core.warnAmbiguousRefs=true" },
+    { "id": "f-9652a394f548", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:532-540 accepts files listed by an earlier upstream entry" },
+    { "id": "f-9b4874ce9c46", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:620-626 for refs without the bolt's commits; the ref-contains-bolt-history case is reported as a new finding" },
+    { "id": "f-a59011846bc5", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.ts:151-158: '--up{stream,stream}=main' contains no 'upstream', '$' or backtick, and shell.ts:31 reserves only a standalone '{', so the word passes and bash brace-expands it to --upstream=main" },
+    { "id": "f-aad1cff49883", "state": "still-present", "evidence": "integrations/specsmd/src/gate/loop/lock-upstream-command.test.ts:270 expect(output(run)).toMatch(/lock/i);" },
+    { "id": "f-ad8b5b29f9e2", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:532-540" },
+    { "id": "f-ae9b3272607e", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:634-637 accepts a modified file equal to the ref blob with no ancestry check (accepted, deferred)" },
+    { "id": "f-ca961a998f04", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:366-370 refuses an ambiguous ref" },
+    { "id": "f-cabf45b66395", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock-upstream-round1.test.ts:205 and lock-upstream.test.ts:440 exercise the required fields" },
+    { "id": "f-cda06b267291", "state": "still-present", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:634-637 unchanged: a modified file equal to the ref is accepted whatever the merge touched (finding was refuted; behavior is as before)" },
+    { "id": "f-e261cf5719e2", "state": "resolved", "evidence": "integrations/specsmd/src/gate/loop/commands-gates.ts:349" },
+    { "id": "f-f91503f6b390", "state": "resolved", "evidence": "integrations/specsmd/src/gate/tests/lock.ts:566-571 throws GitError for a failed cat-file" }
+  ],
+  "findings": [
+    {
+      "category": "deleted-contract",
+      "rule": "upstream-lock-epoch#AC-3",
+      "title": "Ref history check accepts removal of a bolt file when the ref holds the bolt's commits",
+      "claim": "The round-4 fallback inHistory accepts a removed locked file whenever any commit reachable from the ref touches the path, so for a ref that contains the bolt's own commits (HEAD, the bolt branch, a merge commit on it) the commit that added or deleted a bolt-authored test satisfies the check, and the round-2 contract 'a removed file must have existed at the base' (still named in the refusal text) no longer holds there.",
+      "trigger": "Bolt adds locked test bolt.test.ts in commit C1 after base_commit (epoch 1 locks it). The file is deleted and committed as C2 on the bolt branch. Then `aidlc-gate lock --bolt <id> --upstream HEAD --approved-by <name>` runs: blobAt(HEAD) is null (lock.ts:615, 618), existsAt(base) is false (lock.ts:529), no upstream entry lists it (lock.ts:532-540), and inHistory runs `git log -1 --format=%H <HEAD> -- bolt.test.ts` (lock.ts:505), which prints C2, so lock.ts:542 returns true and the removal is accepted into the new epoch. Before round 4 the same call was refused with 'removed file does not exist at the base commit'.",
+      "impact": "A locked bolt-authored test can be dropped from the oracle through an upstream epoch, and the next green tamper step passes without it. Requires a ref that contains the bolt's commits, which is the deferred risk of f-ae9b3272607e extended from modified files to removals; it becomes a role-reachable path together with the open guard bypass f-a59011846bc5. Lower if the human-approval step is trusted to never pass such a ref; higher if the ancestry follow-up is not done before the next bolt uses upstream epochs.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 542,
+        "line_end": 542,
+        "symbol": "existedBefore",
+        "snippet": "return inHistory(options, path);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:505", "role": "source", "note": "history walk starts at options.commit, which can contain the bolt's own commits; the deletion commit itself touches the path" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:542", "role": "missing-guard", "note": "guard: exclude the bolt's own history from the walk, e.g. argv = [\"git\", \"log\", \"-1\", \"--format=%H\", options.commit, \"--not\", ...boltOnlyCommits, \"--\", path] where boltOnlyCommits are the first-parent commits of baseCommit..HEAD; or refuse when the ref is reachable from HEAD (ancestry follow-up)" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:624-626", "role": "rule", "note": "refusal text still states the base-commit contract" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock-upstream-round3.test.ts:142-159", "role": "test", "note": "the only bolt-file refusal test uses a ref branched from base, so a HEAD-like ref is untested" },
+        { "ref": "memory-bank/bolts/upstream-relock-lock-kind/vc-01-plan.md:236-238", "role": "spec", "note": "round-4 fix contract: 'a bolt-authored file never in the ref's history stays refused'" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"refuses removal of a bolt-authored file when the ref is the bolt's own HEAD\", async () => {\n  const cwd = makeRepo(BASE);\n  const base = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  writeFiles(cwd, { \"bolt.test.ts\": source([\"mine\"]) });\n  gitSync(cwd, \"add\", \"-A\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"bolt tests\");\n  const epoch1 = await lockOf(cwd);\n  gitSync(cwd, \"rm\", \"-q\", \"bolt.test.ts\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"drop bolt test\");\n  const head = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  const outcome = await createUpstreamLock(options(cwd, epoch1, head, base)).catch((e: unknown) => e);\n  expect(outcome).toBeInstanceOf(LockRefusedError);\n  expect((outcome as LockRefusedError).violations).toEqual([expect.stringMatching(/^bolt\\.test\\.ts: /)]);\n});"
+      },
+      "recommendation": "Count only history the bolt did not author (exclude commits after base_commit on the bolt side), or settle it together with the deferred ref-ancestry follow-up of f-56876a0d3753 and f-ae9b3272607e and include removals in its scope.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "pathspec-glob",
+      "rule": null,
+      "title": "inHistory passes the test path to git log as a glob pathspec",
+      "claim": "inHistory hands the locked path to `git log ... -- <path>` without literal pathspec mode, so `[`, `*` and `?` in a test file name match other paths in the ref history and a removal can be accepted on the history of a different file.",
+      "trigger": "A bolt-authored locked test `src/routes/[id].test.ts` is removed and absent from the ref and the base; the ref history once touched `src/routes/i.test.ts`. inHistory runs `git log -1 --format=%H <commit> -- src/routes/[id].test.ts`; git treats `[id]` as a character class, prints the commit of `src/routes/i.test.ts`, and the removal is accepted. Shown in this repository: `git log -1 --format=%H HEAD -- 'integrations/specsmd/src/gate/tests/lock.t[s]'` (no such literal file) prints 22ffb788eea7, the last commit of lock.ts.",
+      "impact": "A removal that should be refused is accepted for test files whose names contain glob characters (bracketed route segments are common in Next.js, SvelteKit and Remix projects). Needs that naming plus a matching path in the ref history, so the trigger is rare; existsAt uses ls-tree, which does not apply wildcards, so only the history fallback is affected.",
+      "location": {
+        "file": "integrations/specsmd/src/gate/tests/lock.ts",
+        "line_start": 505,
+        "line_end": 505,
+        "symbol": "inHistory",
+        "snippet": "const argv = [\"git\", \"log\", \"-1\", \"--format=%H\", options.commit, \"--\", path];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:505", "role": "sink", "note": "path passed as a pathspec" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:465-469", "role": "missing-guard", "note": "guard: add GIT_LITERAL_PATHSPECS: \"1\" to GIT_ENV, or pass `:(literal)${path}` to git log" },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:542", "role": "source", "note": "a true result accepts the removal" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "upstream-lock-epoch#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not match a removed bracketed path against another path in the ref history\", async () => {\n  const cwd = makeRepo(BASE);\n  const base = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  gitSync(cwd, \"checkout\", \"-q\", \"-b\", REF, base);\n  writeFiles(cwd, { \"i.test.ts\": source([\"other\"]) });\n  gitSync(cwd, \"add\", \"-A\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"upstream adds i\");\n  gitSync(cwd, \"rm\", \"-q\", \"i.test.ts\");\n  gitSync(cwd, \"commit\", \"-q\", \"-m\", \"upstream deletes i\");\n  const commit = gitSync(cwd, \"rev-parse\", \"HEAD\");\n  gitSync(cwd, \"checkout\", \"-q\", \"main\");\n  writeFiles(cwd, { \"[id].test.ts\": source([\"mine\"]) });\n  const epoch1 = await lockOf(cwd);\n  rmSync(join(cwd, \"[id].test.ts\"));\n  const outcome = await createUpstreamLock(options(cwd, epoch1, commit, base)).catch((e: unknown) => e);\n  expect(outcome).toBeInstanceOf(LockRefusedError);\n});"
+      },
+      "recommendation": "Run the history query with literal pathspecs so that only the exact path counts.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `git ls-tree <commit> -- <path>` in existsAt treat glob characters literally on every supported git version?",
+      "why_unresolved": "ls-tree is outside the role's read-only allowlist, so it was not run; the claim that ls-tree ignores wildcards rests on git's documented ls-tree pathspec limits, not on an observation here."
+    },
+    {
+      "question": "How long does `git log -1 <commit> -- <path>` take for a path never touched in a large history, and can several removed files exceed the command timeout?",
+      "why_unresolved": "Each removed file runs a full path-limited walk sequentially; timing on a large repository was not measured. A timeout surfaces as GitError (refusal by error), not as a wrong acceptance."
+    }
+  ]
+}

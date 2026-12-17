@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "commit-scans-secrets-6d7e2dab",
+  "round": 1,
+  "finding": "f-f43f32ee44e6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:62-81",
+      "note": "No --config argument, GITLEAKS_CONFIG is removed, and the controlled configuration with the exclusions is passed only in GITLEAKS_CONFIG_TOML; cwd is the repository top"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/gitleaks.ts:8",
+      "note": "The accepted binary version is 8.24.2"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/zricethezav/gitleaks/v8@v8.24.2/cmd/root.go:114-161",
+      "note": "initConfig of 8.24.2 reads --config, GITLEAKS_CONFIG, then <source>/.gitleaks.toml, else the default rules; GITLEAKS_CONFIG_TOML is not read"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/scans/staged-secrets.ts:196-205",
+      "note": "A gitleaks refusal refuses the commit with no filtering of excluded paths"
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/commit-scans/stories/staged-secret-refused.md:25",
+      "note": "AC-4: a path in the allow-list file is excluded"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the pinned gitleaks 8.24.2 receives the reviewed exclusions that the adapter puts only in GITLEAKS_CONFIG_TOML. The 8.24.2 source in the module cache never reads that variable and falls back to the repository .gitleaks.toml or the default rules, and its refusal is returned unfiltered at staged-secrets.ts:196-205. With the scanner installed, a token it detects under an allow-listed path therefore refuses the commit, against AC-4, and a repository configuration controls the optional scan."
+}

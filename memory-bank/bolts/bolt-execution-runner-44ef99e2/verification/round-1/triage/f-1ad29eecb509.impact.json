@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-1ad29eecb509",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:355-357",
+      "note": "a call whose agent_type is not aidlc-bolt-worker and has no AIDLC_BOLT gets no worker context"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:766-767",
+      "note": "no context means profiled: false and no profile decision"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:94-105",
+      "note": "unprofiled call falls through to baseDecision plus markerProblem only"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:184-188",
+      "note": "base rules allow every write when no verified bolt is active in the call's root"
+    },
+    {
+      "ref": ".claude/agents/aidlc-bolt-worker.md:4",
+      "note": "the bolt worker has the Agent tool"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-hook-input.md:39-42",
+      "note": "nested subagent carries its own agent_id and agent_type"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/subagent-permissions.md:9-22",
+      "note": "under a bypassPermissions coordinator only deny rules and hooks restrict a subagent; under default mode an unlisted call prompts in the main session"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:84",
+      "note": "spec expects role subagents inside a worker to get the profile in addition to the role rules"
+    }
+  ],
+  "rationale": "The claim depends on whether a subagent started by the bolt worker loses the profile and what it can then do. worker-profile.ts:355-357 and 766-767 return no worker context for the nested agent_type, so pre-tool-use.ts:94-105 applies only the base rules and the marker guard, and those rules do not deny git push, gh or writes outside the worktree (pre-tool-use.ts:184-188), while the spec (story line 84) expects nested roles to stay under the profile. The harm is real, but it follows only when the worker model is misdirected into such a call and the coordinator runs in bypassPermissions or with broad allow rules; in default mode the result is a hidden prompt instead (subagent-permissions.md:13-22), so medium fits better than high."
+}

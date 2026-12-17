@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aidlc-findings-ledger/v1",
+  "title": "aidlc-findings-ledger/v1: verification/findings.json",
+  "$comment": "Cross-field rules (unique ids, resolution present exactly for terminal statuses) are checked by the validator in src/gate/ledger/validate.ts.",
+  "type": "object",
+  "required": ["schema", "bolt", "rounds", "findings", "suppressed"],
+  "properties": {
+    "schema": {
+      "const": "aidlc-findings-ledger/v1"
+    },
+    "bolt": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "rounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["round", "roles"],
+        "properties": {
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "roles": {
+            "type": "object",
+            "required": [],
+            "propertyNames": {
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": ["ok", "failed"]
+            },
+            "properties": {
+              "security": {
+                "type": "string",
+                "enum": ["ok", "failed"]
+              },
+              "functional": {
+                "type": "string",
+                "enum": ["ok", "failed"]
+              },
+              "edge-case": {
+                "type": "string",
+                "enum": ["ok", "failed"]
+              }
+            }
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["done", "fix", "escalate"]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "load_bearing_open": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "oscillation": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fingerprint", "round", "reason"],
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "minLength": 1
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "^(refuted-earlier|convergence-low|excluded:[^\\s]+)$"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "fingerprint",
+        "group",
+        "reporters",
+        "first_round",
+        "last_seen_round",
+        "baseline_state",
+        "status",
+        "verification",
+        "severity",
+        "severity_reported",
+        "confidence",
+        "load_bearing",
+        "needs_decision",
+        "advisory",
+        "fix_attempts",
+        "repro_tests",
+        "regression_of",
+        "resolution",
+        "report",
+        "history"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^f-[0-9a-f]{12}(?:-r[0-9]+)?$"
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "reporters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:gate|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$"
+          },
+          "minItems": 1
+        },
+        "first_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "last_seen_round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "baseline_state": {
+          "type": "string",
+          "enum": ["new", "unchanged", "updated", "absent"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "FIXED", "REFUTED", "ACCEPTED"]
+        },
+        "verification": {
+          "type": "object",
+          "required": ["status", "votes"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "unverified",
+                "confirmed",
+                "refuted",
+                "predates",
+                "not-reproduced"
+              ]
+            },
+            "votes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["lens", "verdict", "ref"],
+                "properties": {
+                  "lens": {
+                    "type": "string",
+                    "enum": [
+                      "independent",
+                      "reachability",
+                      "impact",
+                      "defenses"
+                    ]
+                  },
+                  "verdict": {
+                    "type": "string",
+                    "enum": ["confirm", "refute", "predates", "unverified"]
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "info"]
+        },
+        "severity_reported": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "info"]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "load_bearing": {
+          "type": "boolean"
+        },
+        "needs_decision": {
+          "type": "boolean"
+        },
+        "advisory": {
+          "type": "boolean"
+        },
+        "fix_attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repro_tests": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "regression_of": {
+          "type": ["string", "null"]
+        },
+        "resolution": {
+          "type": ["object", "null"],
+          "required": ["kind", "round", "by"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["fixed", "refuted", "accepted", "deferred"]
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "by": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rationale": {
+              "type": "string"
+            },
+            "follow_up": {
+              "type": "string"
+            },
+            "decided_by": {
+              "description": "Who accepted the finding with aidlc-gate finding accept (story decision-record); absent in older ledgers and in resolutions of the gate.",
+              "type": "string",
+              "enum": ["human", "coordinator"]
+            },
+            "level": {
+              "type": "string",
+              "enum": ["supervised", "assisted", "autonomous", "unknown"]
+            },
+            "rule": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "report": {
+          "$ref": "#/$defs/body"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["at", "round", "event"],
+            "properties": {
+              "at": {
+                "type": "string",
+                "minLength": 1
+              },
+              "round": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "event": {
+                "type": "string",
+                "enum": [
+                  "ingested",
+                  "voted",
+                  "linked-test",
+                  "fixed",
+                  "refuted",
+                  "accepted",
+                  "suppressed",
+                  "regression"
+                ]
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "category",
+        "title",
+        "claim",
+        "location",
+        "evidence",
+        "severity",
+        "confidence",
+        "origin"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule": {
+          "type": ["string", "null"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        },
+        "location": {
+          "type": "object",
+          "required": ["file", "line_start", "line_end", "snippet"],
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/.*)?$).+$"
+            },
+            "line_start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "line_end": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "symbol": {
+              "type": ["string", "null"]
+            },
+            "snippet": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ref"],
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "source",
+                  "sink",
+                  "missing-guard",
+                  "test",
+                  "rule",
+                  "spec"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "info"]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["introduced", "predates_change"]
+        },
+        "spec_ref": {
+          "type": ["string", "null"]
+        },
+        "repro": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["test", "property", "command", "none"]
+            },
+            "language": {
+              "type": "string"
+            },
+            "sketch": {
+              "type": "string"
+            }
+          }
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "needs_decision": {
+          "type": "boolean"
+        },
+        "attack": {
+          "type": "object",
+          "required": ["attacker", "gain"],
+          "properties": {
+            "attacker": {
+              "type": "string",
+              "minLength": 1
+            },
+            "gain": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "evidence_mismatch": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

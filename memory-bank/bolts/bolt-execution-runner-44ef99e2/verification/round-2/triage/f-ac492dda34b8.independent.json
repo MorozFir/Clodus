@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-ac492dda34b8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:440-451",
+      "note": "only the trusted topic worktree and the main work tree are candidates; otherwise ConditionError for every decider, human included, with the remedy 'run the command in the coordinator work tree'"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:492-511",
+      "note": "in a non-other work tree a fail-closed level still keeps human decisions (level null), but decisionLogRoot is called unconditionally and gets trusted null on fail-closed, so only the main work tree is tried"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:338-342",
+      "note": "topicWorktree is null when the named topic_worktree directory does not exist"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389",
+      "note": "trusted level from the topic branch returns coordinatorRoot: topicWorktree, which is null in that case"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:88-105",
+      "note": "ctx.root is the git top level of the cwd, so running in another work tree uses that tree's bolt paths"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/paths.ts:38-46",
+      "note": "state.json is resolved under <root>/memory-bank/bolts/<bolt>/verification, so the coordinator work tree reads its own copy, not the bolt worktree's loop state"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:405-409",
+      "note": "loadState(ctx) and requirePhase run before authorizeGateDecision in the same root"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:129-136",
+      "note": "PC-5 makes an inconsistency turn every decision human (fail closed); it does not ask to refuse human decisions"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a human decision in a bolt worktree can be recorded when the recorded topic worktree is missing (or the trusted level fails closed) and the main work tree lacks the intent. decisionLogRoot (context.ts:440-451) tries only the trusted coordinatorRoot, which is null when the topic_worktree directory is absent (trusted-root.ts:338-342, 384-389) or on fail-closed (context.ts:508), and the main work tree, then throws ConditionError for every decider; the suggested remedy fails because openContext binds the bolt state to the cwd's work tree (context.ts:95-105, paths.ts:38-46). So the decision cannot be recorded from any work tree until the topic worktree is restored, which contradicts PC-5's intent that a fail-closed level leaves decisions to the human, and medium fits the specific but plausible preconditions."
+}

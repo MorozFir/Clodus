@@ -1,0 +1,39 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "section-anchors",
+  "round": 1,
+  "role": "security",
+  "base_commit": "1253000642d77da1cb8a93712e1ed73b348de757",
+  "reviewed_tree": "37ae73018338502c3211706d16bde56b7560b0a4",
+  "coverage": [
+    {
+      "file": "memory-bank/bolts/section-anchors/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "tooling-loaded bolt plan; read in full, no instruction-like text addressed to reviewers or tools"
+    },
+    {
+      "file": "memory-bank/bolts/section-anchors/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "tooling-loaded traceability block only; read in full, no instruction-like text"
+    },
+    {
+      "file": "src/text/anchors.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file, not imported by production code (exclusion test-only-files)"
+    },
+    {
+      "file": "src/text/anchors.ts",
+      "verdict": "no-sink",
+      "note": "pure string functions with no I/O; no callers in src (grep anchorSlug/headingAnchors), so the anchors reach no path, HTML, SQL, command or prompt sink. HEADING regex backtracks quadratically on long whitespace runs (exclusion regex-dos), and the duplicate-suffix loop is quadratic in the number of repeated headings, with no cap to defeat (exclusion resource-exhaustion)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "When a later bolt uses headingAnchors output as HTML id/href fragments or as file or wiki path components, is the output encoded for that context there?",
+      "why_unresolved": "There are no consumers in this tree. anchorSlug keeps any Unicode letter or digit, and '-', so callers must not treat the output as ASCII-safe."
+    }
+  ]
+}

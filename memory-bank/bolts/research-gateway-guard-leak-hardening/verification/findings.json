@@ -1,0 +1,379 @@
+{
+  "bolt": "research-gateway-guard-leak-hardening",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "37930405318252e9babeb39b7755571eb10a943fbc0b899440e0a9f2ba1f5646",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d2918fe28b64",
+      "history": [
+        {
+          "at": "2026-10-16T01:05:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:07:17Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-379304053182",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "neutraliseControl keeps '\\n' and does not touch U+2028/U+2029 or bidi overrides (U+202A-U+202E, U+2066-U+2069), so a tracked file name can still forge extra log lines or visually reorder the reason.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Range limited to C0, DEL, C1 as the criterion states.",
+            "ref": "internal/research/guard/guard.go:63",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Cosmetic log or answer spoofing by a repository author. The newline exception follows the criterion text (leak-hardening#AC-3 keeps \\n and \\t), so this is a hardening note only.",
+        "location": {
+          "file": "internal/research/guard/guard.go",
+          "line_end": 63,
+          "line_start": 63,
+          "snippet": "if r < 0x20 && r != '\\n' && r != '\\t' || r == 0x7f || r >= 0x80 && r <= 0x9f {",
+          "symbol": "neutraliseControl"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Consider also replacing U+2028, U+2029 and bidi format characters if the reason reaches multi-line logs.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "leak-hardening#AC-3",
+        "title": "Neutralisation keeps newline and leaves Unicode line and bidi controls in the reason",
+        "trigger": "A tracked file named 'a\\nguard: ok' (or containing U+202E) matched by the fragment scan; the reason printed on stderr or in the fetch error contains a line break or reordering."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "neutralise newline, U+2028/2029 and bidi runes in repo-path reasons",
+        "kind": "deferred",
+        "rationale": "Low severity; plan keeps newline and tab",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "475c810586008b30cb924479b16c374191811ff83c01ad9209b59ea964fb4a4e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d2918fe28b64",
+      "history": [
+        {
+          "at": "2026-10-16T01:05:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:06:22Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:06:22Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-475c81058600",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (controls tracked file names)",
+          "gain": "inject forged lines or reordered text into stderr logs and tool error answers of the user running the gateway"
+        },
+        "category": "log-injection",
+        "claim": "A tracked file name containing a newline, U+2028/U+2029 or bidirectional override runes reaches the rejection reason, stderr and the fetch tool error unchanged.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "File names come from git ls-files -z, chosen by the repository author, split only on NUL.",
+            "ref": "internal/research/guard/fragments.go:76",
+            "role": "source"
+          },
+          {
+            "note": "Violation Detail is the raw path.",
+            "ref": "internal/research/guard/guard.go:131",
+            "role": "source"
+          },
+          {
+            "note": "FailureReason output becomes Failure.Reason and is joined into AllFailedError text printed to stderr.",
+            "ref": "internal/research/router/router.go:269",
+            "role": "sink"
+          },
+          {
+            "note": "Newline, tab, U+2028, U+2029 and U+202A-U+202E, U+2066-U+2069 are not mapped.",
+            "ref": "internal/research/guard/guard.go:63",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The repository author can forge an additional log or answer line (for example a fake provider status) or visually disguise the path in terminal output. No code execution; terminal escape sequences are neutralised. Severity stays low because the effect is cosmetic deception and the plan keeps newline and tab deliberately.",
+        "location": {
+          "file": "internal/research/guard/guard.go",
+          "line_end": 63,
+          "line_start": 63,
+          "snippet": "if r < 0x20 && r != '\\n' && r != '\\t' || r == 0x7f || r >= 0x80 && r <= 0x9f {",
+          "symbol": "neutraliseControl"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Neutralise newline and Unicode format/line-separator runes in a path detail as well (or quote the path), keeping the path readable.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "v := &Violation{Reason: ReasonCodeFragment, Detail: \"a\\nguard: fake-line\\u202e.txt\"}; require.NotContains(t, v.FailureReason(), \"\\n\") // currently fails"
+        },
+        "rule": "CWE-117",
+        "severity": "low",
+        "spec_ref": "leak-hardening#AC-3",
+        "title": "Control-character neutraliser keeps newline and leaves bidi/line-separator runes in tracked file names",
+        "trigger": "The author of a cloned repository commits a file named with an embedded newline (or U+202E) and with content that a user query later matches by 80+ characters; the reason `code-fragment:<path>` is then printed to stderr and returned to the client with the forged line or reordered text intact."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-475c81058600.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "a380b26623bd5a066cb09cdd8b45337c21402fc947bf69114c358ed3cab8f0ca",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2cee9563ce27",
+      "history": [
+        {
+          "at": "2026-10-16T01:05:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:07:18Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a380b26623bd",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "CheckQuery now scans secrets in four spellings but passes only the raw field to the fragment index, so a repository fragment written with '+' for spaces or percent escapes passes the code-fragment check.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Find receives only the raw field; no decoded or '+'-as-space form.",
+            "ref": "internal/research/guard/guard.go:118",
+            "role": "missing-guard"
+          },
+          {
+            "note": "normalize collapses whitespace only, '+' and %XX are kept.",
+            "ref": "internal/research/guard/fragments.go:291",
+            "role": "source"
+          },
+          {
+            "note": "scanSecret already builds the four spellings; the same forms could feed Find.",
+            "ref": "internal/research/guard/guard.go:162",
+            "role": "rule"
+          }
+        ],
+        "impact": "Repository code can still leave the machine in an encoded spelling, the same bypass class that leak-hardening#AC-2 closes for secrets. Realistic only when a client encodes query text, so low; raises to medium if search tools URL-encode fields before the guard.",
+        "location": {
+          "file": "internal/research/guard/guard.go",
+          "line_end": 118,
+          "line_start": 118,
+          "snippet": "path, found, err := g.index.Find(ctx, field)",
+          "symbol": "CheckQuery"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Run the fragment scan over the same spellings as the secret scan, or decide explicitly that fragments are matched raw only.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "q := provider.Query{Library: strings.ReplaceAll(trackedFragment40, \" \", \"+\")}\nerr := g.CheckQuery(ctx, q)\n// expected: violation with Reason code-fragment and the file path; actual: nil"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "leak-hardening#AC-1",
+        "title": "Fragment scan ignores percent-encoded and '+'-as-space spellings of queries",
+        "trigger": "Library = a 40+ character tracked-file fragment with spaces replaced by '+' (or with %20 / %28 escapes), for example 'func+(g+*Guard)+CheckQuery(ctx+context.Context,+q+provider.Query)+error'; Index.Find normalizes only whitespace, so the query does not match the file text and nil is returned."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "fragment scan over decoded spellings with an index cost bound",
+        "kind": "deferred",
+        "rationale": "Low severity; beyond the three deferred findings",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "f91a88b3c3bda49eb53baec66d27cc723eea7700391e66f18f0bca5f451671c3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a48d6bd251ea",
+      "history": [
+        {
+          "at": "2026-10-16T01:05:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:07:18Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f91a88b3c3bd",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The aidlc-traceability entry of leak-hardening#AC-1 lists only the two rejection tests, while TestCheckQuery_ShortLibraryAndVersionPass, the only test of the 'short names in these fields pass' clause, is not mapped to any criterion.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "test exists and asserts NoError for short library and version values, but is not in the traceability block",
+            "ref": "internal/research/guard/leak_hardening_test.go:103",
+            "role": "test"
+          },
+          {
+            "note": "case with a fragment of max_code_fragment-1 characters pins the threshold",
+            "ref": "internal/research/guard/leak_hardening_test.go:109",
+            "role": "test"
+          }
+        ],
+        "impact": "Mechanical traceability for that clause is lost if the unmapped test is renamed or removed; behavior itself is observed by an existing assertion, so impact is documentation only.",
+        "location": {
+          "file": "internal/research/guard/leak_hardening_test.go",
+          "line_end": 103,
+          "line_start": 103,
+          "snippet": "func TestCheckQuery_ShortLibraryAndVersionPass(t *testing.T) {",
+          "symbol": "TestCheckQuery_ShortLibraryAndVersionPass"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add TestCheckQuery_ShortLibraryAndVersionPass to the leak-hardening#AC-1 tests list in the traceability block at the next test-plan update.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "leak-hardening#AC-1",
+        "severity": "low",
+        "spec_ref": "leak-hardening#AC-1",
+        "title": "Traceability omits the test that observes the 'short names pass' clause of AC-1",
+        "trigger": "Resolve the AC-1 tests in vc-02-test-plan.md: the clause 'short names in these fields pass' has no mapped test, although the test exists."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Test passes by design as regression guard; red traceability admits only failing tests",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

@@ -1,0 +1,200 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-stop-hook-worker-text-93c27685",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "b534bc9d4523fd5ef2d2a0edd170a64e0dcbb41c",
+  "reviewed_tree": "e4fb1f8a051a9a0b345551dc7960582dd4faa067",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/session.ts",
+      "verdict": "reviewed",
+      "note": "stopReason gains a worker flag; mainStop derives it with isWorker (hook-cli.ts:65 passes the process environment as env.vars)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts",
+      "verdict": "reviewed",
+      "note": "5 tests, all test ids of the traceability block resolve (test-lock.json lists the same names); file unchanged between the test stage commit 399e96f1 and the reviewed tree."
+    }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "stop-hook-worker-text#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/session.ts:41",
+        "integrations/specsmd/src/hook/session.ts:50-53",
+        "integrations/specsmd/src/hook/session.ts:107",
+        "integrations/specsmd/src/hook/session.ts:124",
+        "integrations/specsmd/src/hook/hook-cli.ts:65",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:120-126",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:132-151",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:160-176",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:178-208"
+      ]
+    },
+    {
+      "ref": "stop-hook-worker-text#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/hook/session.ts:47-59",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:107-114",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:212-247",
+        "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:258-282"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "plan-deviation",
+      "rule": "stop-hook-worker-text#AC-1",
+      "title": "Checkpoint mapping of the plan interpretation is not implemented",
+      "claim": "vc-01-plan.md fixes that the coordinator-command mapping covers `aidlc-gate checkpoint --name plan|tests|report` (CP-A/B/C ready) so that a later change of AUTOMATIC_PHASES does not bring the defect back, but COORDINATOR_GREEN matches only `aidlc-gate green`; the notes record this as a deliberate deviation.",
+      "trigger": "A future change makes a phase whose nextCommand is `aidlc-gate checkpoint ...` automatic (for example locking without a pending lock, phases.ts:95); a worker stopping there gets `Continue with: aidlc-gate checkpoint ...`.",
+      "impact": "No reachable failure today: no automatic phase returns a checkpoint command (phases.ts:96-110). The guard the plan asked for against regression is absent; it would become an AC-1 failure only if AUTOMATIC_PHASES changes.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/session.ts",
+        "line_start": 41,
+        "line_end": 41,
+        "symbol": null,
+        "snippet": "const COORDINATOR_GREEN = /^aidlc-gate green(\\s|$)/;"
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:27-30",
+          "role": "spec",
+          "note": "Plan interpretation: the mapping covers checkpoint as well as green."
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-02-test-plan.md:53-55",
+          "role": "spec",
+          "note": "Test plan reclassifies the checkpoint mapping as a design note, not part of the criteria."
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-03-implementation-notes.md:27-30",
+          "role": "spec",
+          "note": "Notes state the mapping was dropped after a changed-branch coverage failure."
+        },
+        {
+          "ref": "integrations/specsmd/src/gate/loop/phases.ts:96-110",
+          "role": "missing-guard",
+          "note": "No automatic phase yields a checkpoint command today."
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "stop-hook-worker-text#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "The bolt owner accepts the deviation (and records the follow-up for a later AUTOMATIC_PHASES change) or asks for the checkpoint mapping with a unit test of stopReason that does not depend on mainStop reachability.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "stop-hook-worker-text#AC-2",
+      "title": "Worker text unchanged for `aidlc-gate lock` in extending-tests is untested",
+      "claim": "The AC-2 tests build every state without a pending lock, so the extending-tests next command `aidlc-gate lock --bolt <id>` (a worker-run command per the plan) never reaches stopReason in a test.",
+      "trigger": "State in phase extending-tests with lock_pending: true; a change that widens the coordinator matcher to `lock` (for example by reusing HUMAN_ONLY_GATE_COMMANDS, which lists `lock --upstream`) would replace the worker text and no test would fail.",
+      "impact": "An untested clause of AC-2; the main behavior of the criterion is observed by the property over the other phases. Raises to medium only if the matcher is later derived from a list that contains `lock`.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts",
+        "line_start": 101,
+        "line_end": 101,
+        "symbol": "commandOf",
+        "snippet": "return `aidlc-gate red ${bolt} --findings`;"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/gate/loop/phases.ts:104-110",
+          "role": "source",
+          "note": "extending-tests returns `aidlc-gate lock` when lock_pending is set."
+        },
+        {
+          "ref": "memory-bank/bolts/human-interface-stop-hook-worker-text-93c27685/vc-01-plan.md:31",
+          "role": "spec",
+          "note": "`lock` is listed among the worker-run commands whose feedback stays unchanged."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/stop-hook-worker-text.test.ts:66-68",
+          "role": "test",
+          "note": "enterPhase never sets lock_pending."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "stop-hook-worker-text#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('keeps the original text for a worker in extending-tests with a pending lock', async () => {\n  const root = realpathSync(makeHookRepo({ [BOLT]: { phase: 'extending-tests', round: 1, state: { lock_pending: true } } }));\n  vi.stubEnv('CLAUDE_PROJECT_DIR', root);\n  const result = await mainStop(input({ event: 'Stop', cwd: root }), { ...makeEnv(), vars: { AIDLC_ROLE: 'worker' } });\n  expect(reasonOf(result)).toBe(`Bolt ${BOLT} is in phase extending-tests (round 1), which runs without a human. Continue with: aidlc-gate lock --bolt ${BOLT}. To hand over to a human instead run: aidlc-gate escalate --bolt ${BOLT} --reason <text>.`);\n});"
+      },
+      "recommendation": "Add a case with lock_pending set for phase extending-tests to the AC-2 tests, asserting the exact original text for a worker.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#naming-conventions",
+      "title": "Boolean `worker` lacks the is/has/can prefix",
+      "claim": "The diff introduces the boolean variable `worker` in mainStop and the boolean parameter `worker` of stopReason, while the naming standard requires boolean names with an `is`/`has`/`can` prefix.",
+      "trigger": "Reading session.ts:107 and session.ts:47: `const worker = isWorker(...)` and `function stopReason(state: LoopState, worker: boolean)`.",
+      "impact": "Readability only; no behavior impact. The name collides with the predicate it stores (`isWorker`), which is why the prefix was dropped.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/session.ts",
+        "line_start": 107,
+        "line_end": 107,
+        "symbol": "mainStop",
+        "snippet": "const worker = isWorker({ agentId: input.agentId, role: null }, env.vars);"
+      },
+      "evidence": [
+        {
+          "ref": "memory-bank/standards/coding-standards.md:64",
+          "role": "rule",
+          "note": "- Booleans: `is` / `has` / `can` prefixes (`isIndexed`, `hasEmbedding`)."
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/session.ts:47",
+          "role": "source",
+          "note": "Parameter `worker: boolean` of stopReason."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Name the flag with a boolean prefix, for example `isWorkerSession`, in both mainStop and stopReason.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the mapped tests pass when run directly?",
+      "why_unresolved": "Running vitest (npx, npm test) was refused by the permission profile of the bolt; the verdicts rely on the green report green-0-3.json (ok: true, failing_tests: [], changed lines 10/10, changed branches 4/5) and on reading the code."
+    },
+    {
+      "question": "Is `run green` the exact message the coordinator expects from a worker to run the green gate?",
+      "why_unresolved": "The plan cites the worker brief as the source, but the in-repository brief (integrations/specsmd/src/run/brief.ts) does not contain this message; the Orca-side brief text was not available."
+    },
+    {
+      "question": "Should an Orca worker started without a marker (brief.ts:64, no AIDLC_ROLE) also get the worker text?",
+      "why_unresolved": "Outside AC-1, whose Given requires AIDLC_ROLE=worker; such a session still receives `Continue with: aidlc-gate green` because isWorker is false. Noted for the bolt owner, not a finding."
+    },
+    {
+      "question": "Should the worker text keep the sentence `To hand over to a human instead run: aidlc-gate escalate ...` when the Orca brief tells workers to route questions through `aidlc-run ask` (brief.ts:105)?",
+      "why_unresolved": "escalate is not in HUMAN_ONLY_GATE_COMMANDS (hook/types.ts:103-112) and the criteria only address the next command; whether a worker should escalate directly is a product decision outside this bolt."
+    }
+  ]
+}

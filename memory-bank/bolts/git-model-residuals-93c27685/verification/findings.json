@@ -1,0 +1,238 @@
+{
+  "bolt": "git-model-residuals-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "2e71875c0f783380da95a6c71b7ccb2df98fcbe7f445f6b3558e08843a2ecbd5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "af61321cbbbf",
+      "history": [
+        {
+          "at": "2026-11-02T22:23:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:27:23Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:28:09Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-2e71875c0f78",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The new read-problem branch that feeds the status refusal text (a requirements.md that exists but readFile fails with a code other than ENOENT/ENOTDIR) is not exercised by any test; only the parse-error branch is asserted.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "read-problem branch added by the bolt",
+            "ref": "integrations/specsmd/src/git/commands/status-sources.ts:282-284",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only an unterminated frontmatter (parse error) is used",
+            "ref": "integrations/specsmd/src/git/commands/status-unreadable-record.test.ts:96-113",
+            "role": "test"
+          },
+          {
+            "note": "refusal text built from problemsOf(file)",
+            "ref": "integrations/specsmd/src/git/commands/status.ts:506-510",
+            "role": "sink"
+          }
+        ],
+        "impact": "If the read branch stopped pushing to problems, the refusal would fall back to the bare convert instruction and hide the cause again without any test failing; the parse-error case, the main case of f-65d4bb85df9a, stays observed, so this is an untested clause.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/status-sources.ts",
+          "line_end": 284,
+          "line_start": 282,
+          "snippet": "this.problems.push({ path, text: problem });",
+          "symbol": "SourceReader.load"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add one test that makes the record unreadable (not unparsable) and asserts the refusal names the file and the read error.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('status refusal names an unreadable requirements.md', async () => { const env = makeTopicEnv(); /* replace requirements.md by a directory of the same name, or chmod 000 when not root */ const run = await runGitCli(env.repo, ['status', '--intent', INTENT_ID], {}, env.deps); expect(run.code).toBe(3); expect(run.err).toContain(REQUIREMENTS_PATH); expect(run.err).toContain('cannot read'); });"
+        },
+        "rule": "git-integration-robustness#AC-3",
+        "severity": "low",
+        "spec_ref": "git-integration-robustness#AC-3",
+        "title": "Status refusal for a record that cannot be read (not parsed) is untested",
+        "trigger": "requirements.md of the intent in the current tree is unreadable (for example EACCES or EISDIR) and no other source holds a v2 record; status --intent refuses, and no test asserts that the refusal names the file and the read error."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: the read-error branch of the status refusal is untested; the parse-error case is covered.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2e71875c0f78.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "53a7c355c1a697d6a266a40021641e0fc99fe2239d9b76263ba3d1aa5b166c3f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8dcfce82b631",
+      "history": [
+        {
+          "at": "2026-11-02T22:23:56Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:27:23Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-02T22:28:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-53a7c355c1a6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The new `--grep=^Bolt:` and `--grep=^merge(.*): integrate bolt ` arguments are interpreted with the pattern type of the user's git configuration (`grep.patternType`, `grep.extendedRegexp`), because defaultGitRun passes the user config through and the walk sets no explicit `--basic-regexp`; with `grep.patternType=fixed` both patterns are literal strings that no commit contains, so every bolt is reported as not integrated, and with `grep.patternType=perl` on a git without PCRE the walk fails for every caller.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "BRE-style patterns passed without an explicit pattern-type flag.",
+            "ref": "integrations/specsmd/src/git/state/integration.ts:161-162",
+            "role": "sink"
+          },
+          {
+            "note": "git runs with only `-c core.quotepath=off` and env GIT_TERMINAL_PROMPT/LC_ALL; user and system config (grep.patternType) apply.",
+            "ref": "integrations/specsmd/src/git/worktree/git-run.ts:21-24",
+            "role": "source"
+          },
+          {
+            "note": "Guard: add \"--basic-regexp\" (and optionally \"--no-regexp-ignore-case\" is not needed) right after \"--topo-order\": `\"--basic-regexp\", \"--grep=^Bolt:\", \"--grep=^merge(.*): integrate bolt \",` so the patterns are always BRE regardless of grep.patternType / grep.extendedRegexp.",
+            "ref": "integrations/specsmd/src/git/state/integration.ts:160",
+            "role": "missing-guard"
+          },
+          {
+            "note": "assertNotStarted relies on integrationOf returning non-null to refuse a second start.",
+            "ref": "integrations/specsmd/src/git/commands/start.ts:515-525",
+            "role": "sink"
+          },
+          {
+            "note": "Only asserts that a --grep argument is present; no run under a non-default grep configuration.",
+            "ref": "integrations/specsmd/src/git/state/integration-history.test.ts:126-145",
+            "role": "test"
+          }
+        ],
+        "impact": "Coordinator commands give wrong results for every bolt: `intent finish` fails check `integration` for all integrated bolts, `bolt start` reports every required bolt as not integrated (notIntegrated, start.ts:381-395), `status` shows integrated bolts as not integrated, and the already-integrated guard of assertNotStarted (start.ts:515-525) fails open, so an integrated bolt whose branch is gone can be started again. Severity stays low because the trigger is a non-default user configuration; it would be medium if such a configuration is common among the project's developers.",
+        "location": {
+          "file": "integrations/specsmd/src/git/state/integration.ts",
+          "line_end": 166,
+          "line_start": 157,
+          "snippet": "\"--grep=^Bolt:\",",
+          "symbol": "IntegrationHistory.read"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the history filter independent of the user's grep configuration by forcing the basic pattern type in the git log arguments, and cover it with a real-git test under grep.patternType=fixed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('finds the integration when grep.patternType=fixed is configured', async () => {\n  const root = await makeRepo(); // temp repo with HOME/GIT_CONFIG_GLOBAL pointing to a temp file\n  await git(root, ['config', 'grep.patternType', 'fixed']);\n  await git(root, ['commit', '--allow-empty', '-m', 'merge(i-1): integrate bolt b-1', '-m', 'Bolt: b-1']);\n  const history = await IntegrationHistory.read(root, 'HEAD');\n  expect(history.find('b-1', 'i-1')).not.toBeNull();\n  await git(root, ['config', 'grep.patternType', 'extended']);\n  expect((await IntegrationHistory.read(root, 'HEAD')).find('b-1', 'i-1')).not.toBeNull();\n});"
+        },
+        "rule": "git-integration-robustness#AC-2",
+        "severity": "low",
+        "spec_ref": "git-integration-robustness#AC-2",
+        "title": "--grep filters of the history walk depend on user grep.patternType config",
+        "trigger": "A developer has `git config --global grep.patternType fixed` (or `perl` with a git built without libpcre). `IntegrationHistory.read(root, 'refs/heads/feature/x')` runs `git log --grep=^Bolt: --grep=^merge(.*): integrate bolt ...`; git searches for the literal text `^Bolt:`, returns no records, and `find('b-1', 'i-1')` returns null although the merge commit with trailer `Bolt: b-1` is on the branch. Before this change the walk listed every commit and was independent of grep configuration."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: add --basic-regexp to the grep filters of IntegrationHistory.read with a real-git test (git-model unit).",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low, not eligible for the single fix pass: IntegrationHistory.read --grep filters follow the user grep.patternType config (fixed matches no commit), so intent finish, bolt start and status may report bolts as not integrated.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-53a7c355c1a6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

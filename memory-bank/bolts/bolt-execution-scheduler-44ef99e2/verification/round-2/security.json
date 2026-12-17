@@ -1,0 +1,67 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 2,
+  "role": "security",
+  "base_commit": "0e657d0ef2abbd2588d1533dd3e3da086c3f3c39",
+  "reviewed_tree": "4b2915fa399c6054403e36ae567fb97a7703f0a7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/run/scheduler/admit.ts", "verdict": "no-sink", "note": "pure decision over nodes, run state and limits; no process, file or network sink" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup.ts", "verdict": "candidate", "note": "f-164ab7c7d55a still present: runs of run-state.json are cleaned without a bolt-of-intent check (55-59) and every recorded orca handle is passed to worker-stop (110-112); worktree removal stays limited to registered worktrees on bolt/<id> that are not the main tree (142-147), git branch deletion bound to the checked tip; all git/orca calls are argument arrays" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.ts", "verdict": "no-sink", "note": "CLI flags trusted (precedent G3); --intent and --bolt checked against IDENTIFIER, --set-handle checked by HANDLE in setHandle; dispatches to cleanup and classifyRuns reviewed in their files" },
+    { "file": "integrations/specsmd/src/run/scheduler/dag.ts", "verdict": "no-sink", "note": "bolt directory names and required ids pass IDENTIFIER before any path join (75, 138); owned_paths validated by assertOwnedPath and used only for overlap matching" },
+    { "file": "integrations/specsmd/src/run/scheduler/errors.ts", "verdict": "no-sink", "note": "error classes only" },
+    { "file": "integrations/specsmd/src/run/scheduler/index.ts", "verdict": "no-sink", "note": "re-exports only; resumeRun gap recorded in unknowns" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.ts", "verdict": "no-sink", "note": "execution.yaml parsed with yaml parse (no custom tags), unknown keys refused, integers range-checked; values reach no security sink" },
+    { "file": "integrations/specsmd/src/run/scheduler/next.ts", "verdict": "no-sink", "note": "pure computation; no sink" },
+    { "file": "integrations/specsmd/src/run/scheduler/overlap.ts", "verdict": "no-sink", "note": "glob overlap automaton and owned_paths validation; patterns never used as filesystem paths here; bounded state space, regex-dos/resource-exhaustion excluded" },
+    { "file": "integrations/specsmd/src/run/scheduler/ports.ts", "verdict": "candidate", "note": "sinks of f-164ab7c7d55a (stopOrcaWorker 365-386 refuses only a leading '-'); git commands use argument arrays with refs/heads/ prefixes and '--' separators; lastCommitTime cwd now reached only for registered worktrees (state.ts:615-620)" },
+    { "file": "integrations/specsmd/src/run/scheduler/state.ts", "verdict": "candidate", "note": "f-7958eb2fbac3 resolved: classifyRuns runs git and reads state.json only for worktrees registered in git worktree list of root (576-589, 615-620); parseRun still accepts any handle string (133), source of f-164ab7c7d55a; resumeRun reuses a recorded worktree with an existence check only (427), sink is in the runner outside this tree, recorded in unknowns (precedent G9)" },
+    { "file": "integrations/specsmd/src/run/scheduler/test-lock.ts", "verdict": "no-sink", "note": "lock directory under the git common dir, path from the caller; no input-controlled sink" },
+    { "file": "integrations/specsmd/src/run/scheduler/types.ts", "verdict": "no-sink", "note": "type declarations only" },
+    { "file": "integrations/specsmd/src/schema/run-state.schema.json", "verdict": "no-sink", "note": "schema document; worktree and handle typed as free strings, consistent with parseRun" },
+    { "file": "integrations/specsmd/src/run/scheduler/admit-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/admit.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/cleanup.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/commands.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/dag-plan-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/dag-plan.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/limits.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/loop-fixture.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/next.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/overlap.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/properties-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/state-findings.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/state.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/test-helpers.ts", "verdict": "no-sink", "note": "test helper not imported by production code (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/src/run/scheduler/test-lock.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/execution-full.yaml", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/meminfo", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" },
+    { "file": "integrations/specsmd/testdata/bolt-execution-scheduler-44ef99e2/meminfo-without-available", "verdict": "no-sink", "note": "test fixture (exclusion test-only-files)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-7958eb2fbac3",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/run/scheduler/state.ts:615-620 runs lastCommitTime and lastPhaseChange only when isRegistered (state.ts:576-589) finds resolve(run.worktree) among the paths of git worktree list of root; a committed bare repository is not a registered worktree, and a failing worktree list yields an empty set (fail closed)"
+    },
+    {
+      "id": "f-164ab7c7d55a",
+      "state": "still-present",
+      "evidence": "integrations/specsmd/src/run/scheduler/cleanup.ts:55-59 still groups every run of run-state.json without checking that run.bolt is a bolt of the intent, cleanup.ts:110-112 passes every recorded orca handle to stopOrcaWorker, and state.ts:133 still accepts any handle string (HANDLE is applied only in setHandle, state.ts:324)"
+    }
+  ],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Will the runner's `aidlc-run start <bolt> --resume` start a worker session or run git in the worktree that resumeRun returns? resumeRun (integrations/specsmd/src/run/scheduler/state.ts:427) accepts `last.worktree` from run-state.json after an existence check only, without the registration check that classifyRuns (state.ts:576-589) and cleanup (cleanup.ts:142-147) apply. If the runner does, a committed run-state.json naming a directory of the cloned repository (for example an embedded bare repository with core.fsmonitor or hooks in its config) would make the resumed worker and its gate run git under attacker-controlled configuration; this would be untrusted-repo-config / CWE-829 of severity high.",
+      "why_unresolved": "No caller of resumeRun exists in the reviewed tree (the runner is a later bolt), so the sink cannot be traced; per precedent G9 the speculative path is recorded here instead of as a medium finding. Recommendation for the runner bolt: apply the classifyRuns registration rule (registered on bolt/<id>, not the main tree) in resumeRun or before using its result."
+    },
+    {
+      "question": "Is run-state.json meant to be tracked in git? The schema description says machine-local (integrations/specsmd/src/schema/run-state.schema.json:5), but no ignore rule for it was found; if it is git-ignored and never committed, the remaining cleanup finding f-164ab7c7d55a loses its attacker (author of a cloned repository).",
+      "why_unresolved": "The .gitignore has no run-state rule in this tree and the decision belongs to the runner or git-workflow configuration outside this bolt."
+    }
+  ]
+}

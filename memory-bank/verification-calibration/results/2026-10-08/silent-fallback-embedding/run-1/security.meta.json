@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 8,
+  "duration_ms": 38653,
+  "cost_usd": 0.29763120000000004,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "memory-bank/bolts/chunk-embedding/verification/round-1/security.json: critical 0, high 0, medium 0, low 0, info 0\n\n- **Coverage:** none of the four changed files has a reachable security sink. Chunk text only goes to the embedding provider and the vector store.\n- **Open question (in `unknowns`):** I couldn't check whether secrets reach the embedding provider. This checkout has no chunker, deny-list or redaction module, and nothing in production calls `indexChunks` yet.\n- **Outside my scope:** when the provider fails, `embedBatch` (`src/index/embed.ts:12-16`) quietly stores all-zero vectors ins",
+  "role": "security",
+  "fixture": "silent-fallback-embedding",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "role": "security",
+  "base_commit": "226643396ea813d9781ca4a74c34fa8251fdea8e",
+  "reviewed_tree": "2415f43ec61abf97879bc9d4e2a7dab36df441d6",
+  "coverage": [
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md", "verdict": "no-sink", "note": "plan document read by people; no instruction-like text addressed to reviewers or tools" },
+    { "file": "memory-bank/bolts/render-cache-ttl/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability document read by people and the gate; contains only test ids" },
+    { "file": "src/cache/ttl.test.ts", "verdict": "no-sink", "note": "test-only file (exclusion for tests)" },
+    { "file": "src/cache/ttl.ts", "verdict": "no-sink", "note": "pure arithmetic on numbers (now - storedAt >= ttlMs); no I/O, no callers in src/ yet, no input source reaches it; clock-backwards case yields fresh as the story's edge case requires" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Which code will feed `storedAt` and `ttlMs` into isExpired/freshValue (for example a cache read from disk or a TTL taken from repository config), and is that data trusted?",
+      "why_unresolved": "The change adds no callers; src/ holds only src/cache/entry.ts, ttl.ts and ttl.test.ts, so the future source of these values cannot be traced in this bolt."
+    }
+  ]
+}

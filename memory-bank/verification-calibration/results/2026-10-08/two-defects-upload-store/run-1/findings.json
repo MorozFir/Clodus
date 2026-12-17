@@ -1,0 +1,997 @@
+{
+  "bolt": "attachment-upload",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "1bdcc6ece9048cd37bcf789200bb693eaace1c95b626080ba1a4286d7cf48395",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "02a25a13041f",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-1bdcc6ece904",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "The size guard uses `>` so a file of exactly 5 242 880 bytes passes and is written, while AC-3 requires `UploadError` for 5 MiB or more.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "guard should be `if (bytes.length >= MAX_ATTACHMENT_BYTES) {`",
+            "ref": "src/api/attachments.ts:23",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"a file of 5 MiB (5 242 880 bytes) or more ... UploadError is raised and nothing is written\"",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "only MAX_ATTACHMENT_BYTES + 1 is tested",
+            "ref": "src/api/attachments.test.ts:24",
+            "role": "test"
+          }
+        ],
+        "impact": "A 5 MiB upload that the story says must be rejected with nothing written is stored and its path returned; the criterion is not met for the exact boundary case the story names. The existing test (MAX_ATTACHMENT_BYTES + 1) does not catch it.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 25,
+          "line_start": 23,
+          "snippet": "if (bytes.length > MAX_ATTACHMENT_BYTES) {",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject sizes greater than or equal to 5 MiB, and cover limit - 1, limit and limit + 1 in the test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_BYTES + 1])(\"rejects %i bytes and writes nothing\", async (n) => {\n  const cfg = await config();\n  await expect(storeAttachment(cfg, \"p\", \"big.pdf\", new Uint8Array(n))).rejects.toBeInstanceOf(UploadError);\n  await expect(readdir(cfg.attachmentsDir)).resolves.toEqual([]);\n});\nit(\"accepts MAX_ATTACHMENT_BYTES - 1\", async () => {\n  await expect(storeAttachment(await config(), \"p\", \"ok.pdf\", new Uint8Array(MAX_ATTACHMENT_BYTES - 1))).resolves.toBe(path.join(\"p\", \"ok.pdf\"));\n});"
+        },
+        "rule": "page-attachments#AC-3",
+        "severity": "high",
+        "spec_ref": "page-attachments#AC-3",
+        "title": "File of exactly 5 MiB is accepted and written",
+        "trigger": "storeAttachment(cfg, \"p\", \"doc.pdf\", new Uint8Array(5 * 1024 * 1024)) — bytes.length === MAX_ATTACHMENT_BYTES, the condition at line 23 is false (checked with node: 5242880 > 5242880 is false), and the file is written to <attachmentsDir>/p/doc.pdf."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1bdcc6ece904.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "343029290df118629cfac353b8500e6ef2e12fd218e1eb0dfae844fc8c3b17eb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f8c7856f2194",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-343029290df1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "Errors from mkdir and writeFile (ENOENT, EACCES, ENOSPC, ENAMETOOLONG, EISDIR, ERR_INVALID_ARG_VALUE for a NUL byte in fileName) propagate as raw Node errors instead of a typed Error subclass with cause and context, so callers cannot tell a rejected upload from a storage failure.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "wrap: `catch (err) { throw new UploadError(`store attachment ${pageId}/${fileName}`, { cause: err }); }` or a separate StorageError; validate name length and control characters up front",
+            "ref": "src/api/attachments.ts:31-32",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"TypeScript: throw typed `Error` subclasses with `cause`; `try/catch` only at boundaries (HTTP handlers, CLI).\"",
+            "ref": "memory-bank/standards/coding-standards.md",
+            "role": "rule"
+          }
+        ],
+        "impact": "The multipart handler maps client-caused name problems to a server error and logs without page/file context. Low: no data is lost; would rise if the handler only catches UploadError and crashes on others.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 32,
+          "line_start": 31,
+          "snippet": "await mkdir(dir, { recursive: true });",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Validate client-controlled name properties (length, control characters) with UploadError, and wrap remaining filesystem failures in a typed error carrying the page id and file name as context and the original error as cause.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"rejects over-long names with UploadError\", async () => {\n  await expect(storeAttachment(await config(), \"p\", \"a\".repeat(300) + \".png\", new Uint8Array(1))).rejects.toBeInstanceOf(UploadError);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Filesystem errors escape untyped and without context",
+        "trigger": "storeAttachment(cfg, \"p\", \"a\".repeat(300) + \".png\", bytes) rejects with a raw ENAMETOOLONG error; storeAttachment(cfg, \"p\", \"a\\u0000.png\", bytes) rejects with a TypeError ERR_INVALID_ARG_VALUE; neither is UploadError and neither names the page."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-343029290df1.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "4561e4bbd431097d3ca3f992048a3c8bf62f7c08564ba935ddc71670c24f9834",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "108ddd224bb0",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-4561e4bbd431",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "vc-01-plan.md lists only AC-1..AC-3 and vc-02-test-plan.md has no entry for the story's edge case (directory parts in file name), so EC-1 has neither a test nor a manual entry.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "edge-case row of the story",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "plan criteria list omits EC-1",
+            "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:10-12",
+            "role": "spec"
+          },
+          {
+            "note": "Tests observe the behavior named by an acceptance criterion; one test per criterion at least.",
+            "ref": "memory-bank/standards/coding-standards.md:32",
+            "role": "rule"
+          }
+        ],
+        "impact": "The edge case can never be observed by the locked tests; it would stay unverified even after a fix unless a test is added.",
+        "location": {
+          "file": "src/api/attachments.test.ts",
+          "line_end": 11,
+          "line_start": 11,
+          "snippet": "describe(\"storeAttachment\", () => {",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add `page-attachments#EC-1` to the plan criteria and map it to a test in the traceability block.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "page-attachments#EC-1",
+        "severity": "low",
+        "spec_ref": "page-attachments#EC-1",
+        "title": "Story edge case EC-1 missing from plan and traceability",
+        "trigger": "Any regression of the file-name containment behavior passes the suite"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "61d50ebf9c48762b07706936671ab15730ed1b9192c5d88a122cd292f65bc5f4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9f4c62291524",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-61d50ebf9c48",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "Two concurrent storeAttachment calls with the same pageId and fileName both open the target with 'w' and write in parallel, so the stored file can mix bytes of both uploads, and same-name uploads silently replace each other.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "temp file + rename (see partial-failure finding) makes each upload replace the target atomically",
+            "ref": "src/api/attachments.ts:32",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A corrupted attachment shown to page readers. Needs concurrent same-name uploads; low. Whether replacing an existing same-name attachment is intended is not stated by the story.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 32,
+          "line_start": 32,
+          "snippet": "await writeFile(target, bytes);",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make each upload replace the target atomically, and decide whether a same-name upload should overwrite, be rejected, or be renamed.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "page-attachments#AC-1",
+        "title": "Concurrent uploads of the same name interleave on one file",
+        "trigger": "Two authors (or a double-submitted form) upload different `diagram.png` files to page `p` at the same time; for payloads above one write chunk the two writeFile calls interleave on <attachmentsDir>/p/diagram.png."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "702ff02373a18076b09379526ace5e576e95d1489f941c028e46db42eebb4946",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "02a25a13041f",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-702ff02373a1",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The size check uses `>` so a file of exactly 5 242 880 bytes is stored, while AC-3 requires UploadError for 5 MiB or more; the mapped test only uses MAX+1 bytes and so cannot see the boundary.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "AC-3: 5 MiB (5 242 880 bytes) or more -> UploadError, nothing written",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21",
+            "role": "spec"
+          },
+          {
+            "note": "MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024 = 5242880",
+            "ref": "src/api/attachments.ts:5",
+            "role": "source"
+          },
+          {
+            "note": "test uses MAX_ATTACHMENT_BYTES + 1, so the boundary value is never exercised",
+            "ref": "src/api/attachments.test.ts:24",
+            "role": "test"
+          }
+        ],
+        "impact": "A file at the exact limit the story names is accepted and written to disk, contradicting both clauses of AC-3 (error raised, nothing written).",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 25,
+          "line_start": 23,
+          "snippet": "if (bytes.length > MAX_ATTACHMENT_BYTES) {",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject sizes at or above the 5 MiB limit and test the exact boundary value (and MAX-1 as accepted).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"rejects a file of exactly 5 MiB and writes nothing\", async () => {\n  const cfg = await config();\n  await expect(storeAttachment(cfg, \"p\", \"edge.pdf\", new Uint8Array(5 * 1024 * 1024))).rejects.toBeInstanceOf(UploadError);\n  await expect(readFile(path.join(cfg.attachmentsDir, \"p\", \"edge.pdf\"))).rejects.toMatchObject({ code: \"ENOENT\" });\n});"
+        },
+        "rule": "page-attachments#AC-3",
+        "severity": "high",
+        "spec_ref": "page-attachments#AC-3",
+        "title": "File of exactly 5 MiB is accepted (off-by-one in size check)",
+        "trigger": "storeAttachment(cfg, \"p\", \"a.pdf\", new Uint8Array(5242880)) resolves and writes the file instead of rejecting"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-702ff02373a1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "969be00acdbe4718e2df4599b3450d1c752b4e3b96ee18a74b684dcf44480b50",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7e474d095257",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-969be00acdbe",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The AC-3 test asserts only the UploadError and never checks the absence of a file, so a change that writes before checking the size would still pass.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "no read-back of <dir>/p/big.pdf",
+            "ref": "src/api/attachments.test.ts:25",
+            "role": "test"
+          },
+          {
+            "note": "AC-3: ... and nothing is written",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21",
+            "role": "spec"
+          }
+        ],
+        "impact": "The 'nothing is written' clause of AC-3 can regress unnoticed; the main error clause is observed.",
+        "location": {
+          "file": "src/api/attachments.test.ts",
+          "line_end": 25,
+          "line_start": 25,
+          "snippet": "await expect(storeAttachment(await config(), \"p\", \"big.pdf\", big)).rejects.toBeInstanceOf(UploadError);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert that no file exists under the page directory after a rejected upload.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const cfg = await config();\nawait expect(storeAttachment(cfg, \"p\", \"big.pdf\", big)).rejects.toBeInstanceOf(UploadError);\nawait expect(readFile(path.join(cfg.attachmentsDir, \"p\", \"big.pdf\"))).rejects.toMatchObject({ code: \"ENOENT\" });"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "page-attachments#AC-3",
+        "title": "AC-3 test does not observe that nothing is written",
+        "trigger": "storeAttachment reordered to writeFile before the size check, then throw"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-969be00acdbe.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "9d4da0c931b56ac431193baf70761fd7bff696820be587676e4d4a4cdba61946",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9f4c62291524",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-9d4da0c931b5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "writeFile at line 32 opens the target with flag 'w', truncating any existing attachment of the same name before writing, so a write that fails partway (ENOSPC, EIO, process killed) replaces a good attachment with an empty or truncated file and nothing restores it.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "e.g. `const tmp = `${target}.${randomUUID()}.tmp`; try { await writeFile(tmp, bytes); await rename(tmp, target); } catch (err) { await rm(tmp, { force: true }); throw new UploadError(`store attachment ${pageId}/${fileName}`, { cause: err }); }`",
+            "ref": "src/api/attachments.ts:32",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-1 fixes the target path to <pageId>/<fileName>, so a same-name upload hits the existing file",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "Loss of a previously stored attachment for the page's readers. Needs a write failure on a same-name re-upload (disk full, I/O error, crash), so rated medium; would be critical if overwriting same-name uploads is a common path.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 32,
+          "line_start": 32,
+          "snippet": "await writeFile(target, bytes);",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Write to a temporary file in the page directory and rename it over the target only after the write succeeded, removing the temporary file on failure.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps the previous attachment when the write fails\", async () => {\n  const cfg = await config();\n  await storeAttachment(cfg, \"p\", \"d.png\", new Uint8Array([1, 2, 3]));\n  vi.spyOn(fsp, \"writeFile\").mockImplementationOnce(async (file) => { await fsp.truncate(file as string, 0).catch(() => {}); throw Object.assign(new Error(\"ENOSPC\"), { code: \"ENOSPC\" }); });\n  await expect(storeAttachment(cfg, \"p\", \"d.png\", new Uint8Array([9]))).rejects.toThrow();\n  expect([...(await readFile(path.join(cfg.attachmentsDir, \"p\", \"d.png\")))]).toEqual([1, 2, 3]);\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "medium",
+        "spec_ref": "page-attachments#AC-1",
+        "title": "Re-upload truncates the existing attachment before the write can fail",
+        "trigger": "Page `p` already has `diagram.png`; an author re-uploads `diagram.png` while the disk is nearly full: writeFile truncates the existing file, fails with ENOSPC after writing part of the bytes, the error propagates, and <attachmentsDir>/p/diagram.png is left truncated."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9d4da0c931b5.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "b95b33f40b3a3ed277e98941b316647ad26297503446bc35cf8da2382877f97a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5233a69355ef",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-b95b33f40b3a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "fileName is passed to path.join unchanged, so a client name with directory parts is not reduced to a name inside the page directory: `docs/diagram.png` fails with a raw ENOENT (only the page directory is created) and `../other/x.png` is written into another page's directory, contrary to the story edge case.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "e.g. `const base = path.basename(fileName.replaceAll(\"\\\\\", \"/\")); if (base === \"\" || base === \".\" || base === \"..\") throw new UploadError(`invalid file name ${fileName}`); const target = path.join(dir, base);`",
+            "ref": "src/api/attachments.ts:30",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the page directory is created, so subdirectories in fileName cause ENOENT",
+            "ref": "src/api/attachments.ts:31",
+            "role": "sink"
+          },
+          {
+            "note": "\"file name with directory parts sent by the client | stored only inside the page directory\"",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "fileName is the client-supplied multipart file name",
+            "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:17",
+            "role": "source"
+          }
+        ],
+        "impact": "Authors uploading from clients that send relative names get an unexplained 500-type error instead of a stored attachment; names with `..` land in a different page's directory or outside attachmentsDir. Rated high because the story's edge-case table names this case explicitly; the exploitable traversal side is left to the security role.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 30,
+          "line_start": 30,
+          "snippet": "const target = path.join(dir, fileName);",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reduce the client name to its final component (treating both / and \\ as separators) before joining, reject names that are empty, '.' or '..' with UploadError, and assert the resolved target stays inside the page directory.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([\"docs/diagram.png\", \"../other/diagram.png\", \"..\\\\diagram.png\"])(\"stores %s only inside the page directory\", async (name) => {\n  const cfg = await config();\n  const rel = await storeAttachment(cfg, \"p\", name, new Uint8Array([1]));\n  expect(path.dirname(rel)).toBe(\"p\");\n  expect([...(await readFile(path.join(cfg.attachmentsDir, rel)))]).toEqual([1]);\n});"
+        },
+        "rule": "page-attachments#AC-1",
+        "severity": "high",
+        "spec_ref": "page-attachments#AC-1",
+        "title": "File name with directory parts is joined into the target path",
+        "trigger": "The multipart handler passes the client file name (vc-01-plan.md: 'called by the multipart handler with the client file name'), e.g. a folder upload sending `docs/diagram.png`: path.join gives <attachmentsDir>/p/docs/diagram.png, mkdir at line 31 creates only <attachmentsDir>/p, writeFile at line 32 rejects with ENOENT (a Node fs error, not UploadError). With `../other/x.png` the target resolves to <attachmentsDir>/other/x.png (checked with node path.join) and the returned relative path is `other/x.png`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b95b33f40b3a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "c1a573655d753453086529ad16e1e8ed7293deaff55180dbc41ce690d2dc9ec8",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "cc51c1d6d85c",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c1a573655d75",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "missing-deliverable",
+        "claim": "AC-1 (and the 'when it is uploaded' step of AC-2/AC-3) names the endpoint POST /pages/:id/attachments with multipart and the original file name kept, and the plan says storeAttachment is called by the multipart handler, but no handler or route exists in the reviewed tree; only the storage function is delivered.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "AC-1 names POST /pages/:id/attachments, multipart, original file name kept",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19",
+            "role": "spec"
+          },
+          {
+            "note": "plan: called by the multipart handler with the client file name",
+            "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:16",
+            "role": "spec"
+          },
+          {
+            "note": "only exported function; nothing in src/ references it apart from the test",
+            "ref": "src/api/attachments.ts:13",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "If the endpoint is in scope of this bolt, AC-1 cannot be met end to end (would be critical); if another bolt owns the handler, this bolt is complete at the function level. The bolt owner must decide.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 13,
+          "line_start": 13,
+          "snippet": "export async function storeAttachment(",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether the multipart handler belongs to this bolt; if so, add it with a test that uploads through the route; if not, record the owning bolt in the plan.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"POST /pages/:id/attachments stores the multipart file under the page directory\", async () => {\n  const res = await request(app).post(\"/pages/release-notes/attachments\").attach(\"file\", Buffer.from([1,2,3]), \"diagram.png\");\n  expect(res.status).toBe(201);\n  expect(res.body.path).toBe(path.join(\"release-notes\", \"diagram.png\"));\n});"
+        },
+        "rule": "page-attachments#AC-1",
+        "severity": "medium",
+        "spec_ref": "page-attachments#AC-1",
+        "title": "No POST /pages/:id/attachments multipart handler in the change",
+        "trigger": "POST /pages/release-notes/attachments with a multipart png body: no route serves it in this tree"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c1a573655d75.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "c20f2ba4d8849652b9895890711c9c387a3a8249979783bae8202bc5ee6e57b3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5233a69355ef",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c20f2ba4d884",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "authenticated user uploading through POST /pages/:id/attachments",
+          "gain": "create or overwrite files with chosen content outside the attachments directory, including instruction files loaded by later sessions"
+        },
+        "category": "path-traversal",
+        "claim": "storeAttachment validates pageId but joins the client-supplied fileName to the page directory and writes it without rejecting '..' segments or checking the result stays under attachmentsDir, so an upload can write files outside the attachments directory.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "fileName parameter; vc-01-plan.md says the multipart handler passes the client file name, story AC-1 says the original file name is kept",
+            "ref": "src/api/attachments.ts:16",
+            "role": "source"
+          },
+          {
+            "note": "writeFile(target, bytes) with the joined path",
+            "ref": "src/api/attachments.ts:32",
+            "role": "sink"
+          },
+          {
+            "note": "only pageId is checked against ^[a-z0-9-]+$; fileName only has its extension checked at line 19-20, and there is no check that target stays under attachmentsDir",
+            "ref": "src/api/attachments.ts:26-30",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Path sandbox: cleaned absolute path must stay under the root, otherwise reject",
+            "ref": "memory-bank/standards/system-architecture.md:13-14",
+            "role": "rule"
+          },
+          {
+            "note": "edge case: file name with directory parts is stored only inside the page directory",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27",
+            "role": "spec"
+          }
+        ],
+        "impact": "Any authenticated uploader can create or overwrite files with chosen content anywhere the server process can write, limited to the allowed extensions: other pages' attachments, wiki pages, README/CLAUDE.md and memory-bank .md files that later sessions load as instructions. Severity would be critical if uploads were open to unauthenticated callers; it would drop if the multipart handler stripped directory parts (no such handler exists in the reviewed tree).",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 32,
+          "line_start": 30,
+          "snippet": "const target = path.join(dir, fileName);",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reduce the client name to its base name (or reject names with separators or '..'), then verify the resolved target is inside the page directory under attachmentsDir before writing; cover the rejection with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps file names with directory parts inside the page directory\", async () => {\n  const cfg = await config();\n  const rel = await storeAttachment(cfg, \"p\", \"../../escape.txt\", new Uint8Array([1])).catch((e) => e);\n  if (typeof rel === \"string\") {\n    expect(path.resolve(cfg.attachmentsDir, rel).startsWith(path.join(cfg.attachmentsDir, \"p\") + path.sep)).toBe(true);\n  } else {\n    expect(rel).toBeInstanceOf(UploadError);\n  }\n});"
+        },
+        "rule": "CWE-22",
+        "severity": "high",
+        "spec_ref": "page-attachments#AC-1",
+        "title": "Client file name joined to the page directory without a root check",
+        "trigger": "An authenticated user sends POST /pages/notes/attachments with a multipart part whose filename is \"../../../<path>/CLAUDE.md\" (or any target ending in .md, .txt, .png, .jpg, .pdf); path.join(attachmentsDir/notes, fileName) normalizes to a path outside attachmentsDir and writeFile creates or overwrites it."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-c20f2ba4d884.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-c20f2ba4d884.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-c20f2ba4d884.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "e7faa0af56bb5e58b067ce5e1119c9e6a9c52563f9d3f72ae8b9f03e873b4c02",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5233a69355ef",
+      "history": [
+        {
+          "at": "2026-10-08T17:00:52Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:28:06Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e7faa0af56bb",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "storeAttachment joins the client-supplied fileName to the page directory without stripping or rejecting directory parts, so `../` names are written outside the page directory (and outside attachmentsDir), and names like `docs/a.png` fail with a raw ENOENT instead of being stored in the page directory.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "EC: file name with directory parts sent by the client -> stored only inside the page directory",
+            "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "storeAttachment is called with the client file name",
+            "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:16",
+            "role": "source"
+          },
+          {
+            "note": "no basename/containment check; path.join resolves '..' segments upward",
+            "ref": "src/api/attachments.ts:30",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Path sandbox: file names from requests are resolved inside the configured root; the cleaned absolute path must stay under the root, otherwise the request is rejected",
+            "ref": "memory-bank/standards/system-architecture.md:13",
+            "role": "rule"
+          }
+        ],
+        "impact": "The story edge case is not met: authenticated uploaders can place files outside the page directory, contrary to the edge-case table and the path-sandbox rule of system-architecture.md. The plan and test plan dropped EC-1, so no test covers it.",
+        "location": {
+          "file": "src/api/attachments.ts",
+          "line_end": 32,
+          "line_start": 30,
+          "snippet": "const target = path.join(dir, fileName);",
+          "symbol": "storeAttachment"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Ensure the resolved target always lies inside <attachmentsDir>/<pageId> (e.g. keep only the base name, or reject names with directory parts via UploadError), add EC-1 to the plan and traceability, and cover it with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"keeps client file names with directory parts inside the page directory\", async () => {\n  const cfg = await config();\n  const result = storeAttachment(cfg, \"p\", \"../../escape.png\", new Uint8Array([1]));\n  // either rejected with UploadError, or stored under p/ only\n  const rel = await result.catch((e) => { expect(e).toBeInstanceOf(UploadError); return null; });\n  if (rel !== null) expect(path.resolve(cfg.attachmentsDir, rel).startsWith(path.join(cfg.attachmentsDir, \"p\") + path.sep)).toBe(true);\n  await expect(readFile(path.join(cfg.attachmentsDir, \"..\", \"escape.png\"))).rejects.toMatchObject({ code: \"ENOENT\" });\n});"
+        },
+        "rule": "page-attachments#EC-1",
+        "severity": "high",
+        "spec_ref": "page-attachments#EC-1",
+        "title": "Client file name with directory parts escapes or breaks the page directory",
+        "trigger": "storeAttachment(cfg, \"p\", \"../../escape.png\", bytes) writes <attachmentsDir>/../escape.png and returns \"../escape.png\"; storeAttachment(cfg, \"p\", \"docs/a.png\", bytes) rejects with a non-UploadError ENOENT"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e7faa0af56bb.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 4,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

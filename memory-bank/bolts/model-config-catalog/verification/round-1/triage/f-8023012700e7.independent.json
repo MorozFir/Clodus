@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-catalog",
+  "round": 1,
+  "finding": "f-8023012700e7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/catalog/coverage.test.ts:111-125",
+      "note": "the AC-3 test iterates Object.entries(ROLE_MODELS) and compares the catalogue tier at medium with the table value; no file under .claude/agents is read"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/catalog/test-helpers.ts:72-79",
+      "note": "ROLE_MODELS is a literal table of six roles and models"
+    },
+    {
+      "ref": "memory-bank/bolts/model-config-catalog/vc-01-plan.md:122",
+      "note": "the plan maps catalogue-coverage-check#AC-3 to this single test"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/catalogue-coverage-check.md:26",
+      "note": "the criterion compares the model: frontmatter of each aidlc-* role with the catalogue at medium"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/catalog/definition.test.ts:44-48",
+      "note": "a separate test ties ROLE_MODELS to the frontmatter of the six listed roles, so a frontmatter change of an existing role is still caught elsewhere"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the AC-3 test observes the model: frontmatter of the aidlc-* role files. coverage.test.ts:119-124 compares the catalogue only with the hard-coded ROLE_MODELS table of test-helpers.ts:72-79 and never reads .claude/agents, so a new mapped aidlc-* role or a frontmatter edit is not observed by the AC-3 oracle itself. The frontmatter of the six existing roles is checked against the same table by definition.test.ts:44-48, so the main behavior is covered transitively and the reported low severity fits."
+}

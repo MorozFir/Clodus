@@ -1,0 +1,191 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "06b53c92325bd9283559c996a87bd207e9fcb445",
+  "reviewed_tree": "53f072a86e6ec8b3559a30250438199b4e774bf5",
+  "coverage": [
+    { "file": "memory-bank/bolts/title-slugs/vc-01-plan.md", "verdict": "reviewed", "note": "criterion list omits the story edge case 'first word longer than 60 characters'" },
+    { "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability resolves to existing tests; no properties listed" },
+    { "file": "src/text/slug.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/text/slug.ts", "verdict": "reviewed", "note": "" }
+  ],
+  "ac_verdicts": [
+    { "ref": "page-title-slugs#AC-1", "verdict": "compliant", "evidence": ["src/text/slug.ts:10", "src/text/slug.ts:12", "src/text/slug.ts:13", "src/text/normalize.ts:6", "src/text/slug.test.ts:6", "src/text/slug.test.ts:7"] },
+    { "ref": "page-title-slugs#AC-2", "verdict": "not_compliant", "evidence": ["src/text/slug.ts:17", "src/text/slug.test.ts:11", "src/text/slug.test.ts:14"] },
+    { "ref": "page-title-slugs#AC-3", "verdict": "compliant", "evidence": ["src/text/slug.ts:12", "src/text/slug.ts:13", "src/text/slug.test.ts:18"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "page-title-slugs#AC-2",
+      "title": "Long slugs are cut at character 60, splitting the last word",
+      "claim": "slugify truncates with slice(0, 60) and only strips a trailing '-', so whenever position 60 falls inside a word the slug ends with a word fragment instead of being cut at the last '-' at or before position 60.",
+      "trigger": "slugify(\"Quarterly planning notes for the platform team plus a long release train\") returns \"quarterly-planning-notes-for-the-platform-team-plus-a-long-r\" (traced with an equivalent JS copy of slug.ts and normalize.ts); AC-2 requires \"quarterly-planning-notes-for-the-platform-team-plus-a-long\".",
+      "impact": "Every title whose slug exceeds 60 characters and whose 61st character is not '-' gets a URL ending in a cut word, which is exactly what AC-2 forbids; this is the normal path for long titles.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 17,
+        "line_end": 17,
+        "symbol": "slugify",
+        "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");"
+      },
+      "evidence": [
+        { "ref": "src/text/slug.ts:17", "role": "missing-guard", "note": "no search for the last '-' at or before position 60" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "AC-2: cut at the last '-' at or before position 60, so that no word is cut in the middle" },
+        { "ref": "src/text/slug.test.ts:11", "role": "test", "note": "the only long title has '-' at index 59, so the defect is not exercised" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"cuts long slugs at the last hyphen at or before position 60\", () => {\n  expect(slugify(\"Quarterly planning notes for the platform team plus a long release train\"))\n    .toBe(\"quarterly-planning-notes-for-the-platform-team-plus-a-long\");\n});"
+      },
+      "recommendation": "When the slug exceeds 60 characters, cut at the last '-' within the first 61 characters (so a word ending exactly at 60 is kept), and keep the story's edge case for a first word without any '-' in range.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "page-title-slugs#AC-2",
+      "title": "AC-2 test input happens to have a hyphen at the cut point",
+      "claim": "The mapped AC-2 test uses a title whose full slug has '-' at index 59, so a naive slice(0, 60) plus trailing-hyphen trim yields the expected value and the test cannot tell a word-boundary cut from a character cut.",
+      "trigger": "Replace the word-boundary logic with slug.slice(0, 60).replace(/-+$/, \"\") (the current implementation): the test still passes while titles like \"... plus a long release train\" are cut mid-word.",
+      "impact": "The smallest regression it lets through is a plain character truncation, i.e. the exact AC-2 defect present now; the suite stays green.",
+      "location": {
+        "file": "src/text/slug.test.ts",
+        "line_start": 14,
+        "line_end": 14,
+        "symbol": "slugify",
+        "snippet": "expect(slug).toBe(\"quarterly-planning-notes-for-the-platform-team-plus-several\");"
+      },
+      "evidence": [
+        { "ref": "src/text/slug.test.ts:11", "role": "test", "note": "full slug is 'quarterly-...-several-release-trains'; index 59 is '-' and index 60 is 'r'" },
+        { "ref": "src/text/slug.test.ts:13", "role": "test", "note": "length check alone is satisfied by any truncation" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(slugify(\"Quarterly planning notes for the platform team plus a long release train\"))\n  .toBe(\"quarterly-planning-notes-for-the-platform-team-plus-a-long\");\nexpect(slugify(\"x\".repeat(55) + \" abcdef\")).toBe(\"x\".repeat(55));"
+      },
+      "recommendation": "Add AC-2 inputs where position 60 falls inside a word, and one where a word ends exactly at position 60.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": null,
+      "title": "Story edge case 'first word longer than 60' missing from plan and tests",
+      "claim": "The story's edge case (first word longer than 60 characters -> first 60 characters of that word) is not listed in vc-01-plan.md, has no traceability entry and no test.",
+      "trigger": "slugify(\"a\".repeat(70)) — currently returns 60 'a's, but nothing would fail if a word-boundary fix for AC-2 returned \"\" or the whole 70-character word.",
+      "impact": "The edge case is unverified and is the one most likely to break when AC-2 is fixed (no '-' exists before position 60).",
+      "location": {
+        "file": "memory-bank/bolts/title-slugs/vc-01-plan.md",
+        "line_start": 10,
+        "line_end": 12,
+        "symbol": null,
+        "snippet": "- `page-title-slugs#AC-2`: shortening to 60 characters at a word boundary."
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:27", "role": "spec", "note": "| first word longer than 60 characters | the first 60 characters of that word |" },
+        { "ref": "memory-bank/bolts/title-slugs/vc-02-test-plan.md:5-8", "role": "test", "note": "only AC-1..AC-3 are traced" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"keeps the first 60 characters of an over-long first word\", () => {\n  expect(slugify(\"a\".repeat(70) + \" tail\")).toBe(\"a\".repeat(60));\n});"
+      },
+      "recommendation": "Add the edge case as page-title-slugs#EC-1 to the plan and the traceability block with its own test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "page-title-slugs#AC-2",
+      "title": "No property test for the 'no word cut' invariant of AC-2",
+      "claim": "AC-2 is an invariant over all long titles ('no word is cut in the middle'), but the traceability block lists no property and one example input missed the defect.",
+      "trigger": "Any title whose slug is longer than 60 characters with a letter or digit at index 60.",
+      "impact": "Boundary regressions in truncation go unnoticed by example tests.",
+      "location": {
+        "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md",
+        "line_start": 7,
+        "line_end": 7,
+        "symbol": null,
+        "snippet": "\"page-title-slugs#AC-2\": { tests: [\"src/text/slug.test.ts::slugify > shortens long titles to at most 60 characters at a word boundary\"] }"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any title whose full slug F contains a '-' within its first 61 characters, slugify(title) SHALL have length <= 60, F SHALL start with it, and F[slug.length] SHALL be '-' or end of F.\nfc.assert(fc.property(fc.array(fc.stringMatching(/^[a-z0-9]{1,15}$/), {minLength: 1}), words => {\n  const full = words.join(\"-\");\n  const s = slugify(words.join(\" \"));\n  expect(s.length).toBeLessThanOrEqual(60);\n  expect(full.startsWith(s)).toBe(true);\n  if (full.length > 60 && full.slice(0, 61).includes(\"-\")) expect([\"-\", undefined]).toContain(full[s.length]);\n}));"
+      },
+      "recommendation": "Add a property-based test for AC-2 and list it under properties in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "page-title-slugs#AC-1",
+      "title": "No property test for the slug shape invariant of AC-1",
+      "claim": "AC-1 states an invariant for every title ('every run of other characters becomes one -, none at the ends'), but only two example titles are tested and no property is listed.",
+      "trigger": "Titles with leading/trailing punctuation, mixed scripts or long separator runs not covered by the two examples.",
+      "impact": "Shape regressions (double or edge hyphens, uppercase leakage) could pass the examples.",
+      "location": {
+        "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md",
+        "line_start": 6,
+        "line_end": 6,
+        "symbol": null,
+        "snippet": "\"page-title-slugs#AC-1\": { tests: [\"src/text/slug.test.ts::slugify > lowercases, strips diacritics and joins words with hyphens\"] }"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:19", "role": "spec", "note": "" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any string title, slugify(title) SHALL match /^([a-z0-9]+(-[a-z0-9]+)*)?$/.\nfc.assert(fc.property(fc.fullUnicodeString(), t => {\n  expect(slugify(t)).toMatch(/^([a-z0-9]+(-[a-z0-9]+)*)?$/);\n}));"
+      },
+      "recommendation": "Add a property-based test for the slug shape and list it under properties in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should letters without a decomposable diacritic (Æ, ß, Ø, ł) be transliterated rather than turned into separators? slugify(\"Æsir Straße\") currently yields \"sir-stra-e\".",
+      "why_unresolved": "AC-1 only says 'diacritics removed'; these letters are not diacritics, so this is an unnamed boundary for the edge-case auditor or the bolt owner (src/text/slug.ts:12, src/text/normalize.ts:6)."
+    },
+    {
+      "question": "The green gate special-casing signal for literal 'slugify' in src/text/slug.ts: is it anything beyond the function name shared by test and production?",
+      "why_unresolved": "Reviewed slug.ts:9-18; the only occurrence is the exported function name and no branch recognizes a test input, so it looks like a heuristic false positive. No finding raised."
+    },
+    {
+      "question": "Do the tests run under vitest as the standards require?",
+      "why_unresolved": "The test runner is not installed in this checkout; the green gate report (3 tests, 0 failures) was relied on instead of running them."
+    }
+  ]
+}

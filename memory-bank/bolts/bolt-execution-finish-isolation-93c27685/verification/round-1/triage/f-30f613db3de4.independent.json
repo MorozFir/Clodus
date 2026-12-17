@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-finish-isolation-93c27685",
+  "round": 1,
+  "finding": "f-30f613db3de4",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/brief.ts:118-136",
+      "note": "completionLines, added by this bolt, tells orca and subagent workers to run `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>` in the worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:230-251",
+      "note": "worker allow list: plain tools, stage-path writes, verification prefixes, toolkit launchers, aidlc-run ask/finish, git, read commands, orchestration, cd; no node or bolt-complete.cjs rule"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:60-70",
+      "note": "verification prefixes are npm run build/typecheck/lint and npx vitest run/list, so none of them matches a node command"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:800-816",
+      "note": "every simple command other than a directory change must match an allow rule, otherwise it is denied with 'matches no allow rule'"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/bolt-execution/stories/worker-completes-record-order.md:22",
+      "note": "AC-1: the completion commit is made in the bolt worktree by the worker or by the coordinator with tools of the topic worktree only"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a profile-enforced worker may run the completion command that the new brief text names. brief.ts:120 names `node .specsmd/aidlc/scripts/bolt-complete.cjs <bolt>`, and the allow list in profile.ts:230-251, including the npm/npx verification prefixes, has no rule that matches it, so the hook check in worker-profile.ts:814 denies it as 'matches no allow rule'. Under the brief's own no-workaround rule, the worker completion step of worker-completes-record-order#AC-1 therefore fails for every isolated orca or subagent worker, and the run stalls until the coordinator steps in, so the high level fits."
+}

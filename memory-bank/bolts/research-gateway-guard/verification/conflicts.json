@@ -1,0 +1,40 @@
+{
+  "bolt": "research-gateway-guard",
+  "conflicts": [
+    {
+      "created": "2026-10-11T11:58:08Z",
+      "id": "c-e78e5541626d",
+      "reason": "The test asserts exactly one audit record for an external provider call; local-only-and-audit#AC-2 and the approved per-attempt audit write a second line (tool, provider, args hash, status, cost) for the attempt, so the test is wrong (kind test-wrong).",
+      "ref": "local-only-and-audit#AC-2",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T11:58:48Z",
+        "files": [
+          "internal/app/research_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/app/research_test.go::TestRun_ResearchWebSearchJSONWithRegisteredProvider"
+    },
+    {
+      "created": "2026-10-11T12:38:07Z",
+      "id": "c-ea60296c9d3a",
+      "reason": "The test requires a fragment-index failure to be a bare error that carries the cause and is not a guard violation (NotErrorIs ErrViolation, ErrorContains cause); the newly locked TestCheckQuery_IndexUnavailableIsReasonedViolation (f-eee2c13e7f3d) requires the same failure to be a *Violation with reason guard-unavailable and without the cause in the answer. Both cannot pass; the old test is stale and needs an amendment (violation with logged cause).",
+      "ref": "outbound-code-fragment-guard#EC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-11T12:38:28Z",
+        "files": [
+          "internal/research/guard/guard_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/research/guard/guard_test.go::TestCheckQuery_FragmentIndexErrorIsReturned"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

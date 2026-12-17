@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-b19c6d881b31",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "src/api/users.test.ts:36-41",
+      "note": "AC-3 test seeds two rows, ignores the result, and asserts only a SQL substring and params equal to the imported SEARCH_LIMIT"
+    },
+    {
+      "ref": "src/api/users.test.ts:14-15",
+      "note": "fake db never sorts rows, so ordering cannot be observed even if the result were inspected"
+    },
+    {
+      "ref": "src/api/users.ts:5",
+      "note": "SEARCH_LIMIT is the implementation's own constant, so changing it to 50 keeps the test green"
+    },
+    {
+      "ref": "src/api/users.ts:28-30",
+      "note": "SQL text; changing to ORDER BY name DESC still satisfies toContain(\"ORDER BY name\")"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:21",
+      "note": "AC-3 requires at most 20 users returned, ordered by name, given more than 20 matches"
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:32",
+      "note": "tests must observe the behavior named by an acceptance criterion"
+    }
+  ],
+  "rationale": "The claim turns on whether the AC-3 test would fail if the 20-row cap or the name ordering regressed. Lines 36-41 of users.test.ts use two rows, never read the result, compare params against the imported SEARCH_LIMIT and check only the substring \"ORDER BY name\", while the fake db at lines 14-15 never sorts, so SEARCH_LIMIT = 50 or ORDER BY name DESC both pass. AC-3's main behavior (at most 20 results, ordered by name) is therefore unobserved, contrary to coding-standards.md:32, and medium fits the coverage rule."
+}

@@ -1,0 +1,205 @@
+{
+  "schema": "aidlc-findings/v1",
+  "role": "edge-case",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 3,
+  "base_commit": "84c3c003196e529ded6c4781fb4aa61b7f94fa82",
+  "reviewed_tree": "ca3940e13b4042b0c94622d276946caf3bab5298",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.ts",
+      "verdict": "reviewed",
+      "note": "Read in full; round-3 changes (GLOBAL_FLAGS / GLOBAL_EQUALS / unresolved deny in parseGitCall and checkProtected, descriptor-duplication exclusion in mayWriteFiles, any-position isGhPrCreate) walked path by path. The deny of every git call with an unknown global option form, including non-guarded subcommands such as bare `git --exec-path`, is intended per vc-03-implementation-notes.md Round 3 ('every such git call is denied') and is not reported."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message.ts",
+      "verdict": "reviewed",
+      "note": "Unchanged since round 2; cleanup modes and multiline forbidden-pattern matching re-read, no new paths."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.ts",
+      "verdict": "reviewed",
+      "note": "Unchanged since round 2; checkGit wiring with and without active views re-read."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+      "verdict": "reviewed",
+      "note": "Unchanged since round 2; Bash still reaches checkGit with no active bolt."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules-findings-r3.test.ts",
+      "verdict": "reviewed",
+      "note": "Repro tests for f-c299f2cac7b2 and f-9788bbfaaa1d; ran with the profile test command (-t \"findings r3\"): 9 passed, 0 failed."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules-findings.test.ts",
+      "verdict": "skipped",
+      "note": "Test file unchanged in round 3; reviewed in round 2."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/git-rules.test.ts",
+      "verdict": "skipped",
+      "note": "Test file unchanged in round 3; only consulted for the state of f-398fed092526."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/bash-rules.test.ts",
+      "verdict": "skipped",
+      "note": "Test file unchanged in round 3; only consulted for the state of f-0bdb62973b13 and f-93bc4bbb23aa."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts",
+      "verdict": "skipped",
+      "note": "Test file unchanged in round 3; reviewed in earlier rounds."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-cleanup.test.ts",
+      "verdict": "skipped",
+      "note": "Test file unchanged in round 3; reviewed in earlier rounds."
+    },
+    {
+      "file": "integrations/specsmd/src/git/rules/commit-message-findings.test.ts",
+      "verdict": "skipped",
+      "note": "Test file unchanged in round 3; reviewed in earlier rounds."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-02c875869789", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:825-831 changesBranch still recognises only checkout, switch and branch -m; trackSwitches skips git === null (gh) at 884-886." },
+    { "id": "f-079dd65f82ae", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1756-1763 denies -F when an earlier command of the line may write files." },
+    { "id": "f-09876f841042", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:872-905 trackSwitches applies branch switches of earlier commands of the line." },
+    { "id": "f-0bdb62973b13", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.test.ts: `git reset --soft HEAD~1` does not occur in the file (grep)." },
+    { "id": "f-1879739bdff9", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:856-865 treats the first operand as a branch whenever a local branch of that name exists, so `git checkout main README.md` is still a switch." },
+    { "id": "f-1ded85b670c9", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1827-1831 accepts `new` as well as `create`." },
+    { "id": "f-21b04d46b297", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1343 still takes operands[1]; `git rebase --root main` gives operands [\"main\"]." },
+    { "id": "f-25fc39f375fa", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1626-1631 normalizeTrailer does not resolve trailer.<token>.key aliases." },
+    { "id": "f-38d22e5e4d27", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1318-1343 REBASE_WITH_VALUE matches exact names only; --root not handled." },
+    { "id": "f-398fed092526", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.test.ts:369 still uses makeProject(\"feature/x\") only for the refspec table." },
+    { "id": "f-3bab68838981", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:851 still returns null for any `--` in checkout/switch; symbolic-ref not tracked (825-831)." },
+    { "id": "f-3c6e34028425", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:636 collect unchanged; substitution commands keep parser order." },
+    { "id": "f-5a69f494ce7f", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:636 same code as f-3c6e34028425, unchanged." },
+    { "id": "f-68823e7a891a", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1752 normalizeTrailer turns key=value into `key: value` before the pattern check." },
+    { "id": "f-72c23ea72acc", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:932 optionValues matches long options with `long.includes(name)`, no abbreviations." },
+    { "id": "f-77ebc65259ac", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:851 unchanged." },
+    { "id": "f-86196c71ddde", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:210 lex owner index `command: commands.length` unchanged." },
+    { "id": "f-8bb9d9209357", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1781-1791 trailer-only commits run the forbidden patterns." },
+    { "id": "f-93bc4bbb23aa", "state": "still-present", "evidence": "integrations/specsmd/src/hook/bash-rules.test.ts:1058 unchanged." },
+    { "id": "f-9530e78fcdd0", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1659-1672 HARMLESS_GIT still lists log/show/diff; 1657 HARMLESS_COMMANDS lists gh." },
+    { "id": "f-9788bbfaaa1d", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1682 excludes `>&N`, `N>&M`, `>&-`; repro tests in git-rules-findings-r3.test.ts pass." },
+    { "id": "f-a1c8daff5bc9", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1838-1840 publishes() for gh still matches only pr create/new; gh pr merge is not human-only (refuted earlier)." },
+    { "id": "f-a7f228413c14", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1189-1198 update-ref is not in GUARDED_SUBS." },
+    { "id": "f-abbb76e2f424", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1633-1672 harmless lists unchanged apart from the descriptor rule." },
+    { "id": "f-b2ac2f0d3443", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:767-773 branchOf uses run.effective from trackSwitches." },
+    { "id": "f-ba7a5817d4a5", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1756-1763 narrowed by the harmless lists and the descriptor rule, but any earlier command outside them (e.g. `npm test && git commit -F msg.txt`) still denies a valid -F commit." },
+    { "id": "f-bf63893bc6d0", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1382-1383 rebasedProtected is checked before the current-branch path." },
+    { "id": "f-c08c4f51a6d3", "state": "still-present", "evidence": "integrations/specsmd/src/hook/pre-tool-use.ts root === null path unchanged since round 2 (git diff)." },
+    { "id": "f-c299f2cac7b2", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:473-474 adds --attr-source / --shallow-file; 532-534 marks other option forms unresolved; 1357-1363 denies; repro tests pass." },
+    { "id": "f-d6f6a7a322bc", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:817 localBranchExists still passes only cwd and timeoutMs." },
+    { "id": "f-d8d398812614", "state": "still-present", "evidence": "integrations/specsmd/src/git/rules/commit-message.ts strip mode still cuts at the scissors line (validateCommitMessage, `const cut = kept.indexOf(scissorsLine(commentChar));`)." },
+    { "id": "f-ddacd51efa55", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:638-640 collect applies cd regardless of subshell or pipeline." },
+    { "id": "f-dffeceb144e6", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1382 rebase --update-refs not considered." },
+    { "id": "f-e30e1d21e294", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1436 protected-name denial appends EXPECTED_NAMES." },
+    { "id": "f-e96973c0eb0f", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1189-1198 fetch is not in GUARDED_SUBS." },
+    { "id": "f-f2d32769c7db", "state": "still-present", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1487 matchLex still accepts `at >= candidate.length`." },
+    { "id": "f-facc0cdcde70", "state": "resolved", "evidence": "integrations/specsmd/src/hook/git-rules.ts:1609 standardInput requires doc.command === owner." }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "human-only-publish-guard#AC-1",
+      "title": "Help invocations of guarded subcommands are denied as publish or protected-branch changes",
+      "claim": "Neither the human-only rule nor the protected-branch rule recognises git help forms (`-h` / `--help` after the subcommand, or the global `--help` that GLOBAL_FLAGS skips so the help topic becomes the subcommand), so `git push --help`, `git --help push` and `git commit -h` on dev, which only print usage, are classified as a push or as a commit on a protected branch.",
+      "trigger": "Main session on feature/x runs `git push --help`: pushForm([\"--help\"]) yields no refspecs, checkPush sees the non-protected current branch and returns null, then publishes() returns true for sub `push` and checkHumanOnly denies with `git guard [human-only]: git push --help publishes to the remote ...`. `git --help push` takes the same path because parseGitCall skips `--help` (git-rules.ts:483) and returns sub `push`. On dev, `git commit -h` is denied by checkProtected as `git commit changes the protected branch`. Expected: allow, since git only prints help.",
+      "impact": "A misleading denial for a read-only help request; the model is told to ask the developer to run a push. The workaround `git help push` is allowed (sub `help` is not guarded), so no state is at risk. Would be higher only if help lookups were part of a scripted workflow.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1834,
+        "line_end": 1837,
+        "symbol": "publishes",
+        "snippet": "return inv.git?.sub === \"push\";"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1834-1837",
+          "role": "sink",
+          "note": "publish decision keyed only on sub === push"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:483",
+          "role": "source",
+          "note": "global --help is skipped as a flag, so the help topic becomes the subcommand"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1365",
+          "role": "sink",
+          "note": "const guarded = GUARDED_SUBS.has(sub); commit/reset/rebase -h on a protected branch reach protectedProblem"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:539-545",
+          "role": "missing-guard",
+          "note": "guard snippet: in parseGitCall compute `const end = rest.indexOf(\"--\"); const help = args.slice(0, position).some(isHelp) || rest.slice(0, end === -1 ? rest.length : end).some(isHelp);` with `isHelp = (a) => a === \"-h\" || a === \"--help\"`, return it as `help`, and return null early from checkProtected, checkForcePush, checkCommitMessage and checkHumanOnly when `git.help` is true."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "human-only-publish-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"help requests of guarded subcommands are allowed\", async () => {\n  const feature = makeProject(\"feature/x\");\n  expect(await decide(feature, \"git push --help\", WORKER)).toBe(\"allow\");\n  expect(await decide(feature, \"git --help push\", WORKER)).toBe(\"allow\");\n  const dev = makeProject(\"dev\");\n  expect(await decide(dev, \"git commit -h\")).toBe(\"allow\");\n});"
+      },
+      "recommendation": "Treat `-h` / `--help` before the subcommand or among its options as a help request and skip the git rules for that invocation.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "human-only-publish-guard#AC-1",
+      "title": "gh pr create detection at any position matches option values of other gh commands",
+      "claim": "isGhPrCreate collects every non-dash word except the value of -R/--repo as positional and accepts `pr` followed by `create`/`new` anywhere, so a gh command whose option values happen to be `pr` and then `create`/`new` is denied as human-only.",
+      "trigger": "`gh issue create --title pr --label new`: positional is [issue, create, pr, new], `pr` at index 2 is followed by `new`, publishes() returns true and checkHumanOnly denies. Expected: allow, the command creates an issue, not a pull request.",
+      "impact": "False human-only denial on contrived option values; fail-closed, no state at risk. Kept at info because the trigger needs two adjacent option values spelled `pr` and `create`/`new`.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/git-rules.ts",
+        "line_start": 1827,
+        "line_end": 1831,
+        "symbol": "isGhPrCreate",
+        "snippet": "return positional.some("
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1817-1824",
+          "role": "source",
+          "note": "only -R/--repo values are excluded from positional"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/git-rules.ts:1827-1831",
+          "role": "missing-guard",
+          "note": "guard snippet: `const at = positional.indexOf(\"pr\"); return at !== -1 && !positional.slice(0, at).some((w) => GH_COMMANDS.has(w)) && [\"create\", \"new\"].includes(positional[at + 1] ?? \"\");` with GH_COMMANDS the top-level gh command words (issue, repo, release, api, ...)."
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "human-only-publish-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"gh issue create with option values pr and new is not a publish\", async () => {\n  const project = makeProject(\"feature/x\");\n  expect(await decide(project, \"gh issue create --title pr --label new\", WORKER)).toBe(\"allow\");\n});"
+      },
+      "recommendation": "Accept `pr create|new` only when no other gh top-level command word precedes `pr`.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should inline configuration through the known `-c` global option be inspected? `git -c alias.p=push p origin main` gives sub `p` (no rule fires) and `git -c core.hooksPath=/dev/null commit ...` disables the repository hooks that the deferred findings name as the backstop.",
+      "why_unresolved": "Aliases are an accepted best-effort class (vc-01-plan.md:182), but an alias defined in the same command line is statically visible; whether it is in scope is a decision for the security role (overlap) and the human reviewer."
+    },
+    {
+      "question": "The task gives reviewed_tree ca3940e13b4042b0c94622d276946caf3bab5298 while HEAD^{tree} is 9d972f231f48fa5e7729f6d9f35022c0c4e547eb; is ca3940e the tree of HEAD 28ff403 as computed by the gate?",
+      "why_unresolved": "The review was done on HEAD 28ff403, the commit that state.json last_green refers to; the gate's tree computation (possibly scoped or excluding verification files) was not inspected."
+    }
+  ]
+}

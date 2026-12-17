@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-6429ce53ca49",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-01-plan.md:205-207",
+      "note": "Confirmed plan decision: a failed Orca create (runtime reachable, command exits non-zero, nothing created) falls back to the git provider; no restriction to the first create of a run."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start-context.ts:206-212",
+      "note": "`this.created ||` rethrows an OrcaCreateError once any earlier create of the session succeeded, so the second create never falls back."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/worktree/orca-provider.ts:87-97",
+      "note": "A non-zero Orca create is wrapped as OrcaCreateError before any worktree exists, which is exactly the plan's fallback case."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:117-138",
+      "note": "Topic create succeeds through the session, the failed inception create propagates, the topic is removed and RefusalError (exit 3) is thrown."
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-03-implementation-notes.md:50",
+      "note": "Deviations section states none from vc-01-plan.md; the narrowed fallback rule is not recorded."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a failed Orca create of the inception branch, after the topic was created through Orca, falls back to git as the confirmed plan decision says. ProviderSession.create rethrows when `this.created` is already true (start-context.ts:206-212), so topicStart removes the topic and exits 3 (start.ts:125-138), while the plan decision at vc-01-plan.md:205-207 makes no first-create restriction. The implementation therefore narrows a confirmed plan decision and the implementation notes report no deviation, so the finding holds as stated at low severity."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "cost-visibility-reporting-6d7e2dab",
+  "round": 1,
+  "finding": "f-0125236cc333",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether one known TTL member establishes total creation when the aggregate is absent. Transcript normalization accepts the partial split and emits its sum as the aggregate, bypassing the report helpers\u2019 unknown-creation guards. The stated input therefore produces a 50% hit rate and zero unknown remainder despite incomplete creation knowledge, contrary to the plan; the limited partial-metadata trigger supports medium severity.",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/runs/transcript.ts:114-140",
+      "note": "Absent aggregate and five-minute count pass validSplit with hour=30, and the OR condition assigns aggregate creation=30."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/transcript.ts:173-190",
+      "note": "The inferred aggregate is emitted alongside the partial TTL split and read=40."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/usage.ts:13-19",
+      "note": "A supplied aggregate overrides the both-TTL-members requirement."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:173-188",
+      "note": "The inferred aggregate avoids the null guard and gives read/total=40/80."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/report/report.ts:214-220",
+      "note": "Known creation prevents the null unknown-TTL remainder."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/runs/usage.ts:54-57",
+      "note": "Unknown remainder becomes 30-0-30=0."
+    },
+    {
+      "ref": "memory-bank/bolts/cost-visibility-reporting-6d7e2dab/vc-01-plan.md:44-45",
+      "note": "Insufficient cache knowledge requires unknown hit rate and preservation of unknown classification."
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-run-state-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "4d86d6f78a45e89df29578233b26ece96830ec89",
+  "reviewed_tree": "bdf61926f46ad8b84487f35bc2d8da38a98fce55",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/worker-profile.ts",
+      "verdict": "candidate",
+      "note": "Capability gate of subagent Bash commands. Checked: the new prefix quotes run.bolt (taken from run-state.json, BOLT_ID-shaped) and the old prefix cannot prefix-match the new one (';' vs ' AIDLC_BOLT='); each accepted prefix is bound to the run of its worktree, and the remaining command is still checked against the profile after slicing the prefix (line 945). Accepting the earlier form widens nothing, because it was the only accepted form at base_commit. AIDLC_BOLT exported inside worker commands without AIDLC_COORDINATOR_ROOT makes nested hook calls fail closed (findWorkerContext line 425) and the question bridge needs both markers (ask.ts:48-52). No defect."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/worker-profile.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/run/admission.ts",
+      "verdict": "no-sink",
+      "note": "Optional state parameter only; admitRun reads repository config written by the coordinator, no new input reaches a sink."
+    },
+    {
+      "file": "integrations/specsmd/src/run/brief.ts",
+      "verdict": "no-sink",
+      "note": "Brief text now uses subagentCommandPrefix(worktree, bolt); the bolt id is quoted by the shared helper. No sink."
+    },
+    {
+      "file": "integrations/specsmd/src/run/brief.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/run/finish.ts",
+      "verdict": "candidate",
+      "note": "Coordinator-only command: the worker role is still refused first (line 191). The retry path (integrableRun for a finished run) still requires the committed completion and aidlc-git integrate. Candidate examined: recordOfRun reuses the first construction.worker record of model-runs.jsonl carrying note run-started:<started>; a worker-forged line would only matter if it reached the root file before the real record, which the order of finishRun (append before integrate) prevents; question kept in unknowns. Not reported."
+    },
+    {
+      "file": "integrations/specsmd/src/run/finish.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/run/integration.ts",
+      "verdict": "candidate",
+      "note": "Candidates examined: (1) fallback lock <tmpdir>/aidlc-finish-<hash>.lock with a predictable name, used only when the topic worktree has no resolvable git common dir (then aidlc-git integrate fails anyway); withLock creates its files with O_EXCL and only unlinks its own token, so the residual effect is blocking or racing finishes by another local user - excluded as dos-volume / theoretical-race / missing-hardening. (2) integrateResult takes the last stdout line starting with '{' from the trusted running toolkit; exit 0 without JSON counts as merged - a state correctness question for the edge-case role, no attacker-controlled input. (3) MR/PR title and body now reach the finish text; the body lists changed file names of the bolt branch, information the coordinator already sees in diffs and gate reports - no new boundary. Git calls use argument arrays; existsSync on the recorded worktree path reads no worker file. No defect reported."
+    },
+    {
+      "file": "integrations/specsmd/src/run/integration.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/commit-events.ts",
+      "verdict": "no-sink",
+      "note": "git steps as argument arrays with a fixed path derived from an asserted intent id; error message carries git stderr only (no secrets on that path)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/questions/commit-events.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/run/run-state.ts",
+      "verdict": "no-sink",
+      "note": "findRunOfWorktree now fails closed instead of skipping unreadable run states; it has no production caller in integrations/specsmd/src (grep), so no permission decision depends on it."
+    },
+    {
+      "file": "integrations/specsmd/src/run/scheduler/errors.ts",
+      "verdict": "no-sink",
+      "note": "New error class; message carries lock directory, holder pid and timeout only."
+    },
+    {
+      "file": "integrations/specsmd/src/run/scheduler/state.ts",
+      "verdict": "no-sink",
+      "note": "Error message prefixes and a lock-timeout wrapper; recordRun now runs the admission callback inside the existing run-state lock (closes a TOCTOU on the concurrency limit rather than opening one)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/scheduler/state-causes.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/run/start.ts",
+      "verdict": "no-sink",
+      "note": "Admission repeated under the run-state lock; aidlc-git bolt start still an argv array; rollback errors are appended to messages. No new input reaches a sink."
+    },
+    {
+      "file": "integrations/specsmd/src/run/start.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can a worker-committed line in memory-bank/bolts/<bolt>/model-runs.jsonl, merged into the topic branch, precede the coordinator's record in the root file so that recordOfRun (finish.ts) reuses a forged construction.worker record with note run-started:<started> on a retried finish?",
+      "why_unresolved": "Depends on whether the root of aidlc-run finish is the topic worktree and on how the uncommitted coordinator append and the merged worker lines are ordered after aidlc-git integrate; the normal order (append before integrate) makes the real record first, and a worker able to write that file can already add arbitrary records, so no gain beyond the existing state was shown."
+    }
+  ]
+}

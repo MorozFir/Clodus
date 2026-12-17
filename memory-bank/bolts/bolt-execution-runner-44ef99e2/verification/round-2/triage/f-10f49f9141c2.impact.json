@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-10f49f9141c2",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:763-771",
+      "note": "only $ and backtick count as run-time targets; an unquoted ~/.bashrc is resolved under the cd directory, so the write is checked at <bolt dir>/~/.bashrc while the shell writes $HOME/.bashrc"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:623-624",
+      "note": "a non-glob allow pattern (the bolt directory) matches every path below it, so the mis-resolved path passes the allow check and no home-directory deny rule is consulted"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:144-152",
+      "note": "the verification argv `npx vitest run ...` and `npm run build ...` become allow prefixes of the worker profile"
+    },
+    {
+      "ref": "memory-bank/verification.yaml:59-62",
+      "note": "build runs `npm run build -w integrations/specsmd`, test runs `npx vitest run`, both execute worker-editable code"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/bolt.md:42-47",
+      "note": "owned_paths include integrations/specsmd/src/run/*.ts (a worker-written *.test.ts there is collected by vitest.config.ts:7) and integrations/specsmd/package.json (the build script)"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/delegation-decision.md:57-59",
+      "note": "the project records that the profile does not stop code a verification command of the profile runs"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether an allowed worker command with an unquoted ~ redirect target gets a home-directory write past the profile, and whether that gain justifies high. The redirect check at worker-profile.ts:763-771 resolves ~/.bashrc under the cd directory and the prefix match at 623-624 accepts it, so the profile bypass is real; but the same worker can already write any home file by running code it authored through the allowed `npx vitest run` (a test file in the owned src/run/*.ts) or `npm run build` (the owned package.json script), which delegation-decision.md:57-59 records as outside what the profile stops. The defect is therefore a real AC-2 gap in the profile checker whose gain the stated attacker already has through allowed commands, which is medium (a missing check behind a limit the project already accepts as open) rather than high."
+}

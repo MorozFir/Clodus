@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-b95b33f40b3a",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/attachments.ts:19-30", "note": "the only checks are extension, size and pageId; fileName goes into path.join(dir, fileName) with no basename reduction or containment check" },
+    { "ref": "src/api/attachments.ts:31-33", "note": "mkdir creates only the page dir, so 'docs/x.png' makes writeFile fail with a raw fs error; '../other/x.png' gets written to <attachmentsDir>/other/x.png and that relative path is returned" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "edge case: a file name with directory parts must be stored only inside the page directory" },
+    { "ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:16", "note": "the multipart handler calls storeAttachment with the client file name" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether storeAttachment reduces a client fileName with directory parts to a name inside the page directory before it writes the file. Lines 19-30 validate only the extension, the size and the pageId, then join the raw fileName, so path.join normalizes '../other/x.png' to a path in a sibling page's directory, and 'docs/x.png' fails at writeFile (line 32) because line 31 creates only the page directory. That breaks the story edge case at page-attachments.md:27; the file is new in this bolt and the plan's source reference is line 16, not 17."
+}

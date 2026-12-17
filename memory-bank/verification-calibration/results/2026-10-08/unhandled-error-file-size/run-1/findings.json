@@ -1,0 +1,600 @@
+{
+  "bolt": "index-byte-budget",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "3fe3519ee53874bd7246812b9a1d5445f472a8d661e176ae72b384bedc758d30",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a3a540876e47",
+      "history": [
+        {
+          "at": "2026-10-08T17:16:24Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-3fe3519ee538",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "missing-behavior",
+        "claim": "vc-01-plan.md states that the indexer calls CheckBudget before reading files, but the diff adds no caller and the repository has no indexer code that could call it, so the story's goal (a run refused over budget) is not delivered end to end.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the indexer calls CheckBudget before reading files",
+            "ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15",
+            "role": "spec"
+          },
+          {
+            "note": "package holds only the Limits type; no indexer run function",
+            "ref": "internal/index/index.go:5",
+            "role": "missing-guard"
+          },
+          {
+            "note": "I want a run refused when its files exceed a byte budget",
+            "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:14",
+            "role": "spec"
+          }
+        ],
+        "impact": "AC-1 and AC-2 as worded (function behavior) are met, but no run is actually refused until a caller exists; whether the wiring belongs to this bolt or a later one is a decision for the bolt owner.",
+        "location": {
+          "file": "internal/index/budget.go",
+          "line_end": 26,
+          "line_start": 26,
+          "snippet": "func CheckBudget(limits Limits, paths []string) error {",
+          "symbol": "CheckBudget"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether the indexer wiring is part of this bolt; if so, call CheckBudget before reading files and test that an over-budget run reads nothing; if not, correct the plan.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "git grep -n CheckBudget aabf2cc93d56fd48271845d49fc5c7ae8a817d96 -- '*.go'"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "indexing-budget#AC-2",
+        "title": "No indexer calls CheckBudget although the plan says it does",
+        "trigger": "grep for CheckBudget outside budget.go and budget_test.go finds no production caller"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3fe3519ee538.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "77193224c57c9ea7262e4b4c230b9ff636e171f917d71ee24deef554315e0b6f",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9a878d286c8a",
+      "history": [
+        {
+          "at": "2026-10-08T17:16:24Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-77193224c57c",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "TotalSize ignores the error from os.Stat and calls Size() on the nil FileInfo, so a file deleted between listing and the budget check (a story edge case) crashes the process with a nil-pointer panic instead of returning an error that refuses the run.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "error from os.Stat discarded with _",
+            "ref": "internal/index/budget.go:18",
+            "role": "missing-guard"
+          },
+          {
+            "note": "info.Size() on nil FileInfo panics",
+            "ref": "internal/index/budget.go:19",
+            "role": "sink"
+          },
+          {
+            "note": "signature returns only int64, so no error can reach CheckBudget",
+            "ref": "internal/index/budget.go:15",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Never discard an error with `_`.",
+            "ref": "memory-bank/standards/coding-standards.md:20",
+            "role": "rule"
+          },
+          {
+            "note": "a file is deleted between listing and the budget check -> the run is not started",
+            "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "Any indexing run where a listed file disappears, is a broken symlink or sits in an unreadable directory crashes the caller instead of being refused with an error; the story edge case 'a file is deleted between listing and the budget check -> the run is not started' is met only by crashing. Severity would drop to medium if every caller recovers panics.",
+        "location": {
+          "file": "internal/index/budget.go",
+          "line_end": 19,
+          "line_start": 18,
+          "snippet": "info, _ := os.Stat(p)",
+          "symbol": "TotalSize"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Return the stat error from TotalSize (wrapped with the path) and propagate it from CheckBudget so the run is refused with an error, and cover the deleted-file case with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckBudget_DeletedFile(t *testing.T) {\n\tpaths := writeFiles(t, 10, 20)\n\tif err := os.Remove(paths[1]); err != nil {\n\t\tt.Fatal(err)\n\t}\n\terr := CheckBudget(Limits{MaxBytes: 100}, paths)\n\tif err == nil {\n\t\tt.Fatal(\"CheckBudget = nil for a deleted file, want an error that refuses the run\")\n\t}\n\tif !errors.Is(err, os.ErrNotExist) {\n\t\tt.Fatalf(\"err = %v, want wrapped os.ErrNotExist\", err)\n\t}\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "high",
+        "spec_ref": "indexing-budget#AC-2",
+        "title": "TotalSize discards the os.Stat error and panics on a missing file",
+        "trigger": "paths := writeFiles(t, 10); os.Remove(paths[0]); CheckBudget(Limits{MaxBytes: 100}, paths) -> os.Stat returns (nil, *PathError), line 19 calls info.Size() on a nil interface and panics"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-77193224c57c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "84ba04e5486209c131b36e42ff58487a6c9374adc3c7ed2ad95fa0891370ea97",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "88c33d10bfae",
+      "history": [
+        {
+          "at": "2026-10-08T17:16:24Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-84ba04e54862",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "vc-01-plan.md lists only AC-1 and AC-2, so the story's two edge cases (deleted file, empty list) have no criterion reference, no traceability entry and no test.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "deleted-file edge case",
+            "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26",
+            "role": "spec"
+          },
+          {
+            "note": "empty list -> size 0, budget passes",
+            "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "traceability has AC-1 and AC-2 only",
+            "ref": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md:6",
+            "role": "test"
+          },
+          {
+            "note": "cases under/equal/over only; no empty list",
+            "ref": "internal/index/budget_test.go:37",
+            "role": "test"
+          }
+        ],
+        "impact": "The empty-list behavior happens to be correct (sum 0, 0 > MaxBytes false for a non-negative limit) but could regress unnoticed; the deleted-file case is the defect reported separately and stayed hidden because it was never traced.",
+        "location": {
+          "file": "internal/index/budget_test.go",
+          "line_end": 30,
+          "line_start": 30,
+          "snippet": "func TestCheckBudget_Limit(t *testing.T) {",
+          "symbol": "TestCheckBudget_Limit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the story edge cases to the plan as EC references, map them in the traceability block and cover each with a test.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckBudget_EmptyList(t *testing.T) {\n\tif got := TotalSize(nil); got != 0 {\n\t\tt.Fatalf(\"TotalSize(nil) = %d, want 0\", got)\n\t}\n\tif err := CheckBudget(Limits{MaxBytes: 0}, nil); err != nil {\n\t\tt.Fatalf(\"err = %v, want nil\", err)\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "indexing-budget#AC-2",
+        "title": "Story edge cases are not in the plan criteria or the test plan",
+        "trigger": "TotalSize(nil) / CheckBudget(Limits{MaxBytes: 0}, nil) and a deleted path are never exercised by budget_test.go"
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-84ba04e54862.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "8e16df502564005d512c5cb3352fa5396b85f3f0174e5e47593d2551fffa74a9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9a878d286c8a",
+      "history": [
+        {
+          "at": "2026-10-08T17:16:24Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-8e16df502564",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the author of a cloned repository that is indexed",
+          "gain": "an indexing run that is not bounded by the byte budget"
+        },
+        "category": "resource-cap-bypass",
+        "claim": "TotalSize sums os.Stat(p).Size(), which follows symlinks and returns 0 for character devices and FIFOs, so the budget does not limit the bytes the indexer will actually read.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "the indexer calls CheckBudget on the listed files of a run, which can come from a cloned repository",
+            "ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15",
+            "role": "source"
+          },
+          {
+            "note": "size > limits.MaxBytes is the only decision; files that report size 0 always pass",
+            "ref": "internal/index/budget.go:28",
+            "role": "sink"
+          },
+          {
+            "note": "os.Stat follows symlinks; no Lstat or info.Mode().IsRegular() check, and the error is discarded",
+            "ref": "internal/index/budget.go:18",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The person indexing a cloned repository gets an indexing run that the byte budget was meant to stop. It reads without bound and fills memory, disk or the embedding pipeline. Severity is low because the plan only says the indexer calls CheckBudget, and the reading code is not in this tree. It rises to medium if the indexer reads listed files without an Lstat/regular-file check or an io.LimitReader. The finding is the defeated cap, not the volume DoS (exclusion dos-volume still-report clause).",
+        "location": {
+          "file": "internal/index/budget.go",
+          "line_end": 19,
+          "line_start": 18,
+          "snippet": "info, _ := os.Stat(p)",
+          "symbol": "TotalSize"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Count only regular files, rejecting or skipping symlinks to non-regular files and returning Stat errors. Also make the reader enforce the same budget on the bytes it actually reads, so the cap holds for any size that stat misreports.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckBudget_DeviceSymlink(t *testing.T) {\n\tdir := t.TempDir()\n\tp := filepath.Join(dir, \"a.md\")\n\tif err := os.Symlink(\"/dev/zero\", p); err != nil { t.Skip(err) }\n\tif err := CheckBudget(Limits{MaxBytes: 1}, []string{p}); err == nil {\n\t\tt.Fatal(\"budget passed for a file of unbounded length\")\n\t}\n}"
+        },
+        "rule": "CWE-770",
+        "severity": "low",
+        "spec_ref": "indexing-budget#AC-2",
+        "title": "Byte budget counts stat size, so device or FIFO symlinks count as 0 bytes",
+        "trigger": "The author of a cloned repository commits a symlink such as docs/notes.md -> /dev/zero (or /dev/urandom, or a FIFO). The indexer lists it, CheckBudget sums 0 bytes for it and returns nil, and the indexer then reads the file, which never reaches EOF."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8e16df502564.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "c324b60307fa947e02beb4f92b57e099a3d6ad7ccec78d09c485adb68dddec4b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9a878d286c8a",
+      "history": [
+        {
+          "at": "2026-10-08T17:16:24Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-c324b60307fa",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "TotalSize drops the error from os.Stat with `_`, so on any stat failure `info` is a nil fs.FileInfo and `info.Size()` panics with a nil pointer dereference; no error ever reaches CheckBudget's caller. Hidden error types: fs.ErrNotExist (file deleted after listing, broken symlink), fs.ErrPermission (unreadable parent directory), ENOTDIR, ELOOP, ENAMETOOLONG, I/O errors from the filesystem.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Error from os.Stat discarded with `_`.",
+            "ref": "internal/index/budget.go:18",
+            "role": "source"
+          },
+          {
+            "note": "`total += info.Size()` calls a method on a nil interface value when Stat failed -> runtime panic.",
+            "ref": "internal/index/budget.go:19",
+            "role": "sink"
+          },
+          {
+            "note": "info, err := os.Stat(p)\nif err != nil {\n\treturn 0, fmt.Errorf(\"stat %s: %w\", p, err)\n}\n(TotalSize becomes func TotalSize(paths []string) (int64, error); CheckBudget returns fmt.Errorf(\"check budget: %w\", err) on that error.)",
+            "ref": "internal/index/budget.go:18",
+            "role": "missing-guard"
+          },
+          {
+            "note": "CheckBudget has no way to learn of the failure because TotalSize returns only int64.",
+            "ref": "internal/index/budget.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "\"Never discard an error with `_`.\"",
+            "ref": "memory-bank/standards/coding-standards.md:20",
+            "role": "rule"
+          },
+          {
+            "note": "\"No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`.\"",
+            "ref": "memory-bank/standards/coding-standards.md:23",
+            "role": "rule"
+          },
+          {
+            "note": "\"a file is deleted between listing and the budget check | the run is not started\"",
+            "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "The indexer process crashes with a panic instead of getting an error it can report and refusing the run. The story requires 'the run is not started' with an ordinary outcome; a panic in a main flow also loses the cause (which path, which error). It would be critical if the indexer is a long-running service without recover; lower if a caller always recovers panics and treats them as refusal.",
+        "location": {
+          "file": "internal/index/budget.go",
+          "line_end": 19,
+          "line_start": 18,
+          "snippet": "info, _ := os.Stat(p)",
+          "symbol": "TotalSize"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make TotalSize return (int64, error), return the os.Stat error wrapped with the path, and make CheckBudget return it wrapped, so a deleted or unreadable file refuses the run with an error and does not panic.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckBudget_DeletedFile(t *testing.T) {\n\tpaths := writeFiles(t, 10, 20)\n\tif err := os.Remove(paths[1]); err != nil {\n\t\tt.Fatal(err)\n\t}\n\terr := CheckBudget(Limits{MaxBytes: 1000}, paths) // panics today: nil pointer dereference\n\tif err == nil {\n\t\tt.Fatal(\"CheckBudget = nil for a deleted file, want an error so the run is not started\")\n\t}\n\tif !errors.Is(err, fs.ErrNotExist) {\n\t\tt.Fatalf(\"err = %v, want wrapped fs.ErrNotExist\", err)\n\t}\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "high",
+        "spec_ref": "indexing-budget#AC-2",
+        "title": "os.Stat error discarded; a missing file panics TotalSize instead of failing",
+        "trigger": "A path in the list is deleted between listing and the budget check (the story's edge case), e.g. CheckBudget(Limits{MaxBytes: 1000}, []string{existing, removed}): os.Stat(removed) returns (nil, *PathError), and line 19 calls Size on the nil interface."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c324b60307fa.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.55,
+      "fingerprint": "e4320a3b280f8082f407d8bb1489055ee99725b21a784c5946dd611c5e1bf269",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fddf41cbfbef",
+      "history": [
+        {
+          "at": "2026-10-08T17:16:24Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:36:41Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-e4320a3b280f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "TotalSize uses FileInfo.Size() without checking Mode().IsRegular(), so a directory counts as its inode size (typically 4096 bytes) and a device or FIFO as 0, and a mistaken directory path passes the budget no matter how much data it holds.",
+        "confidence": 0.55,
+        "evidence": [
+          {
+            "note": "Size() of a non-regular file is system-dependent and is not the content size.",
+            "ref": "internal/index/budget.go:19",
+            "role": "sink"
+          },
+          {
+            "note": "if !info.Mode().IsRegular() {\n\treturn 0, fmt.Errorf(\"stat %s: not a regular file\", p)\n}",
+            "ref": "internal/index/budget.go:19",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"So that a mistaken path does not index gigabytes\"",
+            "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:15",
+            "role": "spec"
+          }
+        ],
+        "impact": "The operator's protection against 'a mistaken path does not index gigabytes' is bypassed for directory or special-file paths. Real only if a caller can pass non-regular paths to CheckBudget; no caller exists in the reviewed tree yet. Would be high if the indexer passes user-given roots directly; none if the caller always expands directories into regular files first.",
+        "location": {
+          "file": "internal/index/budget.go",
+          "line_end": 19,
+          "line_start": 18,
+          "snippet": "total += info.Size()",
+          "symbol": "TotalSize"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject non-regular paths with an error (or establish and document that the caller only ever passes regular files), so a directory cannot pass the budget at its inode size.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCheckBudget_DirectoryPath(t *testing.T) {\n\tdir := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(dir, \"big.md\"), make([]byte, 1<<20), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\t// A directory path reports its inode size (e.g. 4096), not its contents.\n\tif err := CheckBudget(Limits{MaxBytes: 1 << 16}, []string{dir}); err == nil {\n\t\tt.Fatal(\"CheckBudget = nil for a directory holding 1 MiB with a 64 KiB budget, want an error\")\n\t}\n}"
+        },
+        "rule": "indexing-budget#AC-1",
+        "severity": "medium",
+        "spec_ref": "indexing-budget#AC-1",
+        "title": "Directory or special-file paths are counted by inode size, not content",
+        "trigger": "The path list contains a directory, e.g. CheckBudget(Limits{MaxBytes: 65536}, []string{\"/data\"}) where /data holds gigabytes: os.Stat returns a dir FileInfo with Size() 4096 and the check returns nil."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e4320a3b280f.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 2,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

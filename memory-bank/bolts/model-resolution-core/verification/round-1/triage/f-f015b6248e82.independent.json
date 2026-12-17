@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-core",
+  "round": 1,
+  "finding": "f-f015b6248e82",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:104-109",
+      "note": "bounds and clamp are computed and the clamp note is put into notes"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/resolve.ts:165-182",
+      "note": "no-discovery verify.* path builds with tier: fallback.tier and notes holding only explicit.note, so clamp.tier and clamp.note are dropped"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/catalog/definition.ts:81-91",
+      "note": "fallback.tier and fallback.effort are the catalogue stage default with no bounds applied"
+    },
+    {
+      "ref": "integrations/specsmd/src/models/resolve/constraints.ts:37-46",
+      "note": "clampTier would raise a tier below min_tier and emit the clamped note"
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-core/vc-01-plan.md:155-165",
+      "note": "D5 applies the tier clamp after the merge to every stage; D7 takes the definition tier from the catalogue but names no exemption from the constraints"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/constraint-clamping.md:24",
+      "note": "AC-1: tier clamped to min_tier with a clamped note when the stage is resolved"
+    }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether the no-discovery definition path of a verify.* stage applies the min_tier/max_tier clamp that resolveStage computes at line 105. Lines 173-181 return tier: fallback.tier and notes [explicit.note] only, and fallback.tier is the raw catalogue default (definition.ts:87), so a catalogue tier below min_tier is reported unclamped with no clamped note, while D5 and AC-1 ask for the clamp on every resolution and D7 gives no exemption. The defect is real, but the model on this path is fixed by the role definition whatever the tier, so the harm is a wrong tier label, a catalogue effort that ignores the bound and a missing note on a secondary path, which is low rather than medium."
+}

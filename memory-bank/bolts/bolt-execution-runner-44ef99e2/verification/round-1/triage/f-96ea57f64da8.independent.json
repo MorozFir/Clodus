@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-96ea57f64da8",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:506-528",
+      "note": "entry with status starting and ended null is written before gitStart at line 530; a killed process skips the rollback at 586-591"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:179-182",
+      "note": "validate refuses with exit 3 when activeRun finds an entry without ended"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/run-state.ts:163-165",
+      "note": "activeRun matches any entry of the bolt with ended === null, regardless of status or age"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/bolt-runner-contract.md:95",
+      "note": "EC-1 defines a running bolt as a run in loop state without ended and requires exit 3 \"bolt <id> is already running\""
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/bolt-runner-contract.md:69-71",
+      "note": "status lifecycle, resume and cleanup of the run-state file are assigned to loop-state-resume (scheduler bolt)"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/loop-state-resume.md:22-38",
+      "note": "the later story owns the starting status, lost-run detection and aidlc-run start --resume"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether this bolt must recover a starting entry left by a runner killed during the git step. The code does leave such an entry (start.ts:506-528) and refuses later starts through activeRun (run-state.ts:163-165, start.ts:180-181), but that is exactly what bolt-runner-contract EC-1 asks for: any run without ended means exit 3 already running. Detection and recovery of interrupted or lost runs is assigned to loop-state-resume (bolt-runner-contract.md:69-71, loop-state-resume.md:22-38), so the criterion cited by the finding does not require a stale-entry bound in this bolt."
+}

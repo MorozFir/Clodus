@@ -1,0 +1,43 @@
+# EN: Self-hosted services of `clodus setup`. SearXNG is the only service of the first release; it starts only with the
+# EN: profile `searxng`:
+# EN:   docker compose -f deploy/compose.yaml --profile searxng up -d --wait searxng
+# EN: The container uses the host network, so its outbound traffic follows the host routes and firewall; the server listens
+# EN: on the loopback interface only; the instance is reachable at http://127.0.0.1:18080.
+# RU: Self-hosted сервисы `clodus setup`. SearXNG - единственный сервис первого релиза; он запускается только с профилем
+# RU: `searxng`:
+# RU:   docker compose -f deploy/compose.yaml --profile searxng up -d --wait searxng
+# RU: Контейнер использует сеть хоста, поэтому его исходящий трафик идет по маршрутам и правилам firewall хоста; сервер слушает
+# RU: только интерфейс loopback; экземпляр доступен по адресу http://127.0.0.1:18080.
+name: clodus
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "2"
+
+services:
+  searxng:
+    # EN: the image is pinned by the digest of the multi-platform index, so a moved tag cannot change what a rerun of
+    # EN: setup starts; the tag only names the version. Update the tag and the digest together.
+    # RU: образ зафиксирован по digest мультиплатформенного индекса, поэтому перемещенный тег не изменит то, что поднимет
+    # RU: повторный запуск setup; тег лишь называет версию. Тег и digest обновляются вместе.
+    image: searxng/searxng:2026.10.15-b00212a83@sha256:ad273460b12390ab1ad9c6ea630dafed39045ab0b9096a85ca31f5246517c670
+    profiles:
+      - searxng
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - GRANIAN_HOST=127.0.0.1
+      - GRANIAN_PORT=18080
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    logging: *logging
+    healthcheck:
+      # EN: the probe runs a JSON search, so a healthy state means that the json format is enabled and the engines answer.
+      # RU: проверка выполняет JSON-поиск, поэтому состояние healthy означает, что формат json включен и движки отвечают.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:18080/search?q=healthcheck\\&format=json >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 15s

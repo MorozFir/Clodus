@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-2db1ff7692a5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:27", "note": "EC: export cancelled by the caller -> the archive process stops with the context"},
+    {"ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:8-11", "note": "plan criteria list AC-1 and AC-2 only; no edge cases"},
+    {"ref": "memory-bank/bolts/space-archive-export/vc-02-test-plan.md:5-7", "note": "traceability maps AC-1 and AC-2 only"},
+    {"ref": "internal/export/archive_test.go:51-81", "note": "only tests use context.Background(); none cancels the context"},
+    {"ref": "internal/export/archive.go:28-29", "note": "cancellation behavior via exec.CommandContext on sh -c is untested"}
+  ],
+  "rationale": "The claim is that the story's cancellation edge case has no plan entry, no traceability mapping and no test. The plan criteria (vc-01-plan.md:8-11) and traceability block (vc-02-test-plan.md:5-7) name only AC-1 and AC-2, and both tests in archive_test.go:51-81 pass context.Background(), so nothing exercises the CommandContext path at archive.go:28-29 under cancellation. The edge case at export-space-archive.md:27 is therefore dropped and uncovered, and archive.go is new in this bolt (absent at base_commit)."
+}

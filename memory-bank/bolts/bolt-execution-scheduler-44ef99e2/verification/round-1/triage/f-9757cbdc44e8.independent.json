@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-9757cbdc44e8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:62-66", "note": "merged-ness target is refs/heads/<topic> whenever the topic branch exists, not HEAD of root" },
+    { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:149-155", "note": "worktree is removed when the branch is merged into the topic, before the branch deletion" },
+    { "ref": "integrations/specsmd/src/run/scheduler/cleanup.ts:164-166", "note": "branchDelete called with no error handling; a throw skips markCleaned at 175-179 and the result" },
+    { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:93-101", "note": "gitOk throws RefusalError on non-zero exit" },
+    { "ref": "integrations/specsmd/src/run/scheduler/ports.ts:135-137", "note": "git branch -d -- <branch> runs in root, so its merge check uses the HEAD of root" },
+    { "ref": "integrations/specsmd/src/git/worktree/git-provider.ts:141-146", "note": "bolt branches are created from a commit id, so they have no upstream and branch -d falls back to the current branch" },
+    { "ref": "/usr/share/doc/git/RelNotes/1.7.0.txt:201-203", "note": "git branch -d checks the upstream, otherwise the current branch" },
+    { "ref": "integrations/specsmd/src/run/scheduler/test-helpers.ts:500-517", "note": "fixtures always have the topic checked out in the main work tree, so tests never hit this path" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on cleanupIntent checking merged-ness against refs/heads/<topic> while git branch -d, run in root, checks the upstream of the branch and otherwise the HEAD of root. cleanup.ts:62-66 sets the target to the topic ref, cleanup.ts:153 removes the worktree, then cleanup.ts:165 calls branchDelete, which throws through gitOk (ports.ts:93-101, 135-137) because bolt branches are created from a commit id with no upstream (git-provider.ts:144). If root is checked out on a branch that does not contain the bolt, such as dev, cleanup aborts after the worktree is gone, no run is marked cleaned, the AC-5 postcondition is not met, and medium fits because the trigger needs the coordinator root to be off the topic branch."
+}

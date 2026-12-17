@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-252524aad60c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:84-104",
+      "note": "Every parsed line that passes isUnknownModelFailure and MODEL_ID_PATTERN is kept per (client, model); record[\"ts\"] is never read and nothing compares the model with the client's profile."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:153-160",
+      "note": "discoveryWarnings turns every kept model of the doctor client (or client null) into the warning 'launch failed with an unknown model; run model discovery (model-setup)' without consulting discovered_at."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/staleness.ts:117-119",
+      "note": "clients.<client>.discovered_at is available to the module but used only by ageWarning."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/doctor.ts:247-251",
+      "note": "doctor adds the discoveryWarnings result to its warnings on every run; no source file except staleness.ts references model-runs.jsonl, so discover never clears or marks old records."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/design.md:252",
+      "note": "Run records carry ts, so the record time is available for comparison."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/requirements.md:245-246",
+      "note": "FR-14: doctor warns when a launch reports an unknown model, suggesting re-discovery; the warning is a remedy instruction that the code keeps showing after the remedy is applied."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/discovery-staleness-check.md:18",
+      "note": "Story goal is detecting retired or renamed models, the exact scenario that ends with a re-discovery and leaves the old failed record in the bolt directory."
+    },
+    {
+      "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:174-179",
+      "note": "D12 defines the record filter with no time bound or profile check; the code follows it, so the gap is in the plan as well."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an unknown-model failure recorded before a later discovery still produces the 'run model discovery' warning. readUnknownModelFailures (staleness.ts:84-104) keeps every matching record without reading ts or the profile, discoveryWarnings (staleness.ts:153-160) emits it for the doctor client on every doctor run (doctor.ts:247-251), and no code clears the append-only per-bolt run files. The warning therefore stays after the story's own scenario (retired model, re-discovery per FR-14) is resolved, which makes it misleading advice; the exit code is unaffected, so the reported low severity fits."
+}

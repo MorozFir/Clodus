@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "finding": "f-fa119a3eb8c6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:28", "note": "Story edge case: 'very large M | delays never overflow'." },
+    { "ref": "memory-bank/bolts/fetch-retry/vc-01-plan.md:10-12", "note": "Plan criteria cover only AC-1..AC-3; no edge-case criterion." },
+    { "ref": "memory-bank/bolts/fetch-retry/vc-02-test-plan.md:3-9", "note": "Traceability maps only AC-1..AC-3; no entry for the large-M edge case." },
+    { "ref": "internal/fetch/retry_test.go:46", "note": "The only delay test uses Base 10ms, Max 25ms; no test file in internal/fetch uses a Max near math.MaxInt64." },
+    { "ref": "internal/fetch/retry.go:60-64", "note": "Cap check `delay > p.Max/2` happens before doubling, so the current code cannot overflow; the gap is in the tests, not the code." }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim is that the story's 'very large M, delays never overflow' edge case is not in the plan, has no traceability entry and has no test. The plan and the traceability block list only AC-1 to AC-3, and the one delay test uses Max = 25ms, so no test covers that edge case. The test gap is real, but retry.go:60-64 checks against Max/2 before doubling, so the current code never overflows and the harm is only a missing regression guard, which is why severity drops one level."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 3,
+  "finding": "f-11214ba1099d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1683-1694",
+      "note": "only the short options in withValue skip their value; `--max-args` starts with '-' and is skipped alone, so the next word `1` is returned as the command index"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:834-841",
+      "note": "filledCommandPosition returns xargsCommandIndex(words.slice(1)) + 1 for xargs"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1063-1081",
+      "note": "programAt for xargs recurses only at that one position; the word `1` is pushed as a literal program and matches neither toolAt nor runTimeAt, so the real `aidlc-gate`/`aidlc-run` word after it is never read"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1539-1580",
+      "note": "with scan.invocations empty no worker or level check runs, and workerProgramProblem only rejects eval or non-literal program words, so decisionGuard returns ALLOW"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/worker-human-only-guard.md:22-25",
+      "note": "AC-1 requires a deny for each human-only gate command run from a worker; AC-9 (line 47) requires denying any raise via aidlc-run autonomy set"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether xargsCommandIndex treats the separate value of a long xargs option such as `--max-args 1` as the command word. It does: lines 1684-1691 skip a value only for the eight short options, so `1` is returned, programAt reads only that word, no invocation is recorded and decisionGuard falls through to ALLOW at line 1580 for both the worker guard and the raise guard. At base_commit the xargs reader existed only for the write guard and the human-only check read gateArguments of the simple command, so the guard bypass through xargs is introduced by this bolt and a literal tool word behind a launcher with ordinary options is in scope of AC-1 and AC-9."
+}

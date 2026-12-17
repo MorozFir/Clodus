@@ -1,0 +1,65 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-guard-leak-hardening",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "e4e4da5daec2b064a4808b08d6b2154ee68288b7",
+  "reviewed_tree": "79e078b40f45615bcd3d5aaf1678974c16359393",
+  "coverage": [
+    { "file": "internal/research/guard/guard.go", "verdict": "reviewed", "note": "CheckQuery, CheckFetch, scanSecret, FailureReason, neutraliseControl traced against the three criteria; tests not executed (read-only role), green gate report green-0-1.json is ok with changed-line coverage 0.9394" }
+  ],
+  "ac_verdicts": [
+    { "ref": "leak-hardening#AC-1", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:114-133", "internal/research/guard/fragments.go:253-287", "internal/research/guard/leak_hardening_test.go:79-99", "internal/research/guard/leak_hardening_test.go:103-118"] },
+    { "ref": "leak-hardening#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:108-113", "internal/research/guard/guard.go:162-170", "internal/research/guard/leak_hardening_test.go:122-134", "internal/research/guard/leak_hardening_test.go:209-228", "internal/research/guard/leak_hardening_test.go:232-254", "internal/research/guard/leak_hardening_test.go:339-359"] },
+    { "ref": "leak-hardening#AC-3", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:52-67", "internal/research/guard/leak_hardening_test.go:258-284", "internal/research/guard/leak_hardening_test.go:288-305", "internal/research/guard/leak_hardening_test.go:385-398"] },
+    { "ref": "outbound-secret-guard#AC-1", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:108-113", "internal/research/guard/guard_test.go:46", "internal/research/guard/guard_test.go:55"] },
+    { "ref": "outbound-secret-guard#AC-3", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:152-154", "internal/research/guard/guard_test.go:181", "internal/research/guard/guard_test.go:208"] },
+    { "ref": "outbound-secret-guard#EC-1", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:162-170", "internal/research/guard/leak_hardening_test.go:209-228"] },
+    { "ref": "outbound-code-fragment-guard#AC-1", "verdict": "compliant", "evidence": ["internal/research/guard/guard.go:130-132", "internal/research/guard/guard_test.go:115"] },
+    { "ref": "outbound-code-fragment-guard#AC-2", "verdict": "compliant", "evidence": ["internal/research/guard/fragments.go:257-259", "internal/research/guard/guard_test.go:138", "internal/research/guard/leak_hardening_test.go:103-118"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-test",
+      "rule": "leak-hardening#AC-1",
+      "title": "Traceability omits the test that observes the 'short names pass' clause of AC-1",
+      "claim": "The aidlc-traceability entry of leak-hardening#AC-1 lists only the two rejection tests, while TestCheckQuery_ShortLibraryAndVersionPass, the only test of the 'short names in these fields pass' clause, is not mapped to any criterion.",
+      "trigger": "Resolve the AC-1 tests in vc-02-test-plan.md: the clause 'short names in these fields pass' has no mapped test, although the test exists.",
+      "impact": "Mechanical traceability for that clause is lost if the unmapped test is renamed or removed; behavior itself is observed by an existing assertion, so impact is documentation only.",
+      "location": {
+        "file": "internal/research/guard/leak_hardening_test.go",
+        "line_start": 103,
+        "line_end": 103,
+        "symbol": "TestCheckQuery_ShortLibraryAndVersionPass",
+        "snippet": "func TestCheckQuery_ShortLibraryAndVersionPass(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "internal/research/guard/leak_hardening_test.go:103", "role": "test", "note": "test exists and asserts NoError for short library and version values, but is not in the traceability block" },
+        { "ref": "internal/research/guard/leak_hardening_test.go:109", "role": "test", "note": "case with a fragment of max_code_fragment-1 characters pins the threshold" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "leak-hardening#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Add TestCheckQuery_ShortLibraryAndVersionPass to the leak-hardening#AC-1 tests list in the traceability block at the next test-plan update.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do all tests of internal/research/guard pass in the reviewed tree?",
+      "why_unresolved": "The functional role may not run go test; the verdicts rely on code tracing and on green-0-1.json (ok true, no failing tests, changed-line coverage 0.9394)."
+    },
+    {
+      "question": "Should a file name containing a newline or tab stay unneutralised in FailureReason?",
+      "why_unresolved": "AC-3 explicitly excludes \\n and \\t from the control set (guard.go:62-67), so the code matches the criterion; a newline in a tracked file name can still split a log line, which is a security-role question."
+    },
+    {
+      "question": "Fragments split across Text, Library and Version are scanned per field only (guard.go:114-133); is a cross-field fragment in scope?",
+      "why_unresolved": "AC-1 speaks of a contiguous fragment in one field; cross-field concatenation is not specified (edge-case auditor territory)."
+    }
+  ]
+}

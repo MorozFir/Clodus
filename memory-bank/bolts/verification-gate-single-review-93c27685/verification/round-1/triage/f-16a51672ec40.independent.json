@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-16a51672ec40",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:772-780",
+      "note": "checkpoints.implement: human makes the first green pass escalate with kind checkpoint and resume_phase verifying, a gate resume inside the bolt"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:282-283",
+      "note": "resume without --extra-round and --fix is a recommendation record for every escalation kind"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:333-361",
+      "note": "the non-extra resume clears the escalation and moves to resume_phase with the recommendation reason, as the finding says"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/checkpoint-recommendation-record.md:16-24",
+      "note": "AC-2: a gate resume inside the bolt is recorded by recommendation at any autonomy level; AC-3 keeps only spec-wrong conflicts, scope changes and abort as immediate questions"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/requirements.md:177-186",
+      "note": "FR-11: gate resumes inside the bolt are decided by recommendation without a question to the human at every autonomy level; CP-C is the only question of the bolt"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether the escalation that checkpoints.implement: human raises at commands-gates.ts:772-780 must still wait for a named human after this change. The code does accept a recommendation resume for this escalation (rules.ts:282-283, commands-control.ts:333-361), but checkpoint-recommendation-record AC-2 and FR-11 items 1 and 4 require every gate resume inside the bolt to be recorded by recommendation at every autonomy level, make CP-C the only question, and list only spec-wrong conflicts, scope changes and abort as exceptions. The behavior reported as an authorization bypass is the one the spec asks for; the leftover wording at docs/en/verification/configuration.md:145 and in the bolt type is a documentation mismatch, not a gate defect against the cited criterion."
+}

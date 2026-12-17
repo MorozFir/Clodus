@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-skills-87d7fac1",
+  "round": 1,
+  "finding": "f-b375b2b8f305",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:171-180", "note": "extractFrontmatter returns null when the YAML does not parse or the delimiters are missing" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:331-347", "note": "resolveStoryFiles only checks that the story file exists, it does not parse it" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:635-650", "note": "only missing files stop the run; bolt.md is written complete at 645 before updateStories runs at 650" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:364-369", "note": "a story with unparsable frontmatter only increments results.errors and is skipped" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:668-671", "note": "gitCompletion runs unconditionally, storyResults.errors is only consulted for the exit code afterwards" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:567-582", "note": "gitCompletion runs aidlc-git commit --stage complete and then integrate --bolt" },
+    { "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:596-597", "note": "a rerun is refused because bolt.md is already complete" },
+    { "ref": "memory-bank/bolts/git-skill-wiring-skills-87d7fac1/vc-01-plan.md:60", "note": "AC-5 asks that a rerun stays possible, stated for missing story files only" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a story whose file exists but whose frontmatter does not parse still reaches the new commit and integrate calls. bolt-complete.cjs checks only file existence before writing bolt.md (635-645), records the parse failure as an error at 364-369, and then calls gitCompletion unconditionally at 668, which commits and integrates the bolt branch, while line 596 refuses a rerun; the git step is new in this bolt (absent at base_commit). The defect is real, but the run exits 1 and prints the error, and the trigger needs a malformed story file, so this is a rare robustness gap (low) rather than medium, especially since AC-5 covers only missing story files."
+}

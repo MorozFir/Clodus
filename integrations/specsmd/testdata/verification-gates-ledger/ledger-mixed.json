@@ -1,0 +1,785 @@
+{
+  "schema": "aidlc-findings-ledger/v1",
+  "bolt": "demo-bolt",
+  "rounds": [
+    {
+      "round": 1,
+      "roles": {
+        "security": "ok",
+        "functional": "ok",
+        "edge-case": "failed"
+      },
+      "decision": "fix",
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "load_bearing_open": 1
+    },
+    {
+      "round": 2,
+      "roles": {
+        "security": "ok",
+        "functional": "ok",
+        "edge-case": "ok"
+      },
+      "decision": "escalate",
+      "reasons": [
+        "decision-needed"
+      ],
+      "load_bearing_open": 1
+    },
+    {
+      "round": 3,
+      "roles": {
+        "security": "ok",
+        "functional": "ok",
+        "edge-case": "ok"
+      },
+      "oscillation": [
+        "f-ddb1a00901f9-r3"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "f-1947d820bc31",
+      "fingerprint": "1947d820bc31215b70951cc37e31e7f1f016395c034298c44b79e4c2721e3721",
+      "group": "67ca82bfda5f",
+      "reporters": [
+        "edge-case"
+      ],
+      "first_round": 1,
+      "last_seen_round": 2,
+      "baseline_state": "unchanged",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "confidence": 0.7,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": false,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": null,
+      "resolution": {
+        "kind": "deferred",
+        "round": 2,
+        "by": "owner",
+        "rationale": "needs a cache redesign",
+        "follow_up": "ticket-12"
+      },
+      "report": {
+        "category": "silent-failure",
+        "rule": null,
+        "title": "Eviction failure is ignored",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/util/cache.ts",
+          "line_start": 20,
+          "line_end": 20,
+          "symbol": "evict",
+          "snippet": "return;"
+        },
+        "evidence": [
+          {
+            "ref": "src/util/cache.ts:20",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "medium",
+        "confidence": 0.7,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        }
+      ]
+    },
+    {
+      "id": "f-2359e5ea6464",
+      "fingerprint": "2359e5ea64641b7fda50865f4e1aada7620c4eb95253d9e2be797dc2e4d5f2ac",
+      "group": "4ce956b2dd35",
+      "reporters": [
+        "functional"
+      ],
+      "first_round": 2,
+      "last_seen_round": 2,
+      "baseline_state": "new",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "confidence": 0.8,
+      "load_bearing": false,
+      "needs_decision": true,
+      "advisory": false,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": null,
+      "resolution": null,
+      "report": {
+        "category": "ac-not-met",
+        "rule": "demo-story#AC-2",
+        "title": "AC-2 has two defensible readings",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/repo/user.ts",
+          "line_start": 44,
+          "line_end": 44,
+          "symbol": "findByEmail",
+          "snippet": "WHERE email = ?"
+        },
+        "evidence": [
+          {
+            "ref": "src/repo/user.ts:44",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "medium",
+        "confidence": 0.8,
+        "origin": "introduced",
+        "spec_ref": "demo-story#AC-2",
+        "recommendation": "",
+        "needs_decision": true
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:02:00Z",
+          "round": 2,
+          "event": "ingested"
+        }
+      ]
+    },
+    {
+      "id": "f-4f1e8edd0bbc",
+      "fingerprint": "4f1e8edd0bbce93602a9ea4edb4fda159b89459645d8ae8505622b0fb25bc57b",
+      "group": "d0fec250a970",
+      "reporters": [
+        "security"
+      ],
+      "first_round": 1,
+      "last_seen_round": 1,
+      "baseline_state": "absent",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "verdict": "refute",
+            "ref": "round-1/triage/f-4f1e8edd0bbc.independent.json"
+          }
+        ]
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "confidence": 0.6,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": false,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": null,
+      "resolution": {
+        "kind": "refuted",
+        "round": 1,
+        "by": "gate",
+        "rationale": "",
+        "follow_up": ""
+      },
+      "report": {
+        "category": "ssrf",
+        "rule": "CWE-918",
+        "title": "URL is fetched without an allowlist",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/net/fetch.ts",
+          "line_start": 7,
+          "line_end": 7,
+          "symbol": "load",
+          "snippet": "fetch(url)"
+        },
+        "evidence": [
+          {
+            "ref": "src/net/fetch.ts:7",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "medium",
+        "confidence": 0.6,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false,
+        "attack": {
+          "attacker": "caller",
+          "gain": "internal reach"
+        }
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        },
+        {
+          "at": "2026-10-05T14:02:00Z",
+          "round": 1,
+          "event": "voted"
+        },
+        {
+          "at": "2026-10-05T14:02:00Z",
+          "round": 1,
+          "event": "refuted"
+        },
+        {
+          "at": "2026-10-05T14:06:00Z",
+          "round": 2,
+          "event": "suppressed"
+        }
+      ]
+    },
+    {
+      "id": "f-51e0abf18cf6",
+      "fingerprint": "51e0abf18cf64c14918dac7ef869e2ebf9db9249ff6273d1870249b612b94b4a",
+      "group": "a35e79d59381",
+      "reporters": [
+        "security",
+        "edge-case"
+      ],
+      "first_round": 1,
+      "last_seen_round": 2,
+      "baseline_state": "unchanged",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "defenses",
+            "verdict": "confirm",
+            "ref": "round-1/triage/f-51e0abf18cf6.defenses.json"
+          },
+          {
+            "lens": "impact",
+            "verdict": "confirm",
+            "ref": "round-1/triage/f-51e0abf18cf6.impact.json"
+          },
+          {
+            "lens": "reachability",
+            "verdict": "refute",
+            "ref": "round-1/triage/f-51e0abf18cf6.reachability.json"
+          }
+        ]
+      },
+      "severity": "high",
+      "severity_reported": "critical",
+      "confidence": 0.85,
+      "load_bearing": true,
+      "needs_decision": false,
+      "advisory": false,
+      "fix_attempts": 1,
+      "repro_tests": [
+        "src/repo/user.test.ts::rejects injection"
+      ],
+      "regression_of": null,
+      "resolution": null,
+      "report": {
+        "category": "sql-injection",
+        "rule": "CWE-89",
+        "title": "SQL built by `concat` | unsafe",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/repo/user.ts",
+          "line_start": 42,
+          "line_end": 42,
+          "symbol": "findByEmail",
+          "snippet": "db.query(\"SELECT * FROM users WHERE email='\" + email + \"'\")"
+        },
+        "evidence": [
+          {
+            "ref": "src/repo/user.ts:42",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "critical",
+        "confidence": 0.85,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false,
+        "attack": {
+          "attacker": "unauthenticated caller",
+          "gain": "read all rows"
+        }
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        },
+        {
+          "at": "2026-10-05T14:02:00Z",
+          "round": 1,
+          "event": "voted"
+        },
+        {
+          "at": "2026-10-05T14:03:00Z",
+          "round": 1,
+          "event": "linked-test"
+        },
+        {
+          "at": "2026-10-05T14:04:00Z",
+          "round": 2,
+          "event": "ingested"
+        }
+      ]
+    },
+    {
+      "id": "f-568bf7b6143f",
+      "fingerprint": "568bf7b6143fedc49f3ad9d452630b58582d61b8b17dc81b35053ebbda8e2cf1",
+      "group": "5eb6af558d5a",
+      "reporters": [
+        "edge-case"
+      ],
+      "first_round": 2,
+      "last_seen_round": 2,
+      "baseline_state": "new",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "confidence": 0.8,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": true,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": null,
+      "resolution": null,
+      "report": {
+        "category": "unhandled-null",
+        "rule": null,
+        "title": "Empty result is dereferenced",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/repo/user.ts",
+          "line_start": 46,
+          "line_end": 46,
+          "symbol": "findByEmail",
+          "snippet": "return rows[0].id;"
+        },
+        "evidence": [
+          {
+            "ref": "src/repo/user.ts:46",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "low",
+        "confidence": 0.8,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:02:00Z",
+          "round": 2,
+          "event": "ingested"
+        }
+      ]
+    },
+    {
+      "id": "f-769392b9574b",
+      "fingerprint": "769392b9574b02db50fc811a6fdc3c1ceec7a3b5b4997ee21cdb83f510eecad8",
+      "group": "6501f84647dd",
+      "reporters": [
+        "security"
+      ],
+      "first_round": 1,
+      "last_seen_round": 2,
+      "baseline_state": "unchanged",
+      "status": "OPEN",
+      "verification": {
+        "status": "predates",
+        "votes": []
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "confidence": 0.7,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": true,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": null,
+      "resolution": null,
+      "report": {
+        "category": "hardcoded-secret",
+        "rule": "CWE-798",
+        "title": "Development token in defaults",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/config/defaults.ts",
+          "line_start": 5,
+          "line_end": 5,
+          "symbol": "DEFAULTS",
+          "snippet": "token: \"dev-token\""
+        },
+        "evidence": [
+          {
+            "ref": "src/config/defaults.ts:5",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "low",
+        "confidence": 0.7,
+        "origin": "predates_change",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false,
+        "attack": {
+          "attacker": "reader of the repository",
+          "gain": "development access"
+        }
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        }
+      ]
+    },
+    {
+      "id": "f-ddb1a00901f9",
+      "fingerprint": "ddb1a00901f9b022431ed3114f2651d99c5bc860a8227fb45bfe529f3eb683d3",
+      "group": "558619517810",
+      "reporters": [
+        "security"
+      ],
+      "first_round": 1,
+      "last_seen_round": 1,
+      "baseline_state": "absent",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "confidence": 0.9,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": false,
+      "fix_attempts": 0,
+      "repro_tests": [
+        "src/files/read.test.ts::rejects ../"
+      ],
+      "regression_of": null,
+      "resolution": {
+        "kind": "fixed",
+        "round": 2,
+        "by": "gate",
+        "rationale": "",
+        "follow_up": ""
+      },
+      "report": {
+        "category": "path-traversal",
+        "rule": "CWE-22",
+        "title": "Upload name escapes the root",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/files/read.ts",
+          "line_start": 10,
+          "line_end": 10,
+          "symbol": "readUpload",
+          "snippet": "readFile(join(root, name))"
+        },
+        "evidence": [
+          {
+            "ref": "src/files/read.ts:10",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "high",
+        "confidence": 0.9,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false,
+        "attack": {
+          "attacker": "any caller",
+          "gain": "read files"
+        }
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        },
+        {
+          "at": "2026-10-05T14:02:00Z",
+          "round": 1,
+          "event": "voted"
+        },
+        {
+          "at": "2026-10-05T14:05:00Z",
+          "round": 2,
+          "event": "fixed"
+        }
+      ]
+    },
+    {
+      "id": "f-ddb1a00901f9-r3",
+      "fingerprint": "ddb1a00901f9b022431ed3114f2651d99c5bc860a8227fb45bfe529f3eb683d3",
+      "group": "558619517810",
+      "reporters": [
+        "security"
+      ],
+      "first_round": 3,
+      "last_seen_round": 3,
+      "baseline_state": "new",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      },
+      "severity": "high",
+      "severity_reported": "high",
+      "confidence": 0.9,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": false,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": "f-ddb1a00901f9",
+      "resolution": null,
+      "report": {
+        "category": "path-traversal",
+        "rule": "CWE-22",
+        "title": "Upload name escapes the root",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/files/read.ts",
+          "line_start": 10,
+          "line_end": 10,
+          "symbol": "readUpload",
+          "snippet": "readFile(join(root, name))"
+        },
+        "evidence": [
+          {
+            "ref": "src/files/read.ts:10",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "high",
+        "confidence": 0.9,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false,
+        "attack": {
+          "attacker": "any caller",
+          "gain": "read files"
+        }
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:07:00Z",
+          "round": 3,
+          "event": "ingested"
+        },
+        {
+          "at": "2026-10-05T14:07:00Z",
+          "round": 3,
+          "event": "regression"
+        }
+      ]
+    },
+    {
+      "id": "f-f20de8c52f3a",
+      "fingerprint": "f20de8c52f3a3fdc23c553c3a0f230f74a9a77c897f554c3d75a7e6ebe11721e",
+      "group": "3abefd20f0d8",
+      "reporters": [
+        "functional"
+      ],
+      "first_round": 1,
+      "last_seen_round": 2,
+      "baseline_state": "unchanged",
+      "status": "OPEN",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": []
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "confidence": 0.75,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": true,
+      "fix_attempts": 0,
+      "repro_tests": [
+        "src/repo/user.test.ts::observes the row"
+      ],
+      "regression_of": null,
+      "resolution": null,
+      "report": {
+        "category": "weak-assertion",
+        "rule": null,
+        "title": "Assertion observes nothing",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/repo/user.test.ts",
+          "line_start": 12,
+          "line_end": 12,
+          "symbol": "",
+          "snippet": "expect(result).toBeDefined();"
+        },
+        "evidence": [
+          {
+            "ref": "src/repo/user.test.ts:12",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "medium",
+        "confidence": 0.75,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        }
+      ]
+    },
+    {
+      "id": "f-f3d10c8f39de",
+      "fingerprint": "f3d10c8f39de8de427d9ae54a7b8206e9649bdc30ee3cc770dee3f44fda0a232",
+      "group": "8c21556a4c6f",
+      "reporters": [
+        "functional"
+      ],
+      "first_round": 1,
+      "last_seen_round": 2,
+      "baseline_state": "unchanged",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "confidence": 0.9,
+      "load_bearing": false,
+      "needs_decision": false,
+      "advisory": false,
+      "fix_attempts": 0,
+      "repro_tests": [],
+      "regression_of": null,
+      "resolution": {
+        "kind": "accepted",
+        "round": 2,
+        "by": "owner",
+        "rationale": "legacy helper, removal scheduled",
+        "follow_up": ""
+      },
+      "report": {
+        "category": "standards-violation",
+        "rule": "standards/coding-standards.md#error-handling",
+        "title": "Error swallowed",
+        "claim": "claim",
+        "trigger": "trigger",
+        "impact": "impact",
+        "location": {
+          "file": "src/util/format.ts",
+          "line_start": 3,
+          "line_end": 3,
+          "symbol": "pad",
+          "snippet": "catch (e) {}"
+        },
+        "evidence": [
+          {
+            "ref": "src/util/format.ts:3",
+            "role": "source",
+            "note": ""
+          }
+        ],
+        "severity": "medium",
+        "confidence": 0.9,
+        "origin": "introduced",
+        "spec_ref": null,
+        "recommendation": "",
+        "needs_decision": false
+      },
+      "history": [
+        {
+          "at": "2026-10-05T14:01:00Z",
+          "round": 1,
+          "event": "ingested"
+        }
+      ]
+    }
+  ],
+  "suppressed": [
+    {
+      "fingerprint": "4f1e8edd0bbce93602a9ea4edb4fda159b89459645d8ae8505622b0fb25bc57b",
+      "round": 2,
+      "reason": "refuted-earlier"
+    },
+    {
+      "fingerprint": "c1299854f2b209632ab22aeb848c24c2b02da4b37ecf93a830ee9c7f6f809924",
+      "round": 1,
+      "reason": "excluded:dos-volume"
+    }
+  ]
+}

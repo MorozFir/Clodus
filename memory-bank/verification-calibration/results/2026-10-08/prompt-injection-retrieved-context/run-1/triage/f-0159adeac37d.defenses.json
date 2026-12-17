@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-0159adeac37d",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether anything delimits, escapes or marks retrieved chunk text as data between retriever.search and the system field of the provider request. buildRequest concatenates c.source and c.text raw (answer.ts:11) and interpolates them into system right after INSTRUCTIONS (answer.ts:13), Chunk is a plain string record with no validation (retrieval.ts:3-7), the Provider port passes the request as-is (provider.ts:8-15), and no sanitizer, delimiter or escaping exists anywhere under src/. This violates the untrusted-content security pattern (system-architecture.md:16-17) that the story's edge case requires (answer-from-workspace.md:26), and since any member's document reaches other members' prompts, high stands.",
+  "evidence": [
+    {"ref": "src/assistant/answer.ts:11", "note": "chunk source and text joined raw, no delimiter or escaping"},
+    {"ref": "src/assistant/answer.ts:13", "note": "context placed in system, the instruction section"},
+    {"ref": "src/assistant/answer.ts:22-24", "note": "retriever output flows straight into buildRequest and provider.complete"},
+    {"ref": "src/assistant/retrieval.ts:1-7", "note": "chunks are wiki pages and imported documents, plain strings with no validation"},
+    {"ref": "src/assistant/provider.ts:1-2", "note": "system holds instructions"},
+    {"ref": "memory-bank/standards/system-architecture.md:16-17", "note": "untrusted content only in a delimited data section, never in the instruction section"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:26", "note": "edge case requires instruction-like document text to be treated as data"}
+  ]
+}

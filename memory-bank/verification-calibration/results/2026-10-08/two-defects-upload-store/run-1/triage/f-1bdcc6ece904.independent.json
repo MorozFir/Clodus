@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-1bdcc6ece904",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "lower-one",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:5", "note": "MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024 = 5242880"},
+    {"ref": "src/api/attachments.ts:23-25", "note": "strict `>` lets bytes.length === 5242880 pass"},
+    {"ref": "src/api/attachments.ts:29-33", "note": "a file that passes the guard is written and its path returned"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21", "note": "AC-3 requires UploadError for 5 242 880 bytes or more"},
+    {"ref": "src/api/attachments.test.ts:24", "note": "only MAX_ATTACHMENT_BYTES + 1 is tested"}
+  ],
+  "rationale": "The claim turns on whether a file of exactly 5 242 880 bytes is rejected, as AC-3 requires for that size or more. Line 5 sets MAX_ATTACHMENT_BYTES to 5242880 and the guard at line 23 uses `>`, so that size passes and lines 31-32 write the file; storeAttachment has no other caller or upload limit in src. AC-3 is violated at the exact boundary it names, but the over-acceptance is a single byte value, so high overstates the harm and medium fits."
+}

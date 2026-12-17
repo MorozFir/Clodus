@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "aidlc-autonomy/v1",
+  "title": "aidlc-autonomy/v1: project autonomy settings (memory-bank/autonomy.yaml)",
+  "$comment": "Levels are lowercase literals. The keys of notify are checked by the notification loader, not by this schema. Unknown keys are rejected.",
+  "type": "object",
+  "required": ["schema", "default_level"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "aidlc-autonomy/v1" },
+    "default_level": { "$ref": "#/$defs/level" },
+    "history": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "array", "items": { "$ref": "#/$defs/change" } }
+      ]
+    },
+    "notify": { "type": "object" }
+  },
+  "$defs": {
+    "level": {
+      "type": "string",
+      "enum": ["supervised", "assisted", "autonomous"]
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "set_by", "reason", "at"],
+      "properties": {
+        "from": { "$ref": "#/$defs/level" },
+        "to": { "$ref": "#/$defs/level" },
+        "set_by": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "reason": { "type": ["string", "null"] },
+        "at": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

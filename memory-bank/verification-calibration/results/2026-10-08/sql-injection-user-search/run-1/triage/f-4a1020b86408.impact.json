@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4a1020b86408",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/users.ts:24-30", "note": "searchUsers only trims, then concatenates text inside a quoted LIKE literal and executes it; only SEARCH_LIMIT is bound, so a quote ends the literal and a UNION or trailing comment runs (and drops LIMIT ?)" },
+    { "ref": "src/api/users.ts:41", "note": "handleSearch passes query[\"name\"] unchanged to searchUsers" },
+    { "ref": "src/db.ts:3-6", "note": "the Database port exposes only all/get with a params array; no schema or table holding tokens or secrets exists in the repository, and multi-statement writes depend on an implementation not in the repo" },
+    { "ref": "memory-bank/standards/system-architecture.md:11", "note": "standard requires bound parameters, which this query violates" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "note": "quotes and punctuation must be treated as literal text" },
+    { "ref": ".claude/skills/aidlc-findings-format/SKILL.md:66-70", "note": "rubric: high covers an injection reachable by an ordinary user; critical needs proven disclosure of secrets or personal data" }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a quote in name breaks out of the LIKE literal and, if so, whether that yields critical harm such as reading secrets or writing data. Lines 28-30 of src/api/users.ts (cited as 40-42; the defect is at the symbol searchUsers) concatenate the trimmed input into the SQL text and bind only SEARCH_LIMIT, so a UNION SELECT reads sqlite_master or any table and a trailing comment removes the 20-row cap, which is a real injection that also breaks the story's literal-punctuation edge case. However, the repository shows no table holding tokens or secrets, the endpoint already returns names and emails to any caller, and writes depend on a multi-statement driver not in the repo, so the proven harm matches the rubric's high level (injection reachable by an ordinary user) rather than critical."
+}

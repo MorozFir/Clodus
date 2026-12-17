@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-config-schema",
+  "round": 2,
+  "finding": "f-dd00e061f1bb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:770-816",
+      "note": "inside double quotes the parser copies `$F`, `$(...)` and backtick text into the word verbatim, so the add operand stays the unexpanded literal"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:169-173",
+      "note": "the operand is pushed to paths with no expansion check; force=true from -f"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:352-357",
+      "note": "with a known directory every operand goes to absoluteHit; only a null directory reaches unknownDirectoryHit"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:291-297",
+      "note": "GLOB_CHARS at line 31 has no $, `, { or ~, so `$F` falls to namesFile/coversLiteral, both false, and the add is allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:119-127",
+      "note": "a dynamic -C target is joined to the cwd as a literal path instead of making the directory unknown"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/local-settings-rule.ts:385-386",
+      "note": "isStaticTarget detects $, `, {, }, ~ but is applied only to cd/pushd targets (line 402)"
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-config/stories/local-settings-commit-guard.md:25",
+      "note": "AC-2 requires `git add -f` of the file to be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a forced add whose operand is a shell expansion (`git add -f \"$F\"`, `$(...)`, `{a,}`, `git -C \"$D\"`) is resolved as a literal path and allowed. The parser keeps `$F` verbatim in the word (shell.ts:770-816), parseAdd pushes it to paths with force=true (local-settings-rule.ts:169-173), pathHits sends it to absoluteHit for a known cwd (line 357), and relativeHit finds no glob char, no exact name and no covering parent (lines 291-297), so checkLocalSettingsAdd returns ALLOW; isStaticTarget (385-386) is used only for cd targets and the file does not exist at base_commit 0d37cfe. A forced add of the personal file through an expanded operand therefore passes the guard, which AC-2 of local-settings-commit-guard requires to deny, and medium fits since it needs -f plus an expansion."
+}

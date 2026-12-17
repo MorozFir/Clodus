@@ -1,0 +1,53 @@
+{
+  "id": "f-de82d084125a",
+  "attack": {
+    "attacker": "Tool-using session operating in a checkout with a missing build",
+    "gain": "Invoke unlisted external write tools without a hook denial"
+  },
+  "category": "fail-open",
+  "claim": "The new MCP registration invokes a launcher whose missing-build fallback exits successfully without denying MCP calls.",
+  "confidence": 0.98,
+  "evidence": [
+    {
+      "note": "Changed matcher routes all MCP tools to this launcher.",
+      "ref": ".claude/settings.json:15-20",
+      "role": "source"
+    },
+    {
+      "note": "Missing build fallback recognizes only Edit/Write/MultiEdit/NotebookEdit, conditional on an active bolt.",
+      "ref": "integrations/specsmd/bin/aidlc-hook:41-59",
+      "role": "missing-guard"
+    },
+    {
+      "note": "Successful exit with no decision leaves the call open.",
+      "ref": "integrations/specsmd/bin/aidlc-hook:59",
+      "role": "sink"
+    },
+    {
+      "note": "The fail-closed MCP branch is bypassed because the module is never loaded.",
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-78",
+      "role": "rule"
+    }
+  ],
+  "impact": "An unlisted external write can proceed with the user credentials whenever the build is unavailable. The new matcher makes this existing fallback the MCP enforcement path, but it never reaches the TypeScript fail-closed boundary. Normal host permissions can reduce impact outside skip-permissions mode.",
+  "location": {
+    "file": "integrations/specsmd/bin/aidlc-hook",
+    "line_end": 59,
+    "line_start": 59,
+    "snippet": "exit 0",
+    "symbol": ""
+  },
+  "needs_decision": false,
+  "origin": "introduced",
+  "recommendation": "Make the registered launcher deny MCP calls whenever the runtime cannot load, independently of whether a bolt is active; cover the real launcher fallback.",
+  "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "const f = Fixture.create({ withoutDist: true });\nconst r = await f.hook(\"PreToolUse\", \"pre-tool-use\", { hook_event_name: \"PreToolUse\", tool_name: \"mcp__clodus__research_save_report\", tool_input: {}, permission_mode: \"bypassPermissions\" });\nexpect(r.json).toMatchObject({ hookSpecificOutput: { permissionDecision: \"deny\" } }); // currently {}"
+  },
+  "rule": "CWE-636",
+  "severity": "high",
+  "spec_ref": "mcp-guard-fails-closed#AC-2",
+  "title": "Missing build lets the registered MCP hook return no denial",
+  "trigger": "Use a checkout without integrations/specsmd/dist/bin/aidlc-hook.js (fresh installation, removed dist, or interrupted build), then request mcp__clodus__research_save_report through the registered PreToolUse command, including in bypassPermissions mode. The fallback emits only stderr and exits 0; even an active verification state does not help because its tool-name branch includes only built-in write tools."
+}

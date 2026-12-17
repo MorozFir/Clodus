@@ -1,0 +1,156 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-sed-whitespace-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "35dcace88c454294e7e87686f0ba537dc5565625",
+  "reviewed_tree": "62117dc9e8ef4a167523e5d19e2369eb0fec0489",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/worker-read-forms.ts",
+      "verdict": "candidate",
+      "note": "Read in full. Change matches GNU sed compile_program/read_label: command boundary skips every isspace char, label readings 0 (isspace;}) and 1 (isspace;) bracket the GNU end, readings 2-3 only add stricter starts; reading 0 stop set is a superset of the others, so the earliest end is correct; checked-set dedup is sound because reading state is only the offset. No bypass introduced by the diff. Candidate is the pre-existing word differential of the shell parser feeding sedReadProblem (finding 1, predates_change)."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/sed-label-whitespace.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; no instruction-like text aimed at reviewers"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/bolt.md",
+      "verdict": "no-sink",
+      "note": "bolt metadata (status, git state); no instruction-like text"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/model-runs.jsonl",
+      "verdict": "no-sink",
+      "note": "usage records only; no secrets"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-01-plan.md",
+      "verdict": "no-sink",
+      "note": "plan document; security surface section read, no instruction-like text"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-02-test-plan.md",
+      "verdict": "no-sink",
+      "note": "test plan document; no instruction-like text"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/vc-03-implementation-notes.md",
+      "verdict": "no-sink",
+      "note": "implementation notes; no instruction-like text"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/gates/red-0-1.json",
+      "verdict": "no-sink",
+      "note": "gate report data"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/gates/red-0-2.json",
+      "verdict": "no-sink",
+      "note": "gate report data"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/state.json",
+      "verdict": "no-sink",
+      "note": "loop state; exclusions list unchanged from project default (dos-volume only)"
+    },
+    {
+      "file": "memory-bank/bolts/human-interface-sed-whitespace-93c27685/verification/test-lock.json",
+      "verdict": "no-sink",
+      "note": "test lock hashes"
+    },
+    {
+      "file": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/construction-log.md",
+      "verdict": "no-sink",
+      "note": "one log row (branch-created)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "capability-escalation",
+      "rule": "CWE-269",
+      "title": "ANSI-C quoted sed script passes the sed -n read check but runs w/e/-i",
+      "claim": "parseCommandLine keeps a $'...' word as a literal '$' plus the raw single-quoted text, so readFormProblem checks a script whose escapes (\\n, \\r, \\x20, ...) are undecoded while Bash passes the decoded script to sed; a label or comment then swallows the whole escaped text in the check, and GNU sed runs the write or run command after the decoded separator.",
+      "trigger": "A bolt worker whose profile allows `sed -n` sends one of: (1) sed -n $':x\\nw/tmp/out' src/x.ts - the check sees script `$:x\\nw/tmp/out` (address `$`, label running to the end, no stop char) and returns null, Bash passes `:x<LF>w/tmp/out` and GNU sed writes every line to /tmp/out; (2) sed -n $':x\\re\\x20touch\\x20/tmp/pwned' src/x.ts - the exact CR-after-label case of this story: the check sees no CR and no blank, GNU sed ends the label at CR and runs `touch /tmp/pwned` for each input line; (3) sed -n $'#\\nw/tmp/out' src/x.ts - the check reads `#` as a comment to the end of the (newline-free) word; (4) sed -n -e p $'-i' src/x.ts - sedReadProblem takes `$-i` as an operand and the deny rule `sed * -i*` needs ` -i`, while GNU sed gets -i and edits the file in place. Expected: denied; observed by trace: allowed.",
+      "impact": "The model running as a bolt worker escapes its permission profile: arbitrary file writes outside the write rules (including test-lock-protected tests, .claude settings, files outside the worktree) and arbitrary program execution through the sed e command, all under the read-only sed -n allow rule. The bolt's own criterion (a write/run command after a label ending at CR/VT/FF is never hidden) is defeated for the most direct way to put a CR into a one-line Bash command. Origin predates the change (shell.ts is unchanged; the \\n and -i variants worked at base_commit too), so it is advisory; severity would be critical if worker profiles ran without a human-reviewed bolt end.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/worker-profile.ts",
+        "line_start": 834,
+        "line_end": 837,
+        "symbol": "bashProblem",
+        "snippet": "const readForm = readFormProblem(words);"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/hook/worker-profile.ts:937",
+          "role": "source",
+          "note": "the worker Bash command text from the tool input, controlled by the model"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:1058",
+          "role": "missing-guard",
+          "note": "a `$` before `'` is appended as a plain character; no ANSI-C decoding and no unparsable/ambiguous mark for `$'`"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/shell.ts:752-772",
+          "role": "missing-guard",
+          "note": "the following '...' is copied verbatim into the word, so escapes such as \\n, \\r, \\x20 stay as two or four literal characters"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-profile.ts:580-584",
+          "role": "missing-guard",
+          "note": "allow rule `sed -n:*` matches the text `sed -n $:x\\nw/tmp/out src/x.ts`; deny rules `sed -i*`/`sed * -i*` do not match ` $-i`"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:356-372",
+          "role": "sink",
+          "note": "with no stop character in the undecoded word every label reading ends at the end of the script, so nothing after the label is checked"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:374-378",
+          "role": "sink",
+          "note": "`#` takes the rest of the line; the undecoded word has no newline"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:434-436",
+          "role": "sink",
+          "note": "`$-i` does not start with `-`, so it is an operand, not an in-place option"
+        },
+        {
+          "ref": "integrations/specsmd/src/run/profile.ts:83",
+          "role": "rule",
+          "note": "`sed -n` is a read command of every worker profile"
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "predates_change",
+      "spec_ref": "sed-label-whitespace#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "import { parseCommandLine } from \"./shell.js\";\nimport { readFormProblem } from \"./worker-read-forms.js\";\n\nit(\"denies sed -n scripts and options given in ANSI-C quoting\", () => {\n  for (const command of [\n    \"sed -n $':x\\\\nw/tmp/out' src/x.ts\",\n    \"sed -n $':x\\\\re\\\\x20touch\\\\x20/tmp/pwned' src/x.ts\",\n    \"sed -n $'#\\\\nw/tmp/out' src/x.ts\",\n    \"sed -n -e p $'-i' src/x.ts\",\n  ]) {\n    const parsed = parseCommandLine(command);\n    const denied =\n      parsed.unparsable ||\n      parsed.commands.some((simple) => readFormProblem(simple.words) !== null);\n    expect(denied, command).toBe(true);\n  }\n});"
+      },
+      "recommendation": "Make the words the guard checks equal to the words Bash passes: decode $'...' (and $\"...\") in parseCommandLine, or treat a word containing $' as unparsable or as a denial for the program-prefix read forms (sed, git grep), and cover the four triggers with tests.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "the model running as a bolt worker (or content that steers its session) issuing Bash calls under the worker permission profile",
+        "gain": "file writes outside the profile and program execution through sed w/e/-i while only the read-only `sed -n` rule is granted"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the installed sed behave as GNU sed 4.x for the triggers (label ends at any isspace char and the stop char is consumed; `#` comment line; `e` runs a program; `w` file opened at compile time)?",
+      "why_unresolved": "The bolt permission profile denied running sed and node in this review, so the triggers were traced through the hook source and GNU sed compile.c behavior, not executed. A non-GNU sed (busybox, BSD) may end labels differently; the ANSI-C differential itself does not depend on the sed implementation."
+    },
+    {
+      "question": "Does the same $'...' differential reach other prefix-allowed read commands whose structural check is in this file (git grep -O) or in the deny rules (find -exec, rg --pre)?",
+      "why_unresolved": "Traced only partially: the deny wildcards `git grep *-O*`, `find *-exec*`, `rg *--pre*` still match because the undecoded word keeps the option text, but encodings such as $'\\x2dO' were not traced against every deny rule."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 1,
+  "finding": "f-d771cfc5ecff",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:189-215",
+      "note": "writeProjectDiscovery reads the whole project file, splices or sets clients.<client> in memory and commits the resulting text; no lock is taken between the read and the write."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:161-177",
+      "note": "commit validates the new text and calls writeAtomic(file, text), replacing the whole file with content derived from the earlier read."
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/fs-atomic.ts:42-56",
+      "note": "writeAtomic writes a per-process temporary file and renames it over the target; it gives atomic replacement only, no mutual exclusion, so the later rename wins."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/write.ts:231-254",
+      "note": "writePersonalAvailability uses the same unlocked read, in-memory merge of available_models/unavailable_models and commit of the personal file."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/discover/discover.ts:202-225",
+      "note": "runDiscovery calls the writers directly with no withLock wrapper and returns DISCOVER_EXIT.OK when no probe failed, so both overlapping runs exit 0."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/discover.ts:37-54",
+      "note": "The CLI entry point calls runDiscovery without any lock; withLock is used elsewhere (vendor/fs-ops.ts, hook/state-update.ts) but nowhere in src/models."
+    },
+    {
+      "ref": "integrations/specsmd/src/models/cli/context.ts:27-28",
+      "note": "Project and personal modes write different files, so the claim's project-versus-personal overlap case does not collide; only same-mode overlaps do."
+    },
+    {
+      "ref": "memory-bank/intents/model-selection/units/model-resolution/stories/model-discovery-command.md:25",
+      "note": "AC-2 requires that other keys of model-selection.yaml are preserved; a lost clients.<other> entry violates that under overlap."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether two overlapping discover runs on the same file can both read the old text before either replaces it, with no lock to serialize them. writeProjectDiscovery (write.ts:189-215) and writePersonalAvailability (write.ts:231-254) do an unlocked read-modify-write ending in writeAtomic's rename (fs-atomic.ts:42-56), and neither runDiscovery (discover.ts:202-225) nor the CLI (cli/discover.ts:37-54) takes a lock, so the later rename drops the other run's clients.<id> entry or availability ids while both exit 0. The defect is real for two project-mode or two personal-mode runs, which breaks AC-2's key preservation under overlap; the project-versus-personal case in the claim does not collide because the modes write different files (context.ts:27-28), and the reported low severity fits a defect that needs concurrent runs."
+}

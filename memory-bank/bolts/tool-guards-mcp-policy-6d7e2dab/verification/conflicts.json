@@ -1,0 +1,106 @@
+{
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "conflicts": [
+    {
+      "created": "2026-11-07T18:35:00Z",
+      "id": "c-913a9e2439b6",
+      "reason": "Locked test template interpolation of numbers violates mandatory lint; equivalent String(...) correction required before green",
+      "ref": "mcp-write-denied#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-11-07T18:35:39Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts"
+        ],
+        "level": "assisted",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/pre-tool-use-mcp.test.ts::MCP policy > denies generated unlisted names for every caller and permission mode"
+    },
+    {
+      "created": "2026-11-07T19:04:12Z",
+      "id": "c-fc355b534c1c",
+      "reason": "The locked settings deep-equality expectation excludes the separate ^mcp__ matcher required by the story and the new policy test, while test/e2e/harness.ts settingsCommand rejects two registrations of the identical pre-tool-use command. Correct the expected settings with the required matcher group and deduplicate identical command strings before enforcing one unique command; preserve all behavior assertions and timeouts.",
+      "ref": "mcp-write-denied#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-11-07T19:05:07Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/test/e2e/settings.test.ts"
+        ],
+        "level": "assisted",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/test/e2e/settings.test.ts::settings file (AC-1, AC-4) > matches design 6.1: events, matchers, commands through $CLAUDE_PROJECT_DIR, timeouts"
+    },
+    {
+      "created": "2026-11-09T12:57:20Z",
+      "id": "c-2dddf5e5e2a1",
+      "reason": "The locked regression requires git stash to be allowed after bolt completion or abortion. The approved unconditional MCP control contract requires recognized tree-wide stash mutations to be denied before the no-active-bolt shortcut because they can replace policy or hook controls; preserving this allowance would contradict that contract.",
+      "ref": "mcp-write-denied#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-11-09T12:58:22Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/hook/pre-tool-use.test.ts"
+        ],
+        "level": "assisted",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/pre-tool-use.test.ts::no active bolt (AC-1, design 9.1.7) > allows everything when the bolt is complete or aborted"
+    },
+    {
+      "created": "2026-11-09T13:02:15Z",
+      "id": "c-5345741179d0",
+      "reason": "The approved unconditional protected-control rule must deny recognized tree-wide git stash without active bolts, but this locked test expects allow for rm -rf src/x.test.ts; git stash. Correct only the combined stash expectation to deny with protected-control reason and retain unrelated removal through a separate rm-only allow regression.",
+      "ref": "mcp-write-denied#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-11-09T13:02:37Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/hook/bash-rules.test.ts"
+        ],
+        "level": "assisted",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/bash-rules.test.ts::no active bolt (AC-5) and unrelated commands > allows everything when no view is active"
+    },
+    {
+      "created": "2026-11-09T13:25:26Z",
+      "id": "c-daa2cca761b5",
+      "reason": "Green-1-1 reproduces a stale unconditional no-bolt allowance: this locked command list includes git stash and requires allow. The approved MCP control contract requires tree-wide stash mutations to deny before the no-active-bolt shortcut because they can replace policy or hook controls; unrelated listed commands must retain their normal behavior.",
+      "ref": "mcp-write-denied#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "recommendation",
+        "as": "test-wrong",
+        "at": "2026-11-09T13:26:30Z",
+        "decided_by": "coordinator",
+        "files": [
+          "integrations/specsmd/src/hook/pre-tool-use.test.ts"
+        ],
+        "level": "assisted",
+        "rule": "single-review.recommendation"
+      },
+      "status": "resolved",
+      "test": "integrations/specsmd/src/hook/pre-tool-use.test.ts::git rules without an active bolt (git-guards wiring) > protected-branch-guard AC-4 regression: commands that are not git rules stay allowed without a bolt"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

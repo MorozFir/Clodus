@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "finding": "f-d19b9409bff3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "note": "AC-3 requires ErrInvalidName and that nothing is read"},
+    {"ref": "internal/wiki/page_test.go:59-65", "note": "every case, including the symlink 'linked', discards the Page and checks only errors.Is(err, ErrInvalidName)"},
+    {"ref": "internal/wiki/page.go:50-53", "note": "the containment check comes before os.ReadFile today; swapping the two would still return ErrInvalidName and pass the test"}
+  ],
+  "rationale": "The claim is that the AC-3 test cannot tell whether the outside file is opened before the request is rejected. page_test.go:59-65 throws away the returned Page and checks only the error kind, and nothing in the test observes whether the symlink target outside the root (lines 52-57) is opened. If os.ReadFile at page.go:53 moved above the HasPrefix check at page.go:50, the test would still pass, so the 'reads nothing' clause of AC-3 has no test behind it; today's code is correct, so low severity fits."
+}

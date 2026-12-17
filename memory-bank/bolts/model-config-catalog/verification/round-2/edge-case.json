@@ -1,0 +1,137 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-config-catalog",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "e2ac46e1f637ad5c8489a745114260c243b778e6",
+  "reviewed_tree": "923019fcf733a0d671957968f1241918d6a89842",
+  "coverage": [
+    { "file": ".specsmd/aidlc/model-catalog.yaml", "verdict": "reviewed", "note": "unchanged since round 1; 29 stage keys, every by_complexity map complete, no model ids" },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.test.ts", "verdict": "reviewed", "note": "unchanged since round 1; call sites match validateCatalogue/loadCatalogue/stageDefault" },
+    { "file": "integrations/specsmd/src/models/catalog/catalogue.ts", "verdict": "reviewed", "note": "unchanged since round 1; entry rule, tier_effort, key pattern and Object.hasOwn lookup in stageDefault re-walked, no unhandled path. Story built-in-stage-catalogue edge cases (key form, by_complexity without high) reach an issue at catalogue.ts:101-106 and catalogue.ts:58-60" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage-findings.test.ts", "verdict": "reviewed", "note": "new repro for f-8023012700e7 reads the real frontmatter; its own line regex (lines 116-117) differs from the production YAML parse (no BOM, no quote handling), acceptable for the current definitions" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.test.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/models/catalog/coverage.ts", "verdict": "reviewed", "note": "unchanged since round 1; missing directories surface as orphans, CRLF headings handled by \\s*$, nested bolt-type files skipped by design. Story catalogue-coverage-check edge case (optional ddd ADR still requires a key) satisfied by coverage.ts:48" },
+    { "file": "integrations/specsmd/src/models/catalog/definition-findings.test.ts", "verdict": "reviewed", "note": "repro tests of round 1 findings; call sites match readDefinitionModel/resolveFromDefinition signatures" },
+    { "file": "integrations/specsmd/src/models/catalog/definition.test.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/models/catalog/definition.ts", "verdict": "reviewed", "note": "round 1 fix re-walked: BOM, YAML scalar forms, inherit, dash prefix and read wrapping now handled. Null for a missing or malformed model value is the documented contract (refuter verdict on f-c9044006b93b, plan D6); the YAML-error branch and the exists/read race are reported" },
+    { "file": "integrations/specsmd/src/models/catalog/no-model-ids.test.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/models/catalog/overlay.test.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/models/catalog/test-helpers.ts", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "integrations/specsmd/src/models/catalog/types.ts", "verdict": "reviewed", "note": "types only" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-client.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-key-form.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-no-high.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/invalid-no-tier.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.claude/agents/aidlc-newrole.md", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.specsmd/aidlc/skills/master/new-skill.md", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/tree-unmapped/.specsmd/aidlc/templates/construction/bolt-types/tdd-verified-construction-bolt.md", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/catalog/valid-minimal.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "integrations/specsmd/testdata/models/discovery-ids.yaml", "verdict": "skipped", "note": "test fixture data" },
+    { "file": "memory-bank/bolts/model-config-catalog/bolt.md", "verdict": "skipped", "note": "bolt state artifact, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-01-plan.md", "verdict": "skipped", "note": "plan read as input, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-02-test-plan.md", "verdict": "skipped", "note": "planning artifact, no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/vc-03-implementation-notes.md", "verdict": "skipped", "note": "read as context (line 59 states that a frontmatter with YAML errors yields no model), no code paths" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/findings.json", "verdict": "skipped", "note": "ledger artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/green-1-1.json", "verdict": "skipped", "note": "gate report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/gates/red-1-1.json", "verdict": "skipped", "note": "gate report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/edge-case.json", "verdict": "skipped", "note": "review report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/functional.json", "verdict": "skipped", "note": "review report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/security.json", "verdict": "skipped", "note": "review report artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/triage/f-617bb7caaaf1.independent.json", "verdict": "skipped", "note": "triage artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/triage/f-8023012700e7.independent.json", "verdict": "skipped", "note": "triage artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/triage/f-c9044006b93b.independent.json", "verdict": "skipped", "note": "triage artifact, read for the refuted null contract" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/round-1/triage/f-f64783aa2d90.independent.json", "verdict": "skipped", "note": "triage artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/state.json", "verdict": "skipped", "note": "loop state artifact" },
+    { "file": "memory-bank/bolts/model-config-catalog/verification/test-lock.json", "verdict": "skipped", "note": "test lock artifact" },
+    { "file": "memory-bank/intents/model-selection/units/model-config/construction-log.md", "verdict": "skipped", "note": "log artifact" },
+    { "file": "vendor/specsmd/UPSTREAM.yaml", "verdict": "reviewed", "note": "one overlay entry added; exercised by overlay.test.ts" }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    { "id": "f-617bb7caaaf1", "state": "resolved", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:56-59 parses the frontmatter with parseDocument (core schema); comments and quoted scalars resolve to the plain value; repro definition-findings.test.ts:25-59" },
+    { "id": "f-8023012700e7", "state": "resolved", "evidence": "integrations/specsmd/src/models/catalog/coverage-findings.test.ts:110-124 reads each .claude/agents/aidlc-*.md frontmatter and compares it with the catalogue; the hard-coded table test at coverage.test.ts:119-124 remains alongside it" },
+    { "id": "f-a03fd44bed5a", "state": "resolved", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:61" },
+    { "id": "f-ae4fcbd7bdec", "state": "resolved", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:62" },
+    { "id": "f-c8e806d2a7b7", "state": "still-present", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:25 still slices ROLE_PREFIX.length without checking the prefix" },
+    { "id": "f-c9044006b93b", "state": "still-present", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:82 still collapses every reason into null (refuted as the documented contract; code unchanged)" },
+    { "id": "f-f40e0f8219e6", "state": "resolved", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:47-55 wraps readFileSync in ModelConfigError with file and cause" },
+    { "id": "f-f64783aa2d90", "state": "resolved", "evidence": "integrations/specsmd/src/models/catalog/definition.ts:17" }
+  ],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "YAML error anywhere in the role frontmatter discards a valid model value",
+      "claim": "readDefinitionModel returns null whenever the frontmatter has any YAML error, even when the `model:` value itself is valid. The hidden error types are an unquoted `: ` inside a description, a duplicate key (rejected because uniqueKeys defaults to true), tab indentation and an unbalanced quote on another key. The previous line scan read the model in all of these cases, while the sibling readers readYaml and FrontmatterDocument.parse raise the YAML error with its position.",
+      "trigger": "`.claude/agents/aidlc-implementer.md` frontmatter `---\\nname: aidlc-implementer\\ndescription: Writes production code. Use when: tests are locked\\nmodel: sonnet\\n---`. parseDocument reports 'Nested mappings are not allowed in compact mappings' for the description line, so document.errors.length > 0 at definition.ts:59, readDefinitionModel returns null, and resolveFromDefinition(catalogue, 'verify.implementer', 'medium', { agentsDir }) returns null. The expected result is 'sonnet', or an error that names the file and line.",
+      "impact": "Before model discovery, the affected verify.* role loses its definition fallback (built-in-stage-catalogue AC-2), and nothing shows that the cause is an unrelated description line, so the developer looks in the wrong place. None of the six current definitions triggers it (no description contains `: ` or ` #`). Severity rises to medium if Claude Code accepts such frontmatter, because the agent then works in the client while the resolver silently loses its model. It stays low if the client rejects the same frontmatter, because the definition is then visibly broken anyway.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 58,
+        "line_end": 59,
+        "symbol": "readDefinitionModel",
+        "snippet": "    document.errors.length === 0 ? document.get(\"model\") : null;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:56-65", "role": "source", "note": "any parse error maps to null before the model value is inspected" },
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:57", "role": "missing-guard", "note": "const problem = document.errors[0]; if (problem !== undefined) { const position = problem.linePos?.[0]; throw new ModelConfigError(file, [{ path: '', message: `yaml: ${problem.code}` }], { cause: problem, line: (position?.line ?? 1) + 1, column: position?.col ?? 1 }); }  // same shape as readYaml at check.ts:210-221" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:210-221", "role": "rule", "note": "readYaml raises ModelConfigError with line and column for a YAML error" },
+        { "ref": "integrations/specsmd/src/shared/frontmatter.ts:117-131", "role": "rule", "note": "the shared frontmatter parser raises FrontmatterError for a YAML error in the header" },
+        { "ref": "memory-bank/standards/coding-standards.md:123", "role": "rule", "note": "**Pattern**: return errors (Go); typed `Error` classes with `cause` (TS)." },
+        { "ref": "memory-bank/bolts/model-config-catalog/vc-03-implementation-notes.md:59", "role": "spec", "note": "implementer decision 'A frontmatter with YAML errors yields no model'; not stated by the stories, plan or design" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "built-in-stage-catalogue#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('yaml error elsewhere in the frontmatter is reported, not a missing model', () => {\n  const dir = mkdtempSync(join(tmpdir(), 'definition-yaml-'));\n  writeFileSync(\n    join(dir, 'aidlc-implementer.md'),\n    '---\\nname: aidlc-implementer\\ndescription: Writes code. Use when: tests are locked\\nmodel: sonnet\\n---\\nBody\\n',\n  );\n  const error = thrown(() => readDefinitionModel(dir, 'verify.implementer'));\n  expect(error).toBeInstanceOf(ModelConfigError);\n  expect((error as ModelConfigError).file).toBe(join(dir, 'aidlc-implementer.md'));\n});"
+      },
+      "recommendation": "Decide between two options. One is to raise a YAML error in an existing definition as ModelConfigError with file, line and cause, as readYaml and FrontmatterDocument.parse do. The other is to keep the null and state it in the readDefinitionModel doc comment and in the story edge cases. Reusing FrontmatterDocument.parse from shared/frontmatter.ts gives the first option, BOM handling and the closing-delimiter rules in one place.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "race-condition",
+      "rule": null,
+      "title": "Definition removed between existsSync and readFileSync raises instead of returning null",
+      "claim": "readDefinitionModel checks existsSync and then reads the file. An ENOENT from a file removed between the two calls reaches the new catch block and becomes ModelConfigError 'cannot read the role definition', while the documented result for a missing file is null.",
+      "trigger": "A checkout or branch switch deletes `.claude/agents/aidlc-test-author.md` after existsSync(file) at definition.ts:43 returned true and before readFileSync at definition.ts:48 runs. The call throws a ModelConfigError with exit code 5 where the documented result is null.",
+      "impact": "A rare, transient configuration error is raised for a state the contract treats as 'no definition model'. It cannot happen in a single CLI run without a concurrent filesystem change.",
+      "location": {
+        "file": "integrations/specsmd/src/models/catalog/definition.ts",
+        "line_start": 43,
+        "line_end": 55,
+        "symbol": "readDefinitionModel",
+        "snippet": "  if (!existsSync(file)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/catalog/definition.ts:49", "role": "missing-guard", "note": "} catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') { return null; } throw new ModelConfigError(...); }  // and drop the existsSync pre-check, as readYaml does at check.ts:194-205" },
+        { "ref": "integrations/specsmd/src/models/config/check.ts:194-205", "role": "rule", "note": "the sibling reader maps ENOENT to 'absent' inside the catch, without an exists pre-check" }
+      ],
+      "severity": "info",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Remove the existsSync pre-check and map ENOENT to null inside the catch block.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does Claude Code load an agent definition whose frontmatter is not strict YAML, for example a description with an unquoted `: `?",
+      "why_unresolved": "The client's frontmatter parser is outside the repository. The answer decides whether the YAML-error finding stays low or becomes medium."
+    },
+    {
+      "question": "How will model-resolution-core report a null from resolveFromDefinition for a verify.* stage?",
+      "why_unresolved": "The reviewed tree has no production caller yet. Design 2.5 states only the exit 3 for stages outside verify."
+    }
+  ]
+}

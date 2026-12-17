@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-edecbaeb2f26",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/pending-question-notification.md:38-40",
+      "note": "AC-7 requires exit 5 naming notify.command 'When the level or settings are resolved'"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:117",
+      "note": "answer resolves the level with resolveLevel and never calls readNotifySettings"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/level.ts:391-399",
+      "note": "resolveLevel delegates the project file check to resolveProjectLevel/readProjectFile"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/level.ts:292-297",
+      "note": "the level resolver only checks that notify is a mapping; notify.command is not inspected"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/inbox.ts:305-306",
+      "note": "only inbox calls readNotifySettings after resolveLevel"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/notify.ts:108-118",
+      "note": "notify.command validation (checkCommand) lives only in readNotifySettings"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any command other than inbox validates notify.command when it resolves the level, as the literal wording of AC-7 asks. answer.ts:117 calls resolveLevel, whose project check at level.ts:292-297 only requires notify to be a mapping, while checkCommand is reached only through readNotifySettings, called solely at inbox.ts:306. So an invalid notify.command lets answer exit 0 while inbox exits 5, which is the divergence the finding reports between the two readings of the criterion, and low severity with a decision request fits."
+}

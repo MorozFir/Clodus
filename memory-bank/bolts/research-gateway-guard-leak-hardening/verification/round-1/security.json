@@ -1,0 +1,86 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-guard-leak-hardening",
+  "round": 1,
+  "role": "security",
+  "base_commit": "e4e4da5daec2b064a4808b08d6b2154ee68288b7",
+  "reviewed_tree": "79e078b40f45615bcd3d5aaf1678974c16359393",
+  "coverage": [
+    {
+      "file": "internal/research/guard/guard.go",
+      "verdict": "candidate",
+      "note": "Read in full with fragments.go (Index.Find, refresh, GitSource.List), router.go rejectionReason and tools/service.go fetch error path. Fragment scan now covers Library and Version; scanSecret is shared by CheckQuery and CheckFetch; FailureReason is the only path that reaches Failure.Reason and the fetch tool error, so neutralisation cannot be bypassed through Error(). Index.Find skips fields shorter than the fragment minimum before locking, so scan cost stays bounded. One low finding (newline and bidi characters pass the neutraliser)."
+    },
+    {
+      "file": "internal/research/guard/leak_hardening_test.go",
+      "verdict": "no-sink",
+      "note": "Test file; excluded as test-only code."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "log-injection",
+      "rule": "CWE-117",
+      "title": "Control-character neutraliser keeps newline and leaves bidi/line-separator runes in tracked file names",
+      "claim": "A tracked file name containing a newline, U+2028/U+2029 or bidirectional override runes reaches the rejection reason, stderr and the fetch tool error unchanged.",
+      "trigger": "The author of a cloned repository commits a file named with an embedded newline (or U+202E) and with content that a user query later matches by 80+ characters; the reason `code-fragment:<path>` is then printed to stderr and returned to the client with the forged line or reordered text intact.",
+      "impact": "The repository author can forge an additional log or answer line (for example a fake provider status) or visually disguise the path in terminal output. No code execution; terminal escape sequences are neutralised. Severity stays low because the effect is cosmetic deception and the plan keeps newline and tab deliberately.",
+      "location": {
+        "file": "internal/research/guard/guard.go",
+        "line_start": 63,
+        "line_end": 63,
+        "symbol": "neutraliseControl",
+        "snippet": "if r < 0x20 && r != '\\n' && r != '\\t' || r == 0x7f || r >= 0x80 && r <= 0x9f {"
+      },
+      "evidence": [
+        {
+          "ref": "internal/research/guard/fragments.go:76",
+          "role": "source",
+          "note": "File names come from git ls-files -z, chosen by the repository author, split only on NUL."
+        },
+        {
+          "ref": "internal/research/guard/guard.go:131",
+          "role": "source",
+          "note": "Violation Detail is the raw path."
+        },
+        {
+          "ref": "internal/research/router/router.go:269",
+          "role": "sink",
+          "note": "FailureReason output becomes Failure.Reason and is joined into AllFailedError text printed to stderr."
+        },
+        {
+          "ref": "internal/research/guard/guard.go:63",
+          "role": "missing-guard",
+          "note": "Newline, tab, U+2028, U+2029 and U+202A-U+202E, U+2066-U+2069 are not mapped."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "leak-hardening#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "v := &Violation{Reason: ReasonCodeFragment, Detail: \"a\\nguard: fake-line\\u202e.txt\"}; require.NotContains(t, v.FailureReason(), \"\\n\") // currently fails"
+      },
+      "recommendation": "Neutralise newline and Unicode format/line-separator runes in a path detail as well (or quote the path), keeping the path readable.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "author of a cloned repository (controls tracked file names)",
+        "gain": "inject forged lines or reordered text into stderr logs and tool error answers of the user running the gateway"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does any provider place Library or Version into a URL path or query after additional decoding, so that percent-encoded repository code would be decoded on the wire?",
+      "why_unresolved": "The fragment scan runs on the raw field only (not on percent-decoded spellings); provider request builders were not traced in this review."
+    },
+    {
+      "question": "Can a secret or code fragment be split across Text, Library and Version so that no single field matches?",
+      "why_unresolved": "Scans are per field by design; whether providers concatenate the fields into one outbound string was not traced."
+    }
+  ]
+}

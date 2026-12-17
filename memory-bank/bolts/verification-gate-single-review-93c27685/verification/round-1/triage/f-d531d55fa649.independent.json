@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-d531d55fa649",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:150-159",
+      "note": "In a fix pass `required` is the stored selection as is (`fixPass ??`), with no status filter; every id without a repro test is a problem."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:160-170",
+      "note": "A repro test of a selected finding that is no longer OPEN is reported as 'not an OPEN finding of the ledger', so neither choice passes."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:287-298",
+      "note": "runRed passes fixPassSelection(state) unfiltered and any problem fails the red gate."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:54-59",
+      "note": "fixPassSelection returns the stored ids of the round unchanged."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:171-177",
+      "note": "escalate is allowed in every non-final phase other than awaiting-human, including extending-tests."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:255",
+      "note": "The escalation records resume_phase = current phase (extending-tests)."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:394",
+      "note": "finding accept runs in awaiting-human and sets the selected finding to ACCEPTED (ledger.ts accept) without touching selected_for_fix."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:351-356",
+      "note": "resume returns to escalation.resume_phase, i.e. extending-tests, with the same selection."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:532-540",
+      "note": "lock in extending-tests refuses without a passing red --findings or a pending amendment."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/single-review-enforcement.md:24",
+      "note": "AC-3 requires that the fix pass runs repro test, implementation and green gate to completion."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether red --findings in a fix pass still requires a repro test for a selected finding that was accepted after an escalation inside the pass. applyFindingTests uses the stored selection unfiltered as the required set (commands-gates.ts:150-159) yet rejects a repro test of any non-OPEN finding (160-170), and escalate, finding accept and resume (commands-control.ts:171-177, 394, 351-356; context.ts:255) lead from extending-tests to exactly that state with the selection unchanged. The red gate therefore cannot pass and lock refuses (commands-gates.ts:532-540), so the fix pass of AC-3 cannot complete; the fixPass parameter is new against base_commit, whose required set came only from OPEN work sets, and medium fits a trigger that needs an in-pass escalation plus a changed decision."
+}

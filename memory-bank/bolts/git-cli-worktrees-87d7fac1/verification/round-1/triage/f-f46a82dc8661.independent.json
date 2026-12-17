@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-worktrees-87d7fac1",
+  "round": 1,
+  "finding": "f-f46a82dc8661",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/common.ts:15-27",
+      "note": "root is git rev-parse --show-toplevel of the current cwd, i.e. the current work tree"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:290-293",
+      "note": "bolt.md (intent, unit, git block, requires_bolts) is read from the current work tree, not from refs/heads/<topic>"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:358-370",
+      "note": "worktree is created with base topic and the git block is written to bolt.md inside it, with no check that the topic tip contains the file"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/git-state.ts:60-67",
+      "note": "a missing bolt.md is created from an empty frontmatter holding only the git block"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-worktrees-87d7fac1/vc-01-plan.md:198-204",
+      "note": "plan decision: the record is read at the topic tip, and already-started detection uses bolt.md at the topic tip"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether bolt start reads bolt.md from the current work tree while writing the git block into a worktree created from the topic tip. start.ts:290-293 reads bolt.md under root from common.ts:15-27 (the current checkout), start.ts:360-362 writes into the new worktree based on topic with no containment check, and git-state.ts:62-65 fabricates a frontmatter holding only the git block when the topic tip lacks the file. Run from an unintegrated inception worktree, the bolt worktree receives a stub bolt.md, and the already-started check reads the current tree's record contrary to plan lines 198-204, so the defect holds as stated at medium."
+}

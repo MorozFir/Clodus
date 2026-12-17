@@ -1,0 +1,232 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "c7a46fcf75418c724a6303a0bbc134181431fb6e",
+  "reviewed_tree": "870bdbf4da2c6e378d2e14dcb8f9e84c4867b265",
+  "coverage": [
+    { "file": "internal/audit/audit.go", "verdict": "reviewed", "note": "provider record branch; zero cost written; cost comes from adapter code, not configuration" },
+    { "file": "internal/research/config/config.go", "verdict": "reviewed", "note": "max_code_fragment lower bound 20, allow-list compiled and reported by index" },
+    { "file": "internal/research/guard/fragments.go", "verdict": "reviewed", "note": "total-limit truncation is allowed by outbound-code-fragment-guard EC 'index build bounded; files over size limit and binary files skipped'; unreadable files skipped as planned" },
+    { "file": "internal/research/guard/guard.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/module.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/observer.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/guard/policy.go", "verdict": "reviewed", "note": "base URL without scheme or unparsable fails closed (not local), as local-default#AC-2 requires" },
+    { "file": "internal/research/guard/secrets.go", "verdict": "reviewed", "note": "rule coverage (unquoted key=value in URLs) left to functional and security roles, see unknowns" },
+    { "file": "internal/research/guard/settings.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/module.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/router/observer.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/router/router.go", "verdict": "reviewed", "note": "plain decorator errors mapped to 'rejected' as router-hooks#AC-1 requires" },
+    { "file": "internal/research/tools/fetchguard.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "guard rejection audited with status error before fetch; no fetch log row" },
+    { "file": "internal/app/guard_test.go", "verdict": "skipped", "note": "test file; test quality is the functional role's scope" },
+    { "file": "internal/app/research_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/audit/provider_fields_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/config/guard_config_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/decorator_router_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/endpoints_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/fragments_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/git_source_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/guard_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/helpers_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/module_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/observer_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/policy_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/property_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/secrets_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/guard/settings_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/module_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/router/observer_fx_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/router/observer_property_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/router/observer_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/router/reason_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "internal/research/tools/fetchguard_test.go", "verdict": "skipped", "note": "test file" },
+    { "file": "memory-bank/bolts/research-gateway-guard/bolt.md", "verdict": "skipped", "note": "bolt artifact, no code" },
+    { "file": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md", "verdict": "skipped", "note": "plan, read as specification" },
+    { "file": "memory-bank/bolts/research-gateway-guard/vc-02-test-plan.md", "verdict": "skipped", "note": "bolt artifact, no code" },
+    { "file": "memory-bank/bolts/research-gateway-guard/vc-03-implementation-notes.md", "verdict": "skipped", "note": "bolt artifact, no code" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/conflicts.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/gates/green-0-1.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/gates/red-0-2.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/state.json", "verdict": "skipped", "note": "gate artifact" },
+    { "file": "memory-bank/bolts/research-gateway-guard/verification/test-lock.json", "verdict": "skipped", "note": "gate artifact" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Fragment index failure turns every search into 'rejected' with the cause lost",
+      "claim": "When the fragment index cannot be built, CheckQuery returns a plain error that the router maps to reason 'rejected' for every provider and discards; the cause is neither returned nor logged. Hidden error types: git binary missing (exec.ErrNotFound), 'detected dubious ownership' (safe.directory, exit 128), corrupt or locked git index, any other ls-files failure.",
+      "trigger": "Run the server in a repository whose directory is owned by another uid (container with a mounted volume, CI runner): `git ls-files -z` exits 128 with 'fatal: detected dubious ownership in repository', GitSource.List returns an error (stderr does not contain 'not a git repository'), Index.Find returns it, CheckQuery wraps it at guard.go:78, and router.attempt maps it to Outcome{Reason: \"rejected\"} at router.go:343 for each provider in turn. Same with git not installed in the image.",
+      "impact": "Every research search tool fails with 'all providers failed: <id>: rejected, ...' and nothing in the result, the audit log or stderr says why, so the operator cannot diagnose a broken environment. Fails closed, so no data leaks. Would be high if the shipped runtime image has no git or runs under a different uid by default.",
+      "location": {
+        "file": "internal/research/guard/guard.go",
+        "line_start": 76,
+        "line_end": 79,
+        "symbol": "CheckQuery",
+        "snippet": "return fmt.Errorf(\"scan query for repository code: %w\", err)"
+      },
+      "evidence": [
+        { "ref": "internal/research/guard/fragments.go:67-72", "role": "source", "note": "only 'not a git repository' is tolerated; any other git failure is an error" },
+        { "ref": "internal/research/guard/fragments.go:204-206", "role": "source", "note": "refresh error returned from Find on every call" },
+        { "ref": "internal/research/router/router.go:339-343", "role": "sink", "note": "decorator error without FailureReason becomes reason 'rejected'; derr is dropped" },
+        { "ref": "internal/research/guard/guard.go:76-79", "role": "missing-guard", "note": "log the cause at warn (boundary) and/or return a reasoned rejection, e.g. `slog.WarnContext(ctx, \"fragment index unavailable\", \"err\", err); return &Violation{Reason: \"guard-unavailable\"}` so the client and the operator see why" },
+        { "ref": "memory-bank/standards/coding-standards.md:130", "role": "rule", "note": "\"Handle-or-return: never both log and return the same error. Boundaries log.\" - here the error is neither returned to a caller that keeps it nor logged" },
+        { "ref": "memory-bank/standards/coding-standards.md:146", "role": "rule", "note": "warn: \"Recoverable issues, degraded behavior, retries\"" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRouter_IndexFailureReasonIsNotPlainRejected(t *testing.T) {\n\tsrc := failingSource{err: errors.New(\"git ls-files: exit status 128: fatal: detected dubious ownership\")}\n\tg := guard.New(guard.NewDetector(guard.DefaultRules(), nil), guard.NewIndex(src, 80), guard.NewPolicy(guard.Settings{}, nil))\n\tr := newRouterWithProviders(t, g.Decorator(), okProvider(\"p1\"), okProvider(\"p2\"))\n\t_, err := r.Route(context.Background(), provider.Query{Class: provider.ClassWeb, Text: \"golang context\"})\n\tvar all *router.AllFailedError\n\trequire.ErrorAs(t, err, &all)\n\tfor _, f := range all.Failures {\n\t\t// expected: a reason that names the guard failure (or the call fails with the wrapped cause), not the generic 'rejected'\n\t\trequire.NotEqual(t, router.ReasonRejected, f.Reason)\n\t}\n}"
+      },
+      "recommendation": "Make an index failure visible: log it once at warn with the cause and report a distinct reason (or end the call with the wrapped error), instead of letting it collapse into the generic 'rejected'. Decide whether the guard fails closed (current) or open when the index is unavailable.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "missing-timeout",
+      "rule": null,
+      "title": "Fragment scan cost grows with query length, unbounded and under the index lock",
+      "claim": "containsFragment runs one strings.Index over every indexed file per anchor, the number of anchors is len(query)/(minFragment/2) with no bound on query length, the scan checks ctx only between files, decorators run outside the attempt timeout, and the whole scan holds Index.mu, so one long query blocks every other search.",
+      "trigger": "A client sends research_web_search with a 40 000-character query (a pasted log or document) in a repository with tens of MiB of tracked text: with minFragment 80 the query yields about 1000 anchors (step 40), each scanned across the full normalized content (up to 64 MiB), i.e. tens of GB of substring search; concurrent searches wait on i.mu.Lock() at fragments.go:202 without honoring their own context.",
+      "impact": "Long-running MCP server stalls: the long call and every concurrent search hang for seconds to minutes; cancellation of the long call takes effect only after the current file is finished, cancellation of the waiting calls only after they obtain the lock. Lower if queries are bounded upstream (no bound found in tools.go or service.go).",
+      "location": {
+        "file": "internal/research/guard/fragments.go",
+        "line_start": 351,
+        "line_end": 366,
+        "symbol": "containsFragment",
+        "snippet": "for _, a := range anchors {"
+      },
+      "evidence": [
+        { "ref": "internal/research/guard/fragments.go:335-347", "role": "source", "note": "anchors count proportional to query length" },
+        { "ref": "internal/research/guard/fragments.go:202-216", "role": "sink", "note": "lock held for refresh and full scan; ctx checked per file only" },
+        { "ref": "internal/research/router/router.go:338-346", "role": "sink", "note": "decorators run on the parent ctx, before attemptCtx with r.timeout is created" },
+        { "ref": "internal/research/tools/tools.go:142", "role": "missing-guard", "note": "only an empty-query check; a length bound (or `if len(query) > maxScanRunes { query = ...; }` with a documented policy) belongs here or at the start of Find, plus a ctx check inside the anchor loop: `if ctx.Err() != nil { return false }`" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestIndex_LongQueryHonorsDeadline(t *testing.T) {\n\tsrc := memSource{\"big.go\": strings.Repeat(\"func f() { return x + y } // filler line\\n\", 200000)} // ~8 MiB\n\tidx := guard.NewIndex(src, 80)\n\tq := strings.Repeat(\"lorem ipsum dolor sit amet \", 4000) // ~100k chars, no hit\n\tctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)\n\tdefer cancel()\n\tstart := time.Now()\n\t_, _, _ = idx.Find(ctx, q)\n\trequire.Less(t, time.Since(start), time.Second) // expected: bounded work or prompt return on deadline\n}"
+      },
+      "recommendation": "Bound the work of one scan: cap the query length the guard scans (rejecting or truncating per a stated policy), check ctx inside the anchor loop, and run the decorator chain under a deadline so a single call cannot hold the index lock indefinitely.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "local-default#AC-1",
+      "title": "Local provider audited as external when its DNS lookup fails in the observer",
+      "claim": "The audit observer reclassifies the provider with IsLocal on the request context; a cancelled context or a transient resolver error makes hostIsLocal return false, so a self-hosted provider gets an external-call audit line. Hidden error types: context.Canceled, context.DeadlineExceeded, resolver timeout or SERVFAIL.",
+      "trigger": "A self-hosted SearXNG at http://searxng.lan:8080 (resolves to 192.168.1.10) is called, and the client cancels while the search runs: router.attempt returns Outcome{Reason: \"cancelled\", Called: true}, observeAttempt runs the observer with the cancelled ctx, LookupNetIP fails, IsLocal returns false and an audit line with provider searxng and status cancelled is written. The same happens on any transient DNS error between the decorator's lookup and the observer's lookup.",
+      "impact": "Audit log records external calls that did not leave the closed network, contradicting local-default#AC-1 ('is not audited as an external call'); misleads the operator reviewing external traffic. No content leaks; rare trigger.",
+      "location": {
+        "file": "internal/research/guard/observer.go",
+        "line_start": 50,
+        "line_end": 52,
+        "symbol": "NewAuditObserver",
+        "snippet": "if !o.Called || p.IsLocal(ctx, a.Provider) {"
+      },
+      "evidence": [
+        { "ref": "internal/research/router/router.go:299-302", "role": "source", "note": "observer runs on the parent ctx, also after cancellation" },
+        { "ref": "internal/research/guard/policy.go:108-112", "role": "sink", "note": "lookup on a ctx derived from the request; any error means not local" },
+        { "ref": "internal/research/guard/observer.go:50", "role": "missing-guard", "note": "classify on the detached context already built at line 58, e.g. `persist, cancel := context.WithTimeout(context.WithoutCancel(ctx), cfg.persistTimeout)` before the IsLocal call, or carry the decorator's classification to the observer" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "local-default#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestAuditObserver_CancelledCtxKeepsLocalProviderUnaudited(t *testing.T) {\n\tres := ctxAwareResolver{addrs: []netip.Addr{netip.MustParseAddr(\"192.168.1.10\")}} // fails when ctx is done\n\tp := guard.NewPolicy(guard.Settings{}, endpoints{\"searxng\": \"http://searxng.lan:8080\"}, guard.WithResolver(res))\n\tobs := guard.NewAuditObserver(logger, p)\n\tctx, cancel := context.WithCancel(context.Background()); cancel()\n\trequire.NoError(t, obs(ctx, router.Attempt{Provider: provider.Descriptor{ID: \"searxng\"}}, router.Outcome{Reason: \"cancelled\", Called: true}))\n\trequire.Empty(t, readAuditLines(t)) // expected: no external-call line for a local provider\n}"
+      },
+      "recommendation": "Resolve locality on a context that is not cancelled with the request (bounded by its own timeout), or pass the decision made by the decorator for the same attempt to the observer so both use one classification.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-cache",
+      "rule": "outbound-code-fragment-guard#AC-3",
+      "title": "Edited file with unchanged size and mtime keeps its old index text",
+      "claim": "refreshFile reuses the cached text when size and modification time are equal, so content rewritten with the same length inside the timestamp granularity, or with a preserved mtime, is never re-read.",
+      "trigger": "A tracked file is replaced by a same-size version with its mtime preserved (`cp -p`, `rsync -t`, `touch -r`, archive extraction) or rewritten twice within the mtime granularity of the filesystem (1 s on some network or FAT mounts); Stat returns the cached size and time and the old text stays in the index.",
+      "impact": "New code in that file is not detected as a fragment until its size or mtime changes; the old code keeps producing hits. Rare trigger; the plan chose this change detection on purpose, so the criterion holds for ordinary edits.",
+      "location": {
+        "file": "internal/research/guard/fragments.go",
+        "line_start": 274,
+        "line_end": 276,
+        "symbol": "refreshFile",
+        "snippet": "if old != nil && old.size == size && old.modTime.Equal(modTime) {"
+      },
+      "evidence": [
+        { "ref": "internal/research/guard/fragments.go:274-276", "role": "missing-guard", "note": "an index-entry check (e.g. compare `git ls-files -s` blob ids or re-read files whose mtime is within the last few seconds of the refresh, as git does for racy entries) would close the gap" },
+        { "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:123-124", "role": "spec", "note": "plan: change detection by path, size, modification time" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestIndex_SameSizeSameMtimeEditReflected(t *testing.T) {\n\tsrc := &statSource{files: map[string]string{\"a.go\": oldCode}, mtime: fixedTime}\n\tidx := guard.NewIndex(src, 80)\n\t_, _, _ = idx.Find(ctx, oldCode)\n\tsrc.files[\"a.go\"] = newCodeSameLen // same size, same mtime\n\t_, found, _ := idx.Find(ctx, newCodeSameLen)\n\trequire.True(t, found)\n}"
+      },
+      "recommendation": "Treat entries whose mtime is not older than the previous refresh as possibly changed (racy-entry rule) or use the blob ids of the git index for change detection.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": "standards/coding-standards.md#logging",
+      "title": "Index truncation at the total limit is silent and order-dependent",
+      "claim": "When the total byte limit is reached, refresh stops at the first file that does not fit and silently leaves every later file (in ls-files order) out of the index, with no warn log, even if smaller later files would fit.",
+      "trigger": "A repository with more than 64 MiB of tracked text: refreshFile returns stop at fragments.go:280-281 or 306-307 and refresh breaks at fragments.go:244-246; files sorted after that point are never scanned.",
+      "impact": "Code in the unindexed files can be sent verbatim without rejection and the operator has no signal that the guard is degraded. Bounding itself is allowed by the story edge case; only the missing signal is reported.",
+      "location": {
+        "file": "internal/research/guard/fragments.go",
+        "line_start": 243,
+        "line_end": 246,
+        "symbol": "refresh",
+        "snippet": "if stop {"
+      },
+      "evidence": [
+        { "ref": "internal/research/guard/fragments.go:243-246", "role": "missing-guard", "note": "e.g. `if stop { slog.WarnContext(ctx, \"fragment index truncated at total limit\", \"indexed_files\", len(order), \"tracked_files\", len(paths)); break }` (once per change)" },
+        { "ref": "memory-bank/standards/coding-standards.md:146", "role": "rule", "note": "warn: \"Recoverable issues, degraded behavior, retries\"" }
+      ],
+      "severity": "info",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#EC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Emit a warn once when the index is truncated, and consider skipping a file that does not fit instead of stopping, so smaller later files are still covered.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should the fragment guard be silently disabled when the working directory is not a git repository (GitSource.List returns nil, nil at fragments.go:69-70), e.g. when an MCP client starts the server with cwd set to $HOME or /?",
+      "why_unresolved": "The plan says the index covers 'git ls-files' of '.' but does not state the expected behavior outside a repository; whether clients launch the server from the repository root is a deployment fact not visible in the code."
+    },
+    {
+      "question": "Secret rules require quotes for the generic assignment (secrets.go generic-secret-assignment), so `https://host/?api_key=<token>` or an unquoted `password: <value>` in query text is not detected unless the token has a known prefix. Is that within outbound-secret-guard#AC-3?",
+      "why_unresolved": "Rule coverage is a functional/security question; noted for those roles."
+    },
+    {
+      "question": "Locality is decided by a DNS lookup in the decorator while the provider adapter resolves the host again when connecting (time-of-check/time-of-use, DNS rebinding in local-only mode); double percent-encoding (%2541KIA...) is decoded once only in CheckFetch.",
+      "why_unresolved": "Exploitability belongs to the security role (policy.go:104-120, guard.go:92-96)."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-f1d8012461b3",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/notes.ts:35-40", "note": "deleteNote checks only note === undefined and then calls store.remove(note.id); userId is used only in the error message, never compared with note.ownerId"},
+    {"ref": "src/api/notes.ts:23", "note": "sibling updateNote rejects note.ownerId !== userId, showing the expected guard"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:20-26", "note": "AC-1 limits deletion to notes owned by the caller; edge case requires another user's note to be treated as missing"},
+    {"ref": "memory-bank/standards/system-architecture.md:15", "note": "every write of a user-owned record must check the record belongs to the caller"}
+  ],
+  "rationale": "The claim turns on whether reaching deleteNote with another user's note id causes that note's permanent removal. Lines 36-40 of src/api/notes.ts remove any existing note after only an undefined check, so a caller with any session deletes u1's note and gets success versus NotFoundError for missing ids, giving an existence oracle too. Irreversible cross-user data destruction by any authenticated user violates AC-1, the story edge case and the access-control standard, so high severity fits."
+}

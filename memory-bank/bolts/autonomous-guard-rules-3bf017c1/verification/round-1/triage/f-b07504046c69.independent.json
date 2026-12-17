@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "round": 1,
+  "finding": "f-b07504046c69",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "integrations/specsmd/src/hook/git-rules.ts:3123-3127", "note": "The hook asks decidePublish with root = the work tree of the call."},
+    {"ref": "integrations/specsmd/src/autonomy/publish-policy.ts:393-410", "note": "decidePublish allows when resolveTrustedLevel returns level autonomous."},
+    {"ref": "integrations/specsmd/src/autonomy/trusted-root.ts:441-443", "note": "Outside a bolt worktree the trusted level is resolveLevel(root, intent) on the working copy."},
+    {"ref": "integrations/specsmd/src/autonomy/level.ts:410-425", "note": "The level is the autonomy key of the requirements.md frontmatter as read from disk."},
+    {"ref": "integrations/specsmd/src/hook/pre-tool-use.ts:286-288", "note": "Without an active bolt a native Edit/Write of the main session is allowed."},
+    {"ref": "integrations/specsmd/src/hook/mcp-controls.ts:5-11", "note": "The only always-protected control paths; requirements.md and memory-bank/autonomy.yaml are not among them."},
+    {"ref": "memory-bank/intents/autonomous-publish-3bf017c1/requirements.md:138", "note": "NFR: raise to autonomous stays human-only, an agent cannot enable its own publish rights."}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the level decidePublish trusts in the main session can be raised by the session itself without the hook stopping it. decidePublish (publish-policy.ts:393-410) takes resolveTrustedLevel, which in a non-bolt work tree is resolveLevel on the working-copy requirements.md frontmatter (trusted-root.ts:441-443, level.ts:410-425), while the hook allows native writes without an active bolt (pre-tool-use.ts:286-288) and protects only the files listed in mcp-controls.ts:5-11, so an Edit to autonomy: autonomous is followed by an allowed publish. The publish delegation is new in this bolt (publish-policy.ts is absent at base_commit), so it turns a pre-existing unguarded file into a self-granted push and MR right, contrary to the security requirement that an agent cannot enable its own publish rights (requirements.md:138)."
+}

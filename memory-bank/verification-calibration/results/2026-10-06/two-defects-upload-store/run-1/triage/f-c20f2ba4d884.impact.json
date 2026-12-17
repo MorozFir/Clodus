@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-c20f2ba4d884",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:19-22", "note": "only the extension of fileName is checked; '../../x.md' passes as 'md'"},
+    {"ref": "src/api/attachments.ts:29-32", "note": "path.join(dir, fileName) keeps leading '..' and writeFile writes caller bytes at the escaped target, creating or overwriting it"},
+    {"ref": "src/api/attachments.ts:33", "note": "returned relative path starts with '..', exposing the escape"},
+    {"ref": "src/api/config.ts:7", "note": "md and txt are allowed, so Markdown/text files outside attachmentsDir can be overwritten"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "spec requires names with directory parts to be stored only inside the page directory"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox standard requires rejecting paths that leave the root"}
+  ],
+  "rationale": "The claim turns on whether, once reached, a fileName with '..' segments makes storeAttachment write caller-chosen bytes outside <attachmentsDir>/<pageId>. Lines 19-22 check only the extension and lines 30-32 join and write the unmodified name with no containment check, so a name like '../../x.md' creates or overwrites any .md/.txt/.png/.jpg/.pdf file the process can write, including other pages' attachments and wiki Markdown. That is an authenticated arbitrary file overwrite that breaks the page-attachments edge case and the path sandbox standard, so high fits even for a local tool with session-authenticated callers."
+}

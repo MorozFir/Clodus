@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-80f04556763f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:210-214",
+      "note": "without --recommendation, readRecommendation returns false and approverOf runs before the lock and before the snapshot is loaded"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:421-428",
+      "note": "approverOf calls cmd.requireString(\"approved-by\") when recommendation is false"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/cli.ts:272-276",
+      "note": "requireString throws UsageError 'missing required option --approved-by'"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:221-233",
+      "note": "isSingleRound refusal is only reached inside locked() after loadState"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:57-68",
+      "note": "budget requires --reason and --approved-by before the isSingleRound refusal at line 66-67"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/gate-cli.ts:61-66",
+      "note": "--approved-by is not required at parse level, so the handler order decides which error is shown"
+    },
+    {
+      "ref": "memory-bank/bolts/verification-gate-single-review-93c27685/vc-03-implementation-notes.md:104-107",
+      "note": "the stated design is that the named single-round refusals come before a missing approver"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/single-review-enforcement.md:23",
+      "note": "AC-2: resume --fix, --extra-round or a budget raise is refused with a named reason and writes nothing"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a rule-version-2 bolt invoked with resume --extra-round, resume --fix or budget and no --approved-by reaches the isSingleRound refusal before the approver check. In runResume, approverOf (requireString(\"approved-by\")) runs at commands-control.ts:214 outside the lock, while the single-round refusal sits at lines 225-233 after loadState; runBudget reads --approved-by at commands-budget.ts:58-61 before the refusal at lines 66-67, and the CLI no longer marks the option required. Such a call therefore fails with 'missing required option --approved-by' instead of the named single-round reason, which contradicts the refusal order stated in the implementation notes; nothing is written, so the harm is only a misleading message and low fits."
+}

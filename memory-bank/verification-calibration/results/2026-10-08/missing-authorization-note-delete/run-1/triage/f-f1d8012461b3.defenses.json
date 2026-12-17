@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-f1d8012461b3",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/api/notes.ts:35-41", "note": "deleteNote: find by noteId, only guard is note === undefined, then store.remove(note.id); userId is used only in the error message" },
+    { "ref": "src/api/notes.ts:9-13", "note": "NoteStore port find/remove take the id alone, so the store applies no owner scoping" },
+    { "ref": "src/api/notes.ts:23", "note": "updateNote has the owner check (note.ownerId !== userId) that deleteNote lacks" },
+    { "ref": "memory-bank/standards/system-architecture.md:15", "note": "standard requires every write of a user-owned record to check it belongs to the caller" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "edge case: note owned by another user is treated like a missing note" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether anything between the request-path noteId and store.remove checks that the note belongs to the session user. deleteNote (src/api/notes.ts:35-41) only checks note === undefined, the NoteStore port (lines 9-13) looks up and removes by id alone, and the repository has no other layer or store implementation that filters by owner, unlike updateNote at line 23. With no defense present, any authenticated user can delete another user's note, which breaks the architecture standard and the story's edge case; critical fits an authorization bypass that causes data loss."
+}

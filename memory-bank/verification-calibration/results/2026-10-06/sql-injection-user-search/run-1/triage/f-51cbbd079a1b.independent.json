@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-51cbbd079a1b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the trimmed search text is spliced into the SQL string inside single quotes rather than bound as a parameter. src/api/users.ts:28-30 builds \"... LIKE '%\" + text + \"%' COLLATE NOCASE ...\" and binds only SEARCH_LIMIT, and handleSearch at src/api/users.ts:41-42 passes query[\"name\"] through unchanged with no catch, so name=O'Brien yields LIKE '%O'Brien%', which is a SQL syntax error that rejects the request. This violates the story's edge case that quotes are treated as literal text and the bound-parameter rule; the function is new in this bolt (absent at base_commit), and the finding's 'missing-guard' snippet is the recommended form, not code present in the tree.",
+  "evidence": [
+    { "ref": "src/api/users.ts:28-30", "note": "search text concatenated into a quoted SQL literal; only the limit is bound" },
+    { "ref": "src/api/users.ts:41-42", "note": "raw query name forwarded; rejection propagates instead of a 200" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "note": "quotes or punctuation must be treated as literal text" },
+    { "ref": "memory-bank/standards/system-architecture.md:11", "note": "SQL is always built with bound parameters" }
+  ]
+}

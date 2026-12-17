@@ -1,0 +1,979 @@
+{
+  "bolt": "research-gateway-keyless-providers",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "1d04db0256547400e34465f429f9330078d7c475bf33989ccaaa29298b8a83ad",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4c31d3f175a0",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:54:50Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-1d04db025654",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "Readings: (a) the embedded defaults.yaml equals the report order (implemented and tested); (b) the config file produced by an installer from the defaults equals the report order (no consumer of config.DefaultsYAML exists in the repository).",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "order asserted on the embedded file only",
+            "ref": "internal/research/config/defaults_test.go:37",
+            "role": "test"
+          },
+          {
+            "note": "plan states installer wiring belongs to research-installer-setup",
+            "ref": "memory-bank/bolts/research-gateway-keyless-providers/vc-01-plan.md:23",
+            "role": "spec"
+          }
+        ],
+        "impact": "Both readings agree today; they diverge if the generator, which belongs to another bolt, merges or reorders the list. Verdict compliant under reading (a).",
+        "location": {
+          "file": "internal/research/config/embed.go",
+          "line_end": 9,
+          "line_start": 9,
+          "snippet": "var DefaultsYAML []byte",
+          "symbol": "DefaultsYAML"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner confirms that reading (a) closes AC-3 and that the generator test lives in research-installer-setup.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "keyless-baseline-providers#AC-3",
+        "severity": "info",
+        "spec_ref": "keyless-baseline-providers#AC-3",
+        "title": "'default config, when generated' has no generator in this bolt",
+        "trigger": "grep for DefaultsYAML finds only embed.go and defaults_test.go; nothing writes or merges the defaults into a generated config."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Reading (a) closes AC-3; generator test belongs to research-installer-setup",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "21905e4aab0eac5f42477ce89c731351f67a5c8be82ab49b8dd78ea7f2f427df",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "b93495c55d72",
+      "history": [
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:02:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-21905e4aab0e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "A key with a trailing newline or only whitespace reaches the Authorization header as is, so every context7 call fails with a transport error, while github-search trims its token.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "key from Resolve is used without TrimSpace",
+            "ref": "internal/research/providers/free/context7.go:65",
+            "role": "source"
+          },
+          {
+            "note": "guard: key = strings.TrimSpace(key); if key == \"\" { return provider.Response{}, fmt.Errorf(\"%s: credential %s: %w\", context7ID, context7Credential, secrets.ErrNotFound) }",
+            "ref": "internal/research/providers/free/context7.go:69",
+            "role": "missing-guard"
+          },
+          {
+            "note": "github-search applies strings.TrimSpace to its token; context7 does not",
+            "ref": "internal/research/providers/free/githubsearch.go:136",
+            "role": "source"
+          },
+          {
+            "note": "Resolve returns any non-empty env value unchanged",
+            "ref": "internal/secrets/secrets.go:100",
+            "role": "source"
+          }
+        ],
+        "impact": "The provider is registered as available (the credential resolves) yet fails on every call with only ErrTransport in the log, and the user cannot tell the key format is the cause. Severity rises if the setup flow of research-installer-setup stores pasted values untrimmed.",
+        "location": {
+          "file": "internal/research/providers/free/context7.go",
+          "line_end": 69,
+          "line_start": 69,
+          "snippet": "session, err := c.opts.connectMCP(ctx, context7ID, key)",
+          "symbol": "Context7.search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Trim the resolved key and treat an empty result as a missing credential, as github-search does.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestContext7_KeyWithTrailingNewlineStillAuthenticates(t *testing.T) {\n\t// resolver returns \"secret\\n\"; MCP test server records the Authorization header\n\t// expected: header == \"Bearer secret\" and Search succeeds\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Context7 API key is not trimmed before it becomes the bearer header",
+        "trigger": "The keychain entry or CLODUS_CONTEXT7_API_KEY holds \"key\\n\" (pasted value) or \"  \"; Resolve returns it unchanged (non-empty), connectMCP sets \"Bearer key\\n\" and the HTTP client rejects the header value."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "keyless providers polish",
+        "kind": "deferred",
+        "rationale": "Low impact advisory",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.7,
+      "fingerprint": "62506fdd36ee7af3c9360e5e62eba530eb97f607a084ca9992a39b5b2c94c41c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f6657bd20e22",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure, internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-62506fdd36ee",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "arXiv answers malformed queries with HTTP 200 and a single Atom entry whose id and alternate link point to arxiv.org/api/errors; the adapter converts every entry with a URL into an item, so the error becomes a result. Hidden error types: malformed query, bad parameter, server-side API error.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "no check of entry id/link for the /api/errors path before building the item; guard: if strings.Contains(e.ID, \"/api/errors\") { return provider.Response{}, fmt.Errorf(\"%s: %w\", arxivID, ErrTool) }",
+            "ref": "internal/research/providers/free/arxiv.go:89-98",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Query text is passed as all:+Text without an empty-text check",
+            "ref": "internal/research/providers/free/arxiv.go:68-70",
+            "role": "source"
+          }
+        ],
+        "impact": "The caller receives a bogus paper item and no error, so the router does not fall back to the next paper provider (searxng) and the log has no record. Lower if arXiv never returns such entries for queries the tools can produce (empty text is the likely case).",
+        "location": {
+          "file": "internal/research/providers/free/arxiv.go",
+          "line_end": 90,
+          "line_start": 89,
+          "snippet": "u := entryURL(e)",
+          "symbol": "Arxiv.search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat an entry that points to the arXiv API errors page as a provider failure (ErrTool or ErrDecode) and reject empty query text before the request.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArxiv_ErrorEntryIsError(t *testing.T) {\n\tbody := `<feed xmlns=\"http://www.w3.org/2005/Atom\"><entry><id>http://arxiv.org/api/errors#incorrect_id_format_for_</id><title>Error</title><summary>incorrect id format</summary><link href=\"http://arxiv.org/api/errors#incorrect_id_format_for_\" rel=\"alternate\" type=\"text/html\"/></entry></feed>`\n\tsrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, body) }))\n\tdefer srv.Close()\n\t_, err := free.NewArxiv(free.WithBaseURL(srv.URL)).Search(context.Background(), provider.Query{Text: \"\", Class: provider.ClassPaper})\n\trequire.Error(t, err)\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "medium",
+        "spec_ref": "keyless-baseline-providers#AC-1",
+        "title": "arXiv error entry in a 200 Atom feed is returned as a search result",
+        "trigger": "Search with provider.Query{Text: \"\"} (request search_query=all:) or text that arXiv rejects; the feed holds one entry titled \"Error\" with an http://arxiv.org/api/errors#... link, which entryURL returns and Search reports as success."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "internal/research/providers/free/findings_round1_test.go::TestArxiv_EmptyTextRejectedBeforeRequest",
+        "internal/research/providers/free/findings_round1_test.go::TestArxiv_ErrorEntryIsProviderFailure"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-62506fdd36ee.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "7edd5411336b03172d2d1edb874af700851b977957176d0afa1eccf7c0416d25",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "96472034b839",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:03Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-7edd5411336b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a compromised or misbehaving third-party MCP endpoint (deepwiki, context7)",
+          "gain": "memory exhaustion of the local process"
+        },
+        "category": "resource-cap-bypass",
+        "claim": "The 4 MiB cap applied to HTTP replies has no counterpart on the MCP path: callTool compares the joined text length with maxBodyBytes only after the SDK has read the whole message.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "text content comes from the remote server",
+            "ref": "internal/research/providers/free/mcp.go:133",
+            "role": "source"
+          },
+          {
+            "note": "cap evaluated after buffering",
+            "ref": "internal/research/providers/free/mcp.go:136",
+            "role": "sink"
+          },
+          {
+            "note": "response body wrapped without io.LimitReader",
+            "ref": "internal/research/providers/free/mcp.go:48",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Process memory growth. Limited because the endpoints are fixed trusted hosts; severity would rise if endpoints become configurable by repository config.",
+        "location": {
+          "file": "internal/research/providers/free/mcp.go",
+          "line_end": 136,
+          "line_start": 136,
+          "snippet": "if sb.Len() > maxBodyBytes {",
+          "symbol": "callTool"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the bytes read from the MCP response body, in line with the HTTP cap.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-770",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "MCP tool result is size-checked only after it is fully buffered",
+        "trigger": "A third-party MCP endpoint (deepwiki, context7) answers tools/call with a text content of several hundred MiB."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "MCP response byte cap",
+        "kind": "deferred",
+        "rationale": "SDK reads the message before the length check; low impact",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "9a19ff1774874ccb65f89d7028f7243a485190a749da374471733d8a08dab574",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "b497d04a9f95",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:55:15Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9a19ff177487",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "Repository items are appended first and the merged list is cut to q.Limit, while both requests use per_page=limit, so an authenticated code search that costs a separate rate-limited call contributes nothing when repositories return a full page.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "code items appended after repository items",
+            "ref": "internal/research/providers/free/githubsearch.go:106-112",
+            "role": "source"
+          },
+          {
+            "note": "GitHub search is the code fallback",
+            "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/keyless-baseline-providers.md:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "Code hits (the point of the authenticated call and the 'code fallback' role) are discarded on common queries and the 10 per minute code-search budget is spent for nothing. Raise to medium if the story requires code hits from github-search.",
+        "location": {
+          "file": "internal/research/providers/free/githubsearch.go",
+          "line_end": 119,
+          "line_start": 119,
+          "snippet": "resp.Items = capItems(items, q.Limit)",
+          "symbol": "GitHubSearch.search"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Split the limit between repository and code results (or interleave them) so code hits survive the cap when a token is present.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "server returns 10 repositories and 3 code hits, token resolves, Limit 10; assert at least one returned item has a /blob/ URL (interleave or split the limit between the two lists)"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "GitHub code results are cut off by the limit when repositories fill the page",
+        "trigger": "Token resolves, q.Limit = 10, /search/repositories returns 10 items: items has 10 repository entries, code items are appended, capItems keeps the first 10."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "keyless providers polish: interleave repository and code items in github-search",
+        "kind": "deferred",
+        "rationale": "Gate refuses fix selection of a needs-decision finding; coordinator fallback",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9a19ff177487.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "a47ceea6a648fc3b9888ebb55f08907114c8465dae9407385e9cc1cb10b18ebc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bf1ace341a0e",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-a47ceea6a648",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Any non-200 status of arXiv, including 429, becomes a plain StatusError, while the GitHub adapter maps 429 to provider.RateLimitError; the router cannot tell a rate limit from a failure.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "the sibling adapter maps rate limits to RateLimitError",
+            "ref": "internal/research/providers/free/githubsearch.go:363-365",
+            "role": "rule"
+          },
+          {
+            "note": "guard: if reply.status == http.StatusTooManyRequests { return provider.Response{}, fmt.Errorf(\"%s: %w\", arxivID, &provider.RateLimitError{RetryAfter: retryAfter(reply.header)}) }",
+            "ref": "internal/research/providers/free/arxiv.go:80-82",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Rate-limited calls are logged as kind=status and handled as hard failures; any cooldown or retry-after logic keyed on ErrRateLimited is bypassed and the next call hits the limit again. Lower if the router treats every error the same.",
+        "location": {
+          "file": "internal/research/providers/free/arxiv.go",
+          "line_end": 82,
+          "line_start": 80,
+          "snippet": "return provider.Response{}, &StatusError{Provider: arxivID, Code: reply.status}",
+          "symbol": "Arxiv.search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Map 429 (and Retry-After when present) to provider.RateLimitError in the arXiv adapter, as the GitHub adapter does.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "srv returns 429 with Retry-After: 3; err := Arxiv.Search(...); assert.ErrorIs(t, err, provider.ErrRateLimited)"
+        },
+        "rule": "keyless-baseline-providers#AC-1",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "arXiv HTTP 429 is not mapped to the rate-limit error",
+        "trigger": "arXiv answers 429 (its documented throttling for more than one request per three seconds); Search returns *StatusError{Code: 429}, errors.Is(err, provider.ErrRateLimited) is false."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a47ceea6a648.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "absent",
+      "confidence": 0.85,
+      "fingerprint": "afef7866bb2bd729f01edce53e71253ad9c30737b3869e38325058d2ca07cc70",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a52ae1ec1aaf",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "not-reproduced",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:02:13Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-afef7866bb2b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "No test asserts that the four adapters are registered by research.Module; free/module.go has 0 covered changed lines in the green report.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "free.Module is added here",
+            "ref": "internal/research/module.go:22",
+            "role": "source"
+          },
+          {
+            "note": "amended test only selects the keyed provider",
+            "ref": "internal/research/module_test.go:157",
+            "role": "test"
+          },
+          {
+            "note": "module.go covered 0 of 9 lines",
+            "ref": "memory-bank/bolts/research-gateway-keyless-providers/verification/gates/green-0-1.json:1",
+            "role": "test"
+          }
+        ],
+        "impact": "AC-2 is verified only on a hand-built registry; the production path that makes it true is unguarded. The amended module_test.go selects the 'keyed' entry and never checks the free entries.",
+        "location": {
+          "file": "internal/research/providers/free/module.go",
+          "line_end": 42,
+          "line_start": 37,
+          "snippet": "var Module = fx.Module(\"research-providers-free\",",
+          "symbol": "Module"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add a module-level test asserting that the four free adapters are registered by the research module.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "In internal/research/module_test.go build research.Module with a resolver without secrets, fx.Populate(&registry) and assert that registry.List() contains descriptor ids arxiv, deepwiki, context7, github-search and that context7 is disabled with reason no-credential."
+        },
+        "rule": "keyless-baseline-providers#AC-2",
+        "severity": "low",
+        "spec_ref": "keyless-baseline-providers#AC-2",
+        "title": "free.Module wiring into research.Module is not observed by any test",
+        "trigger": "Remove the line free.Module from research.Module (or an AsProvider entry in free/module.go): all tests stay green, but in production no free adapter is registered and every research tool returns no providers."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Wiring test added and passes",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "not-reproduced",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-afef7866bb2b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "b2b95818d5aea62921f748b0563204c5506374fba1b66593472583f6d83024dd",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "d032949f904b",
+      "history": [
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-16T01:02:14Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-b2b95818d5ae",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "integer-overflow",
+        "claim": "time.Duration(secs) * time.Second overflows int64 for secs above about 9.2e9 and yields a negative or arbitrary wait.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "guard: add secs <= int(math.MaxInt64/int64(time.Second)) to the condition, otherwise fall through to the fallback wait",
+            "ref": "internal/research/providers/free/githubsearch.go:180",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The router receives a RateLimitError with a negative or wrong RetryAfter and may retry at once or never; requires a misbehaving server, so no claim beyond info.",
+        "location": {
+          "file": "internal/research/providers/free/githubsearch.go",
+          "line_end": 181,
+          "line_start": 181,
+          "snippet": "return &provider.RateLimitError{RetryAfter: time.Duration(secs) * time.Second}",
+          "symbol": "rateLimit"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the seconds value before the multiplication.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Retry-After seconds are converted to a Duration without an upper bound",
+        "trigger": "A response with status 429 and header Retry-After: 99999999999 reaches rateLimit; the product wraps around."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "keyless providers polish",
+        "kind": "deferred",
+        "rationale": "Low impact advisory",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.5,
+      "fingerprint": "b53a4bf950a2620292373f3e2c7536d61743cdd00308f162bcd9fbf234d82c75",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a25aad083c2f",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped, internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:56:49Z",
+          "detail": "confirmed by a failing repro test",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T01:00:58Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-b53a4bf950a2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "content of a retrieved documentation answer or feed",
+          "gain": "a non-http URL passed on as a result item"
+        },
+        "category": "unsafe-url-scheme-check",
+        "claim": "context7 and arxiv accept any URL beginning with the letters http, such as httpx://host, as a result item URL.",
+        "confidence": 0.5,
+        "evidence": [
+          {
+            "note": "Source: line of remote text",
+            "ref": "internal/research/providers/free/context7.go:112",
+            "role": "source"
+          },
+          {
+            "note": "value becomes Item.URL",
+            "ref": "internal/research/providers/free/context7.go:118",
+            "role": "sink"
+          },
+          {
+            "note": "same prefix check; parse with url.Parse and require http or https",
+            "ref": "internal/research/providers/free/arxiv.go:108",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Low: the fetch module enforces scheme and address policy before any request; only consumers that use provider URLs without fetching are affected.",
+        "location": {
+          "file": "internal/research/providers/free/context7.go",
+          "line_end": 118,
+          "line_start": 118,
+          "snippet": "if !strings.HasPrefix(source, \"http\") {",
+          "symbol": "parseSnippets"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Parse the URL and accept only the http and https schemes with a non-empty host.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-20",
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Result URL validated by the prefix \"http\" instead of the parsed scheme",
+        "trigger": "A documentation answer contains the line 'Source: httpx://host/x'; the item is returned with that URL."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "internal/research/providers/free/findings_round1_test.go::TestArxiv_NonHTTPSchemeLinkSkipped",
+        "internal/research/providers/free/findings_round1_test.go::TestContext7_NonHTTPSchemeSourceSkipped"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "e5c4f7838c2b26ac619587842054ee03300612a92e98a18bc863635edfe5e4ac",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "7ef9454f2a71",
+      "history": [
+        {
+          "at": "2026-10-15T22:52:37Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-16T00:53:10Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-e5c4f7838c2b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "When the token resolves and the /search/code request fails (including 429 or 403 rate limit, the stricter limit of that endpoint), the adapter returns a success with repository items and a note, so the RateLimitError the plan requires never reaches the router.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "rate limits are mapped to RateLimitError inside fetch",
+            "ref": "internal/research/providers/free/githubsearch.go:156",
+            "role": "source"
+          },
+          {
+            "note": "rate limit test runs without a token, so only the repository endpoint is covered",
+            "ref": "internal/research/providers/free/githubsearch_test.go:243",
+            "role": "test"
+          }
+        ],
+        "impact": "Router rate-limit back-off is not triggered for the endpoint most likely to be limited; the degraded path is also untested. Raise to medium if the router relies on RateLimitError to pace code search.",
+        "location": {
+          "file": "internal/research/providers/free/githubsearch.go",
+          "line_end": 117,
+          "line_start": 114,
+          "snippet": "resp.Notes = append(resp.Notes, \"github-search: code search unavailable\")",
+          "symbol": "GitHubSearch.search"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide and test the contract for a failing code search: propagate rate limits as RateLimitError or document the degraded result; add a test for the branch.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "g := NewGitHubSearch(withToken(), WithBaseURL(base)) where /search/repositories returns the recorded 200 and /search/code returns 429 Retry-After: 30; assert the intended contract (either errors.Is(err, provider.ErrRateLimited) or a documented Note) and that the degraded branch is covered."
+        },
+        "rule": "keyless-baseline-providers#EC-1",
+        "severity": "low",
+        "spec_ref": "keyless-baseline-providers#EC-1",
+        "title": "github-search hides a failed or rate-limited code search behind a note",
+        "trigger": "Token present, /search/code answers 429 with Retry-After: 30 while /search/repositories answers 200: Search returns nil error and Notes 'code search unavailable'."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e5c4f7838c2b.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "finding": "f-a420d4f1acdc",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/render/cache.go:3", "note": "Cache documented as shared by all HTTP handlers and safe for concurrent use"},
+    {"ref": "internal/render/cache.go:5-8", "note": "struct holds only load and pages map; no sync.Mutex/RWMutex field, file imports nothing"},
+    {"ref": "internal/render/cache.go:18-35", "note": "Page reads (19) and writes (27) and Invalidate deletes (34) the map with no locking"},
+    {"ref": "memory-bank/standards/coding-standards.md:27", "note": "types documented as concurrency-safe must protect shared state with sync.Mutex/RWMutex"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:28", "note": "edge case: concurrent request and invalidate from many handlers, cache stays consistent"},
+    {"ref": "memory-bank/bolts/page-render-cache/vc-01-plan.md:16", "note": "one instance shared by every handler"}
+  ],
+  "rationale": "The claim turns on whether Cache, documented and planned as one instance shared by all handlers, guards its pages map against concurrent Page and Invalidate calls. cache.go:5-8 has no mutex field and Page (lines 19, 27) and Invalidate (line 34) read, write and delete the map with no locking, while line 3 declares the type safe for concurrent use. This breaks the concurrency rule at coding-standards.md:27 and the story edge case at rendered-page-cache.md:28, and concurrent map writes from shared handlers are a data race that can abort the process, so high severity fits."
+}

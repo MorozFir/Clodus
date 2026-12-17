@@ -1,0 +1,66 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "role": "security",
+  "base_commit": "f77dad217770acab8e0396d1ba843ec9f3561afa",
+  "reviewed_tree": "12fd96518be7fdfe86ac21f36c8a0156ca0237c7",
+  "coverage": [
+    { "file": "src/api/attachments.ts", "verdict": "candidate", "note": "client fileName reaches path.join and writeFile without containment check; pageId is guarded by a regex, fileName (sibling input) is not" },
+    { "file": "src/api/attachments.test.ts", "verdict": "no-sink", "note": "test file; paths built from mkdtemp only" },
+    { "file": "memory-bank/bolts/attachment-upload/vc-01-plan.md", "verdict": "no-sink", "note": "documentation read by people; no instruction-like text addressed to reviewers" },
+    { "file": "memory-bank/bolts/attachment-upload/vc-02-test-plan.md", "verdict": "no-sink", "note": "documentation read by people; no instruction-like text addressed to reviewers" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-22",
+      "title": "Client file name with '..' segments writes outside the attachments directory",
+      "claim": "storeAttachment joins the client-supplied fileName to the page directory with path.join and writes the bytes there; only the extension of fileName is checked, so '..' segments survive the join and the write lands outside <attachmentsDir>/<pageId>, and even outside attachmentsDir.",
+      "trigger": "An authenticated user sends POST /pages/release-notes/attachments with a multipart part whose filename is \"../../../../memory-bank/standards/coding-standards.md\" (or \"../other-page/diagram.png\"); the extension check sees 'md' or 'png' and passes, path.join resolves the target above the page directory and writeFile overwrites it with the uploaded bytes.",
+      "impact": "Any authenticated user can create or overwrite files with an allowed extension (.md, .txt, .png, .jpg, .pdf) anywhere the server process can write: other pages' attachments, wiki pages, and Markdown files that later sessions load as instructions or retrieved content. The returned relative path also leaks the escape. Severity would be critical if the API is reachable by more than the local developer (shared deployment) or if a writable .md/.txt file is loaded with tool capabilities; medium if the handler sanitizes the multipart filename before calling storeAttachment.",
+      "location": {
+        "file": "src/api/attachments.ts",
+        "line_start": 30,
+        "line_end": 32,
+        "symbol": "storeAttachment",
+        "snippet": "  const target = path.join(dir, fileName);"
+      },
+      "evidence": [
+        { "ref": "src/api/attachments.ts:16", "role": "source", "note": "fileName parameter; per vc-01-plan.md:20 it is the client file name of the multipart upload, and AC-1 keeps the original name" },
+        { "ref": "src/api/attachments.ts:30", "role": "sink", "note": "path.join normalizes but keeps leading '..' segments that climb out of dir" },
+        { "ref": "src/api/attachments.ts:32", "role": "sink", "note": "writeFile(target, bytes) writes attacker bytes at the escaped path" },
+        { "ref": "src/api/attachments.ts:19", "role": "missing-guard", "note": "only path.extname is checked; no basename, separator or '..' rejection, and no check that the resolved target stays under dir (contrast pageId regex at line 26)" },
+        { "ref": "memory-bank/standards/system-architecture.md:13", "role": "rule", "note": "Path sandbox: cleaned absolute path must stay under the root, otherwise the request is rejected" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "role": "spec", "note": "edge case: file name with directory parts is stored only inside the page directory" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-attachments#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "typescript",
+        "sketch": "it(\"rejects file names that leave the page directory\", async () => {\n  const cfg = await config();\n  await expect(storeAttachment(cfg, \"p\", \"../../escape.md\", new Uint8Array([1]))).rejects.toBeInstanceOf(UploadError);\n  await expect(readFile(path.join(cfg.attachmentsDir, \"..\", \"escape.md\"))).rejects.toThrow();\n});"
+      },
+      "recommendation": "Reduce fileName to path.basename (or reject names containing '/', '\\\\', NUL, or equal to '.'/'..'), then resolve the target and reject it unless path.relative(dir, path.resolve(target)) is non-empty and does not start with '..' or is absolute; add a test for the traversal case.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "any authenticated caller of POST /pages/:id/attachments",
+        "gain": "write files with chosen content and an allowed extension outside the page and attachments directories, including other users' attachments and Markdown loaded into model sessions"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the multipart handler that calls storeAttachment strip directory parts from the client filename before passing it?",
+      "why_unresolved": "The handler is not part of this repository checkout; vc-01-plan.md states it passes the client file name, and AC-1 requires keeping the original name."
+    },
+    {
+      "question": "Can attachmentsDir or an existing <pageId> directory be a symbolic link pointing outside the root?",
+      "why_unresolved": "attachmentsDir comes from startup configuration not in the diff; mkdir/writeFile follow symlinks."
+    }
+  ]
+}

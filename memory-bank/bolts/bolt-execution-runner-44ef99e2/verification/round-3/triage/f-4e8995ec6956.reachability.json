@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-4e8995ec6956",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:52-58",
+      "note": "every Bash call of a worker-marked session (agentId, bolt-worker agent type, AIDLC_* markers) goes to workerDecision"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:91-104",
+      "note": "a null profile decision falls through to baseDecision only; no further sed-specific check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815",
+      "note": "bashProblem joins the words of each simple command; the sed script is just one word of the text matched against the rules"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-576",
+      "note": "allow Bash(sed -n:*) matches any text starting with 'sed -n '; deny globs are anchored regexes, so 'sed * -i*' needs the literal ' -i' which '-Ei', '1e ...' or 'w /path' do not contain"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:74-98",
+      "note": "READ_COMMANDS includes 'sed -n' (line 83); WRITING_READ_FORMS for sed cover only -i and --in-place as separate words"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:245",
+      "note": "READ_COMMANDS become Bash(<prefix>:*) allow rules of the worker profile"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014-2017",
+      "note": "the base classifier reports sed writes only for -i/--in-place flags; the e command, the w command and the s///e and s///w flags are not recognized, so checkBash adds no denial"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:192-233",
+      "note": "markerProblem inspects only assignments, unset, declarations and env; nothing in a sed script"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker-marked Bash call such as `sed -n '1e git push ...' src/index.ts` or `sed -n 'w /outside' f` reaches execution through the hook. preToolUse routes every worker-marked Bash call to checkWorkerProfile, where bashProblem matches the joined text against the allow rule Bash(sed -n:*) by word prefix and against the sed deny globs, which need a literal `-i` or `--in-place` word; markerProblem and the base classifier at bash-rules.ts:2014-2017 also look only at -i/--in-place flags. A worker or a role session bound to the profile can therefore reach a sed script that runs a shell command or writes any path, without a denial or an escalation line."
+}

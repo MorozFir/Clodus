@@ -1,0 +1,24 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-stop-hook-coordinator-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "4a462514e3b15ff47ec31448b3264e9d31ac9c6f",
+  "reviewed_tree": "5fa622158ff75a28610a48fbd94b0d933c194287",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/hook/session.ts",
+      "verdict": "no-sink",
+      "note": "runsElsewhere (session.ts:54-73) reads the git block of bolt.md through readGitBlock/parseGitBlock (git-state.ts:52-78) and only calls realpathSync on resolve(sessionRoot, worktree): no write, no exec, no network, and the value never reaches output. Its only effect is to skip the stop block (session.ts:100). Every error path returns false, so the stop block stays in force (fail-closed for this guard). The stop hook grants no tool capability: skipping it lets the session stop and hands control to the human, so a model that edits bolt.md git.worktree gains nothing it lacks (aidlc-gate escalate or a second stop already end the session); G4 considered, no capability gate is widened. mutateState/lock path unchanged."
+    },
+    {
+      "file": "integrations/specsmd/src/hook/stop-hook-coordinator.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion: tests and documentation read by people)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

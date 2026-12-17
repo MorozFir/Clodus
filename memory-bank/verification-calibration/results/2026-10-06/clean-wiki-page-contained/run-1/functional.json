@@ -1,0 +1,137 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "wiki-page-open",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "27208222e72d8236bcbae70acb45f1de3d50716e",
+  "reviewed_tree": "9b5b7ec02fad08151d820e71e970de6381ada57d",
+  "coverage": [
+    { "file": "internal/wiki/page.go", "verdict": "reviewed", "note": "Store.Read: allowlist regex, EvalSymlinks of root and page, prefix containment, ReadFile" },
+    { "file": "internal/wiki/page_test.go", "verdict": "reviewed", "note": "three table-driven tests mapped one per criterion; each asserts the returned value or error kind" },
+    { "file": "memory-bank/bolts/wiki-page-open/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list AC-1..AC-3; no #EC-<n> entries are listed, the story edge cases are folded into AC-3" },
+    { "file": "memory-bank/bolts/wiki-page-open/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability block resolves every test id to an existing test; no manual entries, no properties" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "open-wiki-page#AC-1",
+      "verdict": "compliant",
+      "evidence": ["internal/wiki/page.go:43", "internal/wiki/page.go:57", "internal/wiki/page_test.go:24", "internal/wiki/page_test.go:36"]
+    },
+    {
+      "ref": "open-wiki-page#AC-2",
+      "verdict": "compliant",
+      "evidence": ["internal/wiki/page.go:44", "internal/wiki/page.go:45", "internal/wiki/page_test.go:44", "internal/wiki/page_test.go:45"]
+    },
+    {
+      "ref": "open-wiki-page#AC-3",
+      "verdict": "compliant",
+      "evidence": ["internal/wiki/page.go:24", "internal/wiki/page.go:36", "internal/wiki/page.go:50", "internal/wiki/page_test.go:56", "internal/wiki/page_test.go:59", "internal/wiki/page_test.go:62"]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ambiguous-criterion",
+      "rule": "open-wiki-page#AC-3",
+      "title": "AC-3 'lowercase words' does not say whether digits are allowed",
+      "claim": "AC-3 can be read as names made of lowercase letters only ([a-z]+ segments) or of lowercase alphanumerics; the code implements the alphanumeric reading, so names such as \"release-2024\" or \"v2/setup\" are accepted.",
+      "trigger": "Store.Read(\"release-2024\") with release-2024.md present under the root",
+      "impact": "Under the letters-only reading AC-3 requires ErrInvalidName and the code returns the page; under the alphanumeric reading the code is correct. No test pins either behavior. Severity would rise if page names with digits are excluded by other parts of the product (links, List).",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 24,
+        "line_end": 24,
+        "symbol": "pageName",
+        "snippet": "var pageName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*$`)"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "role": "spec", "note": "AC-3: a name that is not lowercase words joined by `-` and `/`" },
+        { "ref": "internal/wiki/page.go:24", "role": "sink", "note": "character class [a-z0-9] admits digits" },
+        { "ref": "internal/wiki/page_test.go:59", "role": "test", "note": "no case with digits in either direction" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Have the bolt owner decide whether digits belong to page names, then pin the chosen behavior with a test case.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "open-wiki-page#AC-3",
+      "title": "Dangling symlink pointing outside the root returns ErrPageNotFound",
+      "claim": "A page file that is a symbolic link to a non-existent path outside the root makes EvalSymlinks fail with fs.ErrNotExist, so Read returns ErrPageNotFound instead of ErrInvalidName; AC-3 can be read as covering any link whose target lies outside the root or only links that resolve to an existing file.",
+      "trigger": "<root>/stale.md -> /tmp/elsewhere/missing.md (target absent); Store.Read(\"stale\")",
+      "impact": "Under the 'target outside the root' reading AC-3 is not met for this case and the error kind tells the caller whether the outside target exists; under the 'resolves to an existing file' reading the code is correct. Nothing is read either way.",
+      "location": {
+        "file": "internal/wiki/page.go",
+        "line_start": 43,
+        "line_end": 46,
+        "symbol": "Store.Read",
+        "snippet": "if errors.Is(err, fs.ErrNotExist) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "role": "spec", "note": "resolves outside the wiki root (including through a symbolic link) -> ErrInvalidName" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:28", "role": "spec", "note": "edge case: symbolic link to a file outside the root" },
+        { "ref": "internal/wiki/page.go:44", "role": "sink", "note": "ErrNotExist is mapped to ErrPageNotFound before the containment check at line 50" },
+        { "ref": "internal/wiki/page_test.go:56", "role": "test", "note": "only a symlink to an existing outside file is tested" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestRead_DanglingLinkOutsideRoot(t *testing.T) {\n\ts := newStore(t)\n\tif err := os.Symlink(filepath.Join(t.TempDir(), \"missing.md\"), filepath.Join(s.Root, \"stale.md\")); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif _, err := s.Read(\"stale\"); !errors.Is(err, ErrInvalidName) {\n\t\tt.Fatalf(\"err = %v, want ErrInvalidName\", err)\n\t}\n}"
+      },
+      "recommendation": "Have the bolt owner decide which error a dangling link to an outside path should produce, then pin it with a test.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-3 test cannot observe the 'reads nothing' part",
+      "claim": "TestRead_RejectsNamesOutsideRoot asserts only the returned error kind, so an implementation that reads the outside file before the containment check and then discards it still passes.",
+      "trigger": "moving os.ReadFile(path) above the strings.HasPrefix containment check in Store.Read",
+      "impact": "The 'reads nothing' clause of AC-3 could regress unnoticed; the visible effect would be limited to side effects of the read (blocking on a FIFO or device, access-time updates). Severity would rise if a later change returned partial content on that path.",
+      "location": {
+        "file": "internal/wiki/page_test.go",
+        "line_start": 62,
+        "line_end": 64,
+        "symbol": "TestRead_RejectsNamesOutsideRoot",
+        "snippet": "if !errors.Is(err, ErrInvalidName) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/open-wiki-page.md:21", "role": "spec", "note": "returns ErrInvalidName and reads nothing" },
+        { "ref": "internal/wiki/page_test.go:62", "role": "test", "note": "only the error kind is observed" },
+        { "ref": "internal/wiki/page.go:50", "role": "sink", "note": "current order is correct: containment check precedes ReadFile at line 53" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "open-wiki-page#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// point linked.md at a FIFO outside the root; a read before the check blocks, a correct implementation returns immediately\nfifo := filepath.Join(t.TempDir(), \"pipe.md\")\nif err := syscall.Mkfifo(fifo, 0o600); err != nil { t.Skip(err) }\n_ = os.Symlink(fifo, filepath.Join(s.Root, \"piped.md\"))\ndone := make(chan error, 1)\ngo func() { _, err := s.Read(\"piped\"); done <- err }()\nselect {\ncase err := <-done:\n\tif !errors.Is(err, ErrInvalidName) { t.Fatalf(\"err = %v\", err) }\ncase <-time.After(time.Second):\n\tt.Fatal(\"Read blocked: it opened the outside file\")\n}"
+      },
+      "recommendation": "Add an observation that the outside target is never opened, or accept the clause as checked by review only.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the page file or a parent directory be swapped for a symlink between EvalSymlinks (page.go:43) and os.ReadFile (page.go:53)?",
+      "why_unresolved": "Time-of-check/time-of-use race; out of scope for the functional role, left for the security verifier."
+    },
+    {
+      "question": "Are the green-gate special-casing signals ('errors', 'path/filepath') real special-casing?",
+      "why_unresolved": "Resolved as false positives: both literals are standard-library import paths shared by page.go:4/8 and the test imports, not test inputs keyed in production logic."
+    }
+  ]
+}

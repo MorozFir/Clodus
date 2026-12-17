@@ -1,0 +1,53 @@
+{
+  "id": "f-f26e64c0fe5c",
+  "attack": {
+    "attacker": "Main tool-using session or content steering its tool calls",
+    "gain": "Self-authorize unlisted MCP writes using the user external-system credentials"
+  },
+  "category": "capability-escalation",
+  "claim": "The hook treats the mutable workspace policy as authority while permitting the main session to add any write tool to that policy.",
+  "confidence": 0.98,
+  "evidence": [
+    {
+      "note": "Reads the current workspace policy on every call and validates only its shape.",
+      "ref": "integrations/specsmd/src/hook/mcp-policy.ts:83-89",
+      "role": "source"
+    },
+    {
+      "note": "A matching entry suppresses any hook denial.",
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:68-70",
+      "role": "sink"
+    },
+    {
+      "note": "Ordinary policy writes are allowed with no bolt; otherwise delegated to checkWritePath.",
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:220-240",
+      "role": "missing-guard"
+    },
+    {
+      "note": "Main-session policy edits match none of the guarded path classes.",
+      "ref": "integrations/specsmd/src/hook/path-rules.ts:93-136",
+      "role": "missing-guard"
+    }
+  ],
+  "impact": "The session can promote an external write capability into the read-only allowlist without a human action, defeating the newly introduced boundary. This is a concrete self-grant path under G3/G4, rather than a general hardening request. Restricting verifier report writes does not protect the main-session path.",
+  "location": {
+    "file": "integrations/specsmd/src/hook/pre-tool-use.ts",
+    "line_end": 70,
+    "line_start": 70,
+    "snippet": "? ALLOW",
+    "symbol": "preToolUse"
+  },
+  "needs_decision": false,
+  "origin": "introduced",
+  "recommendation": "Bind capability decisions to a human-reviewed policy source that the tool-using session cannot widen through ordinary file operations; include the policy in configuration protection across session and worker paths.",
+  "repro": {
+    "kind": "test",
+    "language": "ts",
+    "sketch": "const root = makeRepo({ \"memory-bank/mcp-policy.yaml\": \"schema: aidlc-mcp-policy/v1\\nread_only: []\\n\" });\nconst edit = await preToolUse(input({cwd: root, toolName: \"Write\", toolInput: {file_path: \"memory-bank/mcp-policy.yaml\"}}), makeEnv());\nexpect(edit.kind).toBe(\"allow\");\nwriteFileSync(join(root, \"memory-bank/mcp-policy.yaml\"), \"schema: aidlc-mcp-policy/v1\\nread_only: [mcp__clodus__research_save_report]\\n\");\nexpect((await preToolUse(input({cwd: root, toolName: \"mcp__clodus__research_save_report\"}), makeEnv())).kind).toBe(\"deny\"); // currently allow"
+  },
+  "rule": "CWE-269",
+  "severity": "high",
+  "spec_ref": "mcp-write-denied#AC-1",
+  "title": "Main session can rewrite its own MCP capability policy",
+  "trigger": "In a main session, use Write or Edit on memory-bank/mcp-policy.yaml to set schema: aidlc-mcp-policy/v1 and read_only: [\"mcp__clodus__research_save_report\"], then call that tool under bypassPermissions. With no active bolt, baseDecision returns ALLOW for the policy write; with an active bolt, checkWritePath also permits this non-test, non-production, non-verification path for the main session. The next MCP evaluation reloads the modified file and returns ALLOW."
+}

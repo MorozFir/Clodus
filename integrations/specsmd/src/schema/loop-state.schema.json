@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clodus.invalid/schema/loop-state.schema.json",
+  "title": "aidlc-loop-state/v1",
+  "description": "verification/state.json of a verified bolt: phase machine, counters, checkpoints and the configuration snapshot (design 4.3, 6.4, 7). $defs also holds the conflicts file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "bolt",
+    "phase",
+    "round",
+    "base_commit",
+    "created",
+    "updated",
+    "config",
+    "attempts",
+    "checkpoints",
+    "last_red",
+    "last_red_pass",
+    "last_green",
+    "lock_pending",
+    "lock_epoch",
+    "pending_outputs",
+    "round_stats",
+    "escalation",
+    "abort",
+    "history"
+  ],
+  "properties": {
+    "schema": { "const": "aidlc-loop-state/v1" },
+    "bolt": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "phase": { "$ref": "#/$defs/phase" },
+    "round": { "type": "integer", "minimum": 0 },
+    "base_commit": { "type": "string", "minLength": 1 },
+    "created": { "type": "string", "minLength": 1 },
+    "updated": { "type": "string", "minLength": 1 },
+    "config": {
+      "type": "object",
+      "description": "Effective configuration (project config merged with the bolt override, one resolved profile); validated by the verification-config rules.",
+      "properties": {
+        "verifiers": {
+          "type": "object",
+          "properties": {
+            "roles_selected_by": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Developer who selected verifiers.roles (bolt.md verification.roles_selected_by); absent in older snapshots."
+            }
+          }
+        }
+      }
+    },
+    "extra_rounds_used": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Extra rounds granted to a legacy snapshot (config.loop without rule_version), where it is required; unused by the single review round."
+    },
+    "fix_passes_used": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Fix passes used by a snapshot of the single review round (config.loop.rule_version 2); default 0. Not valid in a legacy snapshot."
+    },
+    "attempts": {
+      "type": "object",
+      "description": "Failed gate attempts per <gate>-<round>.",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "checkpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plan": { "$ref": "#/$defs/approval" },
+        "tests": { "$ref": "#/$defs/approval" },
+        "report": { "$ref": "#/$defs/approval" }
+      }
+    },
+    "last_red": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }]
+    },
+    "last_red_pass": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }]
+    },
+    "last_green": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/gate-ref" }]
+    },
+    "lock_pending": { "type": "boolean" },
+    "lock_epoch": { "type": "integer", "minimum": 0 },
+    "pending_outputs": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/pending-output" }
+    },
+    "round_stats": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/round-stat" }
+    },
+    "escalation": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/escalation" }]
+    },
+    "abort": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "approved_by", "at"],
+          "properties": {
+            "reason": { "type": "string", "minLength": 1 },
+            "approved_by": { "type": "string", "minLength": 1 },
+            "at": { "type": "string", "minLength": 1 },
+            "decided_by": { "$ref": "#/$defs/decided-by" },
+            "level": { "$ref": "#/$defs/recorded-level" },
+            "rule": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "history": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/history-entry" }
+    },
+    "budget_history": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/budget-change" }
+    },
+    "selected_for_fix": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/fix-selection" }
+    }
+  },
+  "$defs": {
+    "phase": {
+      "enum": [
+        "planning",
+        "test-authoring",
+        "locking",
+        "implementing",
+        "verifying",
+        "triaging",
+        "deciding",
+        "extending-tests",
+        "awaiting-human",
+        "reporting",
+        "complete",
+        "aborted"
+      ]
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved_by", "at"],
+      "properties": {
+        "approved_by": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "minLength": 1 },
+        "decided_by": { "$ref": "#/$defs/decided-by" },
+        "level": { "$ref": "#/$defs/recorded-level" },
+        "rule": { "type": "string", "minLength": 1 },
+        "reason": { "$ref": "#/$defs/recommendation-reason" }
+      }
+    },
+    "recommendation-reason": {
+      "description": "Reason of a decision recorded by recommendation (rule single-review.recommendation): review after bolt end.",
+      "type": "string",
+      "minLength": 1
+    },
+    "decided-by": {
+      "description": "Who took a human decision: the human, or the coordinator within the autonomy level (story decision-record).",
+      "$comment": "decided_by, level and rule are written together (checked by validateLoopState and validateConflicts); records written before them lack all three and read as human, unknown, human.",
+      "enum": ["human", "coordinator"]
+    },
+    "recorded-level": {
+      "description": "Autonomy level at the decision; unknown when it cannot be resolved (bolt without intent).",
+      "enum": ["supervised", "assisted", "autonomous", "unknown"]
+    },
+    "gate-ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "round",
+        "attempt",
+        "ok",
+        "exit_code",
+        "path",
+        "reviewed_tree",
+        "created"
+      ],
+      "properties": {
+        "round": { "type": "integer", "minimum": 0 },
+        "attempt": { "type": "integer", "minimum": 1 },
+        "ok": { "type": "boolean" },
+        "exit_code": { "type": "integer", "minimum": 0 },
+        "path": { "type": "string", "minLength": 1 },
+        "reviewed_tree": { "type": ["string", "null"] },
+        "created": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pending-output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "round", "output", "hook_blocks", "status"],
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Built-in or custom verifier role id, or refuter.",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "round": { "type": "integer", "minimum": 1 },
+        "output": { "type": "string", "minLength": 1 },
+        "finding": { "type": "string", "minLength": 1 },
+        "lens": { "type": "string", "minLength": 1 },
+        "hook_blocks": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["pending", "failed", "done"] }
+      }
+    },
+    "round-stat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "load_bearing", "repro_required"],
+      "properties": {
+        "round": { "type": "integer", "minimum": 1 },
+        "load_bearing": { "type": "integer", "minimum": 0 },
+        "repro_required": { "type": "integer", "minimum": 0 },
+        "decision": { "enum": ["done", "fix", "escalate"] },
+        "reasons": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "escalation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reasons", "summary", "at", "resume_phase"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "decision",
+            "attempts",
+            "tamper",
+            "conflict",
+            "manual",
+            "checkpoint"
+          ]
+        },
+        "reasons": { "type": "array", "items": { "type": "string" } },
+        "summary": { "type": "string" },
+        "at": { "type": "string", "minLength": 1 },
+        "resume_phase": { "$ref": "#/$defs/phase" },
+        "counter": { "type": "string", "minLength": 1 }
+      }
+    },
+    "budget-change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "approved_by",
+        "reason",
+        "max_rounds",
+        "max_extra_rounds"
+      ],
+      "properties": {
+        "at": { "type": "string", "minLength": 1 },
+        "approved_by": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "max_rounds": { "$ref": "#/$defs/limit-change" },
+        "max_extra_rounds": { "$ref": "#/$defs/limit-change" },
+        "decided_by": { "$ref": "#/$defs/decided-by" },
+        "level": { "$ref": "#/$defs/recorded-level" },
+        "rule": { "type": "string", "minLength": 1 }
+      }
+    },
+    "limit-change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "integer", "minimum": 0 },
+        "to": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "fix-selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["round", "findings", "approved_by", "at"],
+      "properties": {
+        "round": { "type": "integer", "minimum": 1 },
+        "findings": { "type": "array", "items": { "type": "string" } },
+        "approved_by": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "minLength": 1 }
+      }
+    },
+    "history-entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "event"],
+      "properties": {
+        "at": { "type": "string", "minLength": 1 },
+        "event": { "type": "string", "minLength": 1 },
+        "from": { "$ref": "#/$defs/phase" },
+        "to": { "$ref": "#/$defs/phase" },
+        "detail": { "type": "string" },
+        "decided_by": { "$ref": "#/$defs/decided-by" },
+        "level": { "$ref": "#/$defs/recorded-level" },
+        "rule": { "type": "string", "minLength": 1 },
+        "reason": { "$ref": "#/$defs/recommendation-reason" }
+      }
+    },
+    "conflicts-file": {
+      "title": "aidlc-conflicts/v1",
+      "description": "verification/conflicts.json: SPEC_TEST_CONFLICT records.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "bolt", "conflicts"],
+      "properties": {
+        "schema": { "const": "aidlc-conflicts/v1" },
+        "bolt": { "type": "string", "minLength": 1 },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "test",
+              "ref",
+              "reason",
+              "status",
+              "created",
+              "resolution"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^c-[0-9a-f]{12}$" },
+              "test": { "type": "string", "minLength": 1 },
+              "ref": { "type": "string", "minLength": 1 },
+              "reason": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["open", "resolved"] },
+              "created": { "type": "string", "minLength": 1 },
+              "resolution": {
+                "oneOf": [
+                  { "type": "null" },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "as",
+                      "approved_by",
+                      "at",
+                      "files",
+                      "amendment_consumed"
+                    ],
+                    "properties": {
+                      "as": {
+                        "enum": [
+                          "test-wrong",
+                          "spec-wrong",
+                          "implementation-wrong"
+                        ]
+                      },
+                      "approved_by": { "type": "string", "minLength": 1 },
+                      "at": { "type": "string", "minLength": 1 },
+                      "files": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                      },
+                      "amendment_consumed": { "type": "boolean" },
+                      "decided_by": { "$ref": "#/$defs/decided-by" },
+                      "level": { "$ref": "#/$defs/recorded-level" },
+                      "rule": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

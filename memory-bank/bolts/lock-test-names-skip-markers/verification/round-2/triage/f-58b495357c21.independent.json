@@ -1,0 +1,23 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-skip-markers",
+  "round": 2,
+  "finding": "f-58b495357c21",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:49", "note": "REGEX_PREVIOUS contains `<`, so the `/` of a JSX closing tag `</li>` counts as a regex start." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:61-64", "note": "startsRegex returns true for previous `<` with no exception for `</`." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:77-101", "note": "regexEnd stops at the next `/` on the line (the second `</li>`); no `[` in the trigger line, so `li>{items.map((i) => (<li key={i}>{i}<` is the regex body." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:138-146", "note": "The structure pass blanks that span: three `(` against one `)` and three `{` against two `}` disappear." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:245-259", "note": "closeParen over the structure view starting inside `describe(` hits depth 0 at the `)` of `</ul>)` on the JSX line." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:350-351", "note": "limit and bounded are taken from the structure view, so the describe body ends at the JSX line." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:188-206", "note": "bodyRange on the truncated slice runs off its end and returns [open, limit]." },
+    { "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:415-428", "note": "The later `it(\"second\")` sits after node.end, so it loses the `list` prefix and any conditional flag of the suite." },
+    { "ref": "integrations/specsmd/src/gate/tests/lock.ts:77", "note": "SCANNED includes .tsx and .jsx files." },
+    { "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/conditional-skip-lock-markers.md:27", "note": "AC-4 requires later tests to keep the full suite prefix." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the structure lexer reads the `/` of a JSX `</li>` as a regex start and so blanks unbalanced brackets before closeParen and bodyRange bound the describe call. startsRegex returns true for a preceding `<` (test-scan.ts:49, 61-64), regexEnd ends at the next `</li>` slash (77-101), and the blanked span removes two net `(` and one net `{`, so closeParen on the structure view (350) closes `describe(` at `</ul>)` and the later test is recorded as `second` without its prefix (415-428). The base commit bounded calls with `lexed.code` (base lines 260-261), where this line is balanced, so the bolt introduced a regression against AC-4 for .tsx/.jsx files, which lock.ts:77 scans; medium fits because the trigger needs JSX with two closing tags around an unbalanced bracket on one line, and the failure is closed."
+}

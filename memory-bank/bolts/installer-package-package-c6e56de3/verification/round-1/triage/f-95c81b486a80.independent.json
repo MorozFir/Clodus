@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "installer-package-package-c6e56de3",
+  "round": 1,
+  "finding": "f-95c81b486a80",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/intents/toolkit-installer-c6e56de3/units/installer-package/stories/template-manifest.md:22", "note": "AC-1: the manifest lists every toolkit file" },
+    { "ref": "integrations/installer/src/templates/manifest.json:100", "note": "aidlc-findings-format/SKILL.md is a managed entry; grep -c THIRD_PARTY on manifest.json returns 0, so the notices file has no entry" },
+    { "ref": ".claude/skills/aidlc-findings-format/SKILL.md:7", "note": "shipped managed file says its full MIT license text is in .claude/THIRD_PARTY_NOTICES.md" },
+    { "ref": ".claude/agents/aidlc-functional-verifier.md:20", "note": "shipped managed agent points to the same notices file for MIT and Apache-2.0 texts" },
+    { "ref": "integrations/installer/src/cli/manifest.ts:33-38", "note": "MANAGED_DIRS covers only .specsmd and three .claude subdirectories, so listFiles never visits .claude/THIRD_PARTY_NOTICES.md" },
+    { "ref": "integrations/installer/src/cli/manifest.ts:210-214", "note": "unlisted check iterates only MANAGED_DIRS" },
+    { "ref": "integrations/installer/test/cli/manifest.test.ts:94-100", "note": "completeness test only asserts checkManifest returns []" },
+    { "ref": "integrations/installer/package.json:12-14", "note": "package ships only dist, so no other path carries the notices file" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether .claude/THIRD_PARTY_NOTICES.md, which exists in the repository and is named as the license-text location by shipped managed files, is a toolkit file that AC-1 requires in the manifest. The manifest has no entry for it, the package ships only dist built from the manifest, and checkManifest scans only MANAGED_DIRS, so the omission is neither shipped nor detected. Installed projects therefore get MIT and Apache-2.0 adapted files whose notice references dangle, which fails AC-1 for a file that accompanies the toolkit, and medium fits a licensing and completeness gap that has no runtime failure."
+}

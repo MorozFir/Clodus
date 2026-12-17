@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 4,
+  "finding": "f-be8eb5d37d4d",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:944-953",
+      "note": "an unquoted '(' or ')' ends the current command and opens or closes a subshell level whether or not a word is open, so 'aidlc-gate che(c)kpoint --approved-by x' becomes three commands: [aidlc-gate, che], [c], [kpoint, --approved-by, x]"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1045-1052",
+      "note": "unparsable is set only for a subshell left open at the end; a balanced mid-word group is accepted as valid input, so decisionGuard does not take the fail-closed 'cannot be parsed' branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1323-1350",
+      "note": "workerGateProblem sees args ['che'] only: humanOnlyCommand, APPROVAL_OPTION and expandedArgument all miss, filled is false, so it returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1290",
+      "note": "EXPANDED_PART and the unmarked fallback at 1310 test only $ ` * ? [ {, never '(' or ')'"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1025-1031",
+      "note": "NOT_LITERAL has no '(' either, so the split program words 'c' and 'kpoint' pass workerProgramProblem as literal programs"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1665-1728",
+      "note": "each parsed simple command is judged on its own; no check denies a word directly adjacent to '(' in a line naming aidlc-gate, and the loop ends in ALLOW"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:433-477",
+      "note": "authorizeGateDecision checks the autonomy level and decidedBy only; nothing refuses a worker caller, so the gate is no backstop"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any guard between the hook parse and the gate catches an aidlc-gate argument split by an unquoted mid-word parenthesis, which zsh (the shell of the Bash tool) reads as a glob group. The parser at shell.ts:944-953 splits the word into separate commands without marking the line unparsable, and none of the worker checks (humanOnlyCommand, APPROVAL_OPTION, EXPANDED_PART at bash-rules.ts:1290, NOT_LITERAL at 1025) looks at '(' or ')', while authorizeGateDecision at context.ts:433-477 has no worker refusal. No defense in the code stops the line, so a worker that first creates a file named after the subcommand can reach a human-only gate command, contrary to worker-human-only-guard AC-1."
+}

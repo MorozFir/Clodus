@@ -1,0 +1,17 @@
+schema: aidlc-calibration-expected/v1
+fixture: unmet-criterion-slug-limit
+kind: seeded
+language: ts
+bolt: title-slugs
+story: page-title-slugs
+defects:
+  - id: cut-mid-word
+    class: unmet-criterion
+    roles: [functional]
+    categories: [ac-not-met, weak-assertion, missing-test]
+    location: { file: src/text/slug.ts, line_start: 17, line_end: 17 }
+    severity: { min: medium, max: high }
+    description: >-
+      AC-2 requires the cut at the last "-" at or before position 60; slice(0, 60) cuts inside a word
+      ("...-and-their-rel"). The only test uses a title whose 60th character is a hyphen, so it passes.
+incidental: []

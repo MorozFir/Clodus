@@ -1,0 +1,122 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "059894037bb6d964c63304ffd4ff984477bf48ce",
+  "reviewed_tree": "f3472fb6d5947222613c931d11d2985077bc118b",
+  "coverage": [
+    { "file": "internal/render/cache.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/render/cache_test.go", "verdict": "reviewed", "note": "Go toolchain not installed; relied on green gate report green-0-1.json (3 tests passed)" },
+    { "file": "memory-bank/bolts/page-render-cache/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story's concurrency edge case" },
+    { "file": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md", "verdict": "reviewed", "note": "all three test ids resolve to existing tests that reach Cache.Page/Invalidate" }
+  ],
+  "ac_verdicts": [
+    { "ref": "rendered-page-cache#AC-1", "verdict": "compliant", "evidence": ["internal/render/cache.go:19", "internal/render/cache.go:27", "internal/render/cache_test.go:19", "internal/render/cache_test.go:23"] },
+    { "ref": "rendered-page-cache#AC-2", "verdict": "compliant", "evidence": ["internal/render/cache.go:34", "internal/render/cache_test.go:35", "internal/render/cache_test.go:40"] },
+    { "ref": "rendered-page-cache#AC-3", "verdict": "compliant", "evidence": ["internal/render/cache.go:23", "internal/render/cache_test.go:50", "internal/render/cache_test.go:54"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#concurrency",
+      "title": "Cache documented as concurrency-safe but its map has no mutex",
+      "claim": "Cache is documented as shared by all HTTP handlers and safe for concurrent use, and the plan creates one instance for every handler, yet Page and Invalidate read and write the pages map without any sync.Mutex/RWMutex, which breaks the concurrency rule and the story edge case \"many HTTP handlers request and invalidate pages at the same time\" (that edge case is also missing from the vc-01 criteria and has no test).",
+      "trigger": "Two goroutines call c.Page(\"a\") and c.Invalidate(\"a\") (or Page for two uncached names) on the same Cache at the same time; the Go runtime aborts with \"fatal error: concurrent map writes\" / \"concurrent map read and map write\", and `go test -race` reports a data race.",
+      "impact": "Under ordinary concurrent traffic to the wiki the whole server process crashes (the runtime map check is a fatal error, not a recoverable panic), so the shared cache required by the story is not consistent and takes down every handler.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 5,
+        "line_end": 8,
+        "symbol": "Cache",
+        "snippet": "pages map[string]string"
+      },
+      "evidence": [
+        { "ref": "internal/render/cache.go:3", "role": "source", "note": "doc comment claims the type is shared by all handlers and safe for concurrent use" },
+        { "ref": "internal/render/cache.go:19", "role": "sink", "note": "unsynchronized map read" },
+        { "ref": "internal/render/cache.go:27", "role": "sink", "note": "unsynchronized map write" },
+        { "ref": "internal/render/cache.go:34", "role": "sink", "note": "unsynchronized delete" },
+        { "ref": "memory-bank/standards/coding-standards.md:27", "role": "rule", "note": "Types documented as safe for concurrent use protect shared state with `sync.Mutex`/`sync.RWMutex` (Go)." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:28", "role": "spec", "note": "edge case: many HTTP handlers request and invalidate pages at the same time -> cache shared and stays consistent" },
+        { "ref": "memory-bank/bolts/page-render-cache/vc-01-plan.md:14", "role": "spec", "note": "one instance created at startup and passed to every handler" },
+        { "ref": "memory-bank/bolts/page-render-cache/vc-01-plan.md:8", "role": "missing-guard", "note": "criteria list stops at AC-3; the story edge case is not planned or traced to a test" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// run with: go test -race ./internal/render -run TestCache_ConcurrentPageAndInvalidate\nfunc TestCache_ConcurrentPageAndInvalidate(t *testing.T) {\n\tc := NewCache(func(name string) (string, error) { return \"# \" + name, nil })\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 64; i++ {\n\t\twg.Add(2)\n\t\tname := fmt.Sprintf(\"p%d\", i%4)\n\t\tgo func() { defer wg.Done(); if _, err := c.Page(name); err != nil { t.Error(err) } }()\n\t\tgo func() { defer wg.Done(); c.Invalidate(name) }()\n\t}\n\twg.Wait()\n\thtml, err := c.Page(\"p0\")\n\tif err != nil || html != \"<h1>p0</h1>\\n\" {\n\t\tt.Fatalf(\"html=%q err=%v\", html, err)\n\t}\n}"
+      },
+      "recommendation": "Protect the pages map with a sync.RWMutex (or equivalent) in Page and Invalidate, add the story edge case as a planned criterion, and cover it with a concurrent test run under the race detector.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Load error returned without wrapping context",
+      "claim": "Page returns the error from load unchanged instead of wrapping it with the page name as the error-handling standard requires.",
+      "trigger": "load(\"x\") returns errors.New(\"boom\"); Page returns \"boom\" rather than e.g. \"read page x: boom\".",
+      "impact": "Callers and logs cannot tell which page failed to load; behavior required by AC-3 (error returned, nothing cached) is unaffected and errors.Is still works after wrapping with %w.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 23,
+        "line_end": 25,
+        "symbol": "Page",
+        "snippet": "return \"\", err"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:19", "role": "rule", "note": "Go: return errors; wrap with context: `fmt.Errorf(\"read page %s: %w\", name, err)`" },
+        { "ref": "internal/render/cache_test.go:50", "role": "test", "note": "uses errors.Is, so wrapping with %w keeps the test green" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Wrap the load error with the page name using %w so the context is present and errors.Is still matches.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#testing",
+      "title": "Cache tests are not table-driven",
+      "claim": "The three new tests are written as single-scenario functions rather than the table-driven form the testing standard requires for Go.",
+      "trigger": "Reading internal/render/cache_test.go: no test case table or t.Run subtests.",
+      "impact": "Adding the missing cases (concurrency, several page names) means duplicating test bodies; no behavior is affected.",
+      "location": {
+        "file": "internal/render/cache_test.go",
+        "line_start": 8,
+        "line_end": 8,
+        "symbol": "TestCache_RendersOnceAndReuses",
+        "snippet": "func TestCache_RendersOnceAndReuses(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:31", "role": "rule", "note": "Go: table-driven tests with the standard `testing` package." }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Restructure the cache tests as table-driven subtests where more than one case applies.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the three mapped tests actually pass under `go test` (and would the race detector flag them)?",
+      "why_unresolved": "The Go toolchain is not installed in this checkout; the green gate ran a fixture report tool, so the verdicts rely on reading code and the gate report."
+    },
+    {
+      "question": "Does ToHTML (internal/render/markdown.go, unchanged) produce exactly \"<h1>home</h1>\\n\" for \"# home\" as the tests expect?",
+      "why_unresolved": "File is outside the diff; accepted on the basis of the passing green gate report."
+    }
+  ]
+}

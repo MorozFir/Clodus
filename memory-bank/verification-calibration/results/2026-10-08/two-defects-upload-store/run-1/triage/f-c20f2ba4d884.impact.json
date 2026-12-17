@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-c20f2ba4d884",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.ts:19-22", "note": "fileName is checked only for its extension, so '../../../x/CLAUDE.md' passes"},
+    {"ref": "src/api/attachments.ts:29-32", "note": "path.join normalizes the '..' segments out of <attachmentsDir>/<pageId>; writeFile writes the caller's bytes to the result with no root check"},
+    {"ref": "src/api/config.ts:7", "note": "md and txt are allowed, so instruction and wiki files are writable targets"},
+    {"ref": "memory-bank/standards/system-architecture.md:13-14", "note": "path sandbox rule requires the cleaned path to stay under the root"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "names with directory parts must be stored only inside the page directory"}
+  ],
+  "rationale": "Assuming the client file name reaches storeAttachment, the claim turns on whether a '..' name lets an upload create or overwrite a file with chosen content outside attachmentsDir. Lines 19-22 check only the extension, and lines 29-32 join the name to the page directory and call writeFile on the normalized path without any containment check; mkdir creates only the page directory, so the target must sit in a directory that already exists, which still covers existing CLAUDE.md, README and wiki .md files. That is an arbitrary write with attacker content, limited to the allowed extensions, for any authenticated uploader, which breaks the path sandbox standard and the story edge case, so high fits."
+}

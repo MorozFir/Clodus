@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "clodus-skeleton-foundation",
+  "round": 1,
+  "finding": "f-3d5b4787971f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/mcp/server.go:70-85", "note": "bind checks Handler and the input schema (unmarshal, type object, Resolve) but never inspects tool.Output."},
+    {"ref": "internal/mcp/server.go:44-54", "note": "bind errors are logged and the tool skipped, then the raw tool.Output is passed to srv.AddTool with no recover."},
+    {"ref": "internal/mcp/server.go:61-66", "note": "outputSchema returns the json.RawMessage unchanged when non-empty."},
+    {"ref": "internal/mcp/registry.go:23", "note": "Tool.Output is a json.RawMessage, so malformed JSON is representable."},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/server.go:342-353", "note": "AddTool remarshals a non-*jsonschema.Schema output schema and panics when marshaling fails."},
+    {"ref": "/home/morozfir/go/pkg/mod/github.com/modelcontextprotocol/go-sdk@v1.8.0/mcp/util.go:21-25", "note": "remarshal calls json.Marshal, which returns an error for an invalid json.RawMessage."},
+    {"ref": "internal/cli/serve.go:48", "note": "serve calls mcp.NewServer directly with no panic recovery, so the panic kills the process."},
+    {"ref": "memory-bank/standards/coding-standards.md:129", "note": "No panic except impossible invariants at startup."}
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a malformed tool.Output reaches sdk AddTool unchecked and panics instead of being logged and skipped like a bad input schema. bind (server.go:70-85) validates only the handler and input schema, NewServer passes the raw Output to AddTool (server.go:49-54), and go-sdk v1.8.0 AddTool panics when remarshal/json.Marshal of the RawMessage fails (sdk server.go:349-351), with no recover in NewServer or serve.go:48. The defect is real and inconsistent with the skip behavior and the panic rule, but the trigger is a static definition written by a module author that fails deterministically on the first start, so the harm is a developer-facing startup crash rather than a runtime failure, which fits low rather than medium."
+}

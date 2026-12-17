@@ -1,0 +1,53 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "demo-bolt",
+  "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "reviewed_tree": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "round": 1,
+  "role": "edge-case",
+  "coverage": [
+    {
+      "file": "src/repo/user.ts",
+      "verdict": "reviewed",
+      "note": ""
+    }
+  ],
+  "previous": [
+    {
+      "id": "f-3b9c0d1e2a4f",
+      "state": "resolved",
+      "evidence": "src/repo/user.ts:42"
+    }
+  ],
+  "findings": [
+    {
+      "category": "unhandled-null",
+      "rule": null,
+      "title": "Empty result is dereferenced",
+      "claim": "rows[0] is read without a length check.",
+      "trigger": "no user with the given email",
+      "impact": "TypeError escapes to the caller.",
+      "location": {
+        "file": "src/repo/user.ts",
+        "line_start": 46,
+        "line_end": 46,
+        "symbol": "findByEmail",
+        "snippet": "return rows[0].id;"
+      },
+      "evidence": [
+        {
+          "ref": "src/repo/user.ts:46",
+          "role": "missing-guard",
+          "note": ""
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": null,
+      "recommendation": "Return null when no row matches.",
+      "needs_decision": false
+    }
+  ],
+  "unknowns": []
+}

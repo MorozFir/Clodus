@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-384210d8e9c1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/router/router.go:204-206",
+      "note": "with no enabled provider for the class Route returns ErrNoProvider wrapped with the class only, before any decorator (where the local-only check lives) runs"
+    },
+    {
+      "ref": "internal/research/tools/service.go:236-238",
+      "note": "the search tool passes err.Error() unchanged as the tool error, so the client sees 'no provider for class web' without 'local-only'"
+    },
+    {
+      "ref": "internal/research/tools/service.go:385-386",
+      "note": "finish returns the call error unchanged when the audit write succeeds; no local-only text is added"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/local-only-and-audit.md:22",
+      "note": "AC-1: when local_only is true and any research tool is called, the result states local-only"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:259-260",
+      "note": "the plan records this case as a known residual for CP-C"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a research search tool called under security.local_only with no enabled provider for its class reports local-only. Route returns ErrNoProvider with only the class name at router.go:204-206 before the decorators run, and Service.search forwards err.Error() unchanged as the tool error at service.go:236-238. AC-1 requires the result of any research tool to state local-only, so this case does not meet the criterion; no external request is made, so low severity fits."
+}

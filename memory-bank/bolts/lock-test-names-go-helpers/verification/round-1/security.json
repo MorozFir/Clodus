@@ -1,0 +1,84 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "lock-test-names-go-helpers",
+  "round": 1,
+  "role": "security",
+  "base_commit": "337dfaa847978deaaae1613177eff1e21eff7395",
+  "reviewed_tree": "c667fd7a12df28c273956efe516b10610f697a49",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/gate/tests/go-subtests.ts",
+      "verdict": "no-sink",
+      "note": "scanGoRuns/importPaths/packageDynamicRuns are pure regex scans over file contents (linear patterns, no backtracking risk; volume cost excluded as dos-volume). The only sink, runTestCommand, receives regex built from function names matching \\w+ (go-subtests.ts:319) and packages prefixed with ./ (go-subtests.ts:320); run-tests.ts runs without a shell. New fail paths (empty/missing subtests) fall back to the static scan and unresolved counts, so the lock fails closed."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock.ts",
+      "verdict": "no-sink",
+      "note": "applyGoSubtestNames now reads every scanned .go file from the lock file set (lock.ts:263-264) instead of only _test.go; these paths come from listWorktreeFiles over test_globs and are already read and hashed by snapshotTestFiles (lock.ts:100-101), so no new read surface. Contents are only scanned, never written or sent anywhere."
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/go-helpers.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests"
+    },
+    {
+      "file": "integrations/specsmd/src/gate/tests/lock-go-helpers.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/bench/bench_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/early/early_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/empty/empty_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/helpers/cases_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/helpers/plain_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/helpers/shared_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/skipped/skipped_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/utilpkg/table_test.go",
+      "verdict": "no-sink",
+      "note": "test fixture"
+    },
+    {
+      "file": "integrations/specsmd/testdata/go-subtests/utilpkg/testutil/testutil.go",
+      "verdict": "no-sink",
+      "note": "test fixture (Go helper package used only by fixtures)"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": [
+    {
+      "question": "Can a helper package that holds dynamic t.Run calls lie outside test_globs (for example a non-test internal/testutil/*.go), so that packageDynamicRuns never sees it and the importing test's dynamic subtests are not marked unresolved in the lock?",
+      "why_unresolved": "Depends on the Go profile test_globs of target projects, which are not in this repository; it is a lock-completeness gap for the functional and edge-case roles rather than a demonstrated way for the implementer to weaken the lock, since locked files are protected by their sha256."
+    }
+  ]
+}

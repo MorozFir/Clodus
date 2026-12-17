@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-119503d3aca2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether deleteNote rejects a note whose ownerId differs from the caller before removing it. deleteNote guards only on note === undefined (src/api/notes.ts:37) and then calls store.remove(note.id) (line 40), and NoteStore.remove takes only an id (line 12), whereas updateNote also checks note.ownerId !== userId (line 23). A note of another user is therefore deleted instead of raising NotFoundError, violating the story edge case and the access-control standard; deleteNote does not exist at base_commit, so the defect is introduced by this bolt.",
+  "evidence": [
+    {"ref": "src/api/notes.ts:35-41", "note": "existence check only; userId used just in the error message, then remove(note.id)"},
+    {"ref": "src/api/notes.ts:12", "note": "remove(id) has no owner scoping"},
+    {"ref": "src/api/notes.ts:21-25", "note": "updateNote reference treats a foreign owner as not found"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "edge case: note owned by another user treated like a missing note"},
+    {"ref": "memory-bank/standards/system-architecture.md:15", "note": "every write of a user-owned record checks ownership"}
+  ]
+}

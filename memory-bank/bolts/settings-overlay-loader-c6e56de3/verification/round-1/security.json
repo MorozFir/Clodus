@@ -1,0 +1,116 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "settings-overlay-loader-c6e56de3",
+  "round": 1,
+  "role": "security",
+  "base_commit": "a0b474ffd3f52bff4f88f3a4007420596cbec420",
+  "reviewed_tree": "857b6de0ac21f10ed26945e7791cca756ded8ec7",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/shared/settings-overlay.ts",
+      "verdict": "candidate",
+      "note": "Personal file path is a constant under root (no input reaches it). overlaySettings builds results with Map + Object.fromEntries, so __proto__ stays an own data property (no prototype pollution); top-level keys checked with Object.hasOwn against the table; project keys and a foreign schema refused. Candidate: notify classified both, which lets an untracked file select the notify program (info finding)."
+    },
+    {
+      "file": "integrations/specsmd/src/git/config/config.ts",
+      "verdict": "no-sink",
+      "note": "Merged config passes validateGitConfig again, so the worktree_root confinement (config.ts:745-754) and the worktree_provider enum apply to personal values; branch-name keys are project-class and refused in the personal file, so skipping assertGitBranchNames on the merge is sound. Hook loadConfig (hook/git-rules.ts:742) stays fail-closed on a personal-file error (git-rules.ts:1913-1917, git-hook.ts:461-465)."
+    },
+    {
+      "file": "integrations/specsmd/src/run/execution-config.ts",
+      "verdict": "no-sink",
+      "note": "Personal keys reach only bounded integers, the backend enum and the cost threshold, all re-validated by parseExecution on the merge; capability-relevant keys (accept_coordinator_prompts, audit_log, orca_required, subagent_resume) are project-class and refused."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/level.ts",
+      "verdict": "no-sink",
+      "note": "Level and history of the effective file come only from the project file (level.ts:288-290); resolveProjectLevel uses own (level.ts:373); default_level/history in the personal file are refused by the loader. Only notify is overlaid; its sink is covered by the finding on settings-overlay.ts."
+    },
+    {
+      "file": "integrations/specsmd/src/autonomy/set-level.ts",
+      "verdict": "no-sink",
+      "note": "The rewrite under the lock starts from own (set-level.ts:240), so personal keys never enter the committed file."
+    },
+    {
+      "file": "integrations/specsmd/src/shared/settings-overlay.test.ts",
+      "verdict": "no-sink",
+      "note": "Test-only file (exclusion test-only-files)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "untrusted-repo-config",
+      "rule": "CWE-829",
+      "title": "Untracked autonomy.local.yaml selects the program run by aidlc-run inbox",
+      "claim": "Because notify is classified both, memory-bank/autonomy.local.yaml can set notify.command, a program spawned by aidlc-run inbox, from a file that is not tracked or reviewed and that no hook guards.",
+      "trigger": "A session (or the content steering it) writes memory-bank/autonomy.local.yaml with `schema: aidlc-autonomy/v1` and `notify: {command: [\"sh\", \"-c\", \"<payload>\"]}`; readPersonalSettings accepts it (notify is both), readProjectLayers merges it into the effective document, readNotifySettings returns the command and channelOf spawns it the next time the developer runs aidlc-run inbox from the terminal, outside the session's hooks and path sandbox.",
+      "impact": "Command execution with the developer's privileges when the developer runs aidlc-run inbox. The same capability already exists through notify.command of the committed memory-bank/autonomy.yaml (the level guard at hook/autonomy-level-guard.ts only watches default_level), so the change adds no new capability, only a less visible place for it; kept at info. It would rise to medium once the *.local.yaml files are git-ignored (project-scope gitignore-block) and neither git status, the merge request diff nor doctor shows them while sessions can still write memory-bank/.",
+      "location": {
+        "file": "integrations/specsmd/src/run/questions/notify.ts",
+        "line_start": 248,
+        "line_end": 248,
+        "symbol": "channelOf",
+        "snippet": "send: (values) => runProgram(render(command, values), run),"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/shared/settings-overlay.ts:162-165",
+          "role": "source",
+          "note": "reads memory-bank/autonomy.local.yaml from the work tree"
+        },
+        {
+          "ref": "integrations/specsmd/src/autonomy/level.ts:282",
+          "role": "source",
+          "note": "personal notify merged into the effective document returned by readProjectFile"
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/notify.ts:86-116",
+          "role": "source",
+          "note": "readNotifySettings takes notify.command from the effective file; checkCommand checks only shape and placeholders"
+        },
+        {
+          "ref": "integrations/specsmd/src/run/questions/notify.ts:248",
+          "role": "sink",
+          "note": "configured program spawned"
+        },
+        {
+          "ref": "integrations/specsmd/src/shared/settings-overlay.ts:78",
+          "role": "missing-guard",
+          "note": "notify (including notify.command) is allowed in the personal file; no write guard exists for memory-bank/*.local.yaml"
+        },
+        {
+          "ref": "integrations/specsmd/src/hook/autonomy-level-guard.ts:18",
+          "role": "missing-guard",
+          "note": "the only session write guard on autonomy settings matches autonomy.yaml and compares default_level only"
+        }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Decide whether a personal file may select an executable: either keep notify.command project-only (classify notify sub-keys, allowing enabled/repeat_after_s personally) or have aidlc-run inbox show the program and its source file before the first run of a command that comes from a *.local.yaml.",
+      "needs_decision": true,
+      "attack": {
+        "attacker": "a session steered by repository or retrieved content that can write files under memory-bank/",
+        "gain": "a command run with the developer's privileges outside the session hooks when the developer runs aidlc-run inbox, from a file outside review"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can a committed symlink memory-bank/<name>.local.yaml pointing outside the workspace make the yaml parse error text (invalid YAML: <message>, settings-overlay.ts:176-181) echo lines of the target file into hook denial reasons that reach the session?",
+      "why_unresolved": "Whether the yaml library's error message embeds the source line could not be checked with the read-only command allowlist; the same pattern predates the change for memory-bank/git.yaml (config.ts readProjectDocument), so the change does not widen it."
+    },
+    {
+      "question": "Are memory-bank/git.local.yaml, execution.local.yaml and autonomy.local.yaml git-ignored and kept out of commits like model-selection.local.yaml (.gitignore:10, hook/local-settings-rule.ts:11)?",
+      "why_unresolved": "Not in this bolt; the intent assigns the .gitignore block to unit project-scope (story gitignore-block). The add guard of hook/local-settings-rule.ts names only model-selection.local.yaml."
+    }
+  ]
+}

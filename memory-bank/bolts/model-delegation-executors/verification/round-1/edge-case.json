@@ -1,0 +1,177 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-delegation-executors",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "901c17b4d3abb941728ba2685e33422b2431acef",
+  "reviewed_tree": "d703bc8fb99ac565dbd6d6a79f8ea917a4f66ab2",
+  "coverage": [
+    { "file": "integrations/specsmd/src/hook/agent-rules.ts", "verdict": "reviewed", "note": "All branches walked: non-Agent/non-aidlc/no view, load error, unknown stage, resolution error per bolt, cross-bolt mismatch, non-native model, model/effort conflict, complete, update. Resolution failure denies with the resolver message as subagent-model-guard-hook EC-1 asks. With client_effort null any given effort passes unchanged, as plan D8 states." },
+    { "file": "integrations/specsmd/src/hook/agent-rules.test.ts", "verdict": "reviewed", "note": "Test file; read for intended behavior." },
+    { "file": "integrations/specsmd/src/hook/hook-cli.ts", "verdict": "reviewed", "note": "update branch prints updateDocument; allow prints nothing as before." },
+    { "file": "integrations/specsmd/src/hook/output.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use-agent.test.ts", "verdict": "reviewed", "note": "Test file." },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.test.ts", "verdict": "reviewed", "note": "Test helper adapted to the three-kind decision." },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "reviewed", "note": "Agent branch: Agent previously fell into the non-write/non-Bash ALLOW, so no check was removed (deletion check). Internal errors and import failures deny as plan D8 asks." },
+    { "file": "integrations/specsmd/src/hook/types.ts", "verdict": "reviewed", "note": "Additive union member." },
+    { "file": "integrations/specsmd/src/models/cli/main.ts", "verdict": "reviewed", "note": "Registration only." },
+    { "file": "integrations/specsmd/src/models/cli/resolve.test.ts", "verdict": "reviewed", "note": "Test file." },
+    { "file": "integrations/specsmd/src/models/delegate/command.test.ts", "verdict": "reviewed", "note": "Test file." },
+    { "file": "integrations/specsmd/src/models/delegate/command.ts", "verdict": "reviewed", "note": "--dry-run and non-orca executors start nothing; orca launch errors propagate (exit 1)." },
+    { "file": "integrations/specsmd/src/models/delegate/delegate.ts", "verdict": "reviewed", "note": "Bolt id is checked by resolveForCommand/checkBoltId before it reaches the brief path; stage key by checkStageKey." },
+    { "file": "integrations/specsmd/src/models/delegate/executor.test.ts", "verdict": "reviewed", "note": "Test file." },
+    { "file": "integrations/specsmd/src/models/delegate/executor.ts", "verdict": "reviewed", "note": "Probe never throws; missing binary and timeout are unreachable with a note, as executor-selection EC-1/EC-2 ask. Explicit executor orca never falls back silently (plan D2)." },
+    { "file": "integrations/specsmd/src/models/delegate/orca.test.ts", "verdict": "reviewed", "note": "Test file." },
+    { "file": "integrations/specsmd/src/models/delegate/orca.ts", "verdict": "reviewed", "note": "Spec path with spaces stays one element, as orca-worker-launch EC-1 asks; spec is always absolute from delegateStage, so no leading dash." },
+    { "file": "integrations/specsmd/src/models/delegate/test-helpers.ts", "verdict": "reviewed", "note": "Test helper." },
+    { "file": "integrations/specsmd/src/models/delegate/types.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/test/models-e2e/delegation.test.ts", "verdict": "reviewed", "note": "Test file." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-empty",
+      "rule": null,
+      "title": "Empty --spec resolves to the working directory and is passed as the brief",
+      "claim": "An empty --spec value is not rejected; resolve(cwd, \"\") returns the command cwd, so the worker-start array carries a directory as --spec and the Orca worker is launched without a usable brief.",
+      "trigger": "`aidlc-models delegate --stage verify.implementer --bolt b --spec \"\"` with Orca reachable (for example a script that expands an unset variable: `--spec \"$BRIEF\"`); getString returns \"\", which is not undefined, so line 92 runs and yields `--spec <cwd>`.",
+      "impact": "Without --dry-run the worker is actually started with a directory instead of a brief and runs the stage without instructions; with --dry-run the orchestrator receives a wrong array. Would be medium if the orchestrator routinely passes the spec through a variable.",
+      "location": {
+        "file": "integrations/specsmd/src/models/delegate/delegate.ts",
+        "line_start": 80,
+        "line_end": 92,
+        "symbol": "delegateStage",
+        "snippet": ": resolve(options.cwd, options.spec);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/delegate/delegate.ts:80-92", "role": "missing-guard", "note": "Guard: `if (options.spec !== undefined && options.spec.trim() === \"\") { throw new ModelsInputError(\"--spec must not be empty\"); }` before computing the brief path." },
+        { "ref": "integrations/specsmd/src/shared/cli.ts:247-254", "role": "source", "note": "getString returns the empty string as given." },
+        { "ref": "integrations/specsmd/src/models/delegate/orca.ts:276-281", "role": "sink", "note": "spec is not checked by orcaLaunchArgs." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "orca-worker-launch#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"rejects an empty --spec\", async () => {\n  const root = makeDelegateRoot({ orca: \"reachable\" });\n  const out = await runIn(root, [\"delegate\", \"--stage\", \"verify.implementer\", \"--bolt\", BOLT, \"--spec\", \"\", \"--dry-run\", \"--json\"]);\n  expect(out.code).toBe(5);\n  expect(out.stdout).not.toContain(`\"--spec\",\"${root}\"`);\n});"
+      },
+      "recommendation": "Treat an empty or whitespace-only --spec as an input error (exit 5) instead of resolving it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Orca is probed for clients whose profile has no orca executor kind",
+      "claim": "wantsProbe ignores descriptor.executor_kinds, so a client without `orca` still pays up to two 5 s probe timeouts and its subagent decision carries an `orca unreachable: ...` note for an executor it can never use.",
+      "trigger": "Client profile with `executor_kinds: [subagent]`, personal executor absent (auto), an alias model, and `orca` missing or hanging on PATH: delegate runs `orca status --json` (up to 5000 ms, then `orca worktree current --json` if the first answers) and returns executor subagent with note `orca unreachable: binary not found` or `... timed out after 5000 ms`.",
+      "impact": "The orchestrator waits up to 10 s per delegation and sees a misleading note suggesting Orca should have been used; the decision itself is correct. Higher if delegation runs per stage in a long loop.",
+      "location": {
+        "file": "integrations/specsmd/src/models/delegate/delegate.ts",
+        "line_start": 55,
+        "line_end": 61,
+        "symbol": "delegateStage",
+        "snippet": "executor !== \"subagent\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/delegate/delegate.ts:55-58", "role": "missing-guard", "note": "Guard: add `&& descriptor.executor_kinds.includes(\"orca\")` to wantsProbe (for executor `orca` the existing selectExecutor error already names the missing kind)." },
+        { "ref": "integrations/specsmd/src/models/delegate/executor.ts:147-148", "role": "source", "note": "selectExecutor checks hasOrca only after the probe already ran." },
+        { "ref": "integrations/specsmd/src/models/delegate/delegate.ts:112", "role": "sink", "note": "probe notes are appended to the decision notes." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "executor-selection#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"does not probe Orca for a client without the orca kind\", async () => {\n  const root = makeDelegateRoot({ executorKinds: [\"subagent\"], orca: \"recording\" });\n  const decision = await delegateStage({ cwd: root, env: stubEnv(root), stage: \"verify.implementer\", bolt: BOLT, client: undefined, sessionModel: undefined, spec: undefined });\n  expect(decision.executor).toBe(\"subagent\");\n  expect(readRecordedArgv(root)).toEqual([]);\n  expect(decision.notes.some((n) => n.startsWith(\"orca unreachable\"))).toBe(false);\n});"
+      },
+      "recommendation": "Probe only when the client profile can use an Orca executor.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "lost-error-context",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "worker-start failure drops stderr when its first line is blank",
+      "claim": "Only stderr line 0 is kept; when Orca writes a leading blank line or a warning before the error, the reported failure has no or the wrong reason.",
+      "trigger": "Stub or real `orca orchestration worker-start` exits 1 with stderr \"\\nerror: worktree not registered\\n\"; split(\"\\n\")[0] is \"\", so the message is `orca worker-start failed: exited 1` without the cause.",
+      "impact": "The orchestrator and the human see a failed launch without its cause and must rerun the command by hand. Lower if Orca never emits leading blank lines.",
+      "location": {
+        "file": "integrations/specsmd/src/models/delegate/delegate.ts",
+        "line_start": 144,
+        "line_end": 150,
+        "symbol": "launchOrca",
+        "snippet": "const line = result.stderr.split(\"\\n\")[0]?.trim() ?? \"\";"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/models/delegate/delegate.ts:145", "role": "missing-guard", "note": "Guard: `const line = result.stderr.split(\"\\n\").map((l) => l.trim()).find((l) => l !== \"\") ?? \"\";`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "delegation-e2e-scenarios#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports the first non-empty stderr line of a failed worker-start\", async () => {\n  const root = makeDelegateRoot({ orca: \"fail-start\", stderr: \"\\nerror: worktree not registered\\n\" });\n  await expect(launchOrca(decisionFor(root), { cwd: root, env: stubEnv(root) })).rejects.toThrow(/exited 1: error: worktree not registered/);\n});"
+      },
+      "recommendation": "Report the first non-empty stderr line (or a bounded tail) of the failed start.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "misleading-error",
+      "rule": null,
+      "title": "Cross-bolt deny names models only when the efforts differ",
+      "claim": "The mismatch check compares model and client_effort, but the deny reason prints only the models, so an effort-only mismatch reads `a -> sonnet, b -> sonnet`.",
+      "trigger": "Two active bolts in the worktree with different complexity levels whose verify.implementer resolves to the same model but different efforts (the catalogue varies verify.implementer effort by complexity); an Agent call for aidlc-implementer is denied with identical models in the reason.",
+      "impact": "The orchestrator cannot tell why the role is blocked or which value to align; the deny itself is intended by plan D8.",
+      "location": {
+        "file": "integrations/specsmd/src/hook/agent-rules.ts",
+        "line_start": 83,
+        "line_end": 90,
+        "symbol": "checkAgentCall",
+        "snippet": "`${type} would run on different models for the active bolts: ${first.bolt} -> ${reference.model}, ${view.bolt} -> ${other.model}`,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/agent-rules.ts:83-86", "role": "source", "note": "client_effort is part of the comparison." },
+        { "ref": "integrations/specsmd/src/hook/agent-rules.ts:88", "role": "missing-guard", "note": "Include effort: `${first.bolt} -> ${reference.model} (effort ${reference.client_effort ?? \"-\"}), ${view.bolt} -> ${other.model} (effort ${other.client_effort ?? \"-\"})`." }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"names the efforts when active bolts differ only in effort\", async () => {\n  const resolve = async ({ bolt }) => assignment({ model: \"m\", client_effort: bolt === \"a\" ? \"high\" : \"medium\" });\n  const d = await checkAgentCall(agentInput(\"aidlc-implementer\"), root, [view(\"a\"), view(\"b\")], resolve);\n  expect(d.kind).toBe(\"deny\");\n  expect(d.reason).toMatch(/high/);\n  expect(d.reason).toMatch(/medium/);\n});"
+      },
+      "recommendation": "Name both model and effort of each bolt in the mismatch reason.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does `orca orchestration worker-start` return after starting the worker, or block while the worker runs? launchOrca waits for stdio close with a 600 s timeout and exec kills the whole detached process group on timeout.",
+      "why_unresolved": "Orca CLI behavior is outside the repository; if worker-start blocks or the worker inherits its stdout, the worker would be killed after 600 s and the launch reported as failed (delegate.ts:132-136, shared/exec.ts:88-98)."
+    },
+    {
+      "question": "Does Claude Code's Agent tool accept an `effort` key in updatedInput, or can an unknown key fail input validation of the call?",
+      "why_unresolved": "design.md:243 says effort set through updatedInput is not observable; agent-rules.ts:123-130 adds it whenever client_effort is not null."
+    },
+    {
+      "question": "Is `--session-model` given in the same form as the resolved model (alias such as `sonnet` versus a full provider id reported by the session)?",
+      "why_unresolved": "selectExecutor compares them by string equality (executor.ts:138); a form mismatch would skip the session executor of executor-selection AC-4. The caller format is defined by the wiring bolt, not in this diff."
+    },
+    {
+      "question": "Can a client still name the subagent tool `Task` (older Claude Code versions)? The Agent branch matches only toolName `Agent` (pre-tool-use.ts:47, agent-rules.ts:39).",
+      "why_unresolved": "Depends on the supported Claude Code versions and the settings matcher owned by model-delegation-aidlc-wiring (plan D9)."
+    }
+  ]
+}

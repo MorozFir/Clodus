@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-config-protection-6d7e2dab",
+  "round": 1,
+  "finding": "f-b7b176bf63c4",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/worker-config-guard.ts:71-80", "note": "Only output redirect targets and tee operands count as Bash writes, so other writers are not denied by this guard." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:826-832", "note": "A session bolt returns through integrateSession before any later check." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:414-447", "note": "integrateSession checks resume, status and active loops only, with no check configuration test." },
+    { "ref": "memory-bank/bolts/tool-guards-config-protection-6d7e2dab/vc-01-plan.md:58", "note": "The plan names integrate as the enforcement point for Bash writes the hook misses." },
+    { "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:207-230", "note": "Backstop: check configuration changes are listed in their own MR section." },
+    { "ref": "integrations/specsmd/src/git/commands/topic-file.ts:171-182", "note": "The MR text is built from all changes between the target branch and HEAD, which includes session bolt work." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/check-config-protected.md:22-25", "note": "AC-1 requires denial of role run writes, AC-3 covers bolt branches and AC-4 asks for listing topic branch changes." }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a check configuration change made by a session bolt role run through a Bash writer other than redirect or tee is stopped anywhere. The hook ignores such writers and integrate returns for session bolts without the ownership check, while the MR description built at intent finish still lists the changed file. The weakened configuration can therefore stay on the topic branch and affect checks, but it is shown to the human before it reaches the target branch, so this is a missing check with a limited, visibility-only backstop (medium rather than high)."
+}

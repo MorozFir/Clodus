@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "round": 1,
+  "finding": "f-638f7d3b23d8",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:303-311",
+      "note": "resume --extra-round is classified with procedural: true and budget: true, while budget gets budget: true without procedural, so only the resume form of a budget raise may be declared procedural"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:48-52",
+      "note": "assisted delegates only procedural; disposition is delegated only at autonomous"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/context.ts:372-390",
+      "note": "--declared-kind is accepted whenever isProceduralAllowed, and the recorded kind becomes procedural"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-kind-rules.md:34-41",
+      "note": "AC-3 defines resume as with or without --extra-round, and AC-4 accepts procedural for disposition derived from resume, so the literal text admits an extra round as procedural"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-kind-rules.md:50",
+      "note": "AC-8 groups budget and resume --extra-round as budget raises decided by the coordinator at autonomous"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/decision-kind-rules.md:58-59",
+      "note": "assisted is limited to lint in locked tests, test-structure defects and consequent conflicts"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/inception-log.md:60",
+      "note": "CP3 decision 3 delegates budget / --extra-round to the coordinator at autonomous"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether AC-4's procedural acceptance for `resume` covers `resume --extra-round`, which would let a coordinator at assisted grant a budget raise that `budget` cannot. The code classifies `resume --extra-round` as procedural-allowed and the gate records it as kind procedural (rules.ts:304-309, context.ts:378-386), while AC-3/AC-4 literally include it but AC-8, the assisted technical note and CP3 decision 3 treat extra rounds as budget raises delegated only at autonomous. The criterion is genuinely ambiguous on a behavior the code observably takes one side of, with an asymmetry against `budget`, so a decision by the bolt owner is needed and medium fits."
+}

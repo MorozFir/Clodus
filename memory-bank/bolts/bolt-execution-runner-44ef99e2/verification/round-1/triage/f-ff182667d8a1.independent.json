@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-ff182667d8a1",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/select.ts:154-156",
+      "note": "any client other than claude-code is forced to orca by rule non-claude-client"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:374-386",
+      "note": "the plan carries assignment.client but only model and effort are checked and passed on"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:248-259",
+      "note": "buildOrcaLaunch receives model and effort, not the client"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/launch.ts:85-96",
+      "note": "worker command hardcodes \"claude\" --model <model>"
+    },
+    {
+      "ref": ".specsmd/aidlc/model-catalog.yaml:20-22",
+      "note": "codex client lists executor_kinds [orca] with orca_agent codex"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:155-161",
+      "note": "PC-10 fixes the worker command to claude --model with no client-specific form"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/research/backend-decision-table.md:82",
+      "note": "row 5 non-claude-client selects orca"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether an assignment whose client is not claude-code, once routed to orca, gets a launch for its own client. select.ts:154-156 forces orca for any non-claude client, start.ts:248-259 passes only model and effort to buildOrcaLaunch, and launch.ts:85-96 always emits `claude --model <model>`, so a codex assignment (catalogue lists codex with executor_kinds [orca] and orca_agent codex) gets a Claude Code command with a codex model id. Backend-selection AC-4 and decision-table row 5 route such bolts to orca while PC-10 fixes the command to claude, so the conflict between the criteria is real, and medium fits a secondary-client path that needs the owner to decide."
+}

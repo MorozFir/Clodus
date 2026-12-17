@@ -1,0 +1,637 @@
+{
+  "bolt": "round-budget-gate-0d16ae8f",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.9,
+      "fingerprint": "2ba507fb4b2398aea850ce6198d262684a3e4626109473dffab2fa2d1be352fd",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "92deda48b04a",
+      "history": [
+        {
+          "at": "2026-10-11T20:09:49Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T13:09:56Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-2ba507fb4b23",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "vc-03 says the budget test file is a JSON list of names that cannot run; the reviewed tree contains a real test file with the 8 mapped tests that the green report covers.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "the claim",
+            "ref": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-03-implementation-notes.md:55",
+            "role": "spec"
+          },
+          {
+            "note": "real test body",
+            "ref": "integrations/specsmd/src/gate/loop/commands-budget.test.ts:69",
+            "role": "test"
+          }
+        ],
+        "impact": "The notes mislead readers about the state of the raise-loop-budget tests; no behavior effect.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-budget.test.ts",
+          "line_end": 1,
+          "line_start": 1,
+          "snippet": "// EN: Tests of `aidlc-gate budget` (raise-loop-budget AC-1..4 and AC-6).",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Correct the Developer Notes so they describe the final state of the file.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "Notes state that commands-budget.test.ts is not a test file, but it is",
+        "trigger": "Read integrations/specsmd/src/gate/loop/commands-budget.test.ts: it starts with imports and defines tests at lines 69-356."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Wording of the implementation notes corrected; the test file name is declared as a test file",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.65,
+      "fingerprint": "66c95d5873fcdcd3495fc5828a91a3b75b25a7099ce0c30caedb0330d7ea6216",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f358eef692bd",
+      "history": [
+        {
+          "at": "2026-10-11T20:09:49Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:31:06Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T13:09:56Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-66c95d5873fc",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "round_stats of the round that returned done are computed without the selection, so previousWorkSet is 0 and the no-progress row fires for any remaining selected finding in the fix round.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "compares with previous work set",
+            "ref": "integrations/specsmd/src/gate/loop/decide.ts:73-77",
+            "role": "sink"
+          },
+          {
+            "note": "stat of the done round is stored before any selection exists",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:71-77",
+            "role": "source"
+          }
+        ],
+        "impact": "A partial fix inside the extra round can never continue to a further fix round automatically; the human must resume again. Lower impact since extra rounds are human-driven anyway.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/decide.ts",
+          "line_end": 77,
+          "line_start": 73,
+          "snippet": "work >= input.previousWorkSet",
+          "symbol": "decideTermination"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decide whether the fix round after a done decision should start its progress baseline from the selected set; record the choice.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": null,
+        "title": "First fix round after done always escalates as no-progress when work remains",
+        "trigger": "Round 1: decide done, work 0, stat {load_bearing:0, repro_required:0}. Human selects f1,f2 and the extra round (round 2) fixes only f1. Decide in round 2: work 1 >= previousWorkSet 0 at round >= 2, so the decision is escalate(no-progress) instead of fix."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "round budget polish",
+        "kind": "deferred",
+        "rationale": "Low severity; deferred by human decision",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "75e2002d07006db874aa1c50aacaa9156c75e5f363edf5518870cfddb5b29422",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9b3ab973f179",
+      "history": [
+        {
+          "at": "2026-10-11T20:09:49Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:12:34Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:16:22Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding, integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding, integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:31:06Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-75e2002d0700",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "applyFindingTests builds its required-repro list with workSets(ledger) without the selected ids, while decide counts selected findings as repro-required, so the two callers of workSets disagree.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "second argument (selected ids) is not passed; guard: workSets(ledger, (state.selected_for_fix ?? []).flatMap((s) => s.findings)) with state threaded into applyFindingTests",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:125",
+            "role": "missing-guard"
+          },
+          {
+            "note": "selected ids widen reproRequired only through the optional parameter",
+            "ref": "integrations/specsmd/src/gate/loop/decide.ts:117-125",
+            "role": "source"
+          },
+          {
+            "note": "decide passes the selection",
+            "ref": "integrations/specsmd/src/gate/loop/decide.ts:135-138",
+            "role": "source"
+          }
+        ],
+        "impact": "The test-first guarantee promised for selected findings is not enforced where tests are checked; the human is told only at decide that f1 needs work, after the implementation round, and the loop ends in no-progress or budget escalation. Severity would rise if selected findings are normally low or unverified ones.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+          "line_end": 128,
+          "line_start": 125,
+          "snippet": "const sets = workSets(ledger);",
+          "symbol": "applyFindingTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the gate that checks repro tests use the same work set as decide, including the selected findings of the loop state.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// state has selected_for_fix [{round:2, findings:[F], ...}], ledger has F OPEN, unverified, severity low, origin introduced\n// run the test gate on a report whose traceability block has no test for F\n// expected: the command reports `finding F has no repro test of this lock epoch` as a problem and does not pass\nexpect(problems).toContain(`finding ${F} has no repro test of this lock epoch in the traceability block`);"
+        },
+        "rule": "fix-round-on-selected-findings#AC-3",
+        "severity": "medium",
+        "spec_ref": "fix-round-on-selected-findings#AC-3",
+        "title": "Test gate ignores selected findings, so no repro test is demanded for them",
+        "trigger": "Round 1 ends with decide done; a human runs `resume --extra-round --fix f1` where f1 is an OPEN unverified low finding (or a confirmed finding that is not load-bearing). The test gate runs in extending-tests with no repro test for f1: `required` omits f1, so no problem is raised and the gate passes; decide then counts f1 as repro-required work and cannot return done."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked",
+        "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding",
+        "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-75e2002d0700.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.8,
+      "fingerprint": "879cd561a67e1bc3d3fb71e582b7652f16fe145e83b51675a7641ce36639b7a0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9f7ac3bf7188",
+      "history": [
+        {
+          "at": "2026-10-11T20:09:49Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:12:34Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:31:06Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T13:13:47Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that predates the change, integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects an advisory finding, integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that needs a decision",
+          "event": "linked-test",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T13:25:34Z",
+          "event": "fixed",
+          "round": 3
+        }
+      ],
+      "id": "f-879cd561a67e",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "resume validates only that selected ids exist and are OPEN, but workSets skips selected findings that are predates_change, advisory or needs_decision, so the selection is stored and an extra round is spent with no effect on decide.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "guard: also reject found.report.origin !== \"introduced\" || found.advisory || found.needs_decision with a usage error naming the id",
+            "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:198-202",
+            "role": "missing-guard"
+          },
+          {
+            "note": "origin, advisory and needs_decision filters drop the selected finding from the work set",
+            "ref": "integrations/specsmd/src/gate/loop/decide.ts:117-119",
+            "role": "sink"
+          }
+        ],
+        "impact": "The human believes f9 will be fixed with test-first guarantees; the round is consumed and the finding stays unfixed without any message. Lower severity if such findings are never selected in practice.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-control.ts",
+          "line_end": 202,
+          "line_start": 198,
+          "snippet": "if (found.status !== \"OPEN\") {",
+          "symbol": "runResume"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject selection of findings that the decision logic cannot count as work, naming the id and the reason.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// ledger: F OPEN, origin predates_change; state phase reporting\n// run `resume --extra-round --fix F --approved-by x`\n// expected: usage error naming F, state unchanged (extra_rounds_used and selected_for_fix not modified)\nawait expect(run(['resume','--extra-round','--fix',F,'--approved-by','x'])).rejects.toThrow(F);"
+        },
+        "rule": "fix-round-on-selected-findings#AC-3",
+        "severity": "medium",
+        "spec_ref": "fix-round-on-selected-findings#AC-1",
+        "title": "--fix accepts OPEN findings that workSets never counts as work",
+        "trigger": "`resume --extra-round --fix f9 --approved-by x` where f9 is OPEN with origin predates_change (or advisory). The command succeeds, extra_rounds_used grows, f9 is recorded in selected_for_fix; the next decide ignores f9 and returns done."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that needs a decision",
+        "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects a finding that predates the change",
+        "integrations/specsmd/src/gate/loop/commands-resume-selection.test.ts::resume --fix rejects findings outside the work set > rejects an advisory finding"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 3
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-879cd561a67e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.9,
+      "fingerprint": "ac2d4004f85609ed489332af36747b81a29d22aea7b0f42e34272c803dc6bfbc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bcdbd22f13b4",
+      "history": [
+        {
+          "at": "2026-10-11T20:09:49Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:31:06Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-14T13:09:56Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-ac2d4004f856",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "integer-overflow",
+        "claim": "amountOf checks each operand is a safe integer, but the sum rounds + addRounds can exceed Number.MAX_SAFE_INTEGER and be stored imprecisely.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "only the operand is range-checked",
+            "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:29",
+            "role": "rule"
+          },
+          {
+            "note": "guard: reject when !Number.isSafeInteger(rounds + addRounds), or cap the added amount",
+            "ref": "integrations/specsmd/src/gate/loop/commands-budget.ts:67",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Practically unreachable by accident; effective limit becomes effectively unbounded and the history entry is inexact. No upper bound is applied to limits at all.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-budget.ts",
+          "line_end": 67,
+          "line_start": 67,
+          "snippet": "max_rounds: { from: rounds, to: rounds + addRounds },",
+          "symbol": "runBudget"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Reject sums beyond the safe integer range, or set a sane upper bound for limits.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": "raise-loop-budget#AC-3",
+        "title": "Sum of limit and added amount is not checked to be a safe integer",
+        "trigger": "`budget --add-rounds 9007199254740991` on a bolt with max_rounds 3 stores 9007199254740992 (not representable exactly) in the state and history."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "round budget polish",
+        "kind": "deferred",
+        "rationale": "Info severity; deferred by human decision",
+        "round": 2
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "absent",
+      "confidence": 0.75,
+      "fingerprint": "fd48d5a8226dbb88480dda58c8bd46dd80c5b8f9a50df59be1b060d1826e4412",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9b3ab973f179",
+      "history": [
+        {
+          "at": "2026-10-11T20:09:49Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:12:34Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:16:22Z",
+          "detail": "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding, integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding, integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T20:31:06Z",
+          "event": "fixed",
+          "round": 2
+        }
+      ],
+      "id": "f-fd48d5a8226d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "decide counts a selected finding as repro-required, but the red gate in findings mode computes its required set with workSets(ledger) without the stored selection, so a selected finding gets no repro-test requirement where the test-first guarantee is enforced.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "workSets called without the selected ids from state.selected_for_fix",
+            "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:125",
+            "role": "missing-guard"
+          },
+          {
+            "note": "decide and status do pass the selection",
+            "ref": "integrations/specsmd/src/gate/loop/decide.ts:135",
+            "role": "source"
+          },
+          {
+            "note": "interpretation 6: same set red --findings demands tests for",
+            "ref": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-01-plan.md:1",
+            "role": "spec"
+          }
+        ],
+        "impact": "The fix round of a selected finding is not forced to start from a failing repro test (the stated purpose of the story: the same test-first guarantees). The implementer can reach decide without a linked test, and decide keeps returning fix until no-progress or budget escalation. Plan interpretation 6 says the set is the same one `red --findings` demands tests for; the code contradicts this.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/loop/commands-gates.ts",
+          "line_end": 128,
+          "line_start": 125,
+          "snippet": "const sets = workSets(ledger);",
+          "symbol": "applyFindingTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pass the stored selection to the work set used by the red gate in findings mode so that selected findings need a repro test there as they do in decide.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// after fix(project, lowUnverifiedId) run `red --findings` with a traceability block without a test for that id; expect a non-zero exit and a problem text `finding <id> has no repro test` (selected findings are required like load-bearing ones)"
+        },
+        "rule": "fix-round-on-selected-findings#AC-3",
+        "severity": "medium",
+        "spec_ref": "fix-round-on-selected-findings#AC-3",
+        "title": "red --findings does not demand repro tests for findings selected by resume --fix",
+        "trigger": "A low-severity unverified OPEN finding f is selected with `resume --extra-round --fix f`; `aidlc-gate red --findings` runs with traceability that has no test for f and reports no problem, while `decide` lists f in repro_required."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > names every selected finding when no repro test is linked",
+        "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected confirmed finding",
+        "integrations/specsmd/src/gate/loop/commands-red-selected.test.ts::red --findings with selected findings > requires a repro test for a selected unverified finding"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-fd48d5a8226d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 1,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 3
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

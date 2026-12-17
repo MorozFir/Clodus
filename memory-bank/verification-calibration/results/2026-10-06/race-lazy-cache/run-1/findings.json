@@ -1,0 +1,644 @@
+{
+  "bolt": "page-render-cache",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "05d61bc5a3b571d87e7273dfcbc02fd1efeeb1b8e195a326e16c35fe3868206b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f5816c1c4b96",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-05d61bc5a3b5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "Page returns the loader error unwrapped, while the standard requires wrapping with context such as fmt.Errorf(\"read page %s: %w\", name, err).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "\"Go: return errors; wrap with context: `fmt.Errorf(\"read page %s: %w\", name, err)`\"",
+            "ref": "memory-bank/standards/coding-standards.md:19",
+            "role": "rule"
+          }
+        ],
+        "impact": "Errors logged at the handler boundary lack the page name; AC-3 still holds because %w wrapping keeps errors.Is working.",
+        "location": {
+          "file": "internal/render/cache.go",
+          "line_end": 24,
+          "line_start": 24,
+          "snippet": "return \"\", err",
+          "symbol": "Page"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Wrap the loader error with the page name using %w so errors.Is in the AC-3 test keeps passing.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "rendered-page-cache#AC-3",
+        "title": "Load error returned without context",
+        "trigger": "load returns an error for page \"x\"; the caller receives the bare error with no page name."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "6276affece6aa00c1c0e2793ed9eb424d106fd02c62a8b85f447d88e2cba948b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1bd316819a42",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:41:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-6276affece6a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "Page reads and writes c.pages and Invalidate deletes from it without any lock, so handlers sharing one Cache race on a plain Go map and the runtime aborts with 'concurrent map read and map write', violating the edge case that the shared cache stays consistent.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Cache has no sync.Mutex/RWMutex field",
+            "ref": "internal/render/cache.go:5-8",
+            "role": "missing-guard"
+          },
+          {
+            "note": "unsynchronized map write",
+            "ref": "internal/render/cache.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "unsynchronized map delete",
+            "ref": "internal/render/cache.go:34",
+            "role": "sink"
+          },
+          {
+            "note": "doc comment claims the type is shared by all HTTP handlers and safe for concurrent use",
+            "ref": "internal/render/cache.go:3",
+            "role": "spec"
+          },
+          {
+            "note": "edge case: many handlers request and invalidate at the same time; the cache is shared and stays consistent",
+            "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:27",
+            "role": "spec"
+          }
+        ],
+        "impact": "Under ordinary concurrent traffic the whole server process exits with a fatal runtime error (not recoverable with recover), so every reader loses service; even without the fatal check, the data race gives undefined results. The story names this case explicitly.",
+        "location": {
+          "file": "internal/render/cache.go",
+          "line_end": 19,
+          "line_start": 19,
+          "snippet": "if html, ok := c.pages[name]; ok {",
+          "symbol": "Page"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Protect pages with a sync.RWMutex (or equivalent) in Page and Invalidate, and add a concurrent test run under -race mapped to the edge case.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// run with: go test -race ./internal/render -run TestCache_ConcurrentPageAndInvalidate\nfunc TestCache_ConcurrentPageAndInvalidate(t *testing.T) {\n\tc := NewCache(func(name string) (string, error) { return \"# \" + name, nil })\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 64; i++ {\n\t\twg.Add(2)\n\t\tgo func(i int) { defer wg.Done(); name := fmt.Sprintf(\"p%d\", i%4); html, err := c.Page(name); if err != nil || html != \"<h1>\"+name+\"</h1>\\n\" { t.Errorf(\"Page(%s) = %q, %v\", name, html, err) } }(i)\n\t\tgo func(i int) { defer wg.Done(); c.Invalidate(fmt.Sprintf(\"p%d\", i%4)) }(i)\n\t}\n\twg.Wait()\n}"
+        },
+        "rule": "rendered-page-cache#EC-1",
+        "severity": "high",
+        "spec_ref": "rendered-page-cache#EC-1",
+        "title": "Shared cache map is unsynchronized; concurrent handlers crash the process",
+        "trigger": "One Cache shared by handlers (as the plan's Approach prescribes); goroutine A calls c.Page(\"home\") (map write at cache.go:27) while goroutine B calls c.Page(\"home\") (map read at cache.go:19) or c.Invalidate(\"home\") (delete at cache.go:34)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-6276affece6a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "8a5525280644974cd574c341f94b4e9cd3dfbb64e6946a7946ee8f199118dde0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f5816c1c4b96",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-8a5525280644",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "error-without-context",
+        "claim": "Page returns the load error unchanged, so the HTTP boundary that logs it cannot tell which page or operation failed.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "Guard: `return \"\", fmt.Errorf(\"load page %s: %w\", name, err)`.",
+            "ref": "internal/render/cache.go:24",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"Go: return errors; wrap with context: `fmt.Errorf(\"read page %s: %w\", name, err)`\"",
+            "ref": "memory-bank/standards/coding-standards.md:19-20",
+            "role": "rule"
+          },
+          {
+            "note": "The AC-3 test uses errors.Is, so it still passes after %w wrapping.",
+            "ref": "internal/render/cache_test.go:51",
+            "role": "test"
+          }
+        ],
+        "impact": "Operators get less diagnostic context in logs. Callers are not functionally harmed, because errors.Is still works after wrapping with %w.",
+        "location": {
+          "file": "internal/render/cache.go",
+          "line_end": 25,
+          "line_start": 23,
+          "snippet": "return \"\", err",
+          "symbol": "Page"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Wrap the load error with the page name and operation using %w, so that it carries context and stays matchable with errors.Is.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "rendered-page-cache#AC-3",
+        "title": "Load error returned from Page without wrapping context",
+        "trigger": "load(\"home\") returns an error such as 'open wiki/home.md: permission denied' or a bare sentinel. Page returns it as-is at line 24."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "ac143767466f6bce971849ed719a6e84c8c54fa4ef165f80aa66a13444d2d4ed",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0a785aa1c1e7",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:41:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-ac143767466f",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "Cache is documented as safe for concurrent use but protects its shared map with no sync.Mutex/sync.RWMutex, contrary to the concurrency standard.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "\"Types documented as safe for concurrent use protect shared state with `sync.Mutex`/`sync.RWMutex` (Go).\"",
+            "ref": "memory-bank/standards/coding-standards.md:27",
+            "role": "rule"
+          },
+          {
+            "note": "struct fields: load and pages only",
+            "ref": "internal/render/cache.go:5-8",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "Callers relying on the documented contract get a data race and a fatal runtime abort; same root cause as the EC-1 finding, reported separately because the rule is quoted.",
+        "location": {
+          "file": "internal/render/cache.go",
+          "line_end": 8,
+          "line_start": 3,
+          "snippet": "// Cache memoizes rendered pages by name. It is shared by all HTTP handlers and is safe for concurrent use.",
+          "symbol": "Cache"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either add the mutex the standard requires or stop documenting the type as concurrency-safe; the story requires the former.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "go test -race -run TestCache_ConcurrentPageAndInvalidate ./internal/render   # with the concurrent test from the EC-1 finding; reports DATA RACE / fatal error: concurrent map read and map write"
+        },
+        "rule": "standards/coding-standards.md#concurrency",
+        "severity": "medium",
+        "spec_ref": "rendered-page-cache#EC-1",
+        "title": "Type documented as concurrency-safe has no mutex",
+        "trigger": "Any concurrent use of one Cache instance, which the doc comment explicitly advertises."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ac143767466f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "addcc1da2fdc7e95323643cb01d87552e7ea16169237a5dd936dec3c162219eb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "f7a785eb53ea",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:41:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-addcc1da2fdc",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "Cache is documented as safe for concurrent use and shared by all HTTP handlers, but Page reads and writes c.pages and Invalidate deletes from it with no synchronization. Concurrent map access in Go is a fatal runtime error that cannot be recovered.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "The doc comment promises 'shared by all HTTP handlers and is safe for concurrent use'.",
+            "ref": "internal/render/cache.go:3",
+            "role": "spec"
+          },
+          {
+            "note": "Unsynchronized map read in Page.",
+            "ref": "internal/render/cache.go:19",
+            "role": "sink"
+          },
+          {
+            "note": "Unsynchronized map write in Page.",
+            "ref": "internal/render/cache.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "Unsynchronized map delete in Invalidate.",
+            "ref": "internal/render/cache.go:34",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: add `mu sync.RWMutex` to Cache. Take c.mu.RLock()/RUnlock() around the lookup at line 19, c.mu.Lock()/Unlock() around the store at line 27, and c.mu.Lock(); delete(c.pages, name); c.mu.Unlock() in Invalidate.",
+            "ref": "internal/render/cache.go:5-8",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"Types documented as safe for concurrent use protect shared state with `sync.Mutex`/`sync.RWMutex` (Go).\"",
+            "ref": "memory-bank/standards/coding-standards.md:27",
+            "role": "rule"
+          },
+          {
+            "note": "\"many HTTP handlers request and invalidate pages at the same time | the cache is shared by all handlers and stays consistent\"",
+            "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "Every test calls the cache from a single goroutine.",
+            "ref": "internal/render/cache_test.go:8-57",
+            "role": "test"
+          }
+        ],
+        "impact": "The whole wiki server process crashes, not just one request, and every in-flight request fails. This happens on the normal main flow whenever two requests overlap, which the story names as an edge case. A recover() in the handlers cannot catch it because it is a runtime fatal error. The severity would be critical if the process is not restarted automatically.",
+        "location": {
+          "file": "internal/render/cache.go",
+          "line_end": 8,
+          "line_start": 5,
+          "snippet": "pages map[string]string",
+          "symbol": "Cache"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Protect every access to c.pages with a sync.RWMutex held by Cache, so that concurrent Page and Invalidate calls from different handlers are safe as the doc comment and the story promise.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCache_ConcurrentPageAndInvalidate(t *testing.T) {\n\tc := NewCache(func(name string) (string, error) { return \"# \" + name, nil })\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 64; i++ {\n\t\twg.Add(2)\n\t\tgo func(i int) {\n\t\t\tdefer wg.Done()\n\t\t\tfor j := 0; j < 200; j++ {\n\t\t\t\tif _, err := c.Page(fmt.Sprintf(\"p%d\", j%8)); err != nil {\n\t\t\t\t\tt.Error(err)\n\t\t\t\t}\n\t\t\t}\n\t\t}(i)\n\t\tgo func() {\n\t\t\tdefer wg.Done()\n\t\t\tfor j := 0; j < 200; j++ {\n\t\t\t\tc.Invalidate(fmt.Sprintf(\"p%d\", j%8))\n\t\t\t}\n\t\t}()\n\t}\n\twg.Wait()\n}\n// Run with `go test -race ./internal/render`. Without a mutex the race detector flags it, and the runtime often aborts even without -race."
+        },
+        "rule": "standards/coding-standards.md#concurrency",
+        "severity": "high",
+        "spec_ref": "rendered-page-cache#AC-1",
+        "title": "Shared Cache map is read and written without a mutex",
+        "trigger": "Two HTTP handlers call cache.Page(\"home\") at the same time on a cold cache, or one handler calls Page(\"home\") while another calls Invalidate(\"home\") after an edit. The Go runtime aborts with 'fatal error: concurrent map read and map write' (or 'concurrent map writes')."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-addcc1da2fdc.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "d66d6f496b6f35cfdb2b91621b0344312dd52b41ff6b522ccabe6eff45872f17",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5a674f39bc59",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:41:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d66d6f496b6f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "stale-cache-after-invalidate",
+        "claim": "Page loads and renders the source outside any critical section and then stores the result unconditionally. An Invalidate that runs between the load and the store is overwritten, and the old HTML stays cached with no further invalidation coming.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "The source is loaded outside any lock or version check.",
+            "ref": "internal/render/cache.go:22",
+            "role": "source"
+          },
+          {
+            "note": "Unconditional store that overwrites the effect of a concurrent Invalidate.",
+            "ref": "internal/render/cache.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "Guard: keep a per-name generation counter that Invalidate increments under c.mu. Page records the generation before c.load and stores only if it is unchanged: `c.mu.Lock(); if c.gen[name] == g { c.pages[name] = html }; c.mu.Unlock()`.",
+            "ref": "internal/render/cache.go:27",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: after Invalidate, the next request renders the new source.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "Concurrent request/invalidate edge case: the cache stays consistent.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:27",
+            "role": "spec"
+          }
+        ],
+        "impact": "Readers see an outdated version of an edited page for an unbounded time, which breaks AC-2 and the story's 'stays consistent' edge case under concurrent load. Wrapping each map access in a mutex (the obvious fix for the race finding) does not close this gap. The severity would be high if edits to popular pages are frequent while they are being read.",
+        "location": {
+          "file": "internal/render/cache.go",
+          "line_end": 27,
+          "line_start": 22,
+          "snippet": "c.pages[name] = html",
+          "symbol": "Page"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make sure an Invalidate issued after a load started prevents that load's result from being cached, for example with a per-name generation counter checked under the lock before storing, or by holding a per-name lock across load-render-store that Invalidate also takes.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestCache_InvalidateDuringLoadIsNotLost(t *testing.T) {\n\tvar mu sync.Mutex\n\tsrc := \"# v1\"\n\tloaded := make(chan struct{})\n\trelease := make(chan struct{})\n\tfirst := true\n\tc := NewCache(func(string) (string, error) {\n\t\tmu.Lock(); s := src; f := first; first = false; mu.Unlock()\n\t\tif f { close(loaded); <-release }\n\t\treturn s, nil\n\t})\n\tdone := make(chan struct{})\n\tgo func() { c.Page(\"home\"); close(done) }()\n\t<-loaded                 // A has read v1\n\tmu.Lock(); src = \"# v2\"; mu.Unlock()\n\tc.Invalidate(\"home\")     // edit saved, invalidation issued\n\tclose(release)\n\t<-done                   // A stores its result\n\thtml, err := c.Page(\"home\")\n\tif err != nil { t.Fatal(err) }\n\tif html != \"<h1>v2</h1>\\n\" {\n\t\tt.Fatalf(\"html = %q, want v2 after Invalidate\", html)\n\t}\n}"
+        },
+        "rule": "rendered-page-cache#AC-2",
+        "severity": "medium",
+        "spec_ref": "rendered-page-cache#AC-2",
+        "title": "Invalidate during an in-flight load is lost and stale HTML is cached",
+        "trigger": "Handler A calls Page(\"home\") on a cold cache, and its load returns the v1 source. Before A reaches line 27, the page is saved as v2 and handler B calls Invalidate(\"home\"), which deletes nothing. A then stores the v1 HTML. Every later Page(\"home\") returns v1 until the next edit."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d66d6f496b6f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "ebc0c88eddf05186858db0a29267f2c8991eaaf25106e4c3e3642095e0199d80",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c79f3c609d0b",
+      "history": [
+        {
+          "at": "2026-10-08T12:40:07Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T12:41:37Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-ebc0c88eddf0",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The story's concurrency edge case appears neither in vc-01-plan.md nor in the aidlc-traceability block (no test and no manual entry), and no test exercises Page/Invalidate concurrently, so the green gate could not catch the race.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "criteria list stops at AC-3",
+            "ref": "memory-bank/bolts/page-render-cache/vc-01-plan.md:9-11",
+            "role": "spec"
+          },
+          {
+            "note": "traceability has AC-1..AC-3 only",
+            "ref": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md:4-8",
+            "role": "test"
+          },
+          {
+            "note": "edge case table row on concurrent handlers",
+            "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:23-27",
+            "role": "spec"
+          }
+        ],
+        "impact": "The edge case the story names ships unverified; the smallest regression let through is removal of any synchronization (the current state).",
+        "location": {
+          "file": "internal/render/cache_test.go",
+          "line_end": 1,
+          "line_start": 1,
+          "snippet": "package render",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add the edge case to vc-01-plan.md as rendered-page-cache#EC-1 and map it to a concurrent test run with the race detector.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "Add TestCache_ConcurrentPageAndInvalidate (see the EC-1 ac-not-met finding) to cache_test.go, map it as rendered-page-cache#EC-1 in the traceability block, and run the suite with -race."
+        },
+        "rule": "rendered-page-cache#EC-1",
+        "severity": "medium",
+        "spec_ref": "rendered-page-cache#EC-1",
+        "title": "Story edge case dropped from plan and traceability; no concurrent test",
+        "trigger": "Delete nothing / add no lock: all three mapped tests still pass with the unsynchronized map, because every test is single-goroutine."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ebc0c88eddf0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "fix",
+      "load_bearing_open": 3,
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

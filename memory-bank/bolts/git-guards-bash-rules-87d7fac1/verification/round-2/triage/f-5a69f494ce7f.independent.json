@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 2,
+  "finding": "f-5a69f494ce7f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:476-503",
+      "note": "parseAt pushes all outer commands first, then appends the parsed commands of every $(...) substitution after them, so the substitution's checkout gets a higher index than the commit that contains it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:285-298",
+      "note": "the $(...) text stays a plain word of the outer commit (a pathspec), so the commit itself is still parsed and checked"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:584-624",
+      "note": "collect assigns invocation indexes in the parser order"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:836-856",
+      "note": "trackSwitches applies a branch switch only to invocations after it, so the commit before the substituted checkout gets the disk branch"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1332-1345",
+      "note": "checkProtected denies only when that effective branch is protected; feature/x passes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1700-1711",
+      "note": "the -F write check looks only at run.commands.slice(0, inv.index), which excludes the printf inside the commit's substitution, then reads the old file content"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:22",
+      "note": "AC-1: git commit / git merge on dev is denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a checkout or file write inside a $(...) of a git commit gets checked as if it ran before the commit, which is how bash runs it. parseAt (shell.ts:498-503) appends the substitution's commands after all outer commands, and both trackSwitches (git-rules.ts:836-856) and the -F write check (git-rules.ts:1702) rely on that index order, so the commit sees the disk branch feature/x and the unmodified message file. That lets a commit on dev get past AC-1 of protected-branch-guard, and a rewritten message file get past the message rule, so the finding holds as stated at medium severity."
+}

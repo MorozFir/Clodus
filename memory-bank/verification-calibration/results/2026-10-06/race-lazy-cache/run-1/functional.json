@@ -1,0 +1,156 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "0926d31df5de6314b269e03dcbbfc3c3b09fdc01",
+  "reviewed_tree": "418286143c2787f9d35a78d44d4916bb883fd1cf",
+  "coverage": [
+    { "file": "internal/render/cache.go", "verdict": "reviewed", "note": "AC-1..AC-3 behavior present; the map is unsynchronized although the type is documented and planned as shared by all handlers." },
+    { "file": "internal/render/cache_test.go", "verdict": "reviewed", "note": "Three tests with literal oracles for AC-1..AC-3; no concurrent test for the story's edge case." },
+    { "file": "memory-bank/bolts/page-render-cache/vc-01-plan.md", "verdict": "reviewed", "note": "Read from the work tree (not present in reviewed_tree). Lists AC-1..AC-3 only and omits the story's edge case, although the Approach shares one instance across every handler." },
+    { "file": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md", "verdict": "reviewed", "note": "Read from the work tree (not present in reviewed_tree). All three test ids resolve to existing tests; the edge case has no entry and no manual marker." }
+  ],
+  "ac_verdicts": [
+    { "ref": "rendered-page-cache#AC-1", "verdict": "compliant", "evidence": ["internal/render/cache.go:19", "internal/render/cache.go:27", "internal/render/cache_test.go:19", "internal/render/cache_test.go:23"] },
+    { "ref": "rendered-page-cache#AC-2", "verdict": "compliant", "evidence": ["internal/render/cache.go:34", "internal/render/cache_test.go:35", "internal/render/cache_test.go:40"] },
+    { "ref": "rendered-page-cache#AC-3", "verdict": "compliant", "evidence": ["internal/render/cache.go:23", "internal/render/cache.go:24", "internal/render/cache_test.go:50", "internal/render/cache_test.go:54"] },
+    { "ref": "rendered-page-cache#EC-1", "verdict": "not_compliant", "evidence": ["internal/render/cache.go:3", "internal/render/cache.go:7", "internal/render/cache.go:19", "internal/render/cache.go:27", "internal/render/cache.go:34"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "rendered-page-cache#EC-1",
+      "title": "Shared cache map is unsynchronized; concurrent handlers crash the process",
+      "claim": "Page reads and writes c.pages and Invalidate deletes from it without any lock, so handlers sharing one Cache race on a plain Go map and the runtime aborts with 'concurrent map read and map write', violating the edge case that the shared cache stays consistent.",
+      "trigger": "One Cache shared by handlers (as the plan's Approach prescribes); goroutine A calls c.Page(\"home\") (map write at cache.go:27) while goroutine B calls c.Page(\"home\") (map read at cache.go:19) or c.Invalidate(\"home\") (delete at cache.go:34).",
+      "impact": "Under ordinary concurrent traffic the whole server process exits with a fatal runtime error (not recoverable with recover), so every reader loses service; even without the fatal check, the data race gives undefined results. The story names this case explicitly.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 19,
+        "line_end": 19,
+        "symbol": "Page",
+        "snippet": "if html, ok := c.pages[name]; ok {"
+      },
+      "evidence": [
+        { "ref": "internal/render/cache.go:5-8", "role": "missing-guard", "note": "Cache has no sync.Mutex/RWMutex field" },
+        { "ref": "internal/render/cache.go:27", "role": "sink", "note": "unsynchronized map write" },
+        { "ref": "internal/render/cache.go:34", "role": "sink", "note": "unsynchronized map delete" },
+        { "ref": "internal/render/cache.go:3", "role": "spec", "note": "doc comment claims the type is shared by all HTTP handlers and safe for concurrent use" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:27", "role": "spec", "note": "edge case: many handlers request and invalidate at the same time; the cache is shared and stays consistent" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// run with: go test -race ./internal/render -run TestCache_ConcurrentPageAndInvalidate\nfunc TestCache_ConcurrentPageAndInvalidate(t *testing.T) {\n\tc := NewCache(func(name string) (string, error) { return \"# \" + name, nil })\n\tvar wg sync.WaitGroup\n\tfor i := 0; i < 64; i++ {\n\t\twg.Add(2)\n\t\tgo func(i int) { defer wg.Done(); name := fmt.Sprintf(\"p%d\", i%4); html, err := c.Page(name); if err != nil || html != \"<h1>\"+name+\"</h1>\\n\" { t.Errorf(\"Page(%s) = %q, %v\", name, html, err) } }(i)\n\t\tgo func(i int) { defer wg.Done(); c.Invalidate(fmt.Sprintf(\"p%d\", i%4)) }(i)\n\t}\n\twg.Wait()\n}"
+      },
+      "recommendation": "Protect pages with a sync.RWMutex (or equivalent) in Page and Invalidate, and add a concurrent test run under -race mapped to the edge case.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#concurrency",
+      "title": "Type documented as concurrency-safe has no mutex",
+      "claim": "Cache is documented as safe for concurrent use but protects its shared map with no sync.Mutex/sync.RWMutex, contrary to the concurrency standard.",
+      "trigger": "Any concurrent use of one Cache instance, which the doc comment explicitly advertises.",
+      "impact": "Callers relying on the documented contract get a data race and a fatal runtime abort; same root cause as the EC-1 finding, reported separately because the rule is quoted.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 3,
+        "line_end": 8,
+        "symbol": "Cache",
+        "snippet": "// Cache memoizes rendered pages by name. It is shared by all HTTP handlers and is safe for concurrent use."
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:27", "role": "rule", "note": "\"Types documented as safe for concurrent use protect shared state with `sync.Mutex`/`sync.RWMutex` (Go).\"" },
+        { "ref": "internal/render/cache.go:5-8", "role": "missing-guard", "note": "struct fields: load and pages only" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#EC-1",
+      "repro": {
+        "kind": "command",
+        "language": "sh",
+        "sketch": "go test -race -run TestCache_ConcurrentPageAndInvalidate ./internal/render   # with the concurrent test from the EC-1 finding; reports DATA RACE / fatal error: concurrent map read and map write"
+      },
+      "recommendation": "Either add the mutex the standard requires or stop documenting the type as concurrency-safe; the story requires the former.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "rendered-page-cache#EC-1",
+      "title": "Story edge case dropped from plan and traceability; no concurrent test",
+      "claim": "The story's concurrency edge case appears neither in vc-01-plan.md nor in the aidlc-traceability block (no test and no manual entry), and no test exercises Page/Invalidate concurrently, so the green gate could not catch the race.",
+      "trigger": "Delete nothing / add no lock: all three mapped tests still pass with the unsynchronized map, because every test is single-goroutine.",
+      "impact": "The edge case the story names ships unverified; the smallest regression let through is removal of any synchronization (the current state).",
+      "location": {
+        "file": "internal/render/cache_test.go",
+        "line_start": 1,
+        "line_end": 1,
+        "symbol": null,
+        "snippet": "package render"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/page-render-cache/vc-01-plan.md:9-11", "role": "spec", "note": "criteria list stops at AC-3" },
+        { "ref": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md:4-8", "role": "test", "note": "traceability has AC-1..AC-3 only" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:23-27", "role": "spec", "note": "edge case table row on concurrent handlers" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "Add TestCache_ConcurrentPageAndInvalidate (see the EC-1 ac-not-met finding) to cache_test.go, map it as rendered-page-cache#EC-1 in the traceability block, and run the suite with -race."
+      },
+      "recommendation": "Add the edge case to vc-01-plan.md as rendered-page-cache#EC-1 and map it to a concurrent test run with the race detector.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Load error returned without context",
+      "claim": "Page returns the loader error unwrapped, while the standard requires wrapping with context such as fmt.Errorf(\"read page %s: %w\", name, err).",
+      "trigger": "load returns an error for page \"x\"; the caller receives the bare error with no page name.",
+      "impact": "Errors logged at the handler boundary lack the page name; AC-3 still holds because %w wrapping keeps errors.Is working.",
+      "location": {
+        "file": "internal/render/cache.go",
+        "line_start": 24,
+        "line_end": 24,
+        "symbol": "Page",
+        "snippet": "return \"\", err"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:19", "role": "rule", "note": "\"Go: return errors; wrap with context: `fmt.Errorf(\"read page %s: %w\", name, err)`\"" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "rendered-page-cache#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Wrap the loader error with the page name using %w so errors.Is in the AC-3 test keeps passing.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the edge-case reference rendered-page-cache#EC-1 accepted by the gate, given vc-01-plan.md lists only AC-1..AC-3 and the story's edge-case table has no ids?",
+      "why_unresolved": "The plan omitted the edge case; the id EC-1 was assigned here to the only row of the story's edge-case table."
+    },
+    {
+      "question": "Why does reviewed_tree contain only internal/render/*.go while the task lists vc-01-plan.md and vc-02-test-plan.md as changed files?",
+      "why_unresolved": "The plan documents, story and standards exist only in the work tree; they were read from there."
+    }
+  ]
+}

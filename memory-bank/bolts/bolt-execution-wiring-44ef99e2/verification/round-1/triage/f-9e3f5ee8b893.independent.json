@@ -1,0 +1,45 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 1,
+  "finding": "f-9e3f5ee8b893",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:239-243",
+      "note": "worker allow list includes `aidlc-run finish <own bolt>` in every launcher form (unchanged since base_commit)"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/cli.ts:212-219",
+      "note": "finishRoot lets a worker whose AIDLC_BOLT equals the bolt through and returns AIDLC_COORDINATOR_ROOT"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:148-160",
+      "note": "finishRun calls integrateRun unconditionally, with no worker-role check"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:318-346",
+      "note": "integrateRun for a completed, non-session run resolves the topic worktree and calls steps.integrate; no caller check"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:221-239",
+      "note": "commits model-runs.jsonl and coordinator events in the topic worktree, then runs `aidlc-git integrate` with cwd = topicRoot"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:572-579",
+      "note": "the only cwd-based refusal compares the current tree with the bolt worktree, so a run from topicRoot passes it"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/brief.ts:155-156",
+      "note": "worker brief states the coordinator integrates the bolt and ends the run with `aidlc-run finish`"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:25",
+      "note": "AC-4 frames finish as run after the worker reported done"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker calling the allowed `aidlc-run finish <own bolt> --outcome completed` now reaches the topic-worktree commits and `aidlc-git integrate`, which no worker could trigger before because integrate refuses when run from the bolt worktree. profile.ts:239 still allows the command, cli.ts:212-219 accepts the worker's own bolt and returns the coordinator root, and finish.ts:148 and integration.ts:318-346 go on to integration.ts:221-239 without any isWorkerRole check, while markFinished and markIntegrated (scheduler/state.ts:373-418) add no caller condition. So the worker can merge its own branch and commit in the coordinator worktree, contrary to brief.ts:155-156, which reserves integration for the coordinator; only the active-verify-loop refusal limits this for verified bolts, so medium fits."
+}

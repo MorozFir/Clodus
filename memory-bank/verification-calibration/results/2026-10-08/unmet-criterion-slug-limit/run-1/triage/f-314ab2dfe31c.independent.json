@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "finding": "f-314ab2dfe31c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/text/normalize.ts:6", "note": "after NFKD only the U+0300-U+036F range (bytes CC 80 - CD AF) is removed; U+20D7 has no decomposition and survives"},
+    {"ref": "src/text/slug.ts:17-20", "note": "slugify (new in this bolt) maps every non [a-z0-9] run, including the surviving mark, to '-', so \"e\\u20D7vent\" becomes \"e-vent\""},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "note": "AC-1 requires diacritics removed, not turned into a word separator"}
+  ],
+  "rationale": "The claim turns on whether a combining mark outside U+0300-U+036F survives stripDiacritics and is then turned into '-' by slugify. normalize.ts:6 removes only U+0300-U+036F after NFKD, and slug.ts:17-20 (the finding cites line 10, the symbol slugify is at line 17) replaces any remaining non-[a-z0-9] run with '-', so \"e\\u20D7vent\" yields \"e-vent\". That splits a word where AC-1 asks for diacritics to be removed, a cosmetic URL defect that fits the reported low severity."
+}

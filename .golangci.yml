@@ -1,0 +1,55 @@
+# EN: golangci-lint v2 configuration for the clodus Go module.
+# RU: конфигурация golangci-lint v2 для Go-модуля clodus.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: standard
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - revive
+    - gosec
+    - gocritic
+    - errorlint
+    - wrapcheck
+    - bodyclose
+    - misspell
+    - nilerr
+  settings:
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+          disabled: true
+  exclusions:
+    paths:
+      - node_modules
+      - integrations
+      - third_party
+      - bench
+    rules:
+      # EN: Doc comments start with the bilingual EN/RU marker, not with the symbol name.
+      # RU: Документирующие комментарии начинаются с двуязычной пометки EN/RU, а не с имени символа.
+      - linters:
+          - revive
+        text: 'should be of the form'
+      - path: _test\.go
+        linters:
+          - gosec
+          - wrapcheck
+          - revive
+          - errcheck
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/MorozFir/clodus

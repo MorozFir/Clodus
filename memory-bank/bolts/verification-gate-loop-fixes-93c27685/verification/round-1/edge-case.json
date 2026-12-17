@@ -1,0 +1,281 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "verification-gate-loop-fixes-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "5b169c5f30348e471e49b7620b8eda6032a89cf4",
+  "coverage": [
+    { "file": "integrations/specsmd/src/gate/loop/advance.ts", "verdict": "reviewed", "note": "All paths of openExtensionWork (fix pass, legacy), extensionHolds, extensionStalled, readExtensionStall walked; callees workSets, fixPassSelection, inFixPass, pendingAmendment, readConflicts read. Stories list no edge cases (plan: Edge cases none)." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "verdict": "reviewed", "note": "runResume plain and --extra-round paths; the redirect to reporting checked against evaluateCompletion and runDecide." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-gates.ts", "verdict": "reviewed", "note": "red --findings stall refusal; runLock amendment branch read for the hold texts." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "verdict": "reviewed", "note": "runStatus and runPhase (same phase, extending-tests -> reporting) paths." },
+    { "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts", "verdict": "reviewed", "note": "parseStubFiles, entryRefusal, phaseRefusal, runStubFiles; consumer hook/path-rules.ts checkWritePath and shared/glob.ts read." },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.test.ts", "verdict": "reviewed", "note": "Command list entry only." },
+    { "file": "integrations/specsmd/src/gate/loop/gate-cli.ts", "verdict": "reviewed", "note": "Registration of stub-files with required --files; requireString accepts an empty value, so the blank-list path is reachable." },
+    { "file": "integrations/specsmd/src/gate/loop/phases.ts", "verdict": "reviewed", "note": "New DIRECT entry and nextCommand stall branch; all extending-tests exits enumerated." },
+    { "file": "integrations/specsmd/src/gate/loop/stub-files-amend.test.ts", "verdict": "reviewed", "note": "Read as test context for the amend command." },
+    { "file": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts", "verdict": "reviewed", "note": "Replays end at next = CP-C; no replay runs checkpoint report and complete-check after the advance." },
+    { "file": "integrations/specsmd/src/gate/tests/coverage-failure-names-test.test.ts", "verdict": "reviewed", "note": "Read as test context for the coverage detail." },
+    { "file": "integrations/specsmd/src/gate/tests/failing-tests.test.ts", "verdict": "reviewed", "note": "Read as test context for the parser." },
+    { "file": "integrations/specsmd/src/gate/tests/failing-tests.ts", "verdict": "reviewed", "note": "Parser checked against the vitest 3.2.7 reporter source in node_modules (FAIL line via logger.error, project label format) and Go test output shapes." },
+    { "file": "integrations/specsmd/src/gate/tests/green.ts", "verdict": "reviewed", "note": "coverageFailureDetail branches (timed out, null exit, non-zero exit, zero exit) and its single call site." },
+    { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "verdict": "reviewed", "note": "All three return paths; callee shared/exec.ts read (signal close, output limit, timeout)." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/bolt.md", "verdict": "skipped", "note": "Bolt record, no executable code." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "Run log, no executable code." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-01-plan.md", "verdict": "skipped", "note": "Plan; read as specification input." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-02-test-plan.md", "verdict": "skipped", "note": "Test plan; scanned as input." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/vc-03-implementation-notes.md", "verdict": "skipped", "note": "Implementation notes; read as input (the claim at lines 85-91 about the null-exit reason is contradicted by finding 4)." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/green-0-1.json", "verdict": "skipped", "note": "Gate-written report." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/green-0-2.json", "verdict": "skipped", "note": "Gate-written report; status pass, ok true." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "Gate-written report." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-2.json", "verdict": "skipped", "note": "Gate-written report." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/gates/red-0-3.json", "verdict": "skipped", "note": "Gate-written report." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/state.json", "verdict": "skipped", "note": "Gate-written state." },
+    { "file": "memory-bank/bolts/verification-gate-loop-fixes-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "Gate-written lock." },
+    { "file": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/construction-log.md", "verdict": "skipped", "note": "Log record, no executable code." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "call-contract-mismatch",
+      "rule": "verify-loop-deadlock#AC-1",
+      "title": "Legacy advance to reporting leaves a bolt that complete-check can never pass",
+      "claim": "In a legacy snapshot the round that entered extending-tests carries ledger decision fix, and both new advance paths (phase --set reporting, plain resume) move to reporting without recording a done decision, so evaluateCompletion fails last-decision-done forever and reporting offers no exit except abort.",
+      "trigger": "Legacy snapshot (the recorded bolt-execution-wiring sequence): decide -> fix (recordDecision writes rounds[r].decision = fix) -> extending-tests; escalate; finding accept --kind deferred for the load-bearing finding; resume -> reporting (new redirect); checkpoint --name report; complete-check -> condition last-decision-done fails with 'round 1 decision is fix'. resume --extra-round from reporting returns to an extension with no work, which stalls and advances back to reporting with the same ledger decision.",
+      "impact": "The deadlock of the story moves from extending-tests to reporting for legacy snapshots: the bolt cannot complete and the only way out is abort, which the story exists to avoid. Single-round snapshots are not affected because decideSingleRound records done. Severity would drop to medium if no legacy snapshot is still running.",
+      "location": { "file": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts", "line_start": 349, "line_end": 349, "symbol": "runPhase", "snippet": "const next = moveTo(state, target, nowOf(ctx), \"phase\", detail);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:110-114", "role": "source", "note": "runDecide records the decision (fix) on the ledger round." },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:134-135", "role": "source", "note": "fix moves to extending-tests; no later step rewrites the ledger decision." },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:349", "role": "missing-guard", "note": "Guard: when the snapshot is legacy and the last ledger round decision is not done, record it with the advance, e.g. `await writeLedger(ctx.paths.ledgerPath, recordDecision(ledger, { round: state.round, decision: \"done\", reasons: [\"extension-settled\"] }));` before saveState." },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:368-369", "role": "missing-guard", "note": "The resume redirect to reporting needs the same decision record." },
+        { "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:99-106", "role": "sink", "note": "last-decision-done requires ledger.rounds.at(-1).decision === done." },
+        { "ref": "integrations/specsmd/src/gate/loop/phases.ts:47", "role": "sink", "note": "reporting exits only to complete (complete-check) or extending-tests (resume)." },
+        { "ref": "integrations/specsmd/src/gate/loop/verify-loop-deadlock.test.ts:157-183", "role": "test", "note": "The legacy replay stops at next = CP-C and never runs complete-check." }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "verify-loop-deadlock#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"legacy: a settled extension advanced to reporting can complete\", async () => {\n  const { project, id } = await toExtension(\"legacy\");\n  await escalateAndDefer(project, id);\n  const resume = await project.run(\"resume\", \"--bolt\", BOLT, \"--approved-by\", \"hana\");\n  expect(resume.code, gateOutput(resume)).toBe(0);\n  expect(project.state().phase).toBe(\"reporting\");\n  const cp = await project.run(\"checkpoint\", \"--bolt\", BOLT, \"--name\", \"report\", \"--approved-by\", \"hana\");\n  expect(cp.code, gateOutput(cp)).toBe(0);\n  const check = await project.run(\"complete-check\", \"--bolt\", BOLT);\n  const conditions = check.json[\"conditions\"] as { name: string; ok: boolean }[];\n  expect(conditions.find((c) => c.name === \"last-decision-done\")?.ok, gateOutput(check)).toBe(true);\n});"
+      },
+      "recommendation": "Make the advance of a stalled legacy extension leave a state that can complete: record a done decision for the round (with a reason naming the stall) in both runPhase and the resume redirect, or route the legacy advance through deciding so decide records it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "verify-loop-deadlock#AC-1",
+      "title": "Stall check ignores test files changed since the lock",
+      "claim": "extensionHolds checks only lock_pending, a pending amendment and open findings, so an extension whose repro tests were already written (but never locked) is advanced to reporting, where the changed test files fail lock-intact and green-tree-current and can no longer be locked or edited.",
+      "trigger": "extending-tests (either rule); the test author appends a repro test to a locked test file, red --findings fails or the coordinator escalates (manual); the human defers the finding; resume -> stall -> reporting. complete-check: lock-intact fails with 'locked tests changed: modified src/x.test.ts' (exit TAMPER) and green-tree-current fails; in reporting testsGuarded denies writes to the test file.",
+      "impact": "The coordinator gets next = CP-C and then a tamper failure that looks like test tampering; recovery needs a manual revert outside the gate. Raised to high if escalation after exhausted red --findings attempts (where repro tests always exist) is the common way into this state.",
+      "location": { "file": "integrations/specsmd/src/gate/loop/advance.ts", "line_start": 74, "line_end": 91, "symbol": "extensionHolds", "snippet": "if (state.lock_pending) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/advance.ts:74-90", "role": "missing-guard", "note": "Guard: in readExtensionStall compute `const tamper = await checkTamper(paths.root, await readLock(paths.lockPath));` and add a hold `test files differ from the lock (modified/added ...): link them with red --findings or restore them` when !tamper.ok." },
+        { "ref": "integrations/specsmd/src/gate/tests/lock.ts:700-716", "role": "sink", "note": "Modified and added test files make the tamper result fail." },
+        { "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:118-128", "role": "sink", "note": "green-tree-current fails when files changed after the last green." },
+        { "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:167-177", "role": "sink", "note": "lock-intact fails and sets exit TAMPER." },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:83-85", "role": "sink", "note": "Tests are guarded outside test-authoring and extending-tests, so reporting cannot revert them through tools." }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "verify-loop-deadlock#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a settled extension with unlocked test edits is held and names the files\", async () => {\n  for (const rule of RULES) {\n    const { project, id } = await toExtension(rule);\n    project.appendFile(\"src/x.test.ts\", \"\\nit(\\\"repro\\\", () => { expect(1).toBe(2); });\\n\");\n    await escalateAndDefer(project, id);\n    await project.run(\"resume\", \"--bolt\", BOLT, \"--approved-by\", \"hana\");\n    const run = await project.run(\"phase\", \"--bolt\", BOLT, \"--set\", \"reporting\");\n    expect(project.state().phase, rule).toBe(\"extending-tests\");\n    expect(gateOutput(run), rule).toContain(\"src/x.test.ts\");\n  }\n});"
+      },
+      "recommendation": "Treat test files that differ from the lock as a hold of the extension (named in the refusal and in status), so the advance only happens when complete-check can pass.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "stub-files-amend#AC-1",
+      "title": "stub-files accepts glob syntax that the hook interprets as patterns",
+      "claim": "entryRefusal validates entries as literal repo-relative paths, but the hook matches stub_files with globMatchAny, so `**`, `*`, `?` and braces are accepted, a lone brace makes compileGlob throw, and a backslash path is read as an escape.",
+      "trigger": "`aidlc-gate stub-files --bolt <id> --files '**'` in planning or test-authoring before red is accepted; path-rules.ts:123 then matches every production file, so all production files become writable in test-authoring. `--files 'src/{a.ts'` is accepted; every production write check in a test phase throws GlobSyntaxError 'unclosed brace'. `--files 'src\\a.ts'` is accepted (split treats \\ as a separator) but the glob matches only `srca.ts`, so the declared stub is silently ineffective.",
+      "impact": "The tests-before-implementation isolation of test-authoring can be widened to the whole production tree by a non-human-only command that worker profiles allow; a malformed entry turns the write guard into an internal error (Write tools denied, Bash path returns ALLOW on internal error). Lowered to low if only humans can run the command.",
+      "location": { "file": "integrations/specsmd/src/gate/loop/commands-stub-files.ts", "line_start": 51, "line_end": 57, "symbol": "entryRefusal", "snippet": "const segments = entry.split(/[/\\\\]/);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-stub-files.ts:40-58", "role": "missing-guard", "note": "Guard: `if (/[*?{}\\[\\]\\\\]/.test(entry)) { return \"it contains a glob or escape character; entries are literal file paths\"; }` before the segment checks." },
+        { "ref": "integrations/specsmd/src/hook/path-rules.ts:119-127", "role": "sink", "note": "stub_files are matched as globs." },
+        { "ref": "integrations/specsmd/src/shared/glob.ts:79-81", "role": "sink", "note": "A leading `**` with nothing after compiles to `.*`." },
+        { "ref": "integrations/specsmd/src/shared/glob.ts:51-53", "role": "sink", "note": "Unclosed brace throws GlobSyntaxError." },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:221-228", "role": "sink", "note": "Internal error denies Write tools and returns ALLOW for Bash." },
+        { "ref": "integrations/specsmd/src/hook/types.ts:103-112", "role": "rule", "note": "stub-files is not in HUMAN_ONLY_GATE_COMMANDS; run/profile.ts:236-237 allows aidlc-gate in worker profiles." }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "stub-files-amend#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it.each([\"**\", \"src/**\", \"src/*.ts\", \"src/a?.ts\", \"src/{a,b}.ts\", \"src/{a.ts\", \"src\\\\a.ts\"])(\"stub-files refuses the non-literal entry %s\", (entry) => {\n  expect(() => parseStubFiles(entry)).toThrow(UsageError);\n});"
+      },
+      "recommendation": "Make the amend contract match the consumer: refuse glob metacharacters and backslashes (or validate each entry with compileGlob and require it to match production_globs and no test glob), so an amended entry names exactly the files it declares.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "coverage-failure-names-test#AC-2",
+      "title": "Signal kill and output overflow get a generic coverage reason",
+      "claim": "exitStatus is null not only for runner errors but also when the coverage process is killed by a signal (exec resolves with status null and a signal that runStep drops) and when output exceeds the buffer limit, so the reason becomes 'did not report an exit status' and failing tests in the captured output are not parsed.",
+      "trigger": "The coverage process aborts on a V8 heap limit (SIGABRT) or is OOM-killed (SIGKILL) after printing ' FAIL  src/a.test.ts > t': exec.ts:133-137 resolves {status: null, signal}; runStep returns exitStatus null; coverageFailureDetail returns reason 'coverage command did not report an exit status' without failing_tests. Output above 64 MiB: ExecError exec-output-limit, output = the error message only, same reason.",
+      "impact": "The coordinator sees a misleading reason instead of 'killed by SIGABRT' or 'output exceeded the limit'; the implementation notes (lines 85-91) state this branch is reached only by other runner failures, which is not the case.",
+      "location": { "file": "integrations/specsmd/src/gate/tests/green.ts", "line_start": 92, "line_end": 97, "symbol": "coverageFailureDetail", "snippet": "if (result.exitStatus === null) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/shared/exec.ts:133-144", "role": "source", "note": "A signal-terminated child resolves with status null and signal set." },
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:69-76", "role": "missing-guard", "note": "Guard: carry `signal: result.signal` in StepRun, and in coverageFailureDetail return `reason: \\`coverage command was killed by ${result.signal}\\`` (with failing_tests parsed from output when present)." },
+        { "ref": "integrations/specsmd/src/shared/exec.ts:103-111", "role": "source", "note": "Output overflow is an ExecError without spawnErrorCode." },
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:95-101", "role": "sink", "note": "Overflow becomes exitStatus null with the message as output." }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "coverage-failure-names-test#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a coverage command killed by a signal names the signal\", async () => {\n  const result = await runStep({ cwd: dir, command: [\"node\", \"-e\", \"console.error(' FAIL  src/a.test.ts > t'); process.kill(process.pid, 'SIGKILL')\"] });\n  const report = await greenWithCoverageResult(result);\n  const step = report.steps.find((s) => s.name === \"coverage\");\n  expect(step?.detail?.reason).toMatch(/SIGKILL/);\n  expect(step?.detail?.failing_tests).toEqual([{ file: \"src/a.test.ts\", name: \"t\" }]);\n});"
+      },
+      "recommendation": "Distinguish signal termination and output overflow from a missing status in the coverage reason, and parse failing tests from whatever output was captured.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "output-truncation",
+      "rule": "coverage-failure-names-test#AC-1",
+      "title": "Bounding stderr+stdout from the end drops vitest FAIL lines first",
+      "claim": "runStep joins stderr before stdout and keeps the last 1 MiB, while vitest writes the ' FAIL ' lines through logger.error (stderr) and test logs and the text coverage table to stdout, so a stdout above 1 MiB removes every FAIL line.",
+      "trigger": "A vitest coverage run where one test fails and tests log heavily or the text coverage reporter prints a large table (stdout >= 1 MiB): combined.slice(-MAX_OUTPUT_CHARS) keeps only stdout, parseFailingTests returns [], the reason is 'coverage command exited with status 1'.",
+      "impact": "The failing test is not named in larger projects, which is the AC-1 behavior; nothing is invented, so AC-2 still holds.",
+      "location": { "file": "integrations/specsmd/src/gate/tests/run-step.ts", "line_start": 69, "line_end": 74, "symbol": "runStep", "snippet": "const combined = `${result.stderr}\\n${result.stdout}`;" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:37-39", "role": "sink", "note": "bounded keeps the end of the joined text." },
+        { "ref": "node_modules/vitest/dist/chunks/index.VByaPkjc.js:510", "role": "source", "note": "vitest 3.2.7 prints the FAIL line with ctx.logger.error (stderr)." },
+        { "ref": "integrations/specsmd/src/gate/tests/run-step.ts:74", "role": "missing-guard", "note": "Guard: bound each stream on its own, e.g. `output: \\`${bounded(result.stderr)}\\n${bounded(result.stdout)}\\`` with MAX_OUTPUT_CHARS / 2 per stream." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "coverage-failure-names-test#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"FAIL lines on stderr survive a large stdout\", async () => {\n  const script = \"console.error(' FAIL  src/a.test.ts > t'); process.stdout.write('x'.repeat(1100000)); process.exitCode = 1\";\n  const result = await runStep({ cwd: dir, command: [\"node\", \"-e\", script] });\n  expect(parseFailingTests(result.output)).toEqual([{ file: \"src/a.test.ts\", name: \"t\" }]);\n});"
+      },
+      "recommendation": "Keep the bound but make it fair to both streams so the failure summary on stderr is not cut by volume on stdout.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "coverage-failure-names-test#AC-1",
+      "title": "Colored vitest project label is not parsed",
+      "claim": "With color support, vitest prints a workspace project as a padded background label (' name ') rather than '|name|', and VITEST_FAIL then takes the project name as the file token and does not match, so no failing test is reported.",
+      "trigger": "Multi-project vitest workspace run with CI or FORCE_COLOR set (exec inherits process.env): stderr line '\\u001b[41m\\u001b[1m FAIL \\u001b[22m\\u001b[49m \\u001b[30m\\u001b[46m core \\u001b[49m\\u001b[39m src/a.test.ts > splits' becomes ' FAIL   core  src/a.test.ts > splits' after ANSI removal; (\\S+) matches 'core' and the following ' > ' is missing.",
+      "impact": "The failing test is not named for colored multi-project output; the reason degrades to the exit status. Single-project runs and uncolored output are handled.",
+      "location": { "file": "integrations/specsmd/src/gate/tests/failing-tests.ts", "line_start": 25, "line_end": 25, "symbol": "VITEST_FAIL", "snippet": "const VITEST_FAIL = /^\\s*FAIL\\s+(?:\\|[^|\\s]*\\|\\s+)?(\\S+) > (.+)$/;" },
+      "evidence": [
+        { "ref": "node_modules/vitest/dist/chunks/index.VByaPkjc.js:129-138", "role": "source", "note": "formatProjectName returns `|name| ` only without color; with color it returns a padded label." },
+        { "ref": "integrations/specsmd/src/gate/tests/failing-tests.ts:25", "role": "missing-guard", "note": "Guard: accept either label form, e.g. `/^\\s*FAIL\\s+(?:\\|[^|]*\\|\\s+|\\S+\\s{2,})?(\\S+) > (.+)$/` or strip the label before matching." }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "coverage-failure-names-test#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"parses a colored project label\", () => {\n  const line = \"\\u001b[41m\\u001b[1m FAIL \\u001b[22m\\u001b[49m \\u001b[30m\\u001b[46m core \\u001b[49m\\u001b[39m src/a.test.ts > splits\";\n  expect(parseFailingTests(line)).toEqual([{ file: \"src/a.test.ts\", name: \"splits\" }]);\n});"
+      },
+      "recommendation": "Recognise both vitest project label forms so the file token is the test file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Pending test amendment in extending-tests still reports red --findings",
+      "claim": "With a pending test-wrong amendment and no open finding, the stall is null, so nextCommand falls through to `red --findings` (lock_pending is false) and red --findings is not refused, while the hold and conflict resolve both name `lock`.",
+      "trigger": "Conflict raised in implementing at round 0, resolved --as test-wrong -> extending-tests with an unconsumed amendment and an empty ledger; `aidlc-gate status` replies next = `aidlc-gate red --bolt <id> --findings`; following it runs the red gate in findings mode with nothing to link instead of locking the amendment.",
+      "impact": "A coordinator following next spends a red attempt (counted toward max_red_attempts) instead of running lock; phase --set reporting names the right command, so recovery is possible.",
+      "location": { "file": "integrations/specsmd/src/gate/loop/phases.ts", "line_start": 108, "line_end": 110, "symbol": "nextCommand", "snippet": "return state.lock_pending" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-conflict.ts:143", "role": "source", "note": "test-wrong resolves to extending-tests." },
+        { "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:541-551", "role": "spec", "note": "lock accepts a pending amendment in extending-tests without lock_pending." },
+        { "ref": "integrations/specsmd/src/gate/loop/advance.ts:79-83", "role": "spec", "note": "The hold text says run lock." },
+        { "ref": "integrations/specsmd/src/gate/loop/phases.ts:108", "role": "missing-guard", "note": "Guard: `return state.lock_pending || amendmentPending ? \\`${base} lock ${bolt}\\` : \\`${base} red ${bolt} --findings\\`;` with the amendment passed in like the stall." }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "predates_change",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"extending-tests with only a pending amendment names lock\", async () => {\n  const project = await toTestWrongExtension();\n  const status = await project.run(\"status\", \"--bolt\", BOLT);\n  expect(status.json[\"next\"]).toBe(`aidlc-gate lock --bolt ${BOLT}`);\n});"
+      },
+      "recommendation": "Let nextCommand see the amendment hold (as it now sees the stall) so status and red --findings point to lock.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": null,
+      "title": "resume --extra-round reads conflicts after the state is saved",
+      "claim": "The new readExtensionStall call runs after recordGateDecision and saveState, so a read error of conflicts.json turns an applied extra-round grant into a failed command.",
+      "trigger": "Legacy snapshot in reporting; conflicts.json is invalid JSON or names another bolt; `aidlc-gate resume --extra-round --approved-by hana` saves extra_rounds_used + 1 and phase extending-tests, then readConflicts throws StateInvalidError and the command exits with an error.",
+      "impact": "The caller sees a failure for a change that was written; a retry is refused because the phase moved. Rare because an invalid conflicts file breaks other commands too.",
+      "location": { "file": "integrations/specsmd/src/gate/loop/commands-control.ts", "line_start": 325, "line_end": 326, "symbol": "runResume", "snippet": "const stall = await readExtensionStall(ctx.paths, next);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/gate/loop/commands-control.ts:321-326", "role": "missing-guard", "note": "Guard: compute the stall before `await recordGateDecision(...)`, e.g. `const stall = await readExtensionStall(ctx.paths, next);` moved above line 321." },
+        { "ref": "integrations/specsmd/src/gate/loop/conflicts.ts:115-134", "role": "source", "note": "readConflicts throws StateInvalidError on invalid content." }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "verify-loop-deadlock#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"resume --extra-round with an unreadable conflicts file changes nothing\", async () => {\n  const project = await legacyReporting();\n  const before = watchedFiles(project);\n  project.write(\"memory-bank/bolts/\" + BOLT + \"/verification/conflicts.json\", \"{\");\n  const run = await project.run(\"resume\", \"--bolt\", BOLT, \"--extra-round\", \"--approved-by\", \"hana\");\n  expect(run.code).not.toBe(0);\n  expect(project.state().phase).toBe(\"reporting\");\n});"
+      },
+      "recommendation": "Do all reads before the first write in runResume so a read failure leaves the state unchanged.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does verify-loop-deadlock#AC-2 ('any gate command') require commands other than status, phase, resume and red --findings (escalate, lock refusal, budget, conflict, stub-files refusal) to report the advance command? Their reply uses the default nextCommand(state) without the stall and names red --findings.",
+      "why_unresolved": "Conformance to the criterion belongs to the functional role; the plan narrows it to four commands."
+    },
+    {
+      "question": "Does checkBash call checkWritePath for redirect targets, so that a stub entry with an unclosed brace makes Bash writes of production files fail open (pre-tool-use.ts:224-228 returns ALLOW on internal error)?",
+      "why_unresolved": "hook/bash-rules.ts was not traced; overlap with the security role for finding 3."
+    },
+    {
+      "question": "Can the test-author role or the bolt worker run `aidlc-gate stub-files` during test-authoring, which would let it widen its own writable set with '**'?",
+      "why_unresolved": "Worker profiles allow aidlc-gate except HUMAN_ONLY_GATE_COMMANDS (run/profile.ts:236-237, 271-273); the role-level Bash permissions of the test author were not read. Security role should assess the attacker side."
+    },
+    {
+      "question": "Is color support active in the gate's coverage exec (CI or FORCE_COLOR set), as finding 6 assumes?",
+      "why_unresolved": "Depends on the runtime environment; the colored label format was read in vitest 3.2.7 source."
+    },
+    {
+      "question": "The task gives reviewed tree 5b169c5f30348e471e49b7620b8eda6032a89cf4 while HEAD b2bd6912 has tree 88c8577b04ac6e9209c81adeec7479742fe09a7f; were the reviewed source files identical?",
+      "why_unresolved": "git cat-file and tree comparison are outside the permission profile; the review read the files at HEAD."
+    }
+  ]
+}

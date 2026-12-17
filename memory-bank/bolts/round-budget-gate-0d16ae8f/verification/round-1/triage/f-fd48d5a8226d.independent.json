@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "round-budget-gate-0d16ae8f",
+  "round": 1,
+  "finding": "f-fd48d5a8226d",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:125-135",
+      "note": "applyFindingTests calls workSets(ledger) with no selection, so the required-repro list omits selected low unverified and confirmed non-load-bearing findings"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/decide.ts:105-124",
+      "note": "selected ids are needed for a low unverified or a confirmed non-load-bearing finding to join reproRequired; the parameter defaults to []"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/decide.ts:135-138",
+      "note": "decide passes state.selected_for_fix to workSets, as status does at commands-lifecycle.ts:223-226"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:247-253",
+      "note": "red --findings fails only on problems from applyFindingTests, so a missing repro test for a selected finding passes the red gate"
+    },
+    {
+      "ref": "memory-bank/bolts/round-budget-gate-0d16ae8f/vc-01-plan.md:129-130",
+      "note": "interpretation 6: the selected repro-required set is the same set red --findings demands tests for"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that red --findings does not require repro tests for findings selected with resume --fix, although decide counts them as repro-required. applyFindingTests builds its required list from workSets(ledger) without the selection (commands-gates.ts:125), while workSets adds a low unverified or a confirmed non-load-bearing finding only when its id is in selected (decide.ts:120-124), and decide and status do pass state.selected_for_fix. As a result the red gate in findings mode passes without a repro test for such a finding, which contradicts plan interpretation 6 and the test-first purpose of the story; decide still blocks done, so medium fits."
+}

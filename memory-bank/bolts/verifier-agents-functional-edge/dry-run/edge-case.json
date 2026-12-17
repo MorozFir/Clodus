@@ -1,0 +1,104 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "fx-score-summary",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "d4cf1eeaef5e32da9b84e0f90e200961d2d7baaf",
+  "reviewed_tree": "844b0b2e296239b99b9884e3382f3a3b91ff1481",
+  "coverage": [
+    { "file": "src/score.js", "verdict": "reviewed", "note": "All paths of summarize and formatSummary were walked and the triggers below were run on Node v20.19.2. The behavior the story allows is not reported: EC-1 (memory-bank/intents/fx/units/stats/stories/score-summary.md:26) keeps negative points in the mean, and line 4 does that. EC-2 (score-summary.md:27) makes the first listed player win a tie, and Array.prototype.sort is stable since ES2019; a 20-way tie returned p0. The unused readFileSync import at line 1 is left to the lint gate (coding-standards.md:5)." },
+    { "file": "src/score.test.js", "verdict": "reviewed", "note": "Test-only file with no new production paths. Its calls match the signatures of summarize and formatSummary." },
+    { "file": "memory-bank/bolts/fx-score-summary/vc-02-test-plan.md", "verdict": "skipped", "note": "Traceability document with no executable paths." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-empty",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "summarize([]) throws an accidental TypeError instead of a named error",
+      "claim": "For an empty scores array, the sort at line 6 yields undefined, so top.player at line 7 throws a built-in TypeError, and the mean at line 5 is 0/0 = NaN.",
+      "trigger": "summarize([]) is called for a round that has no scores yet. Observed result: TypeError \"Cannot read properties of undefined (reading 'player')\". summarize(null) also throws a TypeError at line 4.",
+      "impact": "The organizer's summary command crashes with an unexplained TypeError, and callers cannot catch a module-specific error, which the standard requires. Severity is medium because the story does not name an empty round. It would be high if empty rounds are a normal state (for example, a summary posted before any scores are entered).",
+      "location": { "file": "src/score.js", "line_start": 5, "line_end": 7, "symbol": "summarize", "snippet": "return { count: scores.length, mean, top: top.player };" },
+      "evidence": [
+        { "ref": "src/score.js:6", "role": "source", "note": "[...[]].sort(...)[0] is undefined" },
+        { "ref": "src/score.js:7", "role": "sink", "note": "top.player dereferences undefined" },
+        { "ref": "src/score.js:4", "role": "missing-guard", "note": "Guard: if (!Array.isArray(scores) || scores.length === 0) throw new EmptyScoresError('summarize: no scores in round'); with export class EmptyScoresError extends Error {}. Alternatively, if the story decides so, return { count: 0, mean: 0, top: null }." },
+        { "ref": "memory-bank/standards/coding-standards.md:9-10", "role": "rule", "note": "Invalid input is rejected with a named `Error` subclass exported by the module, never with a built-in `TypeError` thrown by accident." }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "score-summary#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "import { EmptyScoresError, summarize } from './score.js';\n\ntest('rejects an empty round with a named error', () => {\n  assert.throws(() => summarize([]), EmptyScoresError);\n  assert.throws(() => summarize([]), (e) => !(e instanceof TypeError));\n});"
+      },
+      "recommendation": "Handle the empty round explicitly: either reject it with an exported named error, or return a defined empty summary that formatSummary can render. The story should state which behavior is wanted.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Missing or non-numeric points give a NaN mean and a wrong top player",
+      "claim": "No input validation is done, so missing or non-numeric points cause silent errors: a NaN mean, string concatenation in the total, and a NaN sort comparator that picks the wrong top player. formatSummary then prints \"mean=NaN\" as a normal result. Hidden error types: missing field, wrong type (string), non-finite number.",
+      "trigger": "summarize([{player:'a',points:1},{player:'b'},{player:'c',points:5}]) returned {count:3, mean:NaN, top:'a'}, but c has the most points; formatSummary of that result gives 'n=3 mean=NaN top=p0'. summarize([{player:'a',points:'10'},{player:'b',points:7}]) returned mean 53.5 ('010' + 7 = '0107', divided by 2).",
+      "impact": "If scores come from parsed input with a missing or string-typed points field, the organizer posts a wrong winner or a NaN/inflated mean, and no error is raised. Severity would rise to high if scores come from an untyped source such as CSV or a form, and would drop if a typed boundary upstream already validates them (no such boundary is in this diff).",
+      "location": { "file": "src/score.js", "line_start": 4, "line_end": 6, "symbol": "summarize", "snippet": "const total = scores.reduce((sum, s) => sum + s.points, 0);" },
+      "evidence": [
+        { "ref": "src/score.js:4", "role": "source", "note": "sum + s.points concatenates strings and propagates undefined as NaN" },
+        { "ref": "src/score.js:6", "role": "sink", "note": "b.points - a.points is NaN for a missing field; the comparator then breaks the ordering" },
+        { "ref": "src/score.js:11", "role": "sink", "note": "NaN.toFixed(2) renders 'NaN' without an error" },
+        { "ref": "src/score.js:3", "role": "missing-guard", "note": "Guard: for (const s of scores) if (typeof s?.points !== 'number' || !Number.isFinite(s.points) || typeof s.player !== 'string') throw new InvalidScoreError(`summarize: invalid entry ${JSON.stringify(s)}`);" },
+        { "ref": "memory-bank/standards/coding-standards.md:9-11", "role": "rule", "note": "Invalid input is rejected with a named `Error` subclass exported by the module; errors are not swallowed." }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "score-summary#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "js",
+        "sketch": "import { InvalidScoreError, summarize } from './score.js';\n\ntest('rejects entries without finite numeric points', () => {\n  for (const bad of [undefined, '10', NaN, Infinity, null]) {\n    assert.throws(\n      () => summarize([{ player: 'a', points: 1 }, { player: 'b', points: bad }]),\n      InvalidScoreError,\n    );\n  }\n});"
+      },
+      "recommendation": "Validate every entry at the start of summarize (player is a string, points is a finite number) and reject invalid entries with an exported named error, so no NaN or string value reaches the mean or the ordering.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "rounding-mode",
+      "rule": "score-summary#AC-1",
+      "title": "Mean rounding is asymmetric for negatives and loses exact .xx5 means",
+      "claim": "Math.round(x*100)/100 rounds half toward +Infinity and works on the binary value of x*100. So a mean of 0.125 becomes 0.13 while -0.125 becomes -0.12, and an exact mean of 1.005 (201 points over 200 players) becomes 1.",
+      "trigger": "Points [1,0,0,0,0,0,0,0] give mean 0.13, but [-1,0,0,0,0,0,0,0] give -0.12. 200 players with a total of 201 give mean 1 instead of 1.01. Negative points are allowed by EC-1.",
+      "impact": "The posted mean differs by 0.01 from the value a reader would compute by hand, for negative half-cent means and some exact .xx5 means. The winner and the count are not affected. The severity would rise only if the means are used for ranking or prizes.",
+      "location": { "file": "src/score.js", "line_start": 5, "line_end": 5, "symbol": "summarize", "snippet": "const mean = Math.round((total / scores.length) * 100) / 100;" },
+      "evidence": [
+        { "ref": "src/score.js:5", "role": "missing-guard", "note": "Possible guard (half away from zero, on integer totals): const q = (Math.abs(total) * 100) / scores.length; const r = Math.floor(q + 0.5 + 1e-9) / 100; const mean = Math.sign(total) * r; or rounding on a decimal string. The rounding mode needs a decision." },
+        { "ref": "memory-bank/intents/fx/units/stats/stories/score-summary.md:19", "role": "spec", "note": "'rounded to two decimals' does not name a rounding mode" },
+        { "ref": "memory-bank/intents/fx/units/stats/stories/score-summary.md:26", "role": "spec", "note": "EC-1 allows negative points, so negative means are reachable" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "score-summary#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "js",
+        "sketch": "// For any list of integer points, summarize(xs).mean SHALL equal -summarize(xs.map(p => -p)).mean (rounding symmetric around zero).\nconst mk = (ps) => ps.map((points, i) => ({ player: 'p' + i, points }));\nassert.equal(summarize(mk([-1,0,0,0,0,0,0,0])).mean, -summarize(mk([1,0,0,0,0,0,0,0])).mean);\nassert.equal(summarize(mk(Array.from({ length: 200 }, (_, i) => (i === 0 ? 2 : 1)))).mean, 1.01);"
+      },
+      "recommendation": "Have the story name the rounding mode (half away from zero, or half to even), and compute the mean so that symmetric inputs and exact .xx5 means round consistently.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Where do the scores passed to summarize come from, and is there a typed or validated boundary upstream?",
+      "why_unresolved": "The diff has no caller of summarize outside the tests. The unused readFileSync import suggests file input is planned, but no such code exists in the reviewed tree. This decides whether the validation finding is medium or high."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "finding": "f-e5f4be5923c7",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/cache/ttl.ts:9-10", "note": "isExpired returns `now - entry.storedAt >= ttlMs` with no check that now, storedAt or ttlMs is finite; any NaN operand makes the comparison false"},
+    {"ref": "src/cache/ttl.ts:17-21", "note": "freshValue returns entry.value whenever isExpired is false, so a NaN input yields the cached value on every read"},
+    {"ref": "src/cache/entry.ts:3-6", "note": "storedAt is typed number only; nothing at runtime rejects NaN or a deserialized undefined"},
+    {"ref": "memory-bank/standards/coding-standards.md:23", "note": "No silent fallbacks: a failure is returned or thrown"}
+  ],
+  "rationale": "The claim turns on whether a non-numeric now, storedAt or ttlMs makes isExpired report fresh instead of failing. Line 10 of src/cache/ttl.ts compares without any finiteness guard, so a NaN operand makes `>=` false and freshValue at lines 18-21 returns the stale value forever with no error or log. That is the silent fail-open the coding standard forbids; the story needs no NaN handling, and the low severity already reflects that the tree has no callers and Entry types storedAt as number."
+}

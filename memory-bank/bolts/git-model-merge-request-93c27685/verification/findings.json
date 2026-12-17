@@ -1,0 +1,567 @@
+{
+  "bolt": "git-model-merge-request-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "5cb69fa7573a84ca778e9fa5e38b537ee02d3008c3e60ad28f79c86e941709f1",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a9a8bb4d3bd4",
+      "history": [
+        {
+          "at": "2026-11-03T00:48:39Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:51:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:52:00Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-5cb69fa7573a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "composeMergeRequest limits the body in UTF-16 code units (any positive integer from git.yaml). publish then passes the body as one argv element and refuses at 131072 UTF-8 bytes. A body accepted and written by intent finish can therefore be refused at publish, which is the failure the story exists to prevent.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "the body becomes one argv element of gh/glab",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:62-63",
+            "role": "sink"
+          },
+          {
+            "note": "MAX_ARGV_ELEMENT_BYTES = 131072",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:101",
+            "role": "sink"
+          },
+          {
+            "note": "byte-length check that refuses at publish",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:115-116",
+            "role": "sink"
+          },
+          {
+            "note": "guard: cap body_max_length below MAX_ARGV_ELEMENT_BYTES at load, and/or in composeMergeRequest also require Buffer.byteLength(body, \"utf8\") < MAX_ARGV_ELEMENT_BYTES at each step: `const fits = (b: string) => b.length <= limit && Buffer.byteLength(b, \"utf8\") < MAX_ARGV_ELEMENT_BYTES;`",
+            "ref": "integrations/specsmd/src/git/config/config.ts:393",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the schema has no maximum",
+            "ref": "integrations/specsmd/src/schema/git-config.schema.json:78",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The developer runs intent finish successfully, then publish refuses ('nothing is pushed'). They must lower the limit by hand and run finish again. Low, because the default limit with mostly ASCII paths stays below the argv limit. Medium if projects are expected to raise body_max_length for GitLab or use non-ASCII file names.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+          "line_end": 223,
+          "line_start": 223,
+          "snippet": "if (full.length <= limit) {",
+          "symbol": "composeMergeRequest"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Keep a body accepted by composeMergeRequest within what publish can pass. Either bound body_max_length below the argv element limit, or include the UTF-8 byte length in the fit test of each condensation step.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a body within the limit is publishable\", () => {\n  const changes = Array.from({ length: 3000 }, (_, i) => ({ kind: \"A\" as const, path: `docs/ru/\\u0434\\u043e\\u043a\\u0443\\u043c\\u0435\\u043d\\u0442-${String(i)}.md` }));\n  const { title, body } = compose(changes, { bodyMaxLength: 65536, moduleFilesThreshold: 5000 });\n  const steps = buildPublishPlan({ remote: \"origin\", prTool: \"gh\", source: \"feature/x\", mergeRequests: [{ target: \"dev\", title, body, file: \"/x\" }] });\n  expect(findOversizedStep(steps)).toBeUndefined();\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "merge-request-size-limit#AC-3",
+        "title": "UTF-16 body limit does not bound the argv byte limit that publish enforces",
+        "trigger": "(a) merge_request.body_max_length: 200000 in git.yaml (for example for GitLab, whose description limit is larger): a 150000-character ASCII body is not condensed, then publish refuses it with 'has an argument of 150000 bytes'. (b) With the default 65536: a body of 65536 code units that is mostly Cyrillic or CJK paths (2-3 UTF-8 bytes per unit) reaches 131072 or more bytes, and findOversizedStep refuses it."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: byte-length check or cap of body_max_length; tidy fallback and refusal text.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low: edge cases of the body limit and fallback text (UTF-16 limit vs 131072-byte argv limit; fallback longer than 'None.'; misleading refusal text).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-5cb69fa7573a.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "607bcf1bf6121084bccef812e97f9bdc4739092da150ece1ecf9fc8b8a4e5dba",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "41ce7f641c39",
+      "history": [
+        {
+          "at": "2026-11-03T00:48:39Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:51:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:52:04Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-607bcf1bf612",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "AC-1 can be read as (a) whenever the body is above the limit, large modules become counts AND foreign memory-bank files become one summary line, or (b) these are fallbacks applied only as far as needed; the code implements (b) per plan design item 3, so a body that fits after folding foreign memory-bank files keeps per-file lists of modules above the threshold.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "criterion text joins both condensations with 'and'",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/git-model/stories/merge-request-size-limit.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "design orders the steps 'until the body fits'",
+            "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:24-33",
+            "role": "spec"
+          },
+          {
+            "note": "returns at the first step that fits",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:232-243",
+            "role": "source"
+          },
+          {
+            "note": "module = first two directory segments",
+            "ref": "integrations/specsmd/src/git/messages/changes.ts:54-57",
+            "role": "source"
+          }
+        ],
+        "impact": "Only the shape of the condensed body differs; the limit is respected under both readings. A second reading also exists for 'counts per status and directory': the code emits one counts line per module (first two directory segments), not per directory inside a module. Raise to medium only if the bolt owner chooses reading (a).",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+          "line_end": 244,
+          "line_start": 226,
+          "snippet": "[true, \"files\"],",
+          "symbol": "composeMergeRequest"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether the stepwise order of the plan is the intended meaning of AC-1 (then tighten the criterion wording in the next inception) or both condensations must apply whenever the body is above the limit.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// reading (a)\nconst changes = [...series('src/big', 30), ...series('memory-bank/bolts/other-5e6f7a8b', 3)];\nconst r = compose(changes, { bodyMaxLength: fullBody(changes).length - 1, moduleFilesThreshold: 20 });\nexpect(changesSection(r.body).split('\\n')).toContain('src/big: A 8, M 8, D 7, T 7'); // fails today: src/big is listed per file"
+        },
+        "rule": "merge-request-size-limit#AC-1",
+        "severity": "low",
+        "spec_ref": "merge-request-size-limit#AC-1",
+        "title": "AC-1 reads as both condensations together; code applies them one after another",
+        "trigger": "Limit = full body length - 1, changes: 30 files in src/big plus 3 files of a foreign bolt memory-bank/bolts/other-5e6f7a8b/: step [true, \"files\"] already fits, so src/big stays listed per file although it has more than module_files_threshold (20) files. Under reading (a) src/big would be the line `src/big: A 8, M 8, D 7, T 7`."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: AC-1 wording (stepwise vs combined condensation) is a documented reading of plan item 3.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-607bcf1bf612.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "75fbe56f03ba4bfbf8e5e31588c405d873bcead44b7574a9e9472b2487601da0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "92c70adc55d2",
+      "history": [
+        {
+          "at": "2026-11-03T00:48:39Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:51:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:51:59Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-75fbe56f03ba",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "The callers in topic-file.ts and flow.ts that apply config.merge_request and forward the full per-file list to writeMergeRequestFile are reached by existing command tests but no assertion observes either, so removing the limits object or the files spread would ship AC-2 (and the configurable limit of AC-1) broken with a green gate.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "wiring of limits and files for finish/prepare",
+            "ref": "integrations/specsmd/src/git/commands/topic-file.ts:178-190",
+            "role": "missing-guard"
+          },
+          {
+            "note": "same wiring for release/hotfix",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:222-232",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test plan states there is no CLI test for intent finish",
+            "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-02-test-plan.md:21-24",
+            "role": "test"
+          },
+          {
+            "note": "caller lines covered, but grep of finish.test.ts, pr.test.ts, publish.test.ts finds no assertion on files or merge_request",
+            "ref": "memory-bank/bolts/git-model-merge-request-93c27685/verification/gates/green-0-2.json:20-29",
+            "role": "test"
+          }
+        ],
+        "impact": "The developer-facing behavior of the story (the merge request file produced by intent finish, pr prepare, release, hotfix) is covered only at the unit level of composeMergeRequest/writeMergeRequestFile; a regression in the wiring loses the full file list silently. The green report shows the changed caller lines covered (6/6 each) but the covering tests (finish.test.ts, pr.test.ts, publish.test.ts) never assert files or merge_request.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/topic-file.ts",
+          "line_end": 191,
+          "line_start": 172,
+          "snippet": "...(files === undefined ? {} : { files }),",
+          "symbol": "runTopicFile"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add one command-level test (finish or pr prepare, and one for release or hotfix) with a small body_max_length in memory-bank/git.yaml that asserts the written file has a body within that limit and the frontmatter files list of every change.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('merge-request-size-limit#AC-2 intent finish writes the full list into merge-request.md when the body is condensed', async () => {\n  // topic repo with memory-bank/git.yaml: merge_request: { body_max_length: 600, module_files_threshold: 2 }\n  const env = makeFinishEnv({ gitYaml: 'merge_request:\\n  body_max_length: 600\\n  module_files_threshold: 2\\n' });\n  writeAndCommit(env.topicDir, Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`src/big/f${i}.ts`, 'x\\n'])));\n  await runCli(['intent', 'finish', '--intent', env.intent], env.topicDir);\n  const file = await readMergeRequestFile(join(env.topicDir, mergeRequestPath({ kind: 'topic', intent: env.intent })));\n  expect(file.body.length).toBeLessThanOrEqual(600);\n  expect(file.files).toEqual(expect.arrayContaining(Array.from({ length: 30 }, (_, i) => `A src/big/f${i}.ts`)));\n});"
+        },
+        "rule": "merge-request-size-limit#AC-2",
+        "severity": "medium",
+        "spec_ref": "merge-request-size-limit#AC-2",
+        "title": "No test observes that finish/prepare/release pass config limits and files to the file",
+        "trigger": "Delete `...(files === undefined ? {} : { files }),` at topic-file.ts:190 (or the `limits:` object at topic-file.ts:178-181): every test of the bolt still passes, while `aidlc-git intent finish` on a branch whose body exceeds the limit writes merge-request.md without the frontmatter key files (or ignores a custom body_max_length from memory-bank/git.yaml)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: command-level tests for finish/prepare and release/hotfix.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium: no test observes the topic-file/flow wiring of limits and files.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-75fbe56f03ba.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8fab3a6c0d028ec41d606892045433c0f36112eee1b66104c5bf20f90552d58b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a786baeff52a",
+      "history": [
+        {
+          "at": "2026-11-03T00:48:39Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:51:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:52:01Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8fab3a6c0d02",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "off-by-one",
+        "claim": "The last step replaces the changes section with '<N> files changed (<counts>)', which is longer than 'None.'. When the limit lies between the body with 'None.' and the body with that total line, composeMergeRequest refuses with a message claiming the text without the change list exceeds the limit, which is false.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "guard: after the 'total' step fails, try build(\"None.\") and return it (condensed, with files) if it fits, or else word the refusal by what actually did not fit. Example: `const minimal = build(\"None.\"); if (minimal.length <= limit) return { title, body: minimal, condensed: true, files: ... };`",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:226-247",
+            "role": "missing-guard"
+          },
+          {
+            "note": "the refusal message states the text without the change list is too long",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:245-247",
+            "role": "sink"
+          },
+          {
+            "note": "property bound: any limit not below the length of the text without changes",
+            "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:87-88",
+            "role": "spec"
+          },
+          {
+            "note": "the property starts at fullBody([]).length + 256 and so never reaches the window",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.test.ts:653",
+            "role": "test"
+          }
+        ],
+        "impact": "A developer who sets a tight body_max_length gets a refusal whose message points at the wrong cause (the summary, breaking and verification text), with no hint that the total line is the problem. The plan property 'any limit not below the length of the text without changes SHALL return a body of at most the limit' does not hold in this window of about 15-40 characters. Low, because the default 65536 leaves this window far from realistic input. It would be higher if callers derive the limit from the text without changes.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+          "line_end": 161,
+          "line_start": 156,
+          "snippet": ": `${String(changes.length)} files changed (${countsOf(changes)})`;",
+          "symbol": "renderCondensed"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the last fallback the body with 'None.', or a total line that always fits, so a limit that the fixed sections fit never refuses. Refuse only when build(\"None.\") itself exceeds the limit, which is what the message says.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a limit that fits the text without changes never refuses\", () => {\n  const changes = Array.from({ length: 100 }, (_, i) => ({ kind: \"A\" as const, path: `m${String(i).padStart(2, \"0\")}/a.ts` }));\n  const limit = fullBody([]).length + 10;\n  const result = compose(changes, { bodyMaxLength: limit, moduleFilesThreshold: 20 });\n  expect(result.body.length).toBeLessThanOrEqual(limit);\n  expect(result.condensed).toBe(true);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "merge-request-size-limit#AC-3",
+        "title": "Total-line step refuses limits that the text without changes fits",
+        "trigger": "limits { bodyMaxLength: fullBody([]).length + 10, moduleFilesThreshold: 20 } with 100 changes in 100 distinct modules (m00/a.ts ... m99/a.ts). The body with 'None.' fits. The 'all' step gives 100 count lines, and the total line '100 files changed (A 100)' is 20 characters longer than 'None.', so every step exceeds the limit. RefusalError: 'merge request text without the change list is longer than the limit'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: byte-length check or cap of body_max_length; tidy fallback and refusal text.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low: edge cases of the body limit and fallback text (UTF-16 limit vs 131072-byte argv limit; fallback longer than 'None.'; misleading refusal text).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8fab3a6c0d02.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c5468086de251db42e80d9136de85524d2b6cb409b5ec2784dc50b2b093c265c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a76521bf3864",
+      "history": [
+        {
+          "at": "2026-11-03T00:48:39Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:51:02Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T00:52:03Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-c5468086de25",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-refusal",
+        "claim": "The refusal is raised whenever the one-line total does not fit, which is a wider condition than plan design item 3.4 (fixed sections alone exceed the limit), and its message then states that the text without the change list is longer than the limit, which is false.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "total mode text",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:157-160",
+            "role": "source"
+          },
+          {
+            "note": "message wording",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:245-247",
+            "role": "sink"
+          },
+          {
+            "note": "refuse when summary, breaking and verification alone exceed the limit",
+            "ref": "memory-bank/bolts/git-model-merge-request-93c27685/vc-01-plan.md:32-33",
+            "role": "spec"
+          },
+          {
+            "note": "property starts at B + 256, so the window is never generated",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.test.ts:653",
+            "role": "test"
+          }
+        ],
+        "impact": "A developer with a tight limit or a long summary gets a refusal whose message points at the wrong cause; no oversized body is ever produced, so AC-3 holds. Narrow window (about 25-40 characters above B).",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/pull-request-file.ts",
+          "line_end": 247,
+          "line_start": 245,
+          "snippet": "throw new RefusalError(",
+          "symbol": "composeMergeRequest"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Either fall back to a shorter changes text that still fits when the fixed sections fit, or word the refusal by its real cause (the condensed changes section does not fit within the remaining characters).",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "const changes = Array.from({ length: 60 }, (_, i) => series(`lib/m${String(i).padStart(2, '0')}`, 4)).flat();\nconst limit = fullBody([]).length + 10;\nexpect(() => compose(changes, { bodyMaxLength: limit, moduleFilesThreshold: 20 })).not.toThrow(); // or: the message must not claim the text without the change list exceeds the limit"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "merge-request-size-limit#AC-3",
+        "title": "Refusal claims the text without changes is too long when only the total line misses",
+        "trigger": "Let B = length of the body with changes section 'None.'; set body_max_length to B + 10 with 60 modules of 4 files: the total line `240 files changed (A 60, M 60, D 60, T 60)` makes the body B + 37 > limit, so exit 3 says 'merge request text without the change list is longer than the limit' although the text without the change list (B) fits."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up: byte-length check or cap of body_max_length; tidy fallback and refusal text.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Low: edge cases of the body limit and fallback text (UTF-16 limit vs 131072-byte argv limit; fallback longer than 'None.'; misleading refusal text).",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c5468086de25.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

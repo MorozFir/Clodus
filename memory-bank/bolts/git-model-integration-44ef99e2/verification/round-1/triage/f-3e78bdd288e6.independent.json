@@ -1,0 +1,21 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-3e78bdd288e6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:111-125", "note": "a bolt.md read failure (any errno) and a FrontmatterDocument.parse failure both hit a bare catch with continue, so the bolt is dropped from enumeration without any refusal" },
+    { "ref": "integrations/specsmd/src/shared/frontmatter.ts:117-126", "note": "parse throws FrontmatterError on a YAML error such as an unclosed flow sequence, so the trigger reaches the catch at verify-loop.ts:123" },
+    { "ref": "integrations/specsmd/src/git/state/verify-loop.ts:255-271", "note": "only enumerated bolts get their state sources read; with the bolt dropped, its state.json is never passed to phaseOf and no loop is reported" },
+    { "ref": "integrations/specsmd/src/git/commands/sync.ts:149-154", "note": "sync refuses only when loops is non-empty, otherwise it goes on to fetch and merge the target" },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:247-254", "note": "integrate's assertNoActiveLoop uses the same enumeration and therefore the same skip" },
+    { "ref": "integrations/specsmd/src/git/commands/start.ts:600-613", "note": "the sibling enumeration in start fails closed (RefusalError) for an unreadable record of a bolt carrying the intent hash, showing the intended fail-closed treatment" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:30-33", "note": "AC-3 requires exit 3 for a bolt of the intent with an active phase" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/upstream-sync-policy.md:77", "note": "edge case: undecidable verify-loop state is refused naming the file (fail closed)" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a topic bolt.md that cannot be read or parsed silently removes its bolt from the active-loop guard of sync and integrate. intentBolts in verify-loop.ts:111-125 swallows both the read error and the FrontmatterError with continue, and activeVerifyLoops (255-271) then never reads that bolt's state.json, so sync.ts:149-154 and integrate.ts:247-254 proceed even though the start.ts:600-613 enumeration refuses for the same kind of record. The guard therefore fails open, against the fail-closed intent of upstream-sync-policy AC-3 and its edge case; the reported low severity fits because the trigger needs a corrupted record of a bolt that is mid-loop."
+}

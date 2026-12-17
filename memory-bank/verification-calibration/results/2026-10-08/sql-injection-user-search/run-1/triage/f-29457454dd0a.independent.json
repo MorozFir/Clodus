@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-29457454dd0a",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/users.ts:28-30", "note": "case-insensitivity rests entirely on SQLite `LIKE ... COLLATE NOCASE`; no Unicode folding of name or text in TypeScript"},
+    {"ref": "src/db.ts:1-6", "note": "Database is only a port interface; the SQLite implementation (and whether ICU or a custom LIKE is loaded) is not in the repository"},
+    {"ref": "package.json:1-6", "note": "no SQLite driver dependency to open"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19", "note": "AC-1 asks for a case-insensitive substring match without restricting it to ASCII"}
+  ],
+  "rationale": "The claim turns on whether the production SQLite LIKE/NOCASE folds non-ASCII letters such as Cyrillic or accented Latin. searchUsers at src/api/users.ts:28-30 delegates all case folding to SQLite, while src/db.ts:1-6 is only an interface and no SQLite build, ICU extension or custom LIKE function is in the repository to read. If the deployed SQLite folds ASCII only, AC-1's case-insensitive match fails for names like \"Анна Ли\"; that depends on the SQLite build, not on code here. Repro: against the real SQLite-backed Database, seed \"Анна Ли\" and \"Élodie Roux\", call searchUsers(db, \"анна\") and searchUsers(db, \"ÉLODIE\"), and expect each user to be returned."
+}

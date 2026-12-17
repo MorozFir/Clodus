@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-0005793dd9e9",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/index/embed.ts:12-16", "note": "bare catch around embedder.embed returns EMBEDDING_DIM zero vectors per text and drops the error" },
+    { "ref": "src/index/types.ts:3", "note": "EMBEDDING_DIM = 768" },
+    { "ref": "src/index/embed.ts:31-35", "note": "length check passes for fabricated vectors; store.upsert writes them and written counts the batch" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "note": "edge case: provider rate limit or outage must be reported; stored vectors always come from the provider" },
+    { "ref": "memory-bank/standards/coding-standards.md:23", "note": "No silent fallbacks: a failure is returned or thrown" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a rejection from embedder.embed reaches the caller of indexChunks or is replaced by fabricated vectors. embedBatch catches every error at src/index/embed.ts:14 and returns 768-length zero vectors, which pass the length check at line 31 and are upserted at line 34 while indexChunks resolves with the full count. This violates the story edge case at index-chunks.md:26 and the no-silent-fallback rule, and the file is new in this bolt, so the defect is introduced."
+}

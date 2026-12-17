@@ -1,0 +1,775 @@
+{
+  "abort": null,
+  "attempts": {},
+  "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
+  "bolt": "human-interface-autonomy-44ef99e2",
+  "budget_history": [
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T10:06:21Z",
+      "decided_by": "human",
+      "level": "autonomous",
+      "max_extra_rounds": {
+        "from": 1,
+        "to": 2
+      },
+      "max_rounds": {
+        "from": 4,
+        "to": 4
+      },
+      "reason": "Round 2 no-progress on the worker guard: one more fix round for f-7cb8a7899bef, f-e3c0b9a055c1, f-0711154ccedf and f-2c8f42812353 with a general fail-closed rule for workers.",
+      "rule": "human"
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T11:48:49Z",
+      "decided_by": "human",
+      "level": "autonomous",
+      "max_extra_rounds": {
+        "from": 2,
+        "to": 3
+      },
+      "max_rounds": {
+        "from": 4,
+        "to": 4
+      },
+      "reason": "Round 3 AC-3 regression f-89a410cbffac: one more fix round with precise quoting in the worker guard.",
+      "rule": "human"
+    }
+  ],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-19T18:38:14Z"
+    },
+    "report": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T13:13:24Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "rule": "autonomous.checkpoint"
+    },
+    "tests": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-19T19:02:23Z"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_extra_rounds": 3,
+      "max_fix_attempts": 2,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "max_rounds": 4,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      }
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/specsmd/src/autonomy/**",
+      "integrations/specsmd/src/hook/pre-tool-use.ts",
+      "integrations/specsmd/src/hook/bash-rules.ts"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-10-19T18:33:40Z",
+  "escalation": null,
+  "extra_rounds_used": 3,
+  "history": [
+    {
+      "at": "2026-10-19T18:33:40Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-10-19T18:38:14Z",
+      "detail": "plan approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-19T18:39:06Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-10-19T18:59:15Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-10-19T19:01:36Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-10-19T19:02:23Z",
+      "detail": "tests approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-19T19:02:23Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-19T19:03:08Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-19T19:23:44Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-19T19:37:49Z",
+      "detail": "c-fd29d0ae2a73 test-wrong by Egor Morozov",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-19T19:38:04Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-19T19:47:28Z",
+      "detail": "epoch 2",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-19T19:47:46Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-19T20:33:56Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-19T20:35:10Z",
+      "detail": "c-20d9a304f86c test-wrong by Egor Morozov",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-19T20:35:24Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-19T20:49:13Z",
+      "detail": "epoch 3",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-19T20:49:45Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-19T21:53:17Z",
+      "detail": "green-attempts-exhausted",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-19T22:02:34Z",
+      "decided_by": "human",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-19T22:21:07Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-19T22:22:11Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T00:22:52Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-20T00:23:41Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T00:39:57Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T00:39:57Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-20T00:42:00Z",
+      "detail": "f-638f7d3b23d8 deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T00:42:01Z",
+      "detail": "f-6f53c0ef247d deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T00:42:04Z",
+      "decided_by": "coordinator",
+      "detail": "extra round 1 granted by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "autonomous.disposition",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-20T00:48:54Z",
+      "detail": "linked f-62b76faab0fa, f-f3e20a34969a; not reproduced f-5b9405d5d97b, f-bbb655ff5744",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-20T00:49:42Z",
+      "detail": "epoch 4",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-20T00:50:02Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T01:18:06Z",
+      "detail": "round 2",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-20T01:34:51Z",
+      "detail": "round 2",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-20T01:40:00Z",
+      "detail": "round 2",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T01:40:00Z",
+      "detail": "no-progress",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-20T10:06:16Z",
+      "detail": "f-fc28115d103a deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T10:06:21Z",
+      "detail": "max_rounds 4->4, max_extra_rounds 1->2 by Egor Morozov: Round 2 no-progress on the worker guard: one more fix round for f-7cb8a7899bef, f-e3c0b9a055c1, f-0711154ccedf and f-2c8f42812353 with a general fail-closed rule for workers.",
+      "event": "budget-raised"
+    },
+    {
+      "at": "2026-10-20T10:06:22Z",
+      "decided_by": "human",
+      "detail": "extra round 2 granted by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-20T10:07:10Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-20T10:21:55Z",
+      "detail": "linked f-0711154ccedf, f-2c8f42812353, f-7cb8a7899bef, f-e3c0b9a055c1; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-20T10:22:44Z",
+      "detail": "epoch 5",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-20T10:49:24Z",
+      "detail": "round 3",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-20T11:04:51Z",
+      "detail": "round 3",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-20T11:07:32Z",
+      "detail": "round 3",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T11:07:33Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-20T11:48:48Z",
+      "detail": "f-11214ba1099d deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T11:48:49Z",
+      "detail": "f-42ff26b7e693 deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T11:48:49Z",
+      "detail": "f-053229972d4e accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T11:48:49Z",
+      "detail": "max_rounds 4->4, max_extra_rounds 2->3 by Egor Morozov: Round 3 AC-3 regression f-89a410cbffac: one more fix round with precise quoting in the worker guard.",
+      "event": "budget-raised"
+    },
+    {
+      "at": "2026-10-20T11:48:49Z",
+      "decided_by": "human",
+      "detail": "extra round 3 granted by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-20T12:00:27Z",
+      "detail": "linked f-89a410cbffac; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-10-20T12:02:09Z",
+      "detail": "epoch 6",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-20T12:34:12Z",
+      "detail": "round 4",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-10-20T12:51:27Z",
+      "detail": "round 4",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-10-20T12:56:28Z",
+      "detail": "round 4",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T12:56:28Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-20T13:10:56Z",
+      "detail": "f-be8eb5d37d4d deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:56Z",
+      "detail": "f-03d51c139a11 deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:56Z",
+      "detail": "f-fac8eb31064e deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:57Z",
+      "detail": "f-ece85859884b deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:57Z",
+      "detail": "f-819e6ee46a49 deferred by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:57Z",
+      "detail": "f-5b9405d5d97b accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:57Z",
+      "detail": "f-bbb655ff5744 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:58Z",
+      "detail": "f-5d616fa13e31 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:58Z",
+      "detail": "f-a0cd753dd6b2 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:58Z",
+      "detail": "f-c5ef7a178ebb accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:59Z",
+      "detail": "f-ae5e8e379c33 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:59Z",
+      "detail": "f-f3cd15543e6f accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:59Z",
+      "detail": "f-364a7f1e6392 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:59Z",
+      "detail": "f-728898036bd6 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:59Z",
+      "detail": "f-95baaf8026c4 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:10:59Z",
+      "detail": "f-a79e2c3ac01f accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:11:00Z",
+      "detail": "f-c8d615632162 accepted by Egor Morozov",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-10-20T13:11:05Z",
+      "decided_by": "human",
+      "detail": "approved by Egor Morozov",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "human",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-10-20T13:11:09Z",
+      "detail": "done: clean",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-10-20T13:13:24Z",
+      "detail": "report approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-20T13:13:24Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-10-20T12:34:12.873Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/green-3-1.json",
+    "reviewed_tree": "7d251b48e9624a78b112e5afe5348e89b094e10b",
+    "round": 3
+  },
+  "last_red": {
+    "attempt": 1,
+    "created": "2026-10-20T12:00:27.366Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-3-1.json",
+    "reviewed_tree": null,
+    "round": 3
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-10-20T12:00:27.366Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/human-interface-autonomy-44ef99e2/verification/gates/red-3-1.json",
+    "reviewed_tree": null,
+    "round": 3
+  },
+  "lock_epoch": 6,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 4,
+  "round_stats": [
+    {
+      "decision": "escalate",
+      "load_bearing": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "repro_required": 0,
+      "round": 1
+    },
+    {
+      "decision": "escalate",
+      "load_bearing": 1,
+      "reasons": [
+        "no-progress"
+      ],
+      "repro_required": 0,
+      "round": 2
+    },
+    {
+      "decision": "escalate",
+      "load_bearing": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "repro_required": 0,
+      "round": 3
+    },
+    {
+      "decision": "done",
+      "load_bearing": 0,
+      "reasons": [
+        "clean"
+      ],
+      "repro_required": 0,
+      "round": 4
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T00:42:04Z",
+      "findings": [
+        "f-62b76faab0fa",
+        "f-5b9405d5d97b",
+        "f-bbb655ff5744"
+      ],
+      "round": 2
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T10:06:22Z",
+      "findings": [
+        "f-7cb8a7899bef",
+        "f-e3c0b9a055c1",
+        "f-0711154ccedf",
+        "f-2c8f42812353"
+      ],
+      "round": 3
+    },
+    {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-20T11:48:49Z",
+      "findings": [
+        "f-89a410cbffac"
+      ],
+      "round": 4
+    }
+  ],
+  "updated": "2026-10-20T13:13:24Z"
+}

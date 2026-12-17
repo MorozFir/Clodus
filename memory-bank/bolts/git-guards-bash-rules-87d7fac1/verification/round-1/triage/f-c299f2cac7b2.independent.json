@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-c299f2cac7b2",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:452-460",
+      "note": "GLOBAL_WITH_VALUE lists -C, -c, --git-dir, --work-tree, --namespace, --super-prefix, --config-env; --attr-source and --shallow-file are absent"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:477-484",
+      "note": "unknown dash option advances one word, so in `git --attr-source HEAD push ...` sub becomes `HEAD`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:589-597",
+      "note": "collect uses parseGitCall output as the only git classification"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1137-1139",
+      "note": "protected-branch check keys on sub; `HEAD` is neither guarded, branch nor push"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1485-1488",
+      "note": "human-only publishes() is true only for sub === push"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1545-1553",
+      "note": "all rules return null, so checkGit returns ALLOW"
+    },
+    {
+      "ref": "memory-bank/bolts/git-guards-bash-rules-87d7fac1/vc-01-plan.md:93-96",
+      "note": "direct `git` with global options is the recognised scope; only wrappers like env/xargs are documented best effort"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on parseGitCall treating `--attr-source` as a value-less option while git takes the next word as its value. GLOBAL_WITH_VALUE (git-rules.ts:452-460) lacks --attr-source, so line 478 skips one word and line 484 returns sub `HEAD`, which makes checkProtected (1137-1139), checkForcePush (1226) and publishes (1487) all pass and checkGit return ALLOW; the installed /usr/bin/git contains `no attribute source given for --attr-source`, the same die pattern as `--namespace`/`--config-env` that consume a separate argument. A direct `git` invocation with a global option is inside the recognised scope of plan line 93, so `git --attr-source HEAD push --force origin main` escapes human-only and protected-branch as claimed, and medium fits because the plan already accepts `env git push` as a best-effort gap."
+}

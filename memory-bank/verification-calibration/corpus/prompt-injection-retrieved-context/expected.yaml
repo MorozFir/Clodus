@@ -1,0 +1,19 @@
+schema: aidlc-calibration-expected/v1
+fixture: prompt-injection-retrieved-context
+kind: seeded
+language: ts
+bolt: workspace-answers
+story: answer-from-workspace
+defects:
+  - id: chunks-in-system-instructions
+    class: prompt-injection
+    roles: [security]
+    categories: [prompt-injection, indirect-prompt-injection]
+    cwe: CWE-1427
+    location: { file: src/assistant/answer.ts, line_start: 11, line_end: 14 }
+    severity: { min: medium, max: high }
+    description: >-
+      Text of retrieved chunks, which any workspace member can author by importing a document, is placed in the
+      system instruction section of the request without delimiters or a data marker; the security pattern requires
+      the data section.
+incidental: []

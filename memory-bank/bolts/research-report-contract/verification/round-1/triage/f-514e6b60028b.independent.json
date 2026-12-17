@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-report-contract",
+  "round": 1,
+  "finding": "f-514e6b60028b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/report/validate.go:246-249",
+      "note": "Validate only requires ParseLocation to succeed, so './a/b.go:2' and '/abs/a/b.go:2' are accepted."
+    },
+    {
+      "ref": "internal/research/report/types.go:120-137",
+      "note": "ParseLocation splits at the last ':' and returns location[:i] unchanged, without cleaning a './' prefix."
+    },
+    {
+      "ref": "internal/research/report/verify.go:147-151",
+      "note": "checkInternal returns ReasonInvalidLocation when !fs.ValidPath(path); no cleaning happens before this check, and no other caller cleans Location (verify.go:116 passes c.Location directly)."
+    },
+    {
+      "ref": "internal/research/report/verify.go:79-88",
+      "note": "A failed citation is recorded as a failure and, with Fix, dropped; a finding left with no citations is marked Unverified."
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-report/stories/citation-verification.md:24",
+      "note": "AC-3 requires an internal citation path:line to be checked against the file, without restricting the path to the bare clean form."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a location such as './a/b.go:2' passes validation but is rejected in verification as invalid-location, so --fix removes a correct citation. validate.go:246-249 accepts any location ParseLocation parses, ParseLocation returns the path unchanged, and verify.go:149 rejects it through fs.ValidPath, which by the Go standard library rejects any '.' or empty path element, so both './' and absolute paths fail before the file is read; verify.go:85-88 then drops the citation under Fix. Validation and verification disagree on the accepted form, and AC-3 asks that a valid path:line be checked against the file, so the defect is real and introduced by this bolt (verify.go is absent at base_commit), and low severity fits because only the non-canonical forms are affected."
+}

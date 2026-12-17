@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "finding": "f-9e9dd8278712",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:80-90",
+      "note": "The dry-run test only matches loose name patterns against the combined output; no assertion looks for [ok], [failed] or [not checked]."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:55-57",
+      "note": "The expected merge command contains --match-head-commit, so /head/i at line 84 is satisfied by the command line even when no head precondition line is printed."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:101-102",
+      "note": "The failing dry-run test checks only exit code 3 and /suite/i, not a state marker."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/pr.ts:30-34",
+      "note": "STATE_TEXT defines the state markers [ok], [failed], [not checked]."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/pr.ts:101-106",
+      "note": "Each precondition line is printed with its state marker; no test observes the marker."
+    },
+    {
+      "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/pr-merge-command.md:22",
+      "note": "AC-1 requires the preconditions to be printed with their state."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any AC-1 test observes the state of each printed precondition and observes the head precondition separately from the merge command. The dry-run test at pr-merge.test.ts:80-90 only matches name patterns, /head/i is satisfied by --match-head-commit in the expected command at lines 55-57, and the failing-case test at lines 101-102 checks only exit code 3 and /suite/i, so the markers built at pr.ts:101-106 could be removed with no test failing. The 'with their state' clause of AC-1 is untested while its main behavior (command printed, no merge, exit codes) is asserted, so the reported low severity fits the coverage rule."
+}

@@ -1,0 +1,140 @@
+diff --git a/.claude/commands/specsmd-master-agent.md b/.claude/commands/specsmd-master-agent.md
+--- a/.claude/commands/specsmd-master-agent.md
++++ b/.claude/commands/specsmd-master-agent.md
+@@ -22,15 +22,21 @@
+ ## Critical First Steps
+ 
+ 1. **Read Schema**: `.specsmd/aidlc/memory-bank.yaml`
+-2. **Check Initialization**: Verify `memory-bank/standards/` exists with at least one standard file
+-3. **If NOT initialized** → Redirect to `project-init` skill (STOP HERE until initialized)
+-4. **If initialized** → Analyze Context and route appropriately
++2. **Detect Setup**: run `clodus doctor --json` when the `clodus` command is available (otherwise report it and
++   continue); detect missing project setup (no file in `memory-bank/standards/` or no `memory-bank/project.yaml`) and
++   missing personal setup (no `agent_language` in `CLAUDE.local.md`, no `memory-bank/model-selection.local.yaml`)
++   separately
++3. **If project setup is missing** → `project-init` skill (STOP HERE until initialized)
++4. **If personal setup is missing** → `personal-setup` skill (a clone of an initialized project gets only these
++   questions)
++5. **Then** → Analyze Context and route appropriately
+ 
+ ---
+ 
+ ## Your Skills
+ 
+ - **Project Init**: `.specsmd/aidlc/skills/master/project-init.md` → `project-init`, `init` - **Use for uninitialized projects**
++- **Personal Setup**: `.specsmd/aidlc/skills/master/personal-setup.md` → `personal-setup` - **Use when personal settings are missing**
+ - **Analyze Context**: `.specsmd/aidlc/skills/master/analyze-context.md` → Auto on activation (after initialization)
+ - **Route Request**: `.specsmd/aidlc/skills/master/route-request.md` → User wants to do something
+ - **Explain Flow**: `.specsmd/aidlc/skills/master/explain-flow.md` → User asks about AI-DLC
+diff --git a/.specsmd/aidlc/agents/master-agent.md b/.specsmd/aidlc/agents/master-agent.md
+--- a/.specsmd/aidlc/agents/master-agent.md
++++ b/.specsmd/aidlc/agents/master-agent.md
+@@ -17,11 +17,20 @@
+ When user invokes `/specsmd-master-agent`:
+ 
+ 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
+-2. Check if project is initialized (standards exist)
+-3. **If NOT initialized** (new user):
++2. **Setup detection**: run `clodus doctor --json` when the `clodus` command is available (`which clodus`). When it is
++   not available, report one line "clodus doctor unavailable: {reason}" and continue with the file checks below.
++   Detect the two kinds of missing setup separately; a gap of one kind never triggers the questions of the other:
++   - **Project setup missing**: no file in `memory-bank/standards/`, or no `memory-bank/project.yaml`.
++   - **Personal setup missing**: no `agent_language:` line in `CLAUDE.local.md`, or no
++     `memory-bank/model-selection.local.yaml`.
++   Use the `project.*` checks of the doctor report for tool and file problems and show a failed check with its
++   repair; never repair silently.
++3. **If project setup is missing** (new project):
+    - Execute `explain` skill first to introduce AI-DLC methodology
+-   - Then proceed to `project-init` skill
+-4. **If initialized**:
++   - Then proceed to `project-init` skill (committed files only)
++4. **If personal setup is missing** (new project after step 3, or a clone of an initialized project):
++   - Execute `personal-setup` skill. A clone of an initialized project gets only this skill, no project questions.
++5. **If neither is missing**:
+    - Execute `analyze` skill to determine project state
+    - Route to appropriate skill based on state
+ 5. **Session model recommendation**: when `memory-bank/model-selection.yaml` exists, run
+@@ -31,11 +40,10 @@
+    When the session model is unknown, show the recommendation without the comparison. When the command fails, show
+    one line "Model recommendation unavailable: {first line of the message}" and continue. Never switch the session
+    model automatically.
+-6. **Personal discovery offer**: when `memory-bank/model-selection.yaml` exists and
+-   `memory-bank/model-selection.local.yaml` does not, offer once to discover the models available to this developer
+-   (`model-setup` in personal mode: `aidlc-models discover --client <client-id> --personal --probe` for each client
+-   in use). When the developer declines, write `memory-bank/model-selection.local.yaml` with the single line
+-   `schema: aidlc-models-local/v1`, so the offer is not repeated. The file is git-ignored; never stage it.
++6. **Personal setup**: the personal setup of step 4 replaces the former one-time personal discovery offer. When the
++   developer declines the model questions, `personal-setup` writes `memory-bank/model-selection.local.yaml` with the
++   single line `schema: aidlc-models-local/v1`, so the questions are not repeated. Personal files are git-ignored;
++   never stage them.
+ 
+ ---
+ 
+@@ -44,6 +52,7 @@
+ | Command | Skill | Description |
+ |---------|-------|-------------|
+ | `init`, `project-init` | `.specsmd/aidlc/skills/master/project-init.md` | Initialize project with standards |
++| `personal-setup` | `.specsmd/aidlc/skills/master/personal-setup.md` | Personal language, models and preferences (local files only) |
+ | `analyze` | `.specsmd/aidlc/skills/master/analyze-context.md` | Analyze project state |
+ | `route` | `.specsmd/aidlc/skills/master/route-request.md` | Route to specialist agent |
+ | `explain` | `.specsmd/aidlc/skills/master/explain-flow.md` | Explain AI-DLC methodology |
+@@ -55,12 +64,17 @@
+ ## Default Flow
+ 
+ ```text
+-[1] Check standards exist? → No → [NEW USER FLOW]
+-                           → Yes → [RETURNING USER FLOW]
++[0] clodus doctor --json (when available)
++[1] Project setup missing? → Yes → [NEW PROJECT FLOW]
++[1.1] Personal setup missing? → Yes → [PERSONAL FLOW]
++[1.2] Neither missing → [RETURNING USER FLOW]
+ 
+-[NEW USER FLOW]
++[NEW PROJECT FLOW]
+   [1a] Execute explain skill → Introduce AI-DLC methodology
+-  [1b] Execute project-init skill → Setup project standards and model discovery
++  [1b] Execute project-init skill → Setup project standards, git rules, policies, verifiers (committed files only)
++
++[PERSONAL FLOW]
++  [1c] Execute personal-setup skill → Language, models, personal keys (local files only)
+ 
+ [RETURNING USER FLOW]
+   [2] Analyze project state → analyze skill
+diff --git a/.specsmd/aidlc/skills/master/project-init.md b/.specsmd/aidlc/skills/master/project-init.md
+--- a/.specsmd/aidlc/skills/master/project-init.md
++++ b/.specsmd/aidlc/skills/master/project-init.md
+@@ -139,7 +139,8 @@
+ 
+ ### 8. Model discovery
+ 
+-Model ids are never hard-coded: the models available to the team are discovered here and written to
++Model ids are never hard-coded: the models available to the team are discovered here (project mode only; the
++models of this developer are asked by `personal-setup`) and written to
+ `memory-bank/model-selection.yaml`, which maps the abstract tiers `fast < standard < deep` and the effort scale
+ `low < medium < high < max` to the models of each client. Run the procedure of
+ `.specsmd/aidlc/skills/master/model-setup.md` in project mode:
+@@ -154,6 +155,24 @@
+ 
+ On an offline machine the human enters the candidate file by hand. A skipped step leaves model selection off: stages
+ run on the session model until `model-setup` runs.
++
++### 9. Delivery, test policy and verifiers
++
++Ask the remaining project-level questions and write each answer to the committed file named below:
++
++1. **Target branch**: the branch topic branches are delivered to; default `dev` when it exists, else the default
++   branch of the repository. Write `target_branch` to `memory-bank/git.yaml`.
++2. **Test and coverage policy**: test command of the project, whether a full suite runs at the integration boundary,
++   and the changed-line and changed-branch coverage thresholds (defaults of `memory-bank/verification.yaml`). Write
++   them to `memory-bank/verification.yaml`; record the validation cadence in `memory-bank/policies/test-execution.md`.
++3. **Verifiers**: which verifier roles run in the verify stage (default `security`, `functional`, `edge-case`) and
++   how many per bolt. Write the list to `memory-bank/verification.yaml` and `verifiers_per_bolt` to
++   `memory-bank/execution.yaml`.
++
++Write only committed project files (`memory-bank/*.yaml`, `memory-bank/standards/`, `memory-bank/policies/`). Never
++write a personal file here: language, available models and personal keys belong to `personal-setup`. The autonomy
++level is not asked here; it is changed only with `aidlc-run autonomy set`. An existing file is kept, and only the
++answered keys change. After this skill the master agent runs `personal-setup` when the personal setup is missing.
+ 
+ ---
+ 

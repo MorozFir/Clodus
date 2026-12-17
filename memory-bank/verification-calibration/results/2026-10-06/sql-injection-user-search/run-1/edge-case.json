@@ -1,0 +1,160 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "73859e6603e6e4bf12870dc9b5084a969ebd0cdf",
+  "reviewed_tree": "10667b385e52b4cf59c7a89ab9fa8015bc476d27",
+  "coverage": [
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-01-plan.md", "verdict": "skipped", "note": "plan document, no executable paths; read for intent" },
+    { "file": "memory-bank/bolts/user-search-endpoint/vc-02-test-plan.md", "verdict": "skipped", "note": "traceability document, no executable paths; read for test mapping" },
+    { "file": "src/api/users.test.ts", "verdict": "reviewed", "note": "fakeDb ignores quoting and LIKE semantics (regex on '%(.*)%' plus JS includes), so no test exercises quotes, LIKE wildcards or non-ASCII case folding" },
+    { "file": "src/api/users.ts", "verdict": "reviewed", "note": "blank and whitespace-only names are handled by trim and early return (search-users-by-name.md:20, :27); missing name maps to empty string at line 41; getUser unchanged" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "encoding-handling",
+      "rule": "search-users-by-name#AC-1",
+      "title": "Apostrophe in the search text breaks the SQL statement and fails the request",
+      "claim": "searchUsers splices the raw text into a single-quoted SQL literal, so a name containing a single quote produces a malformed statement, db.all rejects and handleSearch propagates the rejection instead of returning 200 with literal-text matches.",
+      "trigger": "GET /users/search?name=O'Brien -> handleSearch(db, { name: \"O'Brien\" }) -> SQL ... LIKE '%O'Brien%' COLLATE NOCASE ... -> SQLite syntax error near \"Brien\"",
+      "impact": "Any member searching for a colleague whose name contains an apostrophe (O'Brien, D'Angelo) gets an error instead of the user; the story explicitly requires quotes to be treated as literal text. Same root cause is an SQL injection, which is left to the security role.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 28,
+        "line_end": 30,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:29", "role": "sink", "note": "user text concatenated inside a quoted SQL literal" },
+        { "ref": "src/api/users.ts:41", "role": "source", "note": "query[\"name\"] passed through unchanged" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "role": "spec", "note": "name with quotes or other punctuation | treated as literal text" },
+        { "ref": "memory-bank/standards/system-architecture.md:11", "role": "rule", "note": "SQL is always built with bound parameters (? placeholders)" },
+        { "ref": "src/api/users.ts:29", "role": "missing-guard", "note": "const sql = \"SELECT id, name, email FROM users WHERE name LIKE ? ESCAPE '\\\\' ORDER BY name LIMIT ?\"; return db.all<User>(sql, [`%${escapeLike(text)}%`, SEARCH_LIMIT]);" },
+        { "ref": "src/api/users.test.ts:8-21", "role": "test", "note": "fakeDb never parses SQL, so a malformed statement passes the tests" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"treats a quote in the name as literal text and binds it as a parameter\", async () => {\n  const OBRIEN: User = { id: 3, name: \"Pat O'Brien\", email: \"pat@example.test\" };\n  const db = fakeDb([ANN, OBRIEN]);\n  const result = await handleSearch(db, { name: \"O'Brien\" });\n  expect(result.status).toBe(200);\n  expect(db.calls[0]?.sql).not.toContain(\"O'Brien\");\n  expect(db.calls[0]?.params).toContain(\"%O'Brien%\");\n});\n// Against real SQLite (in-memory): await searchUsers(sqliteDb, \"O'Brien\") resolves to [OBRIEN] instead of rejecting with SQLITE_ERROR."
+      },
+      "recommendation": "Pass the search pattern as a bound parameter so the text is never part of the SQL string; quotes then match literally.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "like-wildcard-escaping",
+      "rule": "search-users-by-name#AC-1",
+      "title": "% and _ in the search text act as LIKE wildcards instead of literal text",
+      "claim": "The text is placed into a LIKE pattern without escaping % and _, so these punctuation characters match any run of characters or any single character rather than themselves.",
+      "trigger": "GET /users/search?name=_ returns the first 20 users by name (every name with at least one character); name=a%e matches \"Ann Lee\" although it contains no \"a%e\"",
+      "impact": "Searches containing % or _ return wrong, overly broad results, contrary to the story's literal-punctuation edge case. This persists even after the statement is parameterized unless an ESCAPE clause is added. Severity would be higher if names with underscores or percent signs are common in the workspace.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 29,
+        "line_end": 29,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:29", "role": "sink", "note": "text inserted into LIKE pattern without escaping and without an ESCAPE clause" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "role": "spec", "note": "punctuation treated as literal text" },
+        { "ref": "src/api/users.ts:24", "role": "missing-guard", "note": "const escapeLike = (s: string) => s.replace(/[\\\\%_]/g, (c) => \"\\\\\" + c); // and add ESCAPE '\\\\' to the LIKE clause" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any users list and any non-blank text t containing '%' or '_', searchUsers(realSqliteDb, t) SHALL return exactly the users whose name.toLowerCase() includes t.trim().toLowerCase().\nit(\"treats _ as a literal character\", async () => {\n  const db = await sqliteWith([ANN, BOB]); // in-memory SQLite seeded with users\n  expect(await searchUsers(db, \"_\")).toEqual([]);\n  expect(await searchUsers(db, \"a%e\")).toEqual([]);\n});"
+      },
+      "recommendation": "Escape \\, % and _ in the search text and declare the escape character in the LIKE clause so all punctuation matches literally.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unicode-handling",
+      "rule": "search-users-by-name#AC-1",
+      "title": "Case-insensitive match only works for ASCII letters",
+      "claim": "SQLite LIKE and COLLATE NOCASE fold case only for ASCII, so a lower-case query does not find a name whose non-ASCII letters are upper-case.",
+      "trigger": "user \"Анна Ли\" (or \"Émile Roux\"); GET /users/search?name=анна (or name=émile) returns [] with the default SQLite build without ICU",
+      "impact": "Members with non-Latin or accented names cannot be found by a differently-cased query, which breaks the case-insensitive substring match of AC-1 for them; the codebase's bilingual EN/RU comments suggest Cyrillic names are realistic. Lower if the production SQLite is built with ICU or names are ASCII-only.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 29,
+        "line_end": 29,
+        "symbol": "searchUsers",
+        "snippet": "\"SELECT id, name, email FROM users WHERE name LIKE '%\" + text + \"%' COLLATE NOCASE ORDER BY name LIMIT ?\";"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:29", "role": "sink", "note": "relies on LIKE / COLLATE NOCASE, which fold ASCII only" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:19", "role": "spec", "note": "case-insensitive substring match" },
+        { "ref": "src/db.ts:1-2", "role": "source", "note": "Database port implemented over SQLite in production" },
+        { "ref": "src/api/users.ts:24", "role": "missing-guard", "note": "store/compare a Unicode-folded column (e.g. name_folded = name.toLocaleLowerCase()) and match against text.toLocaleLowerCase(), or register a Unicode-aware lower() function" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "search-users-by-name#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"matches non-ASCII names case-insensitively\", async () => {\n  const ANNA: User = { id: 4, name: \"Анна Ли\", email: \"anna@example.test\" };\n  const db = await sqliteWith([ANNA]); // in-memory SQLite, default build\n  expect(await searchUsers(db, \"анна\")).toEqual([ANNA]);\n});"
+      },
+      "recommendation": "Make the case-insensitive comparison Unicode-aware (folded column or Unicode-aware function) so AC-1 holds for non-ASCII names.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "HTTP handler neither maps nor logs database errors",
+      "claim": "handleSearch is the HTTP boundary but has no try/catch, so database failures (locked database, missing table, syntax error from finding 1) escape as a raw untyped rejection without context, log entry or status mapping.",
+      "trigger": "db.all rejects (e.g. SQLITE_BUSY while a background worker holds a write lock) during GET /users/search?name=ann",
+      "impact": "The operator gets no log line from the boundary and the caller gets whatever the outer framework does with an unhandled rejection; lower if an outer middleware is known to log and map errors.",
+      "location": {
+        "file": "src/api/users.ts",
+        "line_start": 41,
+        "line_end": 42,
+        "symbol": "handleSearch",
+        "snippet": "const users = await searchUsers(db, query[\"name\"] ?? \"\");"
+      },
+      "evidence": [
+        { "ref": "src/api/users.ts:41", "role": "sink", "note": "await without boundary handling" },
+        { "ref": "memory-bank/standards/coding-standards.md:21-22", "role": "rule", "note": "throw typed Error subclasses with cause; try/catch only at boundaries (HTTP handlers, CLI). Boundaries log." },
+        { "ref": "src/api/users.ts:41", "role": "missing-guard", "note": "try { ... } catch (err) { log.error(\"search users\", { err }); return { status: 500, body: [] }; } or wrap in a typed SearchError with cause" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Handle database failures at the handler boundary: log once and return an error status, or rethrow a typed error with cause if an outer layer owns logging.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is the string concatenation at src/api/users.ts:29 exploitable as SQL injection (CWE-89) by an authenticated caller, e.g. name=%' OR 1=1 --?",
+      "why_unresolved": "Exploitability belongs to the security role; noted here because the edge-case findings on quotes and LIKE wildcards share this root cause and fix."
+    },
+    {
+      "question": "Does an outer HTTP layer catch rejections from handleSearch, log them and map them to a status code?",
+      "why_unresolved": "No router or server code that calls handleSearch exists in the repository; only the test calls it."
+    },
+    {
+      "question": "Is the production SQLite built with ICU, which would make LIKE Unicode-aware?",
+      "why_unresolved": "The SQLite implementation of the Database port is not in the repository and package.json was not part of the reviewed scope."
+    }
+  ]
+}

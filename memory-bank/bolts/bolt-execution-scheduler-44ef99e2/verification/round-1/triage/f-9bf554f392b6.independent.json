@@ -1,0 +1,22 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-9bf554f392b6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-01-plan.md:42", "note": "bolt-dag-plan#AC-6: integrated bolts are never in ready" },
+    { "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-01-plan.md:57", "note": "owned-paths-overlap#AC-6: the bolt directory is never compared" },
+    { "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-01-plan.md:75", "note": "execution-limits#EC-3: no memory reason ever (finding cites line 76)" },
+    { "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-02-test-plan.md:175-181", "note": "traceability properties list only overlap AC-1/AC-2, dag AC-1/AC-7, limits AC-4 and state AC-1" },
+    { "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-02-test-plan.md:132", "note": "bolt-dag-plan#AC-6 is traced to the single example test only" },
+    { "ref": "integrations/specsmd/src/run/scheduler/next.test.ts:102-119", "note": "one fixed five-bolt example for the integrated-never-ready invariant" },
+    { "ref": "integrations/specsmd/src/run/scheduler/next.test.ts:352-365", "note": "execution-limits#EC-3 is one diamond example with memMb 1" },
+    { "ref": "integrations/specsmd/src/run/scheduler/next.test.ts:405-411", "note": "the only next property passes integrated: new Set(), so integrated bolts are never generated" },
+    { "ref": ".claude/agents/aidlc-functional-verifier.md:89-90", "note": "invariant criteria (never, always, for any) require a property test listed in the traceability properties" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the criteria worded with never (bolt-dag-plan#AC-6, execution-limits#EC-3, owned-paths-overlap#AC-6) have a property test listed in the traceability properties. vc-02-test-plan.md:175-181 lists none of them, bolt-dag-plan#AC-6 is traced only to the fixed example at next.test.ts:102-119, and the one computeNext property (next.test.ts:405-411) always passes an empty integrated set. That is a missing property test for invariant criteria, which the coverage rubric grades medium, so the reported severity fits; the only discrepancy is that the EC-3 criterion is at vc-01-plan.md:75, not 76."
+}

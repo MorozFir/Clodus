@@ -1,0 +1,289 @@
+---
+schema: aidlc-merge-request/v1
+source: fix/git-workflow-followups
+target: dev
+title: "merge(git-workflow-followups-ba4ddd98): merge fix/git-workflow-followups into dev"
+---
+
+## Summary
+
+Follow-ups of the git workflow: Bash guard parsing hardening (fail-closed rule unresolvable, bash-exact reading of arithmetic text, read-only allowlist inside adjacent-paren subshells, closure of the findings deferred by the guard and hook bolts), hook executability by the owner bit, gate report attempt numbers that never overwrite an earlier report, CP-B reject and attempt escalation fixes, waiting for the asynchronous orca worktree rm, idempotent integrate rerun, inception commits that include bolt.md files and the story index, an opt-in live Orca test with a recorded reply fixture, and the aidlc-git launcher resolution of bolt-complete.cjs. Documentation updated in docs/en and docs/ru.
+
+## Changes per module
+
+.specsmd/aidlc:
+  M .specsmd/aidlc/scripts/bolt-complete.cjs
+docs/en:
+  M docs/en/git/cli.md
+  M docs/en/git/hooks.md
+  M docs/en/git/workflow.md
+  M docs/en/verification/loop.md
+docs/ru:
+  M docs/ru/git/cli.md
+  M docs/ru/git/hooks.md
+  M docs/ru/git/workflow.md
+  M docs/ru/verification/loop.md
+integrations/specsmd:
+  A integrations/specsmd/src/gate/loop/commands-checkpoint-reject-followups.test.ts
+  A integrations/specsmd/src/gate/loop/commands-gate-report-history-fixes.test.ts
+  A integrations/specsmd/src/gate/loop/commands-gate-report-history.test.ts
+  M integrations/specsmd/src/gate/loop/commands-gates.ts
+  M integrations/specsmd/src/gate/loop/commands-lifecycle.ts
+  M integrations/specsmd/src/gate/loop/context.ts
+  M integrations/specsmd/src/git/commands/commit-files.ts
+  A integrations/specsmd/src/git/commands/commit-inception.test.ts
+  M integrations/specsmd/src/git/commands/commit-paths.ts
+  M integrations/specsmd/src/git/commands/commit.ts
+  A integrations/specsmd/src/git/commands/hooks-mode.test.ts
+  M integrations/specsmd/src/git/commands/integrate-recovery.test.ts
+  A integrations/specsmd/src/git/commands/integrate-rerun.test.ts
+  M integrations/specsmd/src/git/commands/integrate-resolve.ts
+  M integrations/specsmd/src/git/commands/integrate.ts
+  A integrations/specsmd/src/git/worktree/orca-fixture.test.ts
+  A integrations/specsmd/src/git/worktree/orca-live.test.ts
+  A integrations/specsmd/src/git/worktree/orca-provider-remove.test.ts
+  M integrations/specsmd/src/git/worktree/orca-provider.ts
+  M integrations/specsmd/src/git/worktree/test-helpers.ts
+  M integrations/specsmd/src/hook/bash-rules.test.ts
+  M integrations/specsmd/src/hook/bash-rules.ts
+  M integrations/specsmd/src/hook/git-hook-wrappers.test.ts
+  M integrations/specsmd/src/hook/git-hook.test.ts
+  M integrations/specsmd/src/hook/git-hook.ts
+  M integrations/specsmd/src/hook/git-rules-findings-r3.test.ts
+  M integrations/specsmd/src/hook/git-rules.ts
+  A integrations/specsmd/src/hook/guard-hardening-arith-round1.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-arith-round2.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-arith.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-forms.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-hooks-config.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-merge-template.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-options.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-order.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-parens-round1.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-parens-round2.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-parens-round3.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-parens.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-round1.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-round2.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-round3.test.ts
+  A integrations/specsmd/src/hook/guard-hardening-unresolvable.test.ts
+  M integrations/specsmd/src/hook/shell.ts
+  A integrations/specsmd/testdata/orca/worktree-create-reply.json
+memory-bank:
+  M memory-bank/story-index.md
+memory-bank/bolts:
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/bolt.md
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/review-findings.md
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-01-plan.md
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-02-test-plan.md
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-03-implementation-notes.md
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/vc-04-verification-report.md
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/findings.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/green-0-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/green-1-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/green-2-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/green-3-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/red-0-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/red-1-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/red-2-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/gates/red-3-1.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/functional.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/security.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-3cf0e2e88a25.defenses.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-3cf0e2e88a25.impact.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-3cf0e2e88a25.reachability.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-65fa627b6512.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-99cc1d9fbf5f.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-9e3dc75dab8f.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-a1166eb2878c.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-f4e156713374.defenses.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-f4e156713374.impact.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-1/triage/f-f4e156713374.reachability.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-2/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-2/functional.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-2/security.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-2/triage/f-d6714928d5b9.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-3/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-3/functional.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-3/security.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-3/triage/f-1c757bdab298.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-3/triage/f-826dea22c02f.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-4/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-4/functional.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-4/security.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-4/triage/f-18531c1bcf20.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/round-4/triage/f-8bce22027480.independent.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/state.json
+  A memory-bank/bolts/bash-guard-hardening-ambiguous-parens-ba4ddd98/verification/test-lock.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/bolt.md
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/review-findings.md
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-01-plan.md
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-02-test-plan.md
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-03-implementation-notes.md
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/vc-04-verification-report.md
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/conflicts.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/findings.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/green-0-1.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/green-1-1.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/green-1-2.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/green-2-1.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/red-0-1.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/red-1-1.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/red-1-2.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/red-2-1.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/gates/red-2-2.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-1/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-1/functional.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-1/security.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-1/triage/f-05dd8dc8e89b.independent.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-1/triage/f-443de50c472a.independent.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-1/triage/f-77d2d6523ed0.independent.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-2/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-2/functional.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-2/security.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-2/triage/f-49a23910be31.independent.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-2/triage/f-698502b35b4e.independent.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-3/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-3/functional.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/round-3/security.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/state.json
+  A memory-bank/bolts/bash-guard-hardening-arith-substitution-ba4ddd98/verification/test-lock.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/bolt.md
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/review-findings.md
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-01-plan.md
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-02-test-plan.md
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-03-implementation-notes.md
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/vc-04-verification-report.md
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/conflicts.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/findings.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/green-0-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/green-1-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/green-2-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/green-3-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/red-0-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/red-1-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/red-2-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/gates/red-3-1.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/functional.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/security.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-14056386fa69.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-32db5d9f828e.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-4623f4a55c9b.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-4e5494fe4393.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-55aa048f53a0.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-785358f1125f.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-99f69a9a7575.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-b7e5d72f49bb.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-bc0fa296ded9.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-1/triage/f-d8ed68ef6cc8.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/functional.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/security.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/triage/f-07b9d07ec77c.defenses.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/triage/f-07b9d07ec77c.impact.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/triage/f-07b9d07ec77c.reachability.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-2/triage/f-1c334d8f774a.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-3/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-3/functional.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-3/security.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-3/triage/f-2637582556d3.defenses.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-3/triage/f-2637582556d3.impact.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-3/triage/f-2637582556d3.reachability.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/edge-case.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/functional.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/security.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/triage/f-7e1afdfb8c33.defenses.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/triage/f-7e1afdfb8c33.impact.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/triage/f-7e1afdfb8c33.reachability.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/round-4/triage/f-b34ad7680d87.independent.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/state.json
+  A memory-bank/bolts/bash-guard-hardening-parsing-ba4ddd98/verification/test-lock.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/bolt.md
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/review-findings.md
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-01-plan.md
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-02-test-plan.md
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-03-implementation-notes.md
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/vc-04-verification-report.md
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/conflicts.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/findings.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-1.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-2.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-3.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-0-4.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/green-1-1.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/red-0-1.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/gates/red-1-1.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/edge-case.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/functional.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/security.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/triage/f-0ba092aa72ab.independent.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/triage/f-4ab2dc79048e.independent.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-1/triage/f-f4b252e588c6.independent.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-2/edge-case.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-2/functional.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-2/security.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/round-2/triage/f-f5437554af65.independent.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/state.json
+  A memory-bank/bolts/gate-report-history-attempts-ba4ddd98/verification/test-lock.json
+  A memory-bank/bolts/orca-live-check-launcher-ba4ddd98/bolt.md
+  A memory-bank/bolts/orca-live-check-launcher-ba4ddd98/implementation-plan.md
+  A memory-bank/bolts/orca-live-check-launcher-ba4ddd98/implementation-walkthrough.md
+  A memory-bank/bolts/orca-live-check-launcher-ba4ddd98/test-walkthrough.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/bolt.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/live-evidence/worktree-create-reply.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/live-evidence/worktree-rm-reply.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/review-findings.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-01-plan.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-02-test-plan.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-03-implementation-notes.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/vc-04-verification-report.md
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/conflicts.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/findings.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/gates/green-0-1.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/gates/green-0-2.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/gates/red-0-1.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/gates/red-0-2.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/gates/red-0-3.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/round-1/edge-case.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/round-1/functional.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/round-1/security.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/round-1/triage/f-70aa239b13f8.independent.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/round-1/triage/f-8984115c3526.independent.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/round-1/triage/f-f2a1b2015262.independent.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/state.json
+  A memory-bank/bolts/orca-live-check-smoke-ba4ddd98/verification/test-lock.json
+memory-bank/intents:
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/inception-log.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/requirements.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/system-context.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/construction-log.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/ambiguous-paren-fail-closed.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/arith-substitution-scan.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/guard-parsing-deferred-findings.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/stories/hook-mode-umask.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/bash-guard-hardening/unit-brief.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/gate-report-history/construction-log.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/gate-report-history/stories/checkpoint-reject-followups.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/gate-report-history/stories/gate-report-attempt-numbers.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/gate-report-history/unit-brief.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/construction-log.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/stories/bolt-complete-launcher.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/stories/inception-commit-paths.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/stories/orca-provider-live-smoke.md
+  A memory-bank/intents/git-workflow-followups-ba4ddd98/units/orca-live-check/unit-brief.md
+vendor/specsmd:
+  M vendor/specsmd/UPSTREAM.yaml
+  M vendor/specsmd/patches/git-workflow-wiring.patch
+
+## Breaking changes
+
+None.
+
+## Verification
+
+- npm run check: 212 test files, 3632 tests passed, 1 skipped (live Orca test without AIDLC_GIT_LIVE_ORCA)
+- AIDLC_GIT_LIVE_ORCA=1 npx vitest run integrations/specsmd/src/git/worktree/orca-live.test.ts with a running Orca runtime
+- aidlc-git hooks status in a checkout with umask 002 reports installed

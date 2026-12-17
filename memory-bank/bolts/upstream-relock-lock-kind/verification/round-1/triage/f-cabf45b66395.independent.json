@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "upstream-relock-lock-kind",
+  "round": 1,
+  "finding": "f-cabf45b66395",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/schema/test-lock.schema.json:37-38", "note": "if kind is upstream then ref, commit and approved_by are required; this is the clause under test" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:456-473", "note": "only the complete upstream lock is checked against the schema, plus the kind enum and ref/commit property types; no negative case" },
+    { "ref": "integrations/specsmd/src/gate/tests/schema.test.ts:103-158", "note": "the schema mutation table has no upstream entry lacking ref, commit or approved_by" },
+    { "ref": "integrations/specsmd/src/gate/tests/test-helpers.ts:124-160", "note": "checkSchema documents and implements no if/then keywords, so lines 37-38 are never evaluated by any test and removing them changes no result" },
+    { "ref": "integrations/specsmd/src/gate/tests/lock-upstream.test.ts:440-454", "note": "the hand-written validateTestLock rejection of each missing key is asserted, so the main behavior stays observed" },
+    { "ref": "memory-bank/intents/gate-upstream-relock/units/upstream-relock/stories/upstream-lock-epoch.md:29", "note": "AC-6: a lock with an upstream entry validates when read, validated or extended" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test would fail if the upstream if/then requirement at test-lock.schema.json:37-38 were removed. The only schema check of an upstream lock is the positive case at lock-upstream.test.ts:456-473, the mutation table in schema.test.ts has no upstream case, and the checkSchema helper does not evaluate if/then at all, so no test observes those lines. The gap is real but limited to the published schema clause while validateTestLock rejection is asserted at lock-upstream.test.ts:440-454, so the reported low severity fits the coverage rule."
+}

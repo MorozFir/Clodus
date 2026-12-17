@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bash-guard-hardening-parsing-ba4ddd98",
+  "round": 2,
+  "finding": "f-07b9d07ec77c",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:813-822",
+      "note": "checkBash receives the raw Bash command string of the session and parses it; with no bolt it goes straight to checkGit"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:3052-3056",
+      "note": "checkGit parses with parseCommandLineOrdered and allows when no git invocation is collected"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:445-458",
+      "note": "every top-level $( reaches closeParen, and the text up to its return value becomes the substitution"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:142-173",
+      "note": "<<WORD is taken as a heredoc in any context, e.g. inside ${x#<<X }, and the following lines up to X are skipped, including a line with ) that bash uses to close the substitution"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:576-592",
+      "note": "the re-scan of the substitution text also takes << as a heredoc, so skipHeredocs (336-356) hides the same lines"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:704-768",
+      "note": "parseAt re-parses only the substitution text returned by closeParen; nothing re-checks the skipped lines"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a command line the session controls can reach the heredoc skip in closeParen and hide a line from checkGit and checkBash. Tracing `echo $(echo ${x#<<X }` / `) ; git push origin main ; ( true` / `X` / `)` through the code: checkGit at git-rules.ts:3052 calls the parser, scan at shell.ts:445 calls closeParen, closeParen at 142-173 takes <<X inside ${ } as a heredoc and skips the git line up to X, and the inner re-scan at 576-592 with skipHeredocs at 336-356 skips it again, so collect finds no git invocation and line 3055 allows; at base_commit closeParen stopped at the `)` on line 2 and the git command was parsed at top level. The path is reachable through the ${ } form inside $( ); the pure `$((` form named first in the trigger is not, because the inner scan's closeParen returns at `))` before the newline (and at top level bash reads those lines as arithmetic), so the confirm rests on the ${ } variant the trigger also names."
+}

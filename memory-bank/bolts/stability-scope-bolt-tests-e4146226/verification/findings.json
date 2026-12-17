@@ -1,0 +1,530 @@
+{
+  "bolt": "stability-scope-bolt-tests-e4146226",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "07937963722449b2c3ce456197f9fdfe88e7bc444c751262ef0e503cb929184c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1020f59c09ed",
+      "history": [
+        {
+          "at": "2026-10-14T14:20:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:22:15Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-079379637224",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the implementing session, which can write the test plan file",
+          "gain": "skip the stability reruns of selected or all bolt tests and pass the green gate with flaky tests"
+        },
+        "category": "control-regression",
+        "claim": "The stability rerun set is now taken from the traceability block of vc-02-test-plan.md, a file outside the verification directory and outside the test globs that no lock hash covers, so the implementing session can shrink the set or make the step n/a after the tests checkpoint, and a missing or malformed plan fails open to n/a.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "plan read from the work tree at green time and parsed",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:101-105",
+            "role": "source"
+          },
+          {
+            "note": "testPlanPath is boltDir/vc-02-test-plan.md, outside verification/",
+            "ref": "integrations/specsmd/src/gate/loop/paths.ts:51",
+            "role": "source"
+          },
+          {
+            "note": "write guard covers only verification/ and test globs; the test plan is ALLOW for the main session in implementing",
+            "ref": "integrations/specsmd/src/hook/path-rules.ts:97-129",
+            "role": "missing-guard"
+          },
+          {
+            "note": "missing file or malformed block returns [] instead of failing the gate",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:107-108",
+            "role": "missing-guard"
+          },
+          {
+            "note": "empty set records stability n/a and the gate continues",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:354-359",
+            "role": "sink"
+          },
+          {
+            "note": "Security Surface assumes the plan is fixed at CP-B; no code enforces that",
+            "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:87",
+            "role": "spec"
+          }
+        ],
+        "impact": "A flaky or order-dependent bolt test passes the green gate after one lucky full run; the stability control of the loop is bypassed without a trace in the gate report beyond the n/a reason. Harm is limited because the full test step still has to pass once and the plan diff is visible in the branch; it would rise to medium if no later step (report, CP-C) compares the plan with the version approved at CP-B.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 111,
+          "line_start": 100,
+          "snippet": "if (error instanceof TraceabilityError || isMissingFile(error)) {",
+          "symbol": "boltLockedTests"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bind the stability set to the plan approved at CP-B: record a hash (or the extracted planned/extension ids) of vc-02-test-plan.md in the lock or loop state when tests are approved or amended, and have green fail when the current plan differs or cannot be read once a lock exists; alternatively guard the plan file in path-rules for phases after locking.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "CWE-693",
+        "severity": "low",
+        "spec_ref": "stability-bolt-tests#AC-3",
+        "title": "Stability set read from a test plan the implementing session can edit after CP-B",
+        "trigger": "In phase implementing, the main session (model) edits memory-bank/bolts/<bolt>/vc-02-test-plan.md to remove a flaky locked test from the aidlc-traceability block, or corrupts the block so extractTraceability throws TraceabilityError, or deletes the file (ENOENT). checkWritePath in path-rules.ts allows the write because the path is neither in verification/ nor a test glob. On aidlc-gate green, boltLockedTests returns [] or a reduced list, the step is recorded as n/a 'no bolt tests' (green.ts:354-359), and the gate passes with a test that fails intermittently. Before the change the set came from the lock plus git blob comparison, which the session could not edit."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "Record the planned and extension ids (or a hash) of vc-02-test-plan.md in the lock at lock time and have green use the recorded set; refuse plan edits after locking except through an extension or amendment.",
+        "kind": "deferred",
+        "rationale": "Binding the stability set to the plan approved at CP-B needs a plan hash or id snapshot in the lock or loop state and a path rule for the plan after locking; these live in lock.ts, types.ts, the lock schema and path-rules.ts, outside the owned path of this bolt. The plan diff stays visible in the branch and at CP-C, and the full test step still runs every test.",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "48ad554ef35f5c8e60f5de449661e8329bef321dfeaa0c4450316e730b64a902",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "1020f59c09ed",
+      "history": [
+        {
+          "at": "2026-10-14T14:20:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:21:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:22:15Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-48ad554ef35f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "Interpretation 3 makes a malformed block (invalid YAML, wrong schema, bad test id) give n/a with reason no bolt tests, but only the missing-file and no-block cases are tested, and the ENOTDIR branch of isMissingFile is never reached.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "only missing file and plan without block are covered",
+            "ref": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:286-310",
+            "role": "test"
+          },
+          {
+            "note": "malformed block (TraceabilityError) listed as an n/a case",
+            "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:35-37",
+            "role": "spec"
+          },
+          {
+            "note": "ENOTDIR branch has no test",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:130-133",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A regression that narrows the catch (for example only the 'found none' message, or only ENOENT) would turn a malformed plan into a crashed green gate instead of n/a without any test failing; the main n/a behavior stays observed, so the cost is limited to these clauses.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 109,
+          "line_start": 107,
+          "snippet": "if (error instanceof TraceabilityError || isMissingFile(error)) {",
+          "symbol": "boltLockedTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add an example test with a malformed block (wrong schema or invalid YAML) expecting n/a with reason no bolt tests and no rerun.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"is n/a with reason no bolt tests when the traceability block is malformed\", async () => {\n  const s = await setup();\n  s.writePlan(\"# Test plan\\n\\n```yaml aidlc-traceability\\nschema: aidlc-traceability/v2\\ncriteria: {}\\n```\\n\");\n  const outcome = await s.run();\n  expect(outcome.exitCode).toBe(0);\n  expect(stability(outcome.report)).toEqual({ name: \"stability\", status: \"n/a\", detail: { reason: \"no bolt tests\" } });\n  expect(s.calls()).toHaveLength(1);\n});"
+        },
+        "rule": "stability-bolt-tests#AC-3",
+        "severity": "low",
+        "spec_ref": "stability-bolt-tests#AC-3",
+        "title": "Malformed traceability block and ENOTDIR branches of the n/a rule are not exercised",
+        "trigger": "A vc-02-test-plan.md whose aidlc-traceability block has `schema: aidlc-traceability/v2` or invalid YAML, or a bolt directory path below a regular file."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "The n/a path is one catch clause shared by the missing-file and no-block cases that are tested; a malformed block raises TraceabilityError through the same extractTraceability call that the no-block test exercises. An extra test round is not justified for a low test gap (minimal-artifacts policy).",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-48ad554ef35f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "ca5aecb6c2dbbdfe83b74fdfb81bebf76c845cfd84bd307d141897f0b746c1e5",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "421afa4c0184",
+      "history": [
+        {
+          "at": "2026-10-14T14:20:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:21:56Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:21:56Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-ca5aecb6c2db",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "boltLockedTests iterates each lock entry's names as a set, so a name listed twice yields one id and detail.tests counts it once, but no test has a lock entry with a repeated name, so removing the Set would go unnoticed.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "lock fixture comes from createLock; no repeated names",
+            "ref": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:143-158",
+            "role": "test"
+          },
+          {
+            "note": "detail tests = size of the set",
+            "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:38-40",
+            "role": "spec"
+          },
+          {
+            "note": "decision recorded by the implementer, not covered by a test",
+            "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-03-implementation-notes.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "Without the dedupe the id appears twice in the selection set, detail.tests is inflated and unreported_tests can list the same id twice; behavior callers see only in this rare lock shape, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 123,
+          "line_start": 119,
+          "snippet": "for (const name of new Set(entry.tests)) {",
+          "symbol": "boltLockedTests"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Cover a lock entry with a repeated name and assert detail.tests and unreported_tests count it once.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// lock entry for src/impl.test.ts with tests [\"one\", \"one\"], plan lists src/impl.test.ts::one\n// expect(stability(outcome.report)).toMatchObject({ detail: { tests: 1 } });"
+        },
+        "rule": "stability-bolt-tests#AC-1",
+        "severity": "low",
+        "spec_ref": "stability-bolt-tests#AC-1",
+        "title": "Deduplication of repeated lock names in the stability set is untested",
+        "trigger": "A lock entry whose tests array holds the same planned name twice (for example two it() calls with the same title)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ca5aecb6c2db.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "cdeef0c395a457f389ffd6cf0096b8e2aeae2b7a62650c46f252e144b6c35598",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0f3d9fa2ec72",
+      "history": [
+        {
+          "at": "2026-10-14T14:20:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:22:15Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-cdeef0c395a4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The AC-1 property runs with numRuns 6 over subsets of seven names and always places planned ids under criteria, so property and extension ids and most partitions are never generated.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "",
+            "ref": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts:383-412",
+            "role": "test"
+          },
+          {
+            "note": "property over any partition of locked names",
+            "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:83-85",
+            "role": "spec"
+          }
+        ],
+        "impact": "The example tests already pin the three sections, so a regression is still caught; the property adds little beyond them. Would rise to low if the example tests were removed.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green-stability-scope.test.ts",
+          "line_end": 411,
+          "line_start": 411,
+          "snippet": "{ numRuns: 6 },",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Also generate which section (criteria, properties, extensions) holds each planned id; raise numRuns if runtime allows.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "stability-bolt-tests#AC-1",
+        "severity": "info",
+        "spec_ref": "stability-bolt-tests#AC-1",
+        "title": "Property test samples 6 of 128 partitions and only the criteria section",
+        "trigger": "fc.assert with { numRuns: 6 } and planText({ criteria: ... }) only."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "Informational: the example tests pin criteria, property and extension ids; the property is a supplement.",
+        "round": 1
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "d3ffd97268c79b8d1a849508c74582ade8eadd5b0ff3b9bb896e0c2623ffdede",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "51e0dddbf4f6",
+      "history": [
+        {
+          "at": "2026-10-14T14:20:43Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:21:56Z",
+          "detail": "refuted",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-14T14:21:56Z",
+          "event": "refuted",
+          "round": 1
+        }
+      ],
+      "id": "f-d3ffd97268c7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "boltLockedTests matches plan ids to lock entries by exact string equality. The lock stores canonical names: Go subtest names with spaces replaced by '_' (test-scan.ts:461, 468; go test -json names) and clean repo-relative paths. The red gate and the stability classifier accept a plan id that differs from these names (classify.ts:36 posix.normalize of the file, classify.ts:85 space to '_' for Go; green.ts:149 does the same). Such a planned and locked test is silently left out of the stability set. If it is the only bolt test, the step becomes n/a 'no bolt tests'.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Canonicalize plan ids the way the classifier does before matching, e.g. `const canon = (id: string, go: boolean) => { const { file, name } = splitTestId(id); return `${posix.normalize(file)}::${go ? name.replace(/ /g, \"_\") : name}`; };` and build `boltIds` from `canon(item.id, profile.report_format === \"go-test-json\")`.",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:112-115",
+            "role": "missing-guard"
+          },
+          {
+            "note": "exact equality against lock names",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:120",
+            "role": "sink"
+          },
+          {
+            "note": "Go lock names store t.Run titles with spaces replaced by '_'",
+            "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:461-468",
+            "role": "source"
+          },
+          {
+            "note": "red gate normalizes the file part of a plan id with posix.normalize",
+            "ref": "integrations/specsmd/src/gate/tests/classify.ts:36",
+            "role": "source"
+          },
+          {
+            "note": "red gate converts spaces in Go plan names to '_' before matching",
+            "ref": "integrations/specsmd/src/gate/tests/classify.ts:84-85",
+            "role": "source"
+          },
+          {
+            "note": "isReported in the same stability step already assumes spaced Go plan names",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:149",
+            "role": "source"
+          },
+          {
+            "note": "Interpretation 2 says 'exact string equality'. It defines matching against lock names but does not address ids that red accepts in non-canonical form.",
+            "ref": "memory-bank/bolts/stability-scope-bolt-tests-e4146226/vc-01-plan.md:33",
+            "role": "spec"
+          }
+        ],
+        "impact": "A flaky or unreported bolt test passes the green gate unchecked. For Go bolts with spaced subtest titles, the stability step can be skipped entirely while the report still says the gate passed. Bolt owners and reviewers who rely on the stability guarantee of FR-1 are affected. Severity would rise to high if Go plans conventionally write subtest titles with spaces. It would fall to low if plan authoring or another gate already forces canonical ids.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 123,
+          "line_start": 112,
+          "snippet": "if (boltIds.has(`${path}::${name}`)) {",
+          "symbol": "boltLockedTests"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Before the lookup, map plan ids to the canonical lock form with the same rules the classifier uses: posix-normalized file part, and for the Go report format spaces in the name replaced by '_'. Alternatively, reject non-canonical plan ids at the red gate so the two gates agree. Either way, a planned test that red matched must also be found by green.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"selects a locked Go subtest whose plan id spells the title with spaces\", async () => {\n  // go profile fixture: pkg/x_test.go with t.Run(\"empty input\", ...), lock names via scan => [\"TestParse\", \"TestParse/empty_input\"]\n  const plan = planWith({ \"s#AC-1\": [\"pkg/x_test.go::TestParse/empty input\"] });\n  const p = await goProject({ plan });\n  const outcome = await runGreenGate(p.options());\n  const stability = outcome.report.steps.find((s) => s.name === \"stability\");\n  expect(stability?.status).toBe(\"pass\");\n  expect(stability?.detail).toMatchObject({ tests: 1 });\n  expect(p.selectedRegexes().every((r) => new RegExp(r).test(\"TestParse/empty_input\"))).toBe(true);\n});\n\nit(\"selects a locked vitest test whose plan id has a ./ prefix\", async () => {\n  const plan = planWith({ \"s#AC-1\": [\"./src/impl.test.ts::one\"] });\n  const p = await project({ plan });\n  const outcome = await runGreenGate(p.options());\n  expect(stepStatuses(outcome.report).stability).toBe(\"pass\");\n});"
+        },
+        "rule": "stability-bolt-tests#AC-1",
+        "severity": "medium",
+        "spec_ref": "stability-bolt-tests#AC-1",
+        "title": "Plan ids that red accepts in non-canonical form never match lock names",
+        "trigger": "Go profile: vc-02-test-plan.md lists `pkg/x_test.go::TestParse/empty input` (the t.Run title as written). The red gate passes because classify.ts converts the space. The lock entry for pkg/x_test.go holds `TestParse/empty_input`. At green, `boltIds.has('pkg/x_test.go::TestParse/empty_input')` is false. The test is never rerun, and with no other bolt test the stability step reports n/a. The vitest profile has the same gap: a plan id `./src/a.test.ts::t` passes red through posix.normalize, but no lock key starts with './'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "refuted",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "REFUTED",
+      "verification": {
+        "status": "refuted",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d3ffd97268c7.independent.json",
+            "verdict": "refute"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

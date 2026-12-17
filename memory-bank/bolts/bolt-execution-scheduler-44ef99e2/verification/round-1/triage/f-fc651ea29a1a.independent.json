@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-fc651ea29a1a",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/limits.ts:43-51",
+      "note": "TOP_KEYS are schema plus exactly the keys AC-1 lists"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/limits.ts:114-120",
+      "note": "unknown top-level key raises ConfigError (exit 5), as AC-3 demands"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/execution-limits.md:22-26",
+      "note": "AC-1 accepts backend, max_parallel_bolts, verifiers_per_bolt, max_parallel_refuters, min_free_memory_mb, tests; no runner keys"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/execution-limits.md:31-32",
+      "note": "AC-3: an unknown key exits 5 naming the file and key"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/decision-table.md:29-30",
+      "note": "orca_required and accept_coordinator_prompts are only proposals, 'name to be fixed by the runner'"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-scheduler-44ef99e2/vc-01-plan.md:23-27",
+      "note": "the file schema belongs to the runner; the scheduler loader covers the story keys until the planned switch"
+    }
+  ],
+  "rationale": "The claim turns on whether aidlc-execution/v1 already includes orca_required and accept_coordinator_prompts, which the scheduler would then have to accept. AC-1 of execution-limits lists exactly the keys in TOP_KEYS (limits.ts:43-51), AC-3 requires an unknown key to exit 5, which limits.ts:114-120 does, and the runner keys appear only as spike proposals whose names the runner has yet to fix, with no runner schema or story defining them in the tree. Refusing those keys therefore follows the cited criterion and AC-3; the integration with the runner file is the plan's seam 2 switch, not a defect of this bolt against its spec."
+}

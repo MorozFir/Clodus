@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-cli-hardening-87d7fac1",
+  "round": 1,
+  "finding": "f-57a9a81a9067",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:361-363",
+      "note": "decodeQuoted returns undefined unless the header ends with a double quote; a trailing TAB is not stripped"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:420-434",
+      "note": "a quoted +++ header goes to decodeQuoted unmodified and the `\\t.*$` strip applies only to unquoted headers, so path stays undefined and a 'cannot be parsed' pattern failure is recorded"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:479-491",
+      "note": "the scanned text is raw `git diff -U0` output with no header post-processing"
+    },
+    {
+      "ref": "memory-bank/bolts/git-cli-hardening-87d7fac1/vc-01-plan.md:41",
+      "note": "EC-12 requires decoding C-quoted +++ \"b/...\" header paths and scanning the lines of such files"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on git appending a TAB after a quoted +++ name that contains a space, and on decodeQuoted rejecting a header that does not end in a double quote. Running `git diff -U0 --no-index /dev/null 'say \"hi\" now.md'` printed `+++ \"b/say \\\"hi\\\" now.md\"^I` (via cat -A), and checks.ts:361 together with 423-424 sends that header to decodeQuoted without stripping the TAB, so it returns undefined and the file's lines are never scanned under its path. EC-12 requires such files to be decoded and scanned, so the criterion is not met for quoted paths that contain a space; the result fails closed, which matches the reported low severity."
+}

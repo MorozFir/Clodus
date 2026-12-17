@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-782529df5d14",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:18-20", "note": "Security surface: space is taken from the request path of POST /spaces/{space}/export" },
+    { "ref": "internal/export/archive.go:18-22", "note": "Exported Archive takes space as given; the only check is os.Stat(spaceDir(space)).IsDir(), which passes for '..' because Root's parent is a directory" },
+    { "ref": "internal/export/exporter.go:34-36", "note": "spaceDir is filepath.Join(e.Root, space) with no check that the cleaned path stays under Root" },
+    { "ref": "internal/export/archive.go:26-28", "note": "The unchecked space flows into the output path under OutDir and the tar -C Root argument" },
+    { "ref": "memory-bank/standards/system-architecture.md:13-14", "note": "Standard requires request file names to resolve under the root or be rejected" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether a space value the caller controls, such as '..' or '../x', can reach the filepath.Join and tar sink in Archive. The plan names the request path segment as the source of space (vc-01-plan.md:20), and between Archive's entry and the sinks at archive.go:26-28 there is only the os.Stat/IsDir check at archive.go:19-20, which '..' passes. No handler or router in the repository (only internal/export exists) sanitizes the value, so nothing in the code blocks the path that the plan declares, and the standard (system-architecture.md:13-14) puts the containment check on the code that resolves the path."
+}

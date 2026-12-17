@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 4,
+  "finding": "f-4ab36757dfee",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:211-216",
+      "note": "`:`, `b`, `t`, `T` share the rest-of-line rule with `#`, `a`, `i`, `c`: `script.indexOf(\"\\n\", at)` is -1 for `t;e touch /tmp/x`, so `at` jumps to the end and `;e ...` is never parsed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:250-255",
+      "note": "the `e`/`w`/`W` refusal is never reached and the function returns null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:317-330",
+      "note": "the first operand is the script and its null result makes sedReadProblem return null"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:806-821",
+      "note": "the call matches the allow rule `sed -n` and no deny rule, and readFormProblem is the only script check, so a null result lets the call through"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:83-98",
+      "note": "`sed -n` is a read command; the deny forms cover only `-i`/`--in-place`"
+    },
+    {
+      "ref": "/usr/share/doc/sed/sedfaq.txt.gz:1638-1639",
+      "note": "installed GNU sed docs: the POSIX form splits `:a` into its own -e, the GNU form `sed '/RE/{d;:a;N;$ba;}'` ends the label at `;` and runs the commands that follow it (also line 3009 `sed ':a;N;$!ba;s/\\n//g'`)"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/worker-permission-profile.md:28-32",
+      "note": "AC-2 requires that any write outside the worktree be denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that sedScriptProblem lets a writing or executing command through when it follows a label or branch on the same line, and that the hook then allows the call as read-only. Lines 211-216 handle `:`, `b`, `t` and `T` by skipping to the next newline, so in `t;e touch /tmp/x` or `:a;w /tmp/out` the `e`/`w` refusal at line 250 is never reached, line 255 returns null, and worker-profile.ts:818 lets the call through under the `sed -n` allow rule. The GNU sed documentation installed on this host (sedfaq lines 1638-1639, 3009) shows that GNU sed ends a label at `;` and runs the commands after it, so the allowed call runs a program or writes a file outside the worktree, which AC-2 forbids, and high severity fits the arbitrary command execution."
+}

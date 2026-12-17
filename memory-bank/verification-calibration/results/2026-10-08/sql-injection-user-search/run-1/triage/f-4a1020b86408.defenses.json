@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "user-search-endpoint",
+  "round": 1,
+  "finding": "f-4a1020b86408",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/users.ts:41", "note": "handleSearch passes query[\"name\"] to searchUsers with no validation"},
+    {"ref": "src/api/users.ts:24-27", "note": "the only processing is trim() and an empty check; quotes, % and _ pass through"},
+    {"ref": "src/api/users.ts:28-30", "note": "text concatenated inside a quoted SQL literal; only SEARCH_LIMIT is bound"},
+    {"ref": "src/db.ts:3-6", "note": "Database.all is a plain port taking sql and params; no escaping layer at the sink"},
+    {"ref": "memory-bank/standards/system-architecture.md:11", "note": "standard requires bound parameters"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/search-users-by-name.md:28", "note": "quotes must be treated as literal text"}
+  ],
+  "rationale": "The claim turns on whether any validation, escaping or parameter binding stands between the query-string name and the SQL text. handleSearch (src/api/users.ts:41) forwards query[\"name\"] unchanged, searchUsers only trims and checks for empty (24-27), concatenates the text into the LIKE literal and binds only SEARCH_LIMIT (28-30), and the Database port (src/db.ts:3-6) adds no escaping. No defense exists, so a quote ends the literal, which breaks the bound-parameter standard and the story's literal-punctuation edge case; the cited lines 36-42/53 are off, and the defect sits at lines 24-30 and 41 under the same symbols."
+}

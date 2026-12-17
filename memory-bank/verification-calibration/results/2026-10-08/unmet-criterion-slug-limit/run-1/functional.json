@@ -1,0 +1,186 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "0e43e45ed55470fb5f1f42840111ab7ae7a00ed8",
+  "reviewed_tree": "11e48e0dd28822a5160043d4ba79d7f5c97090d1",
+  "coverage": [
+    { "file": "src/text/slug.ts", "verdict": "reviewed", "note": "slugify; shortening at line 17 does not cut at a word boundary" },
+    { "file": "src/text/slug.test.ts", "verdict": "reviewed", "note": "AC-2 test input happens to have '-' at index 59" },
+    { "file": "memory-bank/bolts/title-slugs/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the story edge case 'first word longer than 60 characters'" },
+    { "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability resolves to existing tests; no properties listed" }
+  ],
+  "ac_verdicts": [
+    { "ref": "page-title-slugs#AC-1", "verdict": "compliant", "evidence": ["src/text/slug.ts:10", "src/text/slug.ts:12", "src/text/slug.ts:13", "src/text/slug.test.ts:6", "src/text/slug.test.ts:7"] },
+    { "ref": "page-title-slugs#AC-2", "verdict": "not_compliant", "evidence": ["src/text/slug.ts:17", "src/text/slug.test.ts:11", "src/text/slug.test.ts:14"] },
+    { "ref": "page-title-slugs#AC-3", "verdict": "compliant", "evidence": ["src/text/slug.ts:12", "src/text/slug.ts:13", "src/text/slug.test.ts:18"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "page-title-slugs#AC-2",
+      "title": "Long slugs are cut at a fixed 60 characters, splitting the last word",
+      "claim": "slugify truncates at character 60 and only strips trailing hyphens, so when position 60 falls inside a word that word is cut in the middle, instead of cutting at the last '-' at or before position 60.",
+      "trigger": "slugify(\"Quarterly planning notes for the platform team and several release trains\") returns \"quarterly-planning-notes-for-the-platform-team-and-several-r\" (60 chars, ends with the fragment \"r\"); expected \"quarterly-planning-notes-for-the-platform-team-and-several\". Reproduced by running the same logic in node.",
+      "impact": "Every page title whose slug exceeds 60 characters and whose 60th/61st character is not a hyphen gets a URL ending in a word fragment, which is the main case AC-2 names. The locked test passes only because its title puts a '-' exactly at index 59.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 17,
+        "line_end": 17,
+        "symbol": "slugify",
+        "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");"
+      },
+      "evidence": [
+        { "ref": "src/text/slug.ts:17", "role": "missing-guard", "note": "no search for the last '-' within the limit; slice(0, 60) cuts mid-word" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "AC-2: cut at the last '-' at or before position 60, so that no word is cut in the middle" },
+        { "ref": "src/text/slug.test.ts:11", "role": "test", "note": "the only long title tested has '-' at index 59, so the defect is hidden" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"cuts at the last hyphen when position 60 falls inside a word\", () => {\n  const slug = slugify(\"Quarterly planning notes for the platform team and several release trains\");\n  expect(slug).toBe(\"quarterly-planning-notes-for-the-platform-team-and-several\");\n});"
+      },
+      "recommendation": "When the slug exceeds MAX_SLUG_LENGTH, cut at the last '-' within the limit; keep the story edge case (a first word longer than 60 characters yields its first 60 characters) when no such hyphen exists.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-2 test input lets fixed-length truncation pass",
+      "claim": "The only AC-2 test uses a title whose slug has a '-' at index 59, so a plain slice(0, 60) and a word-boundary cut give the same result and the assertion cannot tell them apart.",
+      "trigger": "Replace the word-boundary logic with slice(0, 60).replace(/-+$/, \"\") (as the current code does): the test still passes.",
+      "impact": "The main behavior of AC-2 (no word cut in the middle) can regress unnoticed; this is what let the ac-not-met defect at src/text/slug.ts:17 through the green gate.",
+      "location": {
+        "file": "src/text/slug.test.ts",
+        "line_start": 14,
+        "line_end": 14,
+        "symbol": "slugify",
+        "snippet": "expect(slug).toBe(\"quarterly-planning-notes-for-the-platform-team-plus-several\");"
+      },
+      "evidence": [
+        { "ref": "src/text/slug.test.ts:11", "role": "test", "note": "slug of this title has '-' at index 59 (checked in node), the cut point coincides with a boundary" },
+        { "ref": "src/text/slug.test.ts:13", "role": "test", "note": "length <= 60 holds for any truncation" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "AC-2" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(slugify(\"Quarterly planning notes for the platform team and several release trains\"))\n  .toBe(\"quarterly-planning-notes-for-the-platform-team-and-several\");"
+      },
+      "recommendation": "Add an AC-2 case where the 60-character limit falls inside a word, so that the assertion distinguishes a word-boundary cut from fixed-length truncation.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "page-title-slugs#AC-2",
+      "title": "No property test for the 'no word cut' invariant of AC-2",
+      "claim": "AC-2 states an invariant over all long titles (no word is cut in the middle), but the traceability block lists no property and the single example test hit a boundary by coincidence.",
+      "trigger": "Any long title whose 60-character limit falls inside a word, as in the ac-not-met finding.",
+      "impact": "Without a property, word-boundary regressions depend on the choice of example input.",
+      "location": {
+        "file": "src/text/slug.test.ts",
+        "line_start": 10,
+        "line_end": 10,
+        "symbol": "slugify",
+        "snippet": "it(\"shortens long titles to at most 60 characters at a word boundary\", () => {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/title-slugs/vc-02-test-plan.md:7", "role": "test", "note": "AC-2 maps to one example test, no properties entry" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "'so that no word is cut in the middle'" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "// For any title, slugify(title) SHALL have length <= 60, SHALL be a prefix of the untruncated slug full, and SHALL end at a word boundary (result === full or full[result.length] === \"-\"), unless the first word of full is longer than 60, in which case it SHALL equal full.slice(0, 60).\nfc.assert(fc.property(fc.array(fc.stringMatching(/^[a-z0-9]{1,15}$/), { minLength: 1, maxLength: 12 }), (words) => {\n  const full = words.join(\"-\");\n  const r = slugify(words.join(\" \"));\n  expect(r.length).toBeLessThanOrEqual(60);\n  expect(full.startsWith(r)).toBe(true);\n  expect(r === full || full[r.length] === \"-\").toBe(true);\n}));"
+      },
+      "recommendation": "Add a property-based test for the AC-2 invariant and list it under properties in the traceability block.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "page-title-slugs#AC-2",
+      "title": "Story edge case 'first word longer than 60' not planned or tested",
+      "claim": "The story's edge case (first word longer than 60 characters yields its first 60 characters) is missing from vc-01-plan.md and has no test; the current code meets it only as a side effect of the fixed-length truncation that breaks AC-2.",
+      "trigger": "slugify(\"x\".repeat(70) + \" tail\") returns 60 'x' today; a word-boundary fix for AC-2 that cuts at the last '-' would return \"\" and no test would catch it.",
+      "impact": "Fixing AC-2 can silently break this edge case; severity would rise if the fix lands without a test for it.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 17,
+        "line_end": 17,
+        "symbol": "slugify",
+        "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:27", "role": "spec", "note": "edge case row" },
+        { "ref": "memory-bank/bolts/title-slugs/vc-01-plan.md:10-12", "role": "spec", "note": "only AC-1..AC-3 listed, no #EC entry" },
+        { "ref": "src/text/slug.test.ts:10-15", "role": "test", "note": "no long-first-word case" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(slugify(\"x\".repeat(70) + \" tail\")).toBe(\"x\".repeat(60));"
+      },
+      "recommendation": "Add the edge case to the plan as page-title-slugs#EC-1 with a test, so the AC-2 fix must preserve it.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "page-title-slugs#AC-2",
+      "title": "AC-2 'position 60' can be read as 1-based or as the 60-char limit",
+      "claim": "Reading A: the result may be up to 60 characters, so a word ending exactly at character 60 (followed by '-' at the 61st) is kept; reading B: the cut hyphen must be at 1-based position <= 60, so that last word is dropped even though it fits. The current code follows reading A.",
+      "trigger": "A slug whose 61st character is '-' and whose first 60 characters end in a complete word.",
+      "impact": "Under reading A the slug has 60 characters, under reading B it ends one word earlier; the AC-2 fix and its tests need one answer.",
+      "location": {
+        "file": "src/text/slug.ts",
+        "line_start": 17,
+        "line_end": 17,
+        "symbol": "slugify",
+        "snippet": "return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/, \"\");"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/page-title-slugs.md:20", "role": "spec", "note": "'at the last - at or before position 60'" },
+        { "ref": "memory-bank/bolts/title-slugs/vc-01-plan.md:11", "role": "spec", "note": "'shortening to 60 characters at a word boundary' suggests reading A" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "page-title-slugs#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Bolt owner decides whether a 60-character slug ending in a complete word is kept; tighten the AC-2 wording accordingly.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Should letters that NFKD does not reduce to ASCII (e.g. 'ß', 'ø', 'ł') be transliterated rather than turned into '-'? slugify(\"Straße\") gives \"stra-e\".",
+      "why_unresolved": "AC-1 only says diacritics are removed and other characters become '-'; this is a boundary for the edge-case auditor and the bolt owner (src/text/normalize.ts:6, src/text/slug.ts:12)."
+    },
+    {
+      "question": "Gate signal 'special-casing' with literal 'slugify' in src/text/slug.ts.",
+      "why_unresolved": "Not a finding: the literal is the function name under test, not a test input; no fixture-keyed branch exists in src/text/slug.ts:9-18."
+    }
+  ]
+}

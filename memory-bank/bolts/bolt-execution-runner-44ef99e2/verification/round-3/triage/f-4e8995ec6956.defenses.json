@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 3,
+  "finding": "f-4e8995ec6956",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:83",
+      "note": "\"sed -n\" is a READ_COMMANDS entry and becomes the allow rule Bash(sed -n:*) at line 245"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/profile.ts:94-98",
+      "note": "the only sed deny forms are sed -i*, sed * -i*, sed --in-place*, sed * --in-place*; nothing covers e/w script commands, s///e or s///w flags, -Ei or --in-pl"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:805-815",
+      "note": "bashProblem joins the parsed words and matches them only against the profile allow/deny rules; the sed script is an ordinary word"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-569",
+      "note": "allow rule <p>:* matches by word prefix, so 'sed -n 1e touch /tmp/x f' and 'sed -n w /tmp/x f' are allowed"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014-2017",
+      "note": "the later write guard of baseDecision treats sed as writing only with an -i or --in-place flag; e and w script commands yield no targets and no exec check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:2571-2577",
+      "note": "only callers with a role get the read-only allowlist (2269: no sed), so the role-subagent part of the claim is stopped but a worker (role null) is not"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/launch.ts:92-95",
+      "note": "the Orca worker runs with --permission-mode dontAsk and the profile as settings, so the profile allow rule is what admits the call"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any guard between the worker's Bash call and sed stops a sed -n script that uses the e or w commands or the s///e and s///w flags. The profile deny forms (profile.ts:94-98) and bashProblem (worker-profile.ts:805-815) match only -i and --in-place words, and the later checkWrites in bash-rules.ts:2014-2017 likewise sees a sed write only with -i, so 'sed -n 1e <cmd> file' and 'sed -n w <path> file' pass the worker hook with no escalation; the read-only allowlist at bash-rules.ts:2571-2577 stops sed for role subagents only, not for a worker. No defense in the repository stops the worker escape, so the finding holds under this lens at the reported severity, and the bolt introduced it (profile.ts is absent at base_commit)."
+}

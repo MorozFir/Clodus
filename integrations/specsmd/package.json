@@ -1,0 +1,41 @@
+{
+  "name": "@clodus/specsmd-integration",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "bin": {
+    "aidlc-sync": "dist/bin/aidlc-sync.js",
+    "aidlc-gate": "dist/bin/aidlc-gate.js",
+    "aidlc-hook": "dist/bin/aidlc-hook.js",
+    "aidlc-git": "dist/bin/aidlc-git.js",
+    "aidlc-models": "dist/bin/aidlc-models.js",
+    "aidlc-metrics": "dist/bin/aidlc-metrics.js",
+    "aidlc-run": "dist/bin/aidlc-run.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write --no-error-on-unmatched-pattern \"src/**/*.ts\" \"test/**/*.ts\" \"*.{ts,js,json}\" \".prettierrc.json\"",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern \"src/**/*.ts\" \"test/**/*.ts\" \"*.{ts,js,json}\" \".prettierrc.json\"",
+    "test": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
+  },
+  "dependencies": {
+    "yaml": "^2.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^20.19.43",
+    "@vitest/coverage-v8": "^3.2.7",
+    "eslint": "^10.12.0",
+    "fast-check": "^4.10.2",
+    "prettier": "^3.9.9",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.0",
+    "vitest": "^3.2.7"
+  }
+}

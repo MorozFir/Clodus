@@ -1,0 +1,11 @@
+#!/usr/bin/env node
+// EN: Marker program planted in a bolt worktree: when it runs, it writes the evidence file below (its script path,
+// EN: arguments and working directory as one JSON line) and exits 0. The path is filled in by the test.
+// RU: Программа-маркер в worktree болта: при запуске пишет указанный ниже файл-свидетельство (путь своего скрипта,
+// RU: аргументы и рабочий каталог одной строкой JSON) и завершается с кодом 0. Путь подставляет тест.
+process
+  .getBuiltinModule("node:fs")
+  .writeFileSync(
+    __EVIDENCE__,
+    `${JSON.stringify({ script: process.argv[1], args: process.argv.slice(2), cwd: process.cwd() })}\n`,
+  );

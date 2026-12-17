@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-f815087eb35d",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/assistant/answer.ts:22-25", "note": "answer passes whatever search returns to buildRequest and calls provider.complete with no empty check; the mechanics the finding describes are accurate."},
+    {"ref": "src/assistant/answer.ts:10-16", "note": "An empty chunks array gives an empty context section; nothing else breaks."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:19", "note": "AC-1 (the spec_ref) requires only that 5 chunks are retrieved and the provider answer is returned, for an indexed workspace; it names no empty-result behavior."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:22-26", "note": "The edge-case table lists only instruction-like document text and has no row for an empty retrieval result."},
+    {"ref": "memory-bank/bolts/workspace-answers/vc-01-plan.md:8-11", "note": "The plan criteria repeat AC-1/AC-2 with no empty-result handling."}
+  ],
+  "rationale": "The claim depends on whether an empty retrieval result must skip the provider or give a 'nothing found' answer. answer.ts:22-25 does call the provider with an empty context, but AC-1 at answer-from-workspace.md:19 asks only for retrieval and returning the provider answer, and the edge-case table at lines 22-26 has no empty-result row. The behavior matches the cited criterion, and the finding itself marks the expected behavior as a product decision (needs_decision), so it is not a defect against the spec as written."
+}

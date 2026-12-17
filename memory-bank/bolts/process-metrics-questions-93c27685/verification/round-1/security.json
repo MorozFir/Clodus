@@ -1,0 +1,141 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "process-metrics-questions-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "d97dc05b96744dbbb6176a3f836c9840ce6209c2",
+  "reviewed_tree": "9f3f467efdad55605fc9f93fb0ca96c6be36f5f0",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/metrics/exec-metrics.ts",
+      "verdict": "no-sink",
+      "note": "parseInstant replaces toMillis (pure parsing); countFile passes root to readOptionalText; run record paths are built from bolt directory names returned by readdir (no separators) and the intent id checked by SAFE_ID in assertIntentExists."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/git-history.ts",
+      "verdict": "no-sink",
+      "note": "assertRangeComplete runs git with argument arrays; the expression is resolved commit ids (resolveCommit + assertRevision rejects leading '-'); the shallow file path comes from 'git rev-parse --git-path shallow' of the local git dir, which a cloned repository's author does not control; its content is only compared with rev-list output."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/git-metrics.ts",
+      "verdict": "no-sink",
+      "note": "integrate subject regex and resolve(root, path) on declared worktree paths feed only set sizes (git.branches, git.worktrees counts); no filesystem access with the resolved paths."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/intent-data.ts",
+      "verdict": "candidate",
+      "note": "symlink refusal checks only the last path component (lstat at line 71); a symlinked memory-bank, memory-bank/intents or memory-bank/bolts is followed. Removal of boltIdOf/SAFE_BOLT_ID is not a regression: the bolt id is now the readdir directory name, which cannot hold separators or '..'."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/intent-metrics.ts",
+      "verdict": "no-sink",
+      "note": "assertIntentExists keeps SAFE_ID validation; stat follows a symlinked intent directory, but listIntentIds (readdir Dirent.isDirectory) omits it, so buildIntentMetrics refuses at line 93. Error messages name the error text on the local CLI only (not an MCP or multi-user sink)."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/question-metrics.ts",
+      "verdict": "no-sink",
+      "note": "secondsBetween uses parseInstant; event log path built from the SAFE_ID intent id and read through readOptionalText."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/questions/events.ts",
+      "verdict": "no-sink",
+      "note": "event log lines are folded by foldLog of run/questions/log.ts, which keys questions in a Map and validates ids with QUESTION_ID; no object merge, so no prototype pollution path. Regexes REPEATED_ANSWER and time.ts NO_OFFSET have no ambiguous nested quantifiers."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/time.ts",
+      "verdict": "no-sink",
+      "note": "pure time parsing; NO_OFFSET regex is linear."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/metrics-accuracy.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; no instruction-like text addressed to reviewers found."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/questions/events.test.ts",
+      "verdict": "no-sink",
+      "note": "test file."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/questions/question-events-end-to-end.test.ts",
+      "verdict": "no-sink",
+      "note": "test file."
+    },
+    {
+      "file": "integrations/specsmd/src/metrics/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper (matches test glob integrations/specsmd/**/test-helpers.*)."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "path-traversal",
+      "rule": "CWE-59",
+      "title": "Symlink refusal checks only the final path component; a symlinked memory-bank parent directory is followed",
+      "claim": "readText refuses a document only when the file itself is a symbolic link, so a symlinked memory-bank, memory-bank/intents or memory-bank/bolts directory in the work tree makes the metrics reader enumerate and read files outside the work tree, contrary to the new guard and the plan's stated trust boundary.",
+      "trigger": "A repository (or branch under review) commits memory-bank/intents as a symlink to a directory outside the work tree, for example ../../other-project/memory-bank/intents or the user's home directory. aidlc-metrics intent <id> or range: listIntentIds (intent-data.ts:138) calls readdir on the symlinked path, which follows it and returns the target's real subdirectories; readIntent (intent-data.ts:209-218) then reads requirements.md and recursively every .md file below each of them; readText lstat (line 71) sees regular files and readFile (line 76) reads them. Observed: out-of-tree files are read and parsed into the metric set. Expected: refusal with exit 3 naming the symlinked path, as for a symlinked leaf file.",
+      "impact": "The person who runs the metrics CLI gets metrics computed from files outside the work tree, and the reader walks arbitrary directory trees of that user (every .md file below the link target). Data that leaves the process is limited to counts and the first line of a YAML parse error, so no direct disclosure to the repository author is shown; severity would rise to medium if metric output is published to other parties (for example a committed report --out file) and a metric carried out-of-tree content.",
+      "location": {
+        "file": "integrations/specsmd/src/metrics/intent-data.ts",
+        "line_start": 76,
+        "line_end": 76,
+        "symbol": "readText",
+        "snippet": "return await readFile(path, \"utf8\");"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/metrics/intent-data.ts:138",
+          "role": "source",
+          "note": "readdir on join(root, 'memory-bank', 'intents') follows a symlinked memory-bank or intents directory; entries of the link target are real directories and pass the isDirectory filter at line 91."
+        },
+        {
+          "ref": "integrations/specsmd/src/metrics/intent-data.ts:217",
+          "role": "source",
+          "note": "markdownFiles recurses into the (out-of-tree) intent directory and returns every regular .md file."
+        },
+        {
+          "ref": "integrations/specsmd/src/metrics/intent-data.ts:76",
+          "role": "sink",
+          "note": "readFile of the out-of-tree file."
+        },
+        {
+          "ref": "integrations/specsmd/src/metrics/intent-data.ts:71",
+          "role": "missing-guard",
+          "note": "lstat checks only the last component; no realpath of the path or its parents compared with realpath(root). The write side does canonicalize: cli/main.ts:126 compares against realpath(root)."
+        },
+        {
+          "ref": "memory-bank/bolts/process-metrics-questions-93c27685/vc-01-plan.md:93",
+          "role": "spec",
+          "note": "Security Surface: 'a symlink in the work tree can point outside it'."
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "metrics-accuracy-fixes#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "const outside = mkdtempSync(join(tmpdir(), 'outside-'));\nmkdirSync(join(outside, 'x'));\nwriteFileSync(join(outside, 'x', 'requirements.md'), '---\\ngit:\\n  topic_branch: feature/out-of-tree\\n---\\n');\nconst root = mkdtempSync(join(tmpdir(), 'root-'));\nmkdirSync(join(root, 'memory-bank'));\nsymlinkSync(outside, join(root, 'memory-bank', 'intents'));\nconst ids = await listIntentIds(root); // ['x'] today\nawait expect(readIntent(root, 'x', [])).rejects.toThrow(/symbolic link/); // today resolves with git.topic_branch 'feature/out-of-tree'"
+      },
+      "recommendation": "Refuse a document whose real path is not below the real work tree root (realpath of the file compared with realpath(root), as resolveOutPath does for writes), or lstat every component from root to the file, so a symlinked parent directory is refused like a symlinked file.",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository or of a branch whose work tree is measured",
+        "gain": "makes the reader traverse and parse files outside the work tree on the runner's machine; metric values computed from them, no demonstrated disclosure of file content"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is aidlc-metrics output (stdout JSON or report --out Markdown) ever committed, pushed or shared with parties other than the person who runs it?",
+      "why_unresolved": "The reviewed code ends at the CLI output; who reads the report decides whether the out-of-tree read in intent-data.ts:76 is a disclosure (precedent G4: data exposure depends on who reads the sink) and would raise its severity."
+    },
+    {
+      "question": "Can a repository-supplied memory-bank symlink reach a target that holds a memory-bank layout with sensitive Markdown or JSONL content?",
+      "why_unresolved": "The gain depends on the victim's filesystem layout, which code review cannot establish."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-routing",
+  "round": 2,
+  "finding": "f-a1245683673b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/fetch/fetch.go:241",
+      "note": "body = []byte(strings.ToValidUTF8(string(body), \"\")) runs for every kind, including text/html, before Extract; windows-1251 Cyrillic bytes (C0-FF lead bytes followed by non-continuation bytes) are invalid UTF-8 and are dropped"
+    },
+    {
+      "ref": "internal/research/fetch/fetch.go:242",
+      "note": "the stripped body is passed to Extract"
+    },
+    {
+      "ref": "internal/research/fetch/extract.go:40",
+      "note": "HTML goes to readability.FromReader(bytes.NewReader(body), parsed)"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/go-shiori/go-readability@v0.0.0-20251205110129-5db1dc9836f0/parser-parse.go:18",
+      "note": "Parser.Parse calls dom.Parse(input)"
+    },
+    {
+      "ref": "/home/morozfir/go/pkg/mod/github.com/go-shiori/dom@v0.0.0-20230515143342-73569d674e1c/parser.go:36-48",
+      "note": "dom.Parse detects charset with chardet on the raw bytes and decodes via charset.Lookup; after line 241 the legacy-charset bytes are already gone"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/page-fetch-and-fetch-log.md:22",
+      "note": "AC-1 requires main-content text for an HTML URL"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether non-UTF-8 HTML bytes are removed before the extractor's charset detection can decode them. fetch.go:241 applies strings.ToValidUTF8 with an empty replacement to every media type before Extract (fetch.go:242), and the HTML branch (extract.go:40) relies on go-shiori/dom.Parse, which detects and decodes the charset from the bytes it receives (dom parser.go:36-48); the commit before 3531bc5 had no such call and passed the body unchanged. A windows-1251 or other legacy-encoded HTML page therefore loses its non-ASCII letters in text, title and hash, so AC-1 is not met for that input class, and medium fits the minority-of-pages scope."
+}

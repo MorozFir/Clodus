@@ -1,0 +1,278 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "821bc13906446fc454f090c90e0e96f2ec4cfc6f",
+  "reviewed_tree": "acd7a52814398e40aec4d7c13abb1a2a0d5e9d53",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts", "verdict": "reviewed", "note": "oracles of pr-merge-ci-gate AC-2..AC-5" },
+    { "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts", "verdict": "reviewed", "note": "oracles of pr-merge-command AC-1..AC-6 and failure report AC-1/AC-2 of pr merge" },
+    { "file": "integrations/specsmd/src/git/commands/pr.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/publish-rerun.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/role-refusal.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/commands/start-context.ts", "verdict": "reviewed", "note": "GitCliDeps seams only" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/config/merge-request-limit.test.ts", "verdict": "reviewed", "note": "assertions relaxed to toMatchObject as declared in the test plan; size limits still observed" },
+    { "file": "integrations/specsmd/src/git/config/pr-merge-config.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/delivery-report.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/pr-merge.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "reviewed", "note": "fake clock, fake pr runner options, reportLine, mrChangingCalls, pollTimes read; the remaining fixture code was not read line by line" },
+    { "file": "memory-bank/git.yaml", "verdict": "reviewed", "note": "changed in HEAD 4c35818c; the reviewed tree acd7a528 still holds the base version of this file (see unknowns)" }
+  ],
+  "ac_verdicts": [
+    { "ref": "pr-merge-command#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/commands/pr.ts:99-130", "integrations/specsmd/src/git/finish/pr-merge.ts:651-660", "integrations/specsmd/src/git/commands/pr-merge.test.ts:74-105"] },
+    { "ref": "pr-merge-command#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:401-408", "integrations/specsmd/src/git/finish/pr-merge.ts:517-598", "integrations/specsmd/src/git/commands/pr-merge.test.ts:197-280"] },
+    { "ref": "pr-merge-command#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:566-584", "integrations/specsmd/src/git/commands/pr-merge.test.ts:283-329"] },
+    { "ref": "pr-merge-command#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:237-253", "integrations/specsmd/src/git/finish/pr-merge.ts:661-690", "integrations/specsmd/src/git/commands/pr.ts:80-97", "integrations/specsmd/src/git/commands/pr-merge.test.ts:333-385"] },
+    { "ref": "pr-merge-command#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:237-253", "integrations/specsmd/src/git/commands/pr-merge.test.ts:387-464"] },
+    { "ref": "pr-merge-command#AC-6", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/commands/pr.ts:50-61", "integrations/specsmd/src/git/commands/start-context.ts:137-170", "integrations/specsmd/src/git/commands/pr-merge.test.ts:467-524"] },
+    { "ref": "pr-merge-ci-gate#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/config/config.ts:437-456", "integrations/specsmd/src/git/config/pr-merge-config.test.ts:66-162"] },
+    { "ref": "pr-merge-ci-gate#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:295-304", "integrations/specsmd/src/git/finish/pr-merge.ts:473-477", "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts:57-118"] },
+    { "ref": "pr-merge-ci-gate#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:458-511", "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts:120-256"] },
+    { "ref": "pr-merge-ci-gate#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:479-493", "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts:269-312"] },
+    { "ref": "pr-merge-ci-gate#AC-5", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/pr-merge.ts:275", "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts:314-344"] },
+    { "ref": "pr-merge-ci-gate#AC-6", "verdict": "compliant", "evidence": ["memory-bank/git.yaml:75-81", "integrations/specsmd/src/git/config/pr-merge-config.test.ts:165-192"] },
+    { "ref": "publish-merge-failure-report#AC-1", "verdict": "not_compliant", "evidence": ["integrations/specsmd/src/git/commands/publish.ts:283-292", "integrations/specsmd/src/git/finish/pr-merge.ts:602-619", "integrations/specsmd/src/git/finish/delivery-report.ts:55-64", "integrations/specsmd/src/git/commands/publish-rerun.test.ts:222-246"] },
+    { "ref": "publish-merge-failure-report#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/commands/publish.ts:350-359", "integrations/specsmd/src/git/finish/pr-merge.ts:661-677", "integrations/specsmd/src/git/commands/publish-rerun.test.ts:293-319", "integrations/specsmd/src/git/commands/pr-merge.test.ts:544-572"] },
+    { "ref": "publish-merge-failure-report#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/commands/publish.ts:308-346", "integrations/specsmd/src/git/commands/publish-rerun.test.ts:157-220"] },
+    { "ref": "publish-merge-failure-report#AC-4", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/commands/publish.ts:356-359", "integrations/specsmd/src/git/finish/publish-plan.ts:97-109", "integrations/specsmd/src/git/commands/publish-rerun.test.ts:222-246"] },
+    { "ref": "worker-role-refusal#AC-1", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/finish/delivery-report.ts:127-136", "integrations/specsmd/src/git/commands/pr.ts:46-49", "integrations/specsmd/src/git/commands/publish.ts:377-383", "integrations/specsmd/src/git/commands/role-refusal.test.ts:185-265"] },
+    { "ref": "worker-role-refusal#AC-2", "verdict": "compliant", "evidence": ["integrations/specsmd/src/git/commands/pr.ts:47-49", "integrations/specsmd/src/git/commands/publish.ts:380-382", "integrations/specsmd/src/git/commands/role-refusal.test.ts:268-283"] },
+    { "ref": "worker-role-refusal#AC-3", "verdict": "compliant", "evidence": ["integrations/specsmd/src/gate/loop/worker-role.ts:37-42", "integrations/specsmd/src/git/commands/role-refusal.test.ts:285-321"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "publish-merge-failure-report#AC-1",
+      "title": "publish failure before the MR/PR step reports 'MR/PR: none' while one is open",
+      "claim": "runSteps learns the MR/PR URL only at a merge-request step, so a publish --confirm that stops at a push prints `MR/PR: none` even when an open MR/PR from the topic to the target exists, although the criterion asks for the MR/PR URL when it exists.",
+      "trigger": "Re-run `aidlc-git publish --intent <id> --confirm` after the first run opened MR/PR #7 and someone pushed to the remote topic branch (the AC-4 scenario): the push step at index 0 is rejected as non-fast-forward, stop(0, ...) runs with url undefined, and stderr carries `MR/PR: none`; expected `MR/PR: <url of #7>`.",
+      "impact": "The developer who finishes delivery by hand is told that no MR/PR exists and may open a second one; this is the guessing the story wants to remove. Limited to failures of the push steps on a re-run; it would be high if the report were the only source of the MR/PR state.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/publish.ts",
+        "line_start": 283,
+        "line_end": 292,
+        "symbol": "runSteps",
+        "snippet": "...(url === undefined ? {} : { url }),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:283-292", "role": "sink", "note": "stop() adds the URL only when url was set" },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:325-346", "role": "missing-guard", "note": "the open MR/PR query runs only at a merge-request step, after the pushes" },
+        { "ref": "integrations/specsmd/src/git/finish/delivery-report.ts:61", "role": "sink", "note": "absent url prints `MR/PR: none`" },
+        { "ref": "integrations/specsmd/src/git/commands/publish-rerun.test.ts:234-242", "role": "test", "note": "the diverged re-run test has an open MR/PR but never asserts the MR/PR line" },
+        { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:22", "role": "spec", "note": "AC-1: the MR/PR URL when it exists" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('a rejected re-run push prints the URL of the open MR/PR', async () => {\n  const prepared = prepareTopic();\n  gitSync(prepared.dir, 'push', '-q', 'origin', `refs/heads/${TOPIC}:refs/heads/${TOPIC}`);\n  pushToRemote(prepared.env.bare, TOPIC, { 'elsewhere.txt': 'x\\n' });\n  const harness = harnessOf(prepared, { pullRequests: [openPullRequest(remoteTip(prepared.env.bare, TOPIC) ?? '')] });\n  const run = await runPublish(prepared, harness);\n  expect(run.code).not.toBe(0);\n  expect(reportLine(run.err, 'MR/PR')).toContain(PR_URL);\n});"
+      },
+      "recommendation": "When a publish step fails and the source branch existed on the remote, look up the open MR/PR of the source to each target (read-only) before building the report, so the `MR/PR:` line names it whenever it exists.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ac-not-met",
+      "rule": "publish-merge-failure-report#AC-1",
+      "title": "pr merge read failure after the MR/PR was found omits its URL from the report",
+      "claim": "readFailure builds the DeliveryStepError without `url`, so a failed `pr checks` or `git ls-remote` call after the list call found the one open MR/PR prints `MR/PR: none`, contrary to the criterion and to the notes claim that the report names the MR/PR of the merge.",
+      "trigger": "`aidlc-git pr merge --intent <id> --confirm` where `gh pr list` returns #7 and `gh pr checks 7 --json name,state` exits 4 with `HTTP 401` and empty stdout: readJson throws ToolReadError, readFailure is used, stderr shows `MR/PR: none`; expected `MR/PR: https://.../pull/7`.",
+      "impact": "Misleading report line on a transient pr_tool or network failure; the developer must look the MR/PR up by hand. No merge happens, so no data harm.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 602,
+        "line_end": 619,
+        "symbol": "readFailure",
+        "snippet": "failed: formatCommand(error.argv),"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:607-618", "role": "sink", "note": "no url field in the report" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:540-543", "role": "source", "note": "the URL is known once the list call returned one MR/PR" },
+        { "ref": "memory-bank/bolts/publish-merge-command-3bf017c1/vc-03-implementation-notes.md:65-67", "role": "spec", "note": "notes claim `MR/PR:` is the MR/PR of the merge" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "// fake runner answers `pr checks` with { status: 4, stdout: '', stderr: 'HTTP 401' }\nconst run = await runPrMerge(merge.env.repo, harness.deps, { confirm: true });\nexpect(run.code).toBe(1);\nexpect(reportLine(run.err, 'MR/PR')).toContain(PR_URL);"
+      },
+      "recommendation": "Carry the URL of the MR/PR found by the list call into the read-failure report.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "ambiguous-criterion",
+      "rule": "publish-merge-failure-report#AC-1",
+      "title": "Is a precondition refusal of pr merge --confirm a 'failure' needing the report?",
+      "claim": "Reading A: any non-zero stop of `pr merge --confirm`, including a precondition refusal (head mismatch, missing suite result, failing CI check), is a failure and must print `finished:`, `failed:`, `MR/PR:` and `remaining:`; reading B (implemented, and the plan's exit-code split): only a failed tool call is a failure, and a refusal prints the single line `pr merge refused: <check>: <detail>; nothing merged`.",
+      "trigger": "`pr merge --confirm` refused by a failing CI check `e2e-suite`: stderr names the check but prints neither the MR/PR URL nor the passed preconditions nor a remaining command.",
+      "impact": "Under reading A the developer lacks the MR/PR URL and the remaining command exactly in the most frequent stop (red CI); under reading B the behavior is complete. The bolt owner should pick the reading.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 401,
+        "line_end": 408,
+        "symbol": "Conditions.fail",
+        "snippet": "throw new RefusalError("
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:401-408", "role": "sink", "note": "refusal message without report lines" },
+        { "ref": "memory-bank/bolts/publish-merge-command-3bf017c1/vc-01-plan.md:68-69", "role": "spec", "note": "plan separates refusal (exit 3) from tool failure (exit 1) and says the report is shared by publish and pr merge" },
+        { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:22", "role": "spec", "note": "AC-1 wording: a failure of pr merge --confirm" }
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Decide whether precondition refusals of `pr merge --confirm` carry the report lines (at least `MR/PR:` and `remaining:`); record the decision in the story or the plan.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "pr-merge-command#AC-1",
+      "title": "Dry-run test does not observe precondition states; /head/i matches the merge command",
+      "claim": "The AC-1 dry-run test only matches precondition names in the combined output, and `/head/i` is satisfied by `--match-head-commit` of the printed merge command, so a dry run that drops the head precondition or prints no state (or `[ok]` for a failed one) still passes.",
+      "trigger": "Change pr.ts so the dry-run text omits the `[ok]`/`[failed]` markers: both AC-1 tests still pass (the exit code is computed separately from the failed list).",
+      "impact": "The 'with their state' clause of AC-1 can regress unnoticed; the exit code and the merge command remain observed.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+        "line_start": 82,
+        "line_end": 90,
+        "symbol": null,
+        "snippet": "/head/i,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:80-90", "role": "test", "note": "" },
+        { "ref": "integrations/specsmd/src/git/commands/pr.ts:99-106", "role": "sink", "note": "state markers and merge command text" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "pr-merge-command#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(run.out).toMatch(/\\[ok\\] head:/);\nexpect(run.out).toMatch(/\\[ok\\] suite result:/);\n// and in the failing dry run:\nexpect(run.out).toMatch(/\\[failed\\] suite result:/);"
+      },
+      "recommendation": "Assert each precondition line together with its state marker, in both the passing and the failing dry run.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": "publish-merge-failure-report#AC-1",
+      "title": "pr merge failure-report test accepts 'finished: none' and 'remaining: none'",
+      "claim": "The failed-merge test checks only that the `finished:` and `remaining:` lines exist, so a report that lists no finished preconditions or no remaining command passes.",
+      "trigger": "Change the DeliveryStepError of the merge call to `finished: []` and `remaining: []`: the test at pr-merge.test.ts:528 still passes.",
+      "impact": "Two clauses of AC-1 for pr merge (finished steps, remaining commands) are not observed; the failed step, error and URL are.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+        "line_start": 537,
+        "line_end": 541,
+        "symbol": null,
+        "snippet": "expect(reportLine(run.err, \"finished\")).toBeDefined();"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:537-541", "role": "test", "note": "" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:670-676", "role": "sink", "note": "" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(reportLine(run.err, 'finished')).toMatch(/suite result/);\nexpect(reportLine(run.err, 'remaining')).toContain(`aidlc-git pr merge --intent ${INTENT_ID} --confirm`);"
+      },
+      "recommendation": "Assert the content of the finished and remaining lines of the merge failure report.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-property-test",
+      "rule": "publish-merge-failure-report#AC-2",
+      "title": "No property test for the 'no retry, force, rebase, close or edit' invariant",
+      "claim": "AC-2 is a universal negative over every command and failure, but the traceability lists no property test for it; two example tests cover one failed create and one failed merge only.",
+      "trigger": "A regression that retries after a failed push or after a failed checks read, or retries only for a specific error text, is not exercised by the two example tests.",
+      "impact": "Retry or force behavior on untested failure points could ship; the examples observe the two main failure points.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts",
+        "line_start": 544,
+        "line_end": 572,
+        "symbol": null,
+        "snippet": "it(\"publish-merge-failure-report#AC-2 after a failed merge the runner saw one merge call with the same flags and no close, edit or rebase call, and the MR/PR stays open\", async () => {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/pr-merge.test.ts:544-572", "role": "test", "note": "" },
+        { "ref": "integrations/specsmd/src/git/commands/publish-rerun.test.ts:293-319", "role": "test", "note": "" },
+        { "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/publish-merge/stories/publish-merge-failure-report.md:23", "role": "spec", "note": "AC-2: No command retries ..." }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-2",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "For any failing step in {push branch, push tag, create n, list, checks, merge} and any pr_tool/git error reply, `publish --confirm` and `pr merge --confirm` SHALL make no call after the failed one, no call SHALL carry --force/--force-with-lease, and no call SHALL use the verbs close, edit, update, reopen or rebase.\nfc.asyncProperty(fc.constantFrom('push','create','checks','merge'), fc.string(), async (step, stderr) => { /* arrange failure at step */ const calls = harness.runner.calls(); expect(calls.at(-1)?.argv).toEqual(failedArgv); expect(mrChangingCalls(harness.runner)).toEqual([]); })"
+      },
+      "recommendation": "Add a property test over the failure point and the error text that asserts no call after the failed one and no MR/PR-changing or forced call.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Notes claim the pr merge role refusal precedes argument parsing",
+      "claim": "The notes say the worker-role refusal comes before argument selection in both commands, but runMerge reads `--intent` with requireString before the refusal, so `pr merge --confirm` without `--intent` under a worker role ends in a usage error instead of the refusal.",
+      "trigger": "`AIDLC_ROLE=worker aidlc-git pr merge --confirm` (no --intent): usage error exit 2, no worker-role message.",
+      "impact": "No git or pr_tool call happens either way, so worker-role-refusal#AC-1 holds; only the notes are inaccurate.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/pr.ts",
+        "line_start": 44,
+        "line_end": 49,
+        "symbol": "runMerge",
+        "snippet": "const given = context.requireString(\"intent\");"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/pr.ts:44-49", "role": "source", "note": "" },
+        { "ref": "memory-bank/bolts/publish-merge-command-3bf017c1/vc-03-implementation-notes.md:71-72", "role": "spec", "note": "the claim" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "worker-role-refusal#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Either move the intent read after the refusal, as publish does, or correct the notes.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Why does the reviewed tree acd7a528 hold the base version of memory-bank/git.yaml (no merge_request.require_ci) while HEAD 4c35818c contains it?",
+      "why_unresolved": "The tree object could not be inspected beyond `git show <tree>:memory-bank/git.yaml` within the read-only allowlist; pr-merge-ci-gate#AC-6 was judged on the HEAD file. If the gate builds the reviewed tree from the scope globs only, this is expected; otherwise the AC-6 change is outside the reviewed tree."
+    },
+    {
+      "question": "Does the glab CI read (`glab ci get --branch <topic> --output json`) evaluate the pipeline of the MR/PR head SHA, or can it return an older green pipeline of the branch?",
+      "why_unresolved": "pr-merge.ts:255-258 and 323 read the jobs of the latest branch pipeline without comparing its sha with the head; the plan fixes only the glab merge call and the glab tests run with require_ci false and `[]` checks, so the real glab output shape and timing were not available."
+    },
+    {
+      "question": "Do publish.test.ts and hardening-publish.test.ts pass under a developer environment after the runSteps rewrite?",
+      "why_unresolved": "The implementation notes (lines 99-103) say these 25 --confirm cases were not observed passing in the implementer session; the green gate report lists no failing tests, which suggests they passed, but they were not rerun in this review."
+    }
+  ]
+}

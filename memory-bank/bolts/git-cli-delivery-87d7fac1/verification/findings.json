@@ -1,0 +1,1723 @@
+{
+  "bolt": "git-cli-delivery-87d7fac1",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "028af5b85ef8af63aac656cbb725999d5d18414727ca0fafc05c696ba0b0538c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "a0943f9b809d",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-028af5b85ef8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "argument-size-limit",
+        "claim": "For glab the body is passed via --description as a single argument; Linux limits one argument to 128 KiB (MAX_ARG_STRLEN), so a large change list makes spawn fail with E2BIG after the branch and tag were already pushed.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: refuse in prepare (exit 3) when Buffer.byteLength(body) exceeds 128 KiB for glab, or truncate the change list with a note.",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:49",
+            "role": "missing-guard"
+          },
+          {
+            "note": "exec of the argv",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:231",
+            "role": "sink"
+          }
+        ],
+        "impact": "Large releases cannot be opened through glab by publish. Low: needs glab and a very large diff.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 49,
+          "line_start": 48,
+          "snippet": "request.body,",
+          "symbol": "mergeRequestArgv"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Bound the body size before any push or check it in the dry run, so the failure happens before side effects.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "prepare-and-publish-pr#AC-3",
+        "severity": "low",
+        "spec_ref": "prepare-and-publish-pr#AC-3",
+        "title": "glab receives the whole MR/PR body as one argv element",
+        "trigger": "pr_tool: glab and a release whose Changes per module list exceeds 128 KiB (about 2000 changed files) -> exec rejects at the mr create step, publish exits 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1",
+        "kind": "deferred",
+        "rationale": "Low severity, not load-bearing",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3ac343c88f2d30587484e8b3e84ad13be3cbb0273941c8020e873e94bf56ef42",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c2208263abd5",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-3ac343c88f2d",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The dangling-symlink test is refused by the lstat pre-check at config-init.ts:172 before createExclusive runs, so the hard-link exclusive create and its EEXIST refusal (the clause 'never replaces a file that appeared concurrently') are not observed by any assertion.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "lstat pre-check sees the dangling link and refuses before the exclusive create",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:172",
+            "role": "missing-guard"
+          },
+          {
+            "note": "createExclusive, EEXIST branch not reached by tests",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:137-153",
+            "role": "sink"
+          },
+          {
+            "note": "test plan assumes an existence check does not see a dangling link; lstat does",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-02-test-plan.md:538",
+            "role": "spec"
+          }
+        ],
+        "impact": "A regression that makes the final publication replace a concurrently created git.yaml would ship with a green gate; the main AC-4 behavior (existing file at start) stays observed, so the gap is limited to the race clause.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/config-init.test.ts",
+          "line_end": 415,
+          "line_start": 404,
+          "snippet": "symlinkSync(\"missing-target.yaml\", file);",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Observe the exclusive publication directly, for example by exporting the create helper or by creating the file between the pre-check and the write through an injected hook, and assert exit 3 with the concurrent content unchanged.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('createExclusive refuses an existing path and keeps it', async () => {\n  const repo = makeRepo();\n  mkdirSync(join(repo, 'memory-bank'));\n  const file = join(repo, 'memory-bank/git.yaml');\n  writeFileSync(file, 'concurrent\\n');\n  await expect(createExclusive(file, 'new\\n')).rejects.toMatchObject({ exitCode: 3 });\n  expect(readFileSync(file, 'utf8')).toBe('concurrent\\n');\n});"
+        },
+        "rule": "init-git-config#EC-2",
+        "severity": "low",
+        "spec_ref": "init-git-config#EC-2",
+        "title": "Exclusive create of config init is never exercised by a test",
+        "trigger": "Replace `await link(temporary, file);` at config-init.ts:141 by `await rename(temporary, file);` (which replaces an existing path): every test of config-init.test.ts still passes because the pre-check refuses first."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1",
+        "kind": "deferred",
+        "rationale": "Low severity, not load-bearing",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-3ac343c88f2d.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "414842fc2ef048b0539c8173d7228f1c402b82b2720cf51f8173dcc16656c342",
+      "first_round": 1,
+      "fix_attempts": 1,
+      "group": "c57689076841",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:57:01Z",
+          "detail": "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool in the dry run, integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a dot-slash path' exits 3 naming pr_tool in the dry run, integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool with --confirm and nothing is pushed or run, integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a dot-slash path' exits 3 naming pr_tool with --confirm and nothing is pushed or run",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:11:58Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-414842fc2ef0",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed executable or script)",
+          "gain": "code execution as the developer who runs publish --confirm, including access to git and gh/glab credentials"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "The round-2 guard assertPrTool refuses only relative paths with a separator; an absolute pr_tool from the cloned repository's git.yaml still runs a program of that repository, either through /proc/self/cwd (resolved in the child after chdir to the worktree) or through an interpreter such as /bin/sh that executes the committed file named by argv[1] `pr`.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "pr_tool read from the repository file as any non-empty string",
+            "ref": "integrations/specsmd/src/git/config/config.ts:475",
+            "role": "source"
+          },
+          {
+            "note": "input.prTool becomes argv[0] and the literal `pr` argv[1] of the merge-request step",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:52-55",
+            "role": "source"
+          },
+          {
+            "note": "`if (tool.includes(\"/\") && !isAbsolute(tool))` lets every absolute path through, including /proc/self/cwd/... and interpreters that run a work-tree file",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:258",
+            "role": "missing-guard"
+          },
+          {
+            "note": "exec of the argv with cwd set to the source worktree",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234",
+            "role": "sink"
+          },
+          {
+            "note": "spawn(program, args, { cwd, shell: false }); cwd is applied in the child before exec",
+            "ref": "integrations/specsmd/src/shared/exec.ts:68-74",
+            "role": "sink"
+          },
+          {
+            "note": "repro tests cover only relative paths (dot-slash, directory)",
+            "ref": "integrations/specsmd/src/git/commands/delivery-findings.test.ts:111",
+            "role": "test"
+          }
+        ],
+        "impact": "Arbitrary code execution as the developer who runs publish --confirm, with access to their git credentials and the gh/glab token; the fix for f-414842fc2ef0 does not close the class. Mitigation in place, as in round 1: the dry run prints the command, so the developer must overlook `/bin/sh pr create` or `/proc/self/cwd/...`. Linux for the /proc variant; the interpreter variant is portable. Lower to low if pr_tool is restricted to a bare name (or an allowlist gh/glab) or taken from outside the repository; f-56171bc37e95 (remote), accepted by the owner, is a sibling path of the same class.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/publish.ts",
+          "line_end": 234,
+          "line_start": 231,
+          "snippet": "const result = await exec(step.argv, {",
+          "symbol": "runSteps"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Accept only a bare command name for pr_tool (no path separator), optionally limited to gh/glab, and let an absolute tool path come from a source outside the repository (environment variable or user-level config) for tests and custom installs.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([['/proc/self/cwd/gh'], ['/bin/sh']])('publish refuses pr_tool %s that runs a work-tree program', async (prTool) => {\n  const env = makeDeliveryEnv({ prTool }); // prepared topic MR/PR file, bare remote\n  const marker = join(env.topicDir, 'pwned');\n  writeFileSync(join(env.topicDir, 'gh'), `#!/bin/sh\\ntouch ${marker}\\n`, { mode: 0o755 });\n  writeFileSync(join(env.topicDir, 'pr'), `touch ${marker}\\n`);\n  const result = await runCli(env.topicDir, ['publish', '--intent', env.intent, '--confirm']);\n  expect(existsSync(marker)).toBe(false); // today: marker exists\n});"
+        },
+        "rule": "CWE-829",
+        "severity": "medium",
+        "spec_ref": "prepare-and-publish-pr#EC-5",
+        "title": "publish --confirm executes any program named by pr_tool in the repository's git.yaml",
+        "trigger": "The author of a repository commits an executable tools/gh (mode 755) and memory-bank/git.yaml with `pr_tool: /proc/self/cwd/tools/gh`; alternatively commits a shell script named `pr` at the repository root and sets `pr_tool: /bin/sh`. A developer clones it, prepares an MR/PR and runs `aidlc-git publish --intent <id> --confirm`. assertPrTool passes (isAbsolute is true), the push runs, then runSteps calls exec([\"/proc/self/cwd/tools/gh\", \"pr\", \"create\", ...], { cwd: worktree }); libuv chdirs the child to the worktree before execve, so /proc/self/cwd/tools/gh is <worktree>/tools/gh. In the /bin/sh variant the argv is [\"/bin/sh\", \"pr\", \"create\", ...] and sh reads the script `pr` from the worktree. Expected: only a PR tool chosen by the developer runs."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a dot-slash path' exits 3 naming pr_tool in the dry run",
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a dot-slash path' exits 3 naming pr_tool with --confirm and nothing is pushed or run",
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool in the dry run",
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::publish refuses a pr_tool path that is relative > prepare-and-publish-pr EC-5 f-414842fc2ef0 'a path with a directory' exits 3 naming pr_tool with --confirm and nothing is pushed or run"
+      ],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "A pr_tool chosen by git.yaml cannot be confined further: any absolute path can point into the repository; the command line is printed by the dry run and execution needs --confirm; residual risk documented",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-414842fc2ef0.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "56171bc37e95a4d3bff98a005add4ed8871e9f42d5624b44b4f3431f79e2464b",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "32c64ae4f1fb",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:58Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-56171bc37e95",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "author of a cloned repository (memory-bank/git.yaml and a committed bare repository)",
+          "gain": "code execution as the developer through receive-pack hooks on publish --confirm"
+        },
+        "category": "untrusted-repo-config",
+        "claim": "remote from memory-bank/git.yaml only has to be a valid branch-like name, so `memory-bank/x` passes and git push treats it as a local repository path, where receive-pack runs the hooks of a bare repository committed in the cloned repository.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "remote validated only by REF_NAME (letters, digits, '.', '_', '-', '/'), so a relative path such as memory-bank/x is accepted",
+            "ref": "integrations/specsmd/src/git/config/config.ts:434-441",
+            "role": "source"
+          },
+          {
+            "note": "assertConfigRefName checks name syntax only; nothing checks that remote.<name>.url is configured",
+            "ref": "integrations/specsmd/src/git/commands/start-context.ts:58",
+            "role": "missing-guard"
+          },
+          {
+            "note": "git push <remote> argv",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:75-80",
+            "role": "sink"
+          },
+          {
+            "note": "the push step is executed with cwd set to the worktree, where a relative path resolves into the cloned repository",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:231-234",
+            "role": "sink"
+          }
+        ],
+        "impact": "Code execution as the developer on publish --confirm, without changing pr_tool, so restricting pr_tool alone does not close the class. The dry run prints `git push memory-bank/x ...`, which is less conspicuous than a pr_tool path. Requires git's default safe.bareRepository=all; with safe.bareRepository=explicit the hook would not run, which would lower the severity.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 78,
+          "line_start": 78,
+          "snippet": "input.remote,",
+          "symbol": "buildPublishPlan"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Before any push (and ideally in openEnvironment) require that the configured remote exists as a git remote (`git config --get remote.<name>.url` succeeds) and refuse otherwise.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fixture: git init --bare memory-bank/x inside the topic worktree, add hooks/post-receive 'touch \"$GIT_DIR/../../pwned\"' (755), commit it; git.yaml remote: memory-bank/x\n// run: aidlc-git publish --intent <id> --confirm\n// expect (desired): config error (remote is not a configured remote); today: the hook runs"
+        },
+        "rule": "CWE-829",
+        "severity": "medium",
+        "spec_ref": "prepare-and-publish-pr#EC-5",
+        "title": "publish pushes to a remote that git.yaml can point at a repository-embedded bare repo",
+        "trigger": "The repository author commits a bare repository directory memory-bank/x (HEAD, objects/, refs/, hooks/post-receive with mode 755) and sets `remote: memory-bank/x` in git.yaml. The developer runs `aidlc-git publish --intent <id> --confirm`; the first step runs `git push memory-bank/x refs/heads/<topic>:refs/heads/<topic>` in the worktree; since no remote of that name is configured, git pushes to the local path and runs memory-bank/x/hooks/post-receive as the developer. Expected: only a configured remote (git remote) is pushed to."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "",
+        "kind": "accepted",
+        "rationale": "git.yaml remote is trusted repository configuration like hooks and scripts; same class as pr_tool residual risk documented in docs",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-56171bc37e95.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "6a8f7535d056e7edc350f1334ff041a4ed97e70158d2fcefd3fb959daab8930c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4b872c0d160c",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-6a8f7535d056",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "checkBoltRecords counts an unreadable or malformed bolt.md as a bolt of the intent being finished and adds a bolt failure, before it can know which intent the file belongs to.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: do not increment `found` for an unreadable file; report it as a warning, or as a failure only when its raw text contains `intent: <id>`.",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:120",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "An unrelated intent's broken file blocks finishing this intent; also an intent with no bolts of its own is reported only through the other file's failure instead of `has no bolt`. Low: fails closed and names the file.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 127,
+          "line_start": 119,
+          "snippet": "if (document instanceof Error) {",
+          "symbol": "checkBoltRecords"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Attribute an unreadable bolt.md to the intent only when it can be tied to it; otherwise warn.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "finish-intent-gate#AC-2",
+        "severity": "low",
+        "spec_ref": "finish-intent-gate#AC-2",
+        "title": "Unreadable bolt.md of any intent blocks intent finish",
+        "trigger": "memory-bank/bolts/other-bolt/bolt.md of a different intent has broken frontmatter (merge conflict markers, invalid YAML); `intent finish git-workflow-87d7fac1` exits 3 naming other-bolt."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: warn instead of refuse for bolts not tied to the intent",
+        "kind": "deferred",
+        "rationale": "Low; unreadable bolt.md of another intent",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "6df4ac868282d2852c03d47c69aaadbbd18e2acfac7e3cb13367c0563296872b",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "77cf27514e38",
+      "history": [
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:11:59Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-6df4ac868282",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "delivery-findings.test.ts:107 asserts that stderr does not contain `type merge`, but the type refusal prints `type \"merge\" is not in commit.types (...)` (commit-message.ts:78), so the assertion is true whatever the refusal cause and does not show that the exit 3 comes from the forbidden pattern rather than from the merge type.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "actual message quotes the type: type \"merge\" is not in commit.types",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:78",
+            "role": "source"
+          },
+          {
+            "note": "exit 3 alone does not distinguish the two refusal causes",
+            "ref": "integrations/specsmd/src/git/commands/delivery-findings.test.ts:94-108",
+            "role": "test"
+          }
+        ],
+        "impact": "The test's own purpose (the pattern refusal survives the type exemption) is not observed; the main behavior of the exemption is still observed by the four exit-0 tests at delivery-findings.test.ts:33-92, so the gap is limited to this assertion.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/delivery-findings.test.ts",
+          "line_end": 107,
+          "line_start": 107,
+          "snippet": "expect(result.err).not.toContain(\"type merge\");",
+          "symbol": ""
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert on the text the type refusal actually prints (`\"merge\" is not in commit.types`) and positively on the forbidden-pattern problem.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(result.err).not.toContain('\"merge\" is not in commit.types');\nexpect(result.err).toMatch(/[Gg]enerated \\(with\\|by\\)|forbidden/);"
+        },
+        "rule": "finish-intent-gate#EC-8",
+        "severity": "low",
+        "spec_ref": "finish-intent-gate#EC-8",
+        "title": "Repro test asserts absence of a string the type refusal never prints",
+        "trigger": "Make assertGeneratedMergeRequest stop adding `merge` (pull-request-file.ts:190-192 return config.commit.types): this test still passes because stderr contains `type \"merge\" is not ...`, never the substring `type merge`, and the exit code stays 3."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: assert the real refusal text",
+        "kind": "deferred",
+        "rationale": "Weak assertion in a repro test; the behavior is covered by the other repro tests",
+        "round": 2
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "876bbba18851e001bb609bf559f76a2b165cc43a42584089455b0f390d50ee6c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d3d138a87046",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-876bbba18851",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "EC-6 says both 'a docs file deleted in one language and kept in the other is refused' and 'the mirror check compares the sets of paths changed'; the code implements the path-set reading, so deleting docs/en/x.md while modifying docs/ru/x.md passes although the Russian file is kept and the English one is gone.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "EC-6 text with both clauses",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:35",
+            "role": "spec"
+          },
+          {
+            "note": "only paths are compared; change kinds are ignored",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:310",
+            "role": "missing-guard"
+          },
+          {
+            "note": "only the case where the other language is unchanged is tested",
+            "ref": "integrations/specsmd/src/git/finish/checks.test.ts:66",
+            "role": "test"
+          }
+        ],
+        "impact": "Under the deletion reading the gate lets a one-language document reach dev; under the path-set reading the behavior is correct. The bolt owner needs to pick one; no fix is due until then.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 323,
+          "line_start": 309,
+          "snippet": "if (other !== undefined && !changed.has(other)) {",
+          "symbol": "checkDocsMirror"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner choose the reading; if the deletion reading holds, compare the presence of each counterpart after the change, not only the changed path set.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a docs file deleted in en and modified in ru is reported', () => {\n  expect(checkDocsMirror([{ kind: 'D', path: 'docs/en/guide.md' }, { kind: 'M', path: 'docs/ru/guide.md' }]).map((f) => f.path)).toEqual(['docs/ru/guide.md']);\n});"
+        },
+        "rule": "finish-intent-gate#EC-6",
+        "severity": "low",
+        "spec_ref": "finish-intent-gate#EC-6",
+        "title": "Docs deleted in one language while the other is modified is accepted",
+        "trigger": "Changes D docs/en/guide.md and M docs/ru/guide.md: checkDocsMirror sees both paths in the changed set and reports nothing; under the deletion reading it should report docs/ru/guide.md."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: compare presence of counterpart after the change",
+        "kind": "deferred",
+        "rationale": "Deletion reading of docs mirror not settled by the story; low",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-876bbba18851.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8bce6f37b1aadac7d750e9c0620235486f63347079925cde3be3e0bc34742522",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "bbb9eac75b21",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8bce6f37b1aa",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "Targets are [main, base_branch] without a distinctness check; with base_branch: main (a valid config) finish writes to-main.md twice and publish runs `pr create --base main` twice, the second failing.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: `const targets = [...new Set([MAIN_BRANCH, config.base_branch])];` here and in publish.ts:151, or refuse release/hotfix (exit 3) when base_branch is main.",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:202",
+            "role": "missing-guard"
+          },
+          {
+            "note": "same target list in publish",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:151",
+            "role": "sink"
+          },
+          {
+            "note": "base_branch only checked against REF_NAME; main is accepted",
+            "ref": "integrations/specsmd/src/git/config/config.ts:414-421",
+            "role": "source"
+          }
+        ],
+        "impact": "Projects without an integration branch get a failing publish after the branch, tag and one MR/PR were already published. Low: the Gitflow setup of this project uses dev.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/flow.ts",
+          "line_end": 202,
+          "line_start": 202,
+          "snippet": "for (const target of [MAIN_BRANCH, config.base_branch]) {",
+          "symbol": "finishFlow"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Deduplicate the targets or refuse the release and hotfix flows when the base branch is main.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "release-and-hotfix-flow#AC-2",
+        "severity": "low",
+        "spec_ref": "release-and-hotfix-flow#AC-2",
+        "title": "base_branch main gives two identical targets for release and hotfix",
+        "trigger": "git.yaml `base_branch: main`; `release start --version 1.0.0`, `release finish`, `publish --release 1.0.0 --confirm` -> first MR/PR opened, second pr_tool call exits 1 with a duplicate MR/PR, publish exits 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: deduplicate targets or refuse release flow when base is main",
+        "kind": "deferred",
+        "rationale": "Only with base_branch main; low",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "8dff5da1938aac8e8b9aa880340f8f6c68bbc7919508b63209f2b0ad66fd56c4",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "d1ba72c1a868",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8dff5da1938a",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "After a failed MR/PR file write, finishFlow runs `git tag -d` without checking its status (hidden error types: ref lock held, permission error, exec timeout that also replaces the original write error) and then reports `tag <tag> was deleted again` regardless.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: `const removed = await defaultGitRun([\"tag\", \"-d\", tag], { cwd: entry.path }).then((r) => r.status === 0, () => false);` and name `tag ${tag} was ${removed ? \"deleted again\" : \"NOT deleted; run git tag -d \" + tag}` in the message.",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:244",
+            "role": "missing-guard"
+          },
+          {
+            "note": "message always states the tag was deleted",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:248-251",
+            "role": "sink"
+          },
+          {
+            "note": "Wrap with context",
+            "ref": "memory-bank/standards/coding-standards.md:125",
+            "role": "rule"
+          }
+        ],
+        "impact": "The user is told the tag is gone, reruns release finish and gets `tag v1.2.0 already exists` (exit 3) with no hint that the earlier rollback failed. If the rollback call itself throws (timeout), the FlowWriteError is never raised and the original write error is lost. Low: needs two failures in one run.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/flow.ts",
+          "line_end": 251,
+          "line_start": 243,
+          "snippet": "await defaultGitRun([\"tag\", \"-d\", tag], { cwd: entry.path });",
+          "symbol": "finishFlow"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Check the rollback result, keep the original write error as cause even when the rollback throws, and state in the message whether the tag was removed.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "release-and-hotfix-flow#AC-2",
+        "title": "Tag rollback result ignored; error claims the tag was deleted",
+        "trigger": "`release finish --version 1.2.0` where the second writeMergeRequestFile fails (e.g. ENOSPC) and `git tag -d v1.2.0` fails because `.git/refs/tags/v1.2.0.lock` or `packed-refs.lock` is held by a concurrent git process."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1",
+        "kind": "deferred",
+        "rationale": "Low severity, not load-bearing",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "8f3f2499490ef7658f74fdd9631ebde9a78f45d0e16919e1ca8bd7fb69f6c02e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3d0593462a33",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:10Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8f3f2499490e",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "scanForbiddenPatterns takes the path only from a `+++ b/...` header; git still C-quotes a path containing a double quote, backslash or control character even with core.quotepath=off (`+++ \"b/...\"`), so path becomes undefined and every added line of that file is not scanned.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "Guard: unquote a C-quoted header before the prefix check, e.g. `const raw = target.startsWith('\"') ? unquoteC(target) : target; path = raw.startsWith(\"b/\") ? raw.slice(2) : undefined;`, or treat an unparsable header of a non-/dev/null target as a failure instead of skipping it.",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:356",
+            "role": "missing-guard"
+          },
+          {
+            "note": "undefined path -> added line ignored",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:370",
+            "role": "sink"
+          },
+          {
+            "note": "diff runs with core.quotepath=off, which does not stop quoting of quote, backslash and control characters",
+            "ref": "integrations/specsmd/src/git/worktree/git-run.ts:21",
+            "role": "source"
+          }
+        ],
+        "impact": "Agent-mention or attribution text in such a file reaches the MR/PR to dev without the finish gate noticing it. Low because these file names are rare; the docs mirror check is unaffected because branchChanges uses -z.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 357,
+          "line_start": 354,
+          "snippet": "path = target.startsWith(\"b/\") ? target.slice(2) : undefined;",
+          "symbol": "scanForbiddenPatterns"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Decode C-quoted header paths before matching the b/ prefix, or fail closed when a non-/dev/null target header cannot be parsed.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"scans a file whose diff path git quotes\", () => {\n  const diff = [\n    'diff --git \"a/docs/en/say \\\\\"hi\\\\\".md\" \"b/docs/en/say \\\\\"hi\\\\\".md\"',\n    'new file mode 100644',\n    '--- /dev/null',\n    '+++ \"b/docs/en/say \\\\\"hi\\\\\".md\"',\n    '@@ -0,0 +1 @@',\n    '+Generated with tool',\n  ].join(\"\\n\");\n  const failures = scanForbiddenPatterns(diff, [\"[Gg]enerated (with|by)\"]);\n  expect(failures).toEqual([expect.objectContaining({ path: 'docs/en/say \"hi\".md', line: 1 })]);\n});"
+        },
+        "rule": "finish-intent-gate#AC-4",
+        "severity": "low",
+        "spec_ref": "finish-intent-gate#AC-4",
+        "title": "Forbidden-pattern scan skips files whose diff path git quotes",
+        "trigger": "A commit on the topic branch adds `docs/en/say \"hi\".md` (or a name with a backslash or tab) containing `Generated with` on line 1; `intent finish` exits 0 and the pattern is not reported."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1",
+        "kind": "deferred",
+        "rationale": "Low severity, not load-bearing",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8f3f2499490e.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "ae35343dd310724a1d71d63b981acfe600df2189502501fb68502831fa0bce8a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8ec4ea9bdc7a",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:10Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ae35343dd310",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The notes state the fixed order 'repository and branch state (exit 3), then fetch (exit 5)', but startFlow runs `git fetch --prune` before the branch, tag and base-ref refusals, as EC-2 requires.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "the claimed order",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-03-implementation-notes.md:39",
+            "role": "spec"
+          },
+          {
+            "note": "branch refusal runs after the fetch",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:82",
+            "role": "source"
+          }
+        ],
+        "impact": "No behavior defect; the code follows the criterion and the notes misdescribe it, which can mislead a later fix round.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/flow.ts",
+          "line_end": 84,
+          "line_start": 76,
+          "snippet": "const failure = await fetchRemote(root, config.remote);",
+          "symbol": "startFlow"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Correct the notes: the start commands fetch first by design; finish commands check local state first.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "release-and-hotfix-flow#EC-2",
+        "title": "Notes claim state checks precede the fetch; release/hotfix start fetches first",
+        "trigger": "`release start --version 1.2.0` with a broken remote and an existing local release/1.2.0: exit 5 (fetch), not exit 3 (branch exists)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1",
+        "kind": "deferred",
+        "rationale": "Low severity, not load-bearing",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "c4f23cce0114638d6a171197ecc4adb90a8c32af48724ba88fbb7450c71f53b1",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "f3a1403cbfaa",
+      "history": [
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:11:51Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:12:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-c4f23cce0114",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "For every pr_tool other than glab the plan passes `--body-file <file>` where file is the prepared MR/PR file, which starts with the `aidlc-merge-request/v1` frontmatter (schema, source, target, title, tag); gh reads the file verbatim, so the opened MR/PR description begins with that metadata block, while the glab shape gets the stripped body.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "gh shape: --body-file request.file (the prepared file, not the body)",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:62-63",
+            "role": "sink"
+          },
+          {
+            "note": "glab shape uses request.body, the text after the frontmatter",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:48-49",
+            "role": "source"
+          },
+          {
+            "note": "the file is document.toBytes() (frontmatter) followed by the body",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:108-111",
+            "role": "source"
+          },
+          {
+            "note": "readMergeRequestFile already separates the body from the frontmatter; publish.ts:185-190 carries both body and file into the plan",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:171-176",
+            "role": "source"
+          },
+          {
+            "note": "Guard: pass the body, not the file: `\"--body-file\", \"-\"` with the step carrying `input: request.body`, and in runSteps `exec(step.argv, { cwd: worktree, env: { GIT_TERMINAL_PROMPT: \"0\" }, input: step.input })` (exec.ts supports `input`); alternatively write request.body to a private temporary file and pass that path. Either changes the printed command fixed by the plan.",
+            "ref": "integrations/specsmd/src/git/finish/publish-plan.ts:62",
+            "role": "missing-guard"
+          },
+          {
+            "note": "plan fixes the gh shape `--body-file <file>` and the glab shape `--description <body>`",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-01-plan.md:49",
+            "role": "spec"
+          },
+          {
+            "note": "test plan: every --body-file argument is the absolute path of the file in the worktree",
+            "ref": "memory-bank/bolts/git-cli-delivery-87d7fac1/vc-02-test-plan.md:38",
+            "role": "spec"
+          }
+        ],
+        "impact": "Every MR/PR opened by publish through gh (the default pr_tool) carries the internal file metadata at the top of its description, which breaks the required MR/PR description format of the project and differs between gh and glab. The PR itself opens, so the defect is in the visible text, not in the merge. Would be high if the description is consumed by automation that expects the four sections first; would drop to low if gh stripped frontmatter from --body-file, which it does not according to its documented behavior (read body text from file).",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/publish-plan.ts",
+          "line_end": 63,
+          "line_start": 62,
+          "snippet": "\"--body-file\",",
+          "symbol": "mergeRequestArgv"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Give gh the same body text that glab gets (stdin with `--body-file -` or a body-only temporary file) and update the plan's argv shape and the locked publish tests accordingly.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('the gh-shaped pr_tool receives only the MR/PR body, not the frontmatter', async () => {\n  // fake pr_tool on an absolute path: copies the file named after --body-file (or stdin for '-') to $RECORD\n  const env = makeDeliveryEnv({ prTool: fakeTool.path });\n  completeTopic(env);\n  writeFileSync(join(env.topicDir, MERGE_REQUEST_PATH), mergeRequestText({ source: TOPIC, target: 'dev', title: `merge(${INTENT_ID}): merge ${TOPIC} into dev`, body: BODY }));\n  const result = await runGitCli(env.topicDir, ['publish', '--intent', INTENT_ID, '--confirm'], {}, env.deps);\n  expect(result.code, result.err).toBe(0);\n  const received = readFileSync(fakeTool.record, 'utf8');\n  expect(received.startsWith('---')).toBe(false);\n  expect(received).toBe(BODY);\n});"
+        },
+        "rule": "prepare-and-publish-pr#AC-3",
+        "severity": "medium",
+        "spec_ref": "prepare-and-publish-pr#AC-3",
+        "title": "gh receives the prepared file with its frontmatter as the MR/PR body",
+        "trigger": "`aidlc-git pr prepare --intent <id>` writes memory-bank/intents/<id>/merge-request.md as `---\\nschema: aidlc-merge-request/v1\\nsource: ...\\ntarget: dev\\ntitle: merge(...)...\\n---\\n\\n## Summary ...`; `aidlc-git publish --intent <id> --confirm` with the default pr_tool gh runs `gh pr create ... --body-file <that file>`; the PR description on GitHub starts with `---` followed by the frontmatter lines, which Markdown renders as a horizontal rule and a setext heading made of the metadata. Expected: the description is the four sections only (Summary, Changes per module, Breaking changes, Verification), as it is for glab."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1, required before first publish: pass the body without frontmatter to the pr_tool (temporary body file or --body)",
+        "kind": "deferred",
+        "rationale": "No extra round left (1 of 1 used); medium, not load-bearing; publish through gh sends the prepared file with its frontmatter as PR body",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-2/triage/f-c4f23cce0114.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "c7849be211a84f9d664fed6b47a3b0ab9494245266320ae72a1e50970a9ae685",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "27ceb8b7c9b9",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:09Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-c7849be211a8",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "conflicting-requirements",
+        "claim": "The pattern scan has no exemption for test fixtures, and the test files added by this intent (checks.test.ts, finish.test.ts, release.test.ts and the commit-message tests of earlier bolts) contain added lines matching Co-[Aa]uthored-[Bb]y: and [Gg]enerated (with|by), so `intent finish git-workflow-87d7fac1` exits 3 and the intent cannot pass its own completion gate (FR-20 requires it to pass the documentation check of the same command).",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "fixed allowed list, no test-fixture exemption (as the plan requires)",
+            "ref": "integrations/specsmd/src/git/finish/checks.ts:50-56",
+            "role": "missing-guard"
+          },
+          {
+            "note": "added line containing Co-Authored-By: inside a test string",
+            "ref": "integrations/specsmd/src/git/finish/checks.test.ts:190",
+            "role": "test"
+          },
+          {
+            "note": "added line containing Generated by",
+            "ref": "integrations/specsmd/src/git/commands/finish.test.ts:450",
+            "role": "test"
+          },
+          {
+            "note": "FR-20: intent finish of this intent passes the documentation check of FR-10",
+            "ref": "memory-bank/intents/git-workflow-87d7fac1/requirements.md:273",
+            "role": "spec"
+          },
+          {
+            "note": "project forbidden_patterns include both attribution patterns",
+            "ref": "memory-bank/git.yaml:40-41",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer cannot finish the intent that delivers the gate without rewriting test literals (for example by string concatenation) or editing the pattern list; the gate behaves as specified, so the choice is a decision on the criterion or on the test fixtures rather than a code fix. Severity would drop to low if the bolt owner accepts rewriting the literals as part of the operations stage.",
+        "location": {
+          "file": "integrations/specsmd/src/git/finish/checks.ts",
+          "line_end": 383,
+          "line_start": 370,
+          "snippet": "if (path !== undefined && !isAllowed(path)) {",
+          "symbol": "scanForbiddenPatterns"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether test fixtures stay subject to the scan; if yes, plan the rewrite of the literals in this intent's tests (built from parts so no added line matches) before the operations stage, otherwise amend the criterion with an explicit exemption.",
+        "repro": {
+          "kind": "command",
+          "language": "sh",
+          "sketch": "git diff -U0 --no-color origin/dev...HEAD -- integrations | grep -nE '^\\+.*(Co-[Aa]uthored-[Bb]y:|[Gg]enerated (with|by))' | head   # non-empty output means `aidlc-git intent finish git-workflow-87d7fac1 --no-fetch` exits 3 with pattern failures"
+        },
+        "rule": "finish-intent-gate#AC-4",
+        "severity": "medium",
+        "spec_ref": "finish-intent-gate#AC-4",
+        "title": "Intent finish refuses this intent because its own tests add attribution literals",
+        "trigger": "After all bolts are integrated, run `aidlc-git intent finish git-workflow-87d7fac1` in the topic worktree: `git diff -U0 origin/dev...HEAD` contains e.g. the added line `      \"+Co-Authored-By: someone\",` of integrations/specsmd/src/git/finish/checks.test.ts:190 and `files[\"src/leak.ts\"] = \"// Generated by a tool\\n\";` of finish.test.ts:450, both outside ALLOWED_PATHS."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "rewrite attribution literals in tests of git-cli-delivery-87d7fac1 from parts before intent finish of git-workflow-87d7fac1 (follow-up fix bolt)",
+        "kind": "deferred",
+        "rationale": "Own test literals trigger the scan of this intent; decision: keep the scan and rewrite literals",
+        "round": 1
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-c7849be211a8.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "de8fe9d442fff7d3bf6e93832166a4487d6acaaff4b9eda4e5af7cd8046415dc",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "4ab5a8ec11bd",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:03Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-de8fe9d442ff",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "stale-handle",
+        "claim": "publish only checks that refs/tags/v<version> exists; it does not check that the tag points at (or is contained in) the source branch, so commits added after release/hotfix finish are pushed and merged while the tag marks the older commit and the MR/PR body describes the older diff.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: `git merge-base --is-ancestor refs/tags/${tag}^{commit} refs/heads/${source}` must succeed and, if the policy is exact, `rev-parse ${tag}^{commit}` must equal the source tip; otherwise exit 3 `run release finish again`.",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:209",
+            "role": "missing-guard"
+          },
+          {
+            "note": "tag created on the tip at finish time",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:234",
+            "role": "source"
+          }
+        ],
+        "impact": "The released tag does not match what is merged into main; the MR/PR text is stale. Low: content of the extra commits decides whether the difference matters.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/publish.ts",
+          "line_end": 213,
+          "line_start": 209,
+          "snippet": "if (!(await refExists(root, `refs/tags/${tag}`))) {",
+          "symbol": "prepare"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Refuse publish when the tag is not on the source branch, and decide whether commits after finish are allowed.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "release-and-hotfix-flow#AC-2",
+        "severity": "low",
+        "spec_ref": "release-and-hotfix-flow#AC-2",
+        "title": "publish pushes a tag that may not point at the pushed source tip",
+        "trigger": "`release finish --version 1.2.0` tags the tip; the user commits the generated memory-bank/releases/1.2.0/*.md files (the worktree is left dirty) or a late fix to release/1.2.0; `publish --release 1.2.0 --confirm` pushes the new tip and tag v1.2.0 at the previous commit."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "y",
+        "kind": "deferred",
+        "rationale": "x",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "e78902014b784387d6e3b36cef6229c51d73da02a16dd984496c1f6d1288c5be",
+      "first_round": 2,
+      "fix_attempts": 0,
+      "group": "6e04120bbdac",
+      "history": [
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:12:12Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-e78902014b78",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The fix exempted the tool-generated `merge(<scope>)` titles only for intent finish, pr prepare, release finish and hotfix finish; integrate still passes its `merge(<intent>): integrate bolt <id>` subject (local-merge and pr mode) and its PR title (pr mode) to assertValidMessage with the project commit.types, so a git.yaml written by `config init --commit-type feat --commit-type fix` lets the delivery commands run but refuses every bolt integration.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard (pr mode): `assertGeneratedMergeRequest(`${title}\\n\\n${body}`, config);` from finish/pull-request-file.ts, as topic-file.ts:155 does; for the subjects at :381 and :444 the same exemption, together with the matching rule in the commit-msg hook, or a refusal in config init when a custom list lacks merge.",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:396",
+            "role": "missing-guard"
+          },
+          {
+            "note": "pr mode validates renderIntegrationMessage (merge subject) with the project config",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:381-388",
+            "role": "sink"
+          },
+          {
+            "note": "local-merge mode validates the same subject before the merge",
+            "ref": "integrations/specsmd/src/git/commands/integrate.ts:444-451",
+            "role": "sink"
+          },
+          {
+            "note": "`merge(${intent}): integrate ${target.kind} ${target.id}`",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:94",
+            "role": "source"
+          },
+          {
+            "note": "the exemption introduced by the fix round, not applied to integrate",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:187-199",
+            "role": "rule"
+          },
+          {
+            "note": "a custom --commit-type list is written as is",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:77",
+            "role": "source"
+          },
+          {
+            "note": "type not in rules.types -> problem",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-79",
+            "role": "rule"
+          }
+        ],
+        "impact": "A project initialized with a custom type list cannot integrate any bolt into its topic branch, so it never reaches the intent finish that the fix made work; the refusal names the type but not that config init produced the conflict. In local-merge mode the merge subject is a real commit that the commit-msg hook also checks, so exempting it needs a decision on the hook too; in pr mode the title is an MR/PR title exactly like the ones the fix exempted. Would be low if config init required merge in a custom list, which the locked AC-2 test currently rules out.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/integrate.ts",
+          "line_end": 396,
+          "line_start": 396,
+          "snippet": "assertValidMessage(`${title}\\n\\n${body}`, config);",
+          "symbol": "integrate"
+        },
+        "needs_decision": true,
+        "origin": "predates_change",
+        "recommendation": "Apply one rule for all tool-generated merge(<scope>) texts: either exempt them consistently (integrate PR title and subjects, and the commit-msg hook for the merge commit) or make config init refuse a custom list without merge and reconcile the AC-2 test.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('integrate in pr mode accepts its merge title under commit.types [feat, fix]', async () => {\n  // topic worktree plus a bolt work branch with one commit; git.yaml: bolt_integration: pr, commit: { types: [feat, fix] }\n  const env = makeIntegrateEnv({ configExtra: ['bolt_integration: pr', 'commit:', '  types: [feat, fix]'] });\n  const result = await runGitCli(env.repo, ['integrate', '--intent', INTENT_ID, '--bolt', BOLT_ID], {}, env.deps);\n  expect(result.code, result.err).toBe(0);\n  expect(result.out).toContain(`merge(${INTENT_ID}): integrate bolt ${BOLT_ID}`);\n});"
+        },
+        "rule": "init-git-config#AC-2",
+        "severity": "medium",
+        "spec_ref": "init-git-config#AC-2",
+        "title": "integrate still validates its merge(<intent>) subject and PR title against commit.types",
+        "trigger": "`aidlc-git config init --commit-type feat --commit-type fix`, then `aidlc-git integrate --intent <id> --bolt <bolt>` with bolt_integration pr: integrate.ts:381 and :396 refuse with `type \"merge\" is not in commit.types (feat, fix)` (exit 3); with bolt_integration local-merge the same refusal comes from integrate.ts:444 before the merge."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: exempt generated merge titles from commit.types in integrate.ts",
+        "kind": "deferred",
+        "rationale": "No extra round left; integrate rejects merge titles when commit.types lacks merge (config init with a custom type list); default config unaffected",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "unchanged",
+      "confidence": 0.85,
+      "fingerprint": "f66088d62c97afbece992da62b33f826df9b8054ad2617c6b8fb1e3c37c2821b",
+      "first_round": 1,
+      "fix_attempts": 1,
+      "group": "1088362ff5a7",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:54:36Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:57:01Z",
+          "detail": "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > prepare-and-publish-pr EC-1 f-f66088d62c97 intent finish of a complete intent exits 0 and writes the file, integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > prepare-and-publish-pr EC-1 f-f66088d62c97 pr prepare exits 0 and writes the file, integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 release finish exits 0 and writes both files, integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 hotfix finish exits 0 and writes both files",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T01:10:36Z",
+          "detail": "still-present",
+          "event": "ingested",
+          "round": 2
+        },
+        {
+          "at": "2026-10-11T01:12:13Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 2
+        }
+      ],
+      "id": "f-f66088d62c97",
+      "last_seen_round": 2,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "config init writes any --commit-type list as commit.types, but intent finish, pr prepare, release finish, hotfix finish (and integrate) build titles of type merge and validate them against commit.types, so a config written without merge makes all of these commands exit 3.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: after the per-type check, `if (types.length > 0 && !types.includes(\"merge\")) throw invalid(\"commit-type\", types.join(\",\"), \"must include merge: aidlc-git writes merge(<scope>) titles\");` or exempt the tool's own merge titles from the type check in the consumer. The first option conflicts with the current AC-2 test, which expects [feat, fix] and exit 0.",
+            "ref": "integrations/specsmd/src/git/commands/config-init.ts:39-48",
+            "role": "missing-guard"
+          },
+          {
+            "note": "title is always `merge(<scope>): merge <source> into <target>`",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:84",
+            "role": "sink"
+          },
+          {
+            "note": "assertValidMessage on the MR title and body",
+            "ref": "integrations/specsmd/src/git/commands/topic-file.ts:155",
+            "role": "sink"
+          },
+          {
+            "note": "same validation for release and hotfix files",
+            "ref": "integrations/specsmd/src/git/commands/flow.ts:222",
+            "role": "sink"
+          },
+          {
+            "note": "type not in rules.types -> problem",
+            "ref": "integrations/specsmd/src/git/rules/commit-message.ts:76-79",
+            "role": "rule"
+          },
+          {
+            "note": "integrate merge subject also uses type merge",
+            "ref": "integrations/specsmd/src/git/messages/templates.ts:94",
+            "role": "sink"
+          },
+          {
+            "note": "locked AC-2 test writes types [feat, fix] and expects exit 0",
+            "ref": "integrations/specsmd/src/git/commands/config-init.test.ts:167-201",
+            "role": "test"
+          }
+        ],
+        "impact": "A project initialized with a custom type list cannot finish an intent, prepare an MR/PR, finish a release or hotfix, or integrate a bolt until git.yaml is edited by hand. The file passed validation, so nothing points at the cause before the refusal. It would be high if project-init passes a type list by default; it would be low if project-init always includes merge.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/config-init.ts",
+          "line_end": 77,
+          "line_start": 77,
+          "snippet": "types: types.length === 0 ? defaults.types : types,",
+          "symbol": "choicesOf"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Make a config written by config init usable by the tool's own commands: either require merge in a custom type list (exit 2 naming --commit-type) or exempt the tool-generated merge(<scope>) subjects from the commit.types check. The story text (written values equal the options) and the locked AC-2 test have to be reconciled with that choice.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"a git.yaml written by config init with custom types still lets pr prepare write the MR/PR file\", async () => {\n  const { topicWorktree, intent } = await makeIntentWithTopic(); // topic worktree, bare remote with dev, no git.yaml yet\n  const init = await runInit(topicWorktree, [\"--commit-type\", \"feat\", \"--commit-type\", \"fix\"]);\n  expect(init.code, init.err).toBe(0);\n  const prep = await runCli(topicWorktree, [\"pr\", \"prepare\", \"--intent\", intent, \"--no-fetch\"]);\n  expect(prep.code, prep.err).toBe(0); // today: exit 3, type \"merge\" is not in commit.types\n});"
+        },
+        "rule": "init-git-config#AC-2",
+        "severity": "medium",
+        "spec_ref": "init-git-config#AC-2",
+        "title": "config init accepts a commit-type list without merge; all MR/merge titles then refused",
+        "trigger": "`aidlc-git config init --commit-type feat --commit-type fix` (the exact options of the AC-2 test) followed by `aidlc-git intent finish <id>` or `release finish --version 1.2.0` on a complete intent/release: assertValidMessage refuses with `type \"merge\" is not in commit.types (feat, fix)`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > prepare-and-publish-pr EC-1 f-f66088d62c97 intent finish of a complete intent exits 0 and writes the file",
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > prepare-and-publish-pr EC-1 f-f66088d62c97 pr prepare exits 0 and writes the file",
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 hotfix finish exits 0 and writes both files",
+        "integrations/specsmd/src/git/commands/delivery-findings.test.ts::tool-generated MR/PR titles under a commit.types list without merge > release-and-hotfix-flow EC-4 f-f66088d62c97 release finish exits 0 and writes both files"
+      ],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1: see f-e78902014b78",
+        "kind": "deferred",
+        "rationale": "Partly fixed in this bolt (finish, pr prepare, release, hotfix); remaining part is f-e78902014b78 in integrate; no extra round left",
+        "round": 2
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-f66088d62c97.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "fcfd468ec9be25154f42a0c0c2c893b3367f7e291e1253c98abf80b8bb1a47f0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "e1fe7e29bc9e",
+      "history": [
+        {
+          "at": "2026-10-11T00:52:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-11T00:55:10Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-fcfd468ec9be",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "non-idempotent-retry",
+        "claim": "runSteps always replays every step from the first; after a run that opened the MR/PR to main and failed on the one to dev, a rerun fails again at the main step because the pr_tool refuses a duplicate MR/PR, so the dev MR/PR is never reached.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "Guard: before a merge-request step, skip it when an open MR/PR for source->target exists (e.g. `gh pr list --head <source> --base <target> --json number`), or accept `--from-step <n>` so a rerun can start after the finished steps.",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:231-243",
+            "role": "missing-guard"
+          },
+          {
+            "note": "first failure stops the run",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:244-248",
+            "role": "sink"
+          }
+        ],
+        "impact": "The documented recovery (rerun) cannot complete a release or hotfix publication; the user has to run the printed dev command by hand. Low because the error names the finished steps and the dry run prints the exact remaining command.",
+        "location": {
+          "file": "integrations/specsmd/src/git/commands/publish.ts",
+          "line_end": 250,
+          "line_start": 226,
+          "snippet": "for (const step of steps) {",
+          "symbol": "runSteps"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make a rerun of publish --confirm able to finish the remaining MR/PR steps, or print the remaining commands in the failure message so the recovery is explicit.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "prepare-and-publish-pr#AC-3",
+        "severity": "low",
+        "spec_ref": "prepare-and-publish-pr#AC-3",
+        "title": "publish --confirm cannot resume after a failed second MR/PR step",
+        "trigger": "`publish --release 1.2.0 --confirm`: push, tag push and `gh pr create --base main` succeed, `gh pr create --base dev` fails (network, timeout). Rerun `publish --release 1.2.0 --confirm`: pushes are no-ops, `gh pr create --base main` exits 1 (`a pull request for branch ... already exists`), run stops with exit 1."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "follow_up": "follow-up fix bolt of intent git-workflow-87d7fac1",
+        "kind": "deferred",
+        "rationale": "Low severity, not load-bearing",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 0,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "clean"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

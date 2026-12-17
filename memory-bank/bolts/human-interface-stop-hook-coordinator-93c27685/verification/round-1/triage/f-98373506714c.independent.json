@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-stop-hook-coordinator-93c27685",
+  "round": 1,
+  "finding": "f-98373506714c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:661-670",
+      "note": "startSession writes the git block of a session bolt with branch: bolt.topic and worktree: root, the absolute path of the checkout where bolt start ran."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:507-547",
+      "note": "assertNotStarted refuses a second bolt start, so the recorded worktree of a started session bolt is never rewritten for a new checkout."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:64-72",
+      "note": "runsElsewhere returns true whenever realpath of the recorded worktree differs from the session root; it does not check that branch differs from the topic branch, so an existing old checkout A makes a session bolt executed in checkout B count as isolated."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/session.ts:96-103",
+      "note": "mainStop skips the bolt when runsElsewhere is true, so no block is returned for it."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/stop-hook-coordinator-session.md:23",
+      "note": "AC-2 requires the stop of a session that executes the bolt itself in an automatic phase to stay blocked once per phase entry."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether runsElsewhere can classify a session bolt as isolated when the session runs in a checkout other than the one recorded at bolt start. startSession records the absolute root as worktree with the topic branch as branch, nothing rewrites it later, and runsElsewhere compares only real paths, returning true whenever the recorded directory still exists and differs from the session root (for example the original checkout switched to another branch while a new worktree holds the topic branch). In that case mainStop skips the bolt and the AC-2 block is lost; the trigger needs the old directory to survive, so the reported low severity fits."
+}

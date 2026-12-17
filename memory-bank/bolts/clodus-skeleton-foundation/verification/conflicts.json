@@ -1,0 +1,91 @@
+{
+  "bolt": "clodus-skeleton-foundation",
+  "conflicts": [
+    {
+      "created": "2026-10-09T13:33:08Z",
+      "id": "c-d04b6a404628",
+      "reason": "The test requires a root vendor/ directory to exist (os.Stat then IsDir) and go list to succeed with it present, but story relocate-specsmd-vendor-dir (bolt clodus-skeleton-vendor-relocation, commit ea1c85e) removed vendor/ in favour of third_party/specsmd, so the precondition cannot hold; EC-1 itself only requires go.mod next to package.json with both toolchains coexisting, which go list ./... already shows.",
+      "ref": "go-module-scaffold#EC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T13:36:02Z",
+        "files": [
+          "cmd/clodus/tooling_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "cmd/clodus/tooling_test.go::TestTooling_NpmWorkspaceDoesNotIncludeGo"
+    },
+    {
+      "created": "2026-10-09T14:46:34Z",
+      "id": "c-adf982592a9a",
+      "reason": "insufficient tests for the changed-line coverage gate (0.60 < 0.80); additive tests only, no behaviour change",
+      "ref": "audit-log-and-state#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T14:46:38Z",
+        "files": [
+          "internal/audit/audit_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/audit/audit_test.go::TestWrite_AppendsOneJSONLine"
+    },
+    {
+      "created": "2026-10-09T15:02:17Z",
+      "id": "c-cac9fac127c3",
+      "reason": "lint issues in additive coverage tests: gofumpt formatting and unused field; no behaviour change",
+      "ref": "mcp-stdio-server#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T15:02:23Z",
+        "files": [
+          "internal/mcp/registry_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/mcp/registry_test.go::TestAsTool_CollectsConstructorsIntoToolsGroup"
+    },
+    {
+      "created": "2026-10-09T15:51:31Z",
+      "id": "c-63eef5c86965",
+      "reason": "locked test asserts that a canceled context writes nothing; human-approved fix of f-990b99e72e59 requires the record to be written",
+      "ref": "audit-log-and-state#AC-1",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T15:52:19Z",
+        "files": [
+          "internal/audit/lifecycle_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/audit/lifecycle_test.go::TestWrite_CancelledContextWritesNothing"
+    },
+    {
+      "created": "2026-10-09T20:09:36Z",
+      "id": "c-d65b0125a8e0",
+      "reason": "five locked startup tests use the storage-free command version as the probe; human-approved fix of f-67e1dd49587c makes version skip storage; probes must use a storage-using command (serve --mcp or equivalent)",
+      "ref": "audit-log-and-state#AC-3",
+      "resolution": {
+        "amendment_consumed": true,
+        "approved_by": "Egor Morozov",
+        "as": "test-wrong",
+        "at": "2026-10-09T20:10:13Z",
+        "files": [
+          "internal/app/store_startup_test.go"
+        ]
+      },
+      "status": "resolved",
+      "test": "internal/app/store_startup_test.go::TestRun_StartupRecreatesDeletedStateDatabase"
+    }
+  ],
+  "schema": "aidlc-conflicts/v1"
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-5789e0f0def0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-subagent.ts:32",
+      "note": "BLOCK = /^```aidlc-needs-decision[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n```[ \\t]*$/gm requires both fences at column 0, so '  ```aidlc-needs-decision' or '> ```aidlc-needs-decision' does not match"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-subagent.ts:87-90",
+      "note": "zero matches return null with no check for the marker text elsewhere in the result"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-subagent.ts:150-153",
+      "note": "a null block yields 'no decision requested' (exit 0) and nothing is appended"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/pending.ts:55-69",
+      "note": "the only other directory scan of the questions code reads the intent logs, not the needs-decision handoff files, so nothing else surfaces the lost question"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/human-interface/stories/subagent-needs-decision.md:32-34",
+      "note": "AC-3 reserves 'no decision requested' for a result without a block and asks exit 2 for a block that is not valid"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a list-indented or quoted aidlc-needs-decision fence is silently treated as absent by --import-result. The regex at bridge-subagent.ts:32 anchors both fences at line start under the m flag, resultBlock returns null on zero matches (87-90), and importSubagentResult prints 'no decision requested' with exit 0 (150-153), with no fallback scan of the handoff file written by ask. A result that does hold a needs-decision block (a valid Markdown fenced block inside a list item or quote) is thus reported as requesting nothing, contrary to the intent of AC-3, and medium fits because the trigger needs the subagent to reformat the block it was told to emit verbatim."
+}

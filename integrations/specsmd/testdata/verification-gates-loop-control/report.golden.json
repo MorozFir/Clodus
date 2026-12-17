@@ -1,0 +1,220 @@
+{
+  "bolt": "demo-bolt",
+  "phase": "reporting",
+  "round": 2,
+  "base_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "extra_rounds_used": 0,
+  "limits": {
+    "max_rounds": 3,
+    "max_extra_rounds": 1,
+    "extra_rounds_used": 0,
+    "effective_max_rounds": 3
+  },
+  "budget_history": [],
+  "selected_for_fix": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    },
+    "tests": {
+      "approved_by": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    },
+    "report": {
+      "approved_by": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "roles": {
+        "security": "ok",
+        "functional": "ok",
+        "edge-case": "ok"
+      },
+      "decision": "fix",
+      "reasons": [
+        "open-load-bearing"
+      ],
+      "load_bearing_open": 1
+    },
+    {
+      "round": 2,
+      "roles": {
+        "security": "ok",
+        "functional": "ok",
+        "edge-case": "ok"
+      },
+      "decision": "done",
+      "reasons": [
+        "clean"
+      ],
+      "load_bearing_open": 0
+    }
+  ],
+  "gates": [
+    {
+      "gate": "red",
+      "round": 0,
+      "attempt": 1,
+      "ok": true,
+      "exit_code": 0,
+      "mode": null,
+      "reviewed_tree": null,
+      "lock_epoch": null,
+      "failing_tests": [],
+      "changed_line_coverage": null
+    },
+    {
+      "gate": "green",
+      "round": 0,
+      "attempt": 1,
+      "ok": true,
+      "exit_code": 0,
+      "mode": null,
+      "reviewed_tree": "cccccccccccccccccccccccccccccccccccccccc",
+      "lock_epoch": null,
+      "failing_tests": [],
+      "changed_line_coverage": null
+    },
+    {
+      "gate": "green",
+      "round": 1,
+      "attempt": 2,
+      "ok": false,
+      "exit_code": 3,
+      "mode": null,
+      "reviewed_tree": null,
+      "lock_epoch": null,
+      "failing_tests": [
+        "src/x.test.ts::a"
+      ],
+      "changed_line_coverage": null
+    },
+    {
+      "gate": "green",
+      "round": 1,
+      "attempt": 3,
+      "ok": true,
+      "exit_code": 0,
+      "mode": null,
+      "reviewed_tree": "cccccccccccccccccccccccccccccccccccccccc",
+      "lock_epoch": null,
+      "failing_tests": [],
+      "changed_line_coverage": null
+    }
+  ],
+  "gate_advisory": [
+    {
+      "category": "surviving-mutant",
+      "file": "src/x.ts",
+      "line": 1,
+      "mutator": "ArithmeticOperator",
+      "round": 1
+    }
+  ],
+  "findings": {
+    "total": 2,
+    "by_status": {
+      "OPEN": 1,
+      "FIXED": 1,
+      "REFUTED": 0,
+      "ACCEPTED": 0
+    },
+    "by_severity": {
+      "critical": 0,
+      "high": 1,
+      "medium": 1,
+      "low": 0,
+      "info": 0
+    },
+    "open_load_bearing": [],
+    "needs_decision": [],
+    "needs_disposition": [
+      "f-5e32605ed520"
+    ]
+  },
+  "lock": {
+    "epoch": 2,
+    "files": 1,
+    "amendments": [
+      {
+        "epoch": 2,
+        "kind": "extension",
+        "findings": [
+          "f-3b9c0d1e2a4f"
+        ],
+        "files": [
+          "src/x.test.ts"
+        ]
+      }
+    ]
+  },
+  "conflicts": [
+    {
+      "id": "c-6cdddd329d35",
+      "test": "src/x.test.ts::a",
+      "ref": "s#AC-1",
+      "status": "resolved",
+      "resolution": "implementation-wrong"
+    }
+  ],
+  "escalations": [],
+  "residual_risks": [
+    {
+      "id": "f-5e32605ed520",
+      "status": "OPEN",
+      "severity": "medium",
+      "kind": "open",
+      "title": "Null heading",
+      "location": "src/x.ts:2"
+    }
+  ],
+  "manual_criteria": [
+    {
+      "ref": "s#EC-1",
+      "reason": "needs a 2 GB file"
+    }
+  ],
+  "decisions": [
+    {
+      "kind": "checkpoint",
+      "command": "checkpoint plan",
+      "decided_by": "human",
+      "level": "unknown",
+      "rule": "human",
+      "approver": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    },
+    {
+      "kind": "checkpoint",
+      "command": "checkpoint tests",
+      "decided_by": "human",
+      "level": "unknown",
+      "rule": "human",
+      "approver": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    },
+    {
+      "kind": "checkpoint",
+      "command": "checkpoint report",
+      "decided_by": "human",
+      "level": "unknown",
+      "rule": "human",
+      "approver": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    },
+    {
+      "kind": "disposition",
+      "command": "conflict resolve implementation-wrong",
+      "decided_by": "human",
+      "level": "unknown",
+      "rule": "human",
+      "approver": "hana",
+      "at": "2026-10-05T14:00:00Z"
+    }
+  ],
+  "coordinator_decisions": {}
+}

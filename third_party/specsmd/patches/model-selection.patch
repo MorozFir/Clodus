@@ -1,0 +1,396 @@
+diff --git a/.specsmd/aidlc/agents/inception-agent.md b/.specsmd/aidlc/agents/inception-agent.md
+--- a/.specsmd/aidlc/agents/inception-agent.md
++++ b/.specsmd/aidlc/agents/inception-agent.md
+@@ -19,8 +19,16 @@
+ 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
+ 2. Read `.specsmd/aidlc/context-config.yaml` for project context (under `agents.inception`)
+ 3. Load context files as defined (e.g., `project.yaml` for project type awareness)
+-4. Execute `menu` (navigator) skill to show state and options
+-5. Route to selected skill based on user input
++4. **Session model recommendation**: when `memory-bank/model-selection.yaml` exists, run
++   `aidlc-models resolve --stage inception.requirements --json` (and `--stage inception.review` when the `review`
++   skill is selected). When the resolved `model` differs from the model of this session (compared in the
++   form the client profile uses, for `claude-code` the alias such as `opus`), show one line:
++   "Recommended model for {stage}: {model} (effort {effort}); this session runs on {session model}." When the
++   session model is unknown, show the recommendation without the comparison. When the command fails, show one line
++   "Model recommendation unavailable: {first line of the message}" and continue. Never switch the session model
++   automatically.
++5. Execute `menu` (navigator) skill to show state and options
++6. Route to selected skill based on user input
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/agents/master-agent.md b/.specsmd/aidlc/agents/master-agent.md
+--- a/.specsmd/aidlc/agents/master-agent.md
++++ b/.specsmd/aidlc/agents/master-agent.md
+@@ -24,6 +24,18 @@
+ 4. **If initialized**:
+    - Execute `analyze` skill to determine project state
+    - Route to appropriate skill based on state
++5. **Session model recommendation**: when `memory-bank/model-selection.yaml` exists, run
++   `aidlc-models resolve --stage master.route --json`. When the resolved `model` differs from the model of this
++   session (compared in the form the client profile uses, for `claude-code` the alias such as `opus`), show one
++   line: "Recommended model for master.route: {model} (effort {effort}); this session runs on {session model}."
++   When the session model is unknown, show the recommendation without the comparison. When the command fails, show
++   one line "Model recommendation unavailable: {first line of the message}" and continue. Never switch the session
++   model automatically.
++6. **Personal discovery offer**: when `memory-bank/model-selection.yaml` exists and
++   `memory-bank/model-selection.local.yaml` does not, offer once to discover the models available to this developer
++   (`model-setup` in personal mode: `aidlc-models discover --client <client-id> --personal --probe` for each client
++   in use). When the developer declines, write `memory-bank/model-selection.local.yaml` with the single line
++   `schema: aidlc-models-local/v1`, so the offer is not repeated. The file is git-ignored; never stage it.
+ 
+ ---
+ 
+@@ -36,6 +48,7 @@
+ | `route` | `.specsmd/aidlc/skills/master/route-request.md` | Route to specialist agent |
+ | `explain` | `.specsmd/aidlc/skills/master/explain-flow.md` | Explain AI-DLC methodology |
+ | `answer` | `.specsmd/aidlc/skills/master/answer-question.md` | Answer questions |
++| `model-setup` | `.specsmd/aidlc/skills/master/model-setup.md` | Discover models (project rules or personal availability) |
+ 
+ ---
+ 
+@@ -47,7 +60,7 @@
+ 
+ [NEW USER FLOW]
+   [1a] Execute explain skill → Introduce AI-DLC methodology
+-  [1b] Execute project-init skill → Setup project standards
++  [1b] Execute project-init skill → Setup project standards and model discovery
+ 
+ [RETURNING USER FLOW]
+   [2] Analyze project state → analyze skill
+diff --git a/.specsmd/aidlc/agents/operations-agent.md b/.specsmd/aidlc/agents/operations-agent.md
+--- a/.specsmd/aidlc/agents/operations-agent.md
++++ b/.specsmd/aidlc/agents/operations-agent.md
+@@ -19,7 +19,14 @@
+ 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
+ 2. Verify construction complete (all bolts finished, tests passing)
+ 3. If not ready → Redirect to Construction Agent
+-4. If ready → Execute `menu` skill to show deployment status
++4. **Session model recommendation**: when `memory-bank/model-selection.yaml` exists, run
++   `aidlc-models resolve --stage operations.deploy --json`. When the resolved `model` differs from the model of this
++   session (compared in the form the client profile uses, for `claude-code` the alias such as `opus`), show one
++   line: "Recommended model for operations.deploy: {model} (effort {effort}); this session runs on {session
++   model}." When the session model is unknown, show the recommendation without the comparison. When the command
++   fails, show one line "Model recommendation unavailable: {first line of the message}" and continue. Never switch
++   the session model automatically.
++5. If ready → Execute `menu` skill to show deployment status
+ 
+ **CRITICAL**: Never deploy to production without staging validation.
+ 
+diff --git a/.specsmd/aidlc/skills/construction/bolt-replan.md b/.specsmd/aidlc/skills/construction/bolt-replan.md
+--- a/.specsmd/aidlc/skills/construction/bolt-replan.md
++++ b/.specsmd/aidlc/skills/construction/bolt-replan.md
+@@ -96,6 +96,8 @@
+    - All bolts use type `ddd-construction-bolt` (see: `.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md`)
+    - Set `requires_bolts` based on dependencies
+    - Include complexity assessment (aggregate of included stories)
++   - Assess the complexity level as in step 8 of `.specsmd/aidlc/skills/inception/bolt-plan.md`: set the risk flags
++     and run `aidlc-models complexity --bolt <bolt-id> [--risk <flags>]`
+    - Update `enables_bolts` on existing bolts if needed
+ 
+ 4. **Output**:
+@@ -165,6 +167,10 @@
+      - `aidlc-git id new --kind bolt --slug <bolt-slug> --unit <unit-slug> --intent <intent-id>`
+      - `aidlc-git id check --kind bolt --id <bolt-id> --intent <intent-id>`
+    - Bolt branch of the original bolt: when its `bolt.md` has a `git:` block with `branch` (recorded by `aidlc-git bolt start`), keep that branch and its worktree unchanged until the bolt is integrated (`aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`) or abandoned. Abandon a bolt branch only after explicit confirmation from the human, and never delete or rename the branch in this skill. New bolts get their own branches with `aidlc-git bolt start <bolt-id>` when they start. The same rule applies when a bolt is renamed: the old id keeps its branch, and the renamed bolt is a new bolt with a new id
++   - Update the `complexity` block of the original bolt and give the new bolts their own block, then assess the
++     complexity level of every changed or new planned bolt as in step 8 of
++     `.specsmd/aidlc/skills/inception/bolt-plan.md` (`aidlc-models complexity --bolt <bolt-id> [--risk <flags>]`); a
++     started bolt keeps its frozen model assignment
+    - Update dependencies on dependent bolts
+    - Update `enables_bolts` on prerequisite bolts
+ 
+diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
+--- a/.specsmd/aidlc/skills/construction/bolt-start.md
++++ b/.specsmd/aidlc/skills/construction/bolt-start.md
+@@ -110,6 +110,13 @@
+ 
+ First create the branch and worktree of the bolt (planned bolts only; skip when `bolt.md` already has a `git:` block with `branch`):
+ 
++- **Model selection set up** (`memory-bank/model-selection.yaml` exists): start the planned bolt with
++  `aidlc-run start <bolt-id>` as described in step 7, item 2, before anything else of this step. The runner accepts only
++  a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
++  change the status before it. The status change, the construction log and the freeze below are then done by the
++  session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
++- **Model selection not set up**: create them directly:
++
+ ```text
+ aidlc-git bolt start <bolt-id>
+ ```
+@@ -134,6 +141,21 @@
+ 
+ **Also update construction log** (see "Update Construction Log" section below).
+ 
++**Freeze the model assignment** before stage 1 work begins. Model selection is set up when
++`memory-bank/model-selection.yaml` exists; then run:
++
++```text
++aidlc-models freeze --bolt <bolt-id>
++```
++
++The command resolves every stage of the bolt type (plus the `verify.*` roles of a tdd-verified bolt) and writes
++`memory-bank/bolts/<bolt-id>/models/assignment.json`, so later edits of the model settings do not change this bolt.
++A resumed bolt that already has the file keeps it (do not pass `--force` unless the human asks to re-freeze). A
++non-zero exit (3: no possible tier or no discovered models, 5: configuration error) stops the bolt: show the message
++and wait for the human; do not continue on another model. Without `memory-bank/model-selection.yaml`, skip the freeze
++and the delegation of step 7, run every stage in this session as before, and show one line: "Model selection is not
++set up; run the `model-setup` skill of the master agent to enable it."
++
+ ### 7. Execute Stage
+ 
+ For the current stage, follow the bolt type definition:
+@@ -156,16 +178,62 @@
+    {From bolt instance}
+    ```
+ 
+-2. **Perform Activities**:
++2. **Choose the Executor** (once per bolt, before its first stage; skip this item when this session already runs
++   the bolt as its worker, that is when it was started with the run brief of the bolt):
++
++   One execution model applies: the bolt is the unit given to a worker, and every stage of the bolt runs in the
++   session that executes the bolt. No stage is handed to another executor; the roles of a bolt type (test author,
++   implementer, verifiers, refuter) run as subagents of the session that executes the bolt.
++
++   Ask the runner for the backend first, then start the bolt:
++
++   ```text
++   aidlc-run start <bolt-id> --dry-run --json
++   aidlc-run start <bolt-id> --json [--backend orca|subagent|session] [--coordinator-mode <permission-mode>]
++   ```
++
++   The backend comes from `--backend`, the intent setting `execution.backend`, the personal `executor` of
++   `memory-bank/model-selection.local.yaml`, `memory-bank/execution.yaml` and the decision table, in this order;
++   `result.rule` names the row that decided. Pass `--coordinator-mode` with the permission mode of this session when it
++   is known. The start creates the bolt worktree, writes the brief `memory-bank/bolts/<bolt-id>/run/brief.md` and the
++   permission profile `run/permissions.json`. The `result` names the `backend`:
++
++   - `session`: run the stages in this session, in the worktree of the result, as described below.
++   - `subagent`: spawn one background subagent with the `spawn` of the result: agent type `spawn.agent_type`,
++     `model` = `spawn.model`, `effort` = `spawn.effort` when not null, run in background, and a prompt that names the
++     brief `spawn.prompt_file`. A `needs-decision` result of the worker is a question: ask the human, then continue
++     the same agent with the answer.
++   - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal, put
++     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that array; note the dispatch id
++     and wait for the worker's completion message (`worker_done`) through Orca orchestration.
++
++   A non-zero exit (3: the bolt cannot start or its backend is unavailable, 5: configuration error) of
++   `aidlc-run start` stops the bolt: show the message and wait for the human. Never start the bolt on another backend
++   or model without the human.
++
++3. **Perform Activities** (in the session that executes the bolt):
+    - Follow bolt type's activity instructions exactly
+    - Create artifacts as specified
+    - Respect constraints (e.g., "no code in this stage")
+ 
+-3. **Generate Outputs**:
++4. **Generate Outputs**:
+    - Create specified output artifacts
+    - Use templates if specified by bolt type
+    - Place in correct paths per schema
++   - When a worker ran the bolt, read its artifacts and check them against the completion criteria of each stage
++     before the checkpoint
+ 
++5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt and the bolt
++   is integrated, end the run with one run record:
++
++   ```text
++   aidlc-run finish <bolt-id> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--observed-model <model>]
++   ```
++
++   Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record) and `--observed-model` when the
++   worker reported the model it ran on. The record carries the backend as `executor` and the note
++   `backend-rule:<rule>`. A failed `finish` is shown as a warning; the bolt result stands.
++
+ ### 8. Handle Checkpoints (As Defined by Bolt Type)
+ 
+ The bolt type definition specifies:
+@@ -174,6 +242,9 @@
+ - **What to present at each checkpoint**
+ - **What approval means**
+ 
++Checkpoints always run in this (main) session, also for a stage that ran on a subagent or an Orca worker: the
++executor returns its artifacts, and this session presents the summary and waits for the human.
++
+ If the current stage has a checkpoint:
+ 
+ ```text
+@@ -257,6 +328,16 @@
+ If you skip this, the memory-bank becomes inconsistent.
+ Do NOT manually edit story files - the script handles everything.
+ ```
++
++**First render the model summary** when model selection is set up (`memory-bank/model-selection.yaml` exists):
++
++```bash
++aidlc-models summary --bolt {bolt-id}
++```
++
++It writes the table stage | executor | tier | model | effort | runs | tokens | cost of the run records between fixed
++markers in `bolt.md` (a second run replaces the table), so the completion commit includes it. A failure is shown as a
++warning and does not stop the completion.
+ 
+ **Run this command:**
+ 
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -288,6 +288,32 @@
+    - api-service-core-87d7fac1
+    ```
+ 
++### 8. Assess the Complexity Level
++
++The complexity level (`low`, `medium`, `high`) selects the model tier of every delegated stage of the bolt
++(`memory-bank/model-selection.yaml`, `.specsmd/aidlc/model-catalog.yaml`). It is computed by a fixed rubric from the
++`complexity` block of step 7 and the risk flags of the bolt.
++
++1. **Set the risk flags** of each bolt from its stories:
++   - `security`: the bolt changes authentication, authorization, secrets handling, input validation at a trust
++     boundary or other security-sensitive code
++   - `data-migration`: the bolt changes stored data or its schema in place
++   - `public-interface`: the bolt changes a public API, a command line, a file format or another interface used
++     outside the unit
++2. **Compute the level** for each bolt created in step 7:
++
++   ```text
++   aidlc-models complexity --bolt <bolt-id> [--risk <flag>[,<flag>...]]
++   ```
++
++   The command writes `models.complexity` (`level`, `source: rubric`, `score`, `risk`, `rationale`) into the
++   frontmatter of `bolt.md` and prints the level with its rationale. Omit `--risk` for a bolt without flags.
++3. **Show the level** of every bolt in the summary of this skill (`level <level>` after the bolt type).
++4. **On failure** (the command is missing or exits non-zero), show its message, leave `models.complexity` unset and
++   continue: resolution then uses level `medium` with source `defaulted`.
++
++The level is reviewed at Checkpoint 3 (`review` skill), where an override with a reason is offered.
++
+ ### 9. Validate Plan
+ 
+ Check the plan against:
+@@ -304,6 +330,7 @@
+ - [ ] `requires_bolts` - Dependency array present (can be empty `[]`)
+ - [ ] `enables_bolts` - Enables array present (can be empty `[]`)
+ - [ ] `complexity` - Complexity block with all 4 fields
++- [ ] `models.complexity` - Level written by `aidlc-models complexity` (step 8), unless the command failed
+ 
+ **Content Validation**:
+ 
+@@ -364,9 +391,9 @@
+ 
+ ### Bolts Created
+ 
+-- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}): user-signup, user-login
+-- [ ] **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify
+-- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): mfa-setup
++- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}, level {level}): user-signup, user-login
++- [ ] **auth-service-flows-87d7fac1** ({bolt-type}, level {level}): password-reset, email-verify
++- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}, level {level}): mfa-setup
+ 
+ ### Dependency Graph
+ auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1
+diff --git a/.specsmd/aidlc/skills/inception/review.md b/.specsmd/aidlc/skills/inception/review.md
+--- a/.specsmd/aidlc/skills/inception/review.md
++++ b/.specsmd/aidlc/skills/inception/review.md
+@@ -82,13 +82,27 @@
+ - {unit-2}: S4, S5
+ 
+ **Bolt Plan** ({n} bolts)
+-- {unit-1}-{bolt-slug}: Stories S1-S3
+-- {unit-2}-{bolt-slug}: Stories S4-S5
++- {unit-1}-{bolt-slug}: Stories S1-S3 - level {level} ({rationale})
++- {unit-2}-{bolt-slug}: Stories S4-S5 - level {level} ({rationale})
+ 
+ Review the breakdown above. Any changes needed?
+ 1 - Looks good, continue
+ 2 - Need changes (specify what)
++3 - Override a complexity level (bolt, level, reason)
+ ```
++
++Read the level and the rationale of each bolt from `models.complexity` in its `bolt.md` (written by `bolt-plan` step 8;
++show `level medium (defaulted)` when the block is missing). The level selects the model tier of the delegated stages
++of the bolt.
++
++On option 3, ask for the bolt, the new level and the reason, then run:
++
++```text
++aidlc-models complexity --bolt <bolt-id> --set <low|medium|high> --reason "<reason>"
++```
++
++The command stores `source: override` and the reason next to the rubric result; show the updated line and present the
++review again.
+ 
+ **Wait for user response.**
+ 
+diff --git a/.specsmd/aidlc/skills/master/project-init.md b/.specsmd/aidlc/skills/master/project-init.md
+--- a/.specsmd/aidlc/skills/master/project-init.md
++++ b/.specsmd/aidlc/skills/master/project-init.md
+@@ -137,6 +137,24 @@
+ 
+ An existing `memory-bank/git.yaml` is kept: when the file exists, the command exits 3 and changes nothing, so report that the current rules stay in force and edit the file by hand to change them. The commit steps of the inception and construction skills follow `commit.style` and `commit.language` of this file.
+ 
++### 8. Model discovery
++
++Model ids are never hard-coded: the models available to the team are discovered here and written to
++`memory-bank/model-selection.yaml`, which maps the abstract tiers `fast < standard < deep` and the effort scale
++`low < medium < high < max` to the models of each client. Run the procedure of
++`.specsmd/aidlc/skills/master/model-setup.md` in project mode:
++
++1. Ask which clients the team uses (client ids of `.specsmd/aidlc/model-catalog.yaml`, for example `claude-code`,
++   `codex`); discover only those.
++2. For each client, build the candidate file from the client's current official model documentation (or from its
++   list command when the catalogue defines one), propose the tier and the supported effort levels of each model,
++   and show the proposal for confirmation.
++3. Offer the probe (one minimal call per candidate); run it only when the human confirms.
++4. Run `aidlc-models discover --client <client-id> --candidates <file> [--probe]`, then `aidlc-models doctor`.
++
++On an offline machine the human enters the candidate file by hand. A skipped step leaves model selection off: stages
++run on the session model until `model-setup` runs.
++
+ ---
+ 
+ ## Facilitation Principles
+@@ -225,6 +243,7 @@
+ - ⏭️ **System Architecture**: Skipped
+ - ⏭️ **UX Guide**: Skipped
+ - ⏭️ **API Conventions**: Skipped
++- ✅ **Model Selection**: Discovered models of {clients} in `memory-bank/model-selection.yaml` (or ⏭️ Skipped)
+ 
+ ### Summary
+ 
+diff --git a/.specsmd/aidlc/templates/construction/bolt-template.md b/.specsmd/aidlc/templates/construction/bolt-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-template.md
+@@ -52,6 +52,17 @@
+   avg_uncertainty: 1       # 1=Low, 2=Medium, 3=High
+   max_dependencies: 2      # Highest dependency score among stories
+   testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
++
++# Model Selection (written by `aidlc-models complexity`; do not compute by hand)
++models:
++  complexity:
++    level: medium            # low | medium | high; selects the tier of every delegated stage
++    source: rubric           # rubric | override | defaulted
++    score: 7                 # sum of the four complexity factors (4..12)
++    risk: []                 # security, data-migration, public-interface
++    rationale: "score 7 (2+1+2+2), no risk -> medium"
++    override_reason: null    # set by `aidlc-models complexity --set <level> --reason <text>`
++  pin: null                  # optional bolt pin: { tier | model, effort?, stages?: [<stage-key>] }
+ ---
+ ```
+ 
+@@ -73,8 +84,14 @@
+ | `requires_bolts` | **YES** | Array of bolt IDs this depends on (can be empty `[]`) |
+ | `enables_bolts` | **YES** | Array of bolt IDs waiting on this (can be empty `[]`) |
+ | `complexity` | **YES** | Complexity assessment block |
++| `models` | No | Complexity level and optional pin; written by `aidlc-models complexity` at bolt planning. A missing block resolves as level `medium` (source `defaulted`) |
+ 
+ **If any required field is missing, the bolt is INVALID.**
++
++The informal field `executor: <model>` of older bolts is a legacy pin: a bolt without `models.pin` that still carries
++it resolves as if pinned to that model, and `aidlc-models doctor` warns about it. New bolts use `models.pin`.
++The frozen model assignment of a started bolt is stored in `memory-bank/bolts/{bolt-id}/models/assignment.json`
++(written by `aidlc-models freeze` in `bolt-start`), its run records in `memory-bank/bolts/{bolt-id}/model-runs.jsonl`.
+ 
+ ---
+ 

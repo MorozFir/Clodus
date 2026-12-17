@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "render-cache-ttl",
+  "round": 1,
+  "finding": "f-f8f68e541474",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on a NaN reaching isExpired through ttlMs, now or storedAt, which would make `now - entry.storedAt >= ttlMs` false. The comparison does behave that way for NaN, but every parameter is typed `number`, Entry.storedAt is a required `number`, and the only callers in the tree are tests that pass finite literals, so no env-parsed TTL or deserialized entry exists. The cited AC-3 only asks that a custom TTL be used, which line 10 does, and the story's edge-case table lists only the backwards clock, so neither the story nor the plan requires invalid or non-finite TTL or timestamp input to fail closed.",
+  "evidence": [
+    {"ref": "src/cache/ttl.ts:9-10", "note": "typed number parameters; the custom ttlMs is used directly in the comparison"},
+    {"ref": "src/cache/entry.ts:3-6", "note": "storedAt is a required number"},
+    {"ref": "src/cache/ttl.test.ts:2-19", "note": "only callers of freshValue/isExpired in the tree, all with finite literals"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/cache-ttl.md:21-27", "note": "AC-3 asks only that a custom TTL is used; edge cases list only clock moved backwards"},
+    {"ref": "memory-bank/bolts/render-cache-ttl/vc-01-plan.md:8-12", "note": "plan criteria do not mention invalid TTL handling"}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-580534345fdb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/research/guard/fragments.go:274-276",
+      "note": "when the cached entry has equal size and modTime, refreshFile returns the old entry (with its old text) via fitTotal without calling Read, so the content hash at line 291 is never recomputed"
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:123-135",
+      "note": "GitSource.Stat reports only os.Lstat size and ModTime, so a same-size rewrite with a preserved or coarse-granularity mtime is indistinguishable"
+    },
+    {
+      "ref": "internal/research/guard/fragments.go:204",
+      "note": "Find calls refresh before matching, so the stale text is what the next query is matched against"
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-code-fragment-guard.md:24",
+      "note": "AC-3 requires the index to reflect the current tracked files after a repository change"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:123-124",
+      "note": "plan deliberately chose path/size/mtime change detection, which bounds the gap to rare triggers"
+    }
+  ],
+  "rationale": "The claim turns on whether a file rewritten with the same size and an equal modification time is re-read on the next refresh. fragments.go:274-276 returns the cached entry, including its old normalized text, whenever size and modTime match, and GitSource.Stat at 123-135 supplies only those two values, so the content is never read or rehashed in that case. AC-3 (story line 24) asks the index to reflect current tracked files after a change, so the gap is real but limited to preserved-mtime copies or same-granularity rewrites, which the reported low severity already reflects."
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "wiki-page-read",
+  "round": 1,
+  "finding": "f-cbc8a09a6797",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "internal/wiki/page.go:22-26",
+      "note": "exported Store.Read documents name as the GET /wiki/{name} request path and passes it straight to filepath.Join and os.ReadFile with no containment check"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:19",
+      "note": "AC-1 defines the entry point: GET /wiki/{name} calls Store.Read(name)"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/read-wiki-page.md:27",
+      "note": "edge case requires a name pointing outside the root to be rejected and nothing outside the root to be read"
+    },
+    {
+      "ref": "memory-bank/bolts/wiki-page-read/vc-01-plan.md:17-19",
+      "note": "plan security surface: name comes from the request path and selects a file on disk"
+    },
+    {
+      "ref": "internal/wiki/store.go:12-14",
+      "note": "Store holds only Root; no constructor or wrapper that validates names before Read"
+    }
+  ],
+  "rationale": "The claim turns on whether request-controlled names reach os.ReadFile without a containment check. Store.Read (internal/wiki/page.go:22-26) is the exported entry whose name is documented, in the code, the plan and AC-1, as the GET /wiki/{name} path value, and the only in-repo callers are tests, so no guard exists between that input and filepath.Join/os.ReadFile. A name such as ../secret therefore reaches the read outside Root, which the story edge case at read-wiki-page.md:27 forbids; the HTTP handler is not in this repository, and an assumed router-level guard there is not evidence of a defense."
+}

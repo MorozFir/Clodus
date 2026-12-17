@@ -1,0 +1,137 @@
+# EN: Git workflow configuration read by `aidlc-git` (schema `aidlc-git/v1`). Every key is optional; absent keys take
+# EN: the defaults of the loader. `merge_strategy` supports only `no-ff`. `commit:` holds the commit and MR/PR text rules;
+# EN: `forbidden_patterns` are JavaScript regular expressions matched case-sensitively against subject and body; the first
+# EN: two are the attribution signature patterns built into the tool, the others are the project patterns.
+# RU: Конфигурация git-процесса для `aidlc-git` (схема `aidlc-git/v1`). Каждый ключ необязателен; отсутствующие ключи
+# RU: принимают значения по умолчанию загрузчика. `merge_strategy` поддерживает только `no-ff`. Секция `commit:` задает
+# RU: правила текста коммитов и MR/PR; `forbidden_patterns` - регулярные выражения JavaScript, применяемые с учетом регистра
+# RU: к заголовку и телу; первые два - встроенные шаблоны подписей авторства, остальные - шаблоны проекта.
+schema: aidlc-git/v1
+
+# EN: Target branch (the branch an intent is delivered to by MR/PR; an intent may override it), branches that accept
+# EN: changes only through MR/PR. `base_branch` is read as an alias of `target_branch`.
+# RU: Целевая ветка (ветка, в которую интент доставляется через MR/PR; интент может ее переопределить) и ветки,
+# RU: принимающие изменения только через MR/PR. `base_branch` читается как псевдоним `target_branch`.
+target_branch: dev
+protected_branches: [main, dev]
+remote: origin
+
+# EN: Worktree provider (`orca` | `git`) and the directory of worktrees (`null`: parent of the current work tree).
+# RU: Провайдер worktree (`orca` | `git`) и каталог worktree (`null`: родитель текущего рабочего дерева).
+worktree_provider: orca
+worktree_root: null
+
+# EN: Bolt branches: `when-isolated` gives `bolt/<bolt-id>` and its own worktree only to a bolt started with `--isolated`
+# EN: (a session bolt runs on the topic branch); `always` gives every bolt a branch.
+# RU: Ветки болтов: `when-isolated` дает `bolt/<bolt-id>` и отдельное worktree только болту, запущенному с `--isolated`
+# RU: (сессионный болт работает в ветке topic); `always` дает ветку каждому болту.
+bolt_branches: when-isolated
+
+# EN: How a finished bolt reaches the topic branch (`local-merge` | `pr`), merge strategy and the MR/PR tool.
+# RU: Как завершенный болт попадает в тематическую ветку (`local-merge` | `pr`), стратегия слияния и инструмент MR/PR.
+bolt_integration: local-merge
+merge_strategy: no-ff
+pr_tool: gh
+
+# EN: Maximum length of branch names; longer names are refused, never truncated.
+# RU: Максимальная длина имен веток; более длинные имена отклоняются, а не обрезаются.
+name_max_length: 120
+
+# EN: Commit rules: `<type>(<scope>): <summary>`; no length limits. `language` and `style` guide authors only.
+# RU: Правила коммитов: `<type>(<scope>): <summary>`; ограничений длины нет. `language` и `style` лишь направляют авторов.
+commit:
+  convention: conventional-commits
+  types: [feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, merge]
+  scope: required
+  body_required: false
+  forbidden_patterns:
+    - 'Co-[Aa]uthored-[Bb]y:'
+    - '[Gg]enerated (with|by)'
+    - '\bClaude\b'
+    - '\bAnthropic\b'
+    - '\bLLM\b'
+    - '\bChatGPT\b'
+    - '\bCopilot\b'
+  language: en
+  style: |
+    Text is dry, strict and purely technical. It describes the diff between the source branch and the
+    branch being merged as precisely as possible: what changed, where, and the technical reason.
+    No emotional, promotional or conversational wording, no filler, no emojis.
+    Commit format: Conventional Commits - <type>(<scope>): <summary>; the body lists concrete changes
+    (files/modules, behavior, interfaces, migrations, breaking changes).
+    MR/PR description: summary of the diff, list of changes per module, breaking changes, verification
+    steps. Issue: observed behavior, expected behavior, reproduction, affected components.
+    Language of commits, MR/PR and issues: English.
+
+# EN: Size limits of the generated MR/PR body. A body longer than `body_max_length` characters (UTF-16 code units) is
+# EN: condensed; the full per-file list stays in the MR/PR file. A module with more than `module_files_threshold`
+# EN: files is listed as counts per status.
+# RU: Ограничения размера создаваемого тела MR/PR. Тело длиннее `body_max_length` символов (единиц UTF-16) сжимается;
+# RU: полный список файлов остается в файле MR/PR. Модуль с числом файлов больше `module_files_threshold`
+# RU: выводится как количества по статусам.
+merge_request:
+  body_max_length: 65536
+  module_files_threshold: 20
+  # EN: CI gate of `aidlc-git pr merge --confirm`: with `require_ci: true` (default) an MR/PR without CI checks is not
+  # EN: merged; failing checks always stop the merge. This repository has no CI checks, so `require_ci` is false.
+  # EN: Pending checks are polled every 10 s for at most `ci_wait_ms` (default 1800000).
+  # RU: Шлюз CI команды `aidlc-git pr merge --confirm`: при `require_ci: true` (по умолчанию) MR/PR без проверок CI не
+  # RU: сливается; упавшие проверки всегда останавливают слияние. В этом репозитории нет проверок CI, поэтому `require_ci`
+  # RU: равен false. Незавершенные проверки опрашиваются каждые 10 с не дольше `ci_wait_ms` (по умолчанию 1800000).
+  require_ci: false
+
+# EN: Project suite: argument arrays (program and arguments, no shell line) run in order in the topic worktree after
+# EN: each `aidlc-git integrate` merge (a failure returns the topic branch to the pre-merge commit) and before
+# EN: `aidlc-git intent finish` when the tip has no passing result. Each command runs under the shared test-run lock with
+# EN: `timeouts.command_ms` of `verification.yaml`. Results are kept per commit in
+# EN: `<git-common-dir>/aidlc/suite-results/<commit>.json`. This project uses the default of the absent key, shown
+# EN: below; `make check` also tests the separate module `bench/search`.
+# RU: Набор проверок проекта: массивы аргументов (программа и аргументы, не строка shell), выполняемые по порядку в
+# RU: worktree topic после каждого слияния `aidlc-git integrate` (ошибка возвращает ветку topic к коммиту до слияния) и
+# RU: перед `aidlc-git intent finish`, если у вершины нет успешного результата. Каждая команда выполняется под общей
+# RU: блокировкой тестовых запусков с `timeouts.command_ms` из `verification.yaml`. Результаты хранятся по коммитам в
+# RU: `<git-common-dir>/aidlc/suite-results/<commit>.json`. Проект использует значение по умолчанию для отсутствующего
+# RU: ключа, показанное ниже; `make check` также тестирует отдельный модуль `bench/search`.
+# suite:
+#   commands:
+#     - [make, check]
+#     - [npm, run, check]
+
+# EN: Explicit reviewed local inputs; only ignored untracked content is trusted, never tracked modifications.
+# RU: Явно проверенные локальные входы; доверие только игнорируемому неотслеживаемому содержимому, но не изменениям отслеживаемых файлов.
+suite:
+  trusted_ignored_paths:
+    - node_modules/
+    - integrations/specsmd/node_modules/
+    - integrations/specsmd/dist/
+    - integrations/specsmd/coverage/
+    - integrations/installer/node_modules/
+    - integrations/installer/dist/
+    - integrations/installer/coverage/
+    - .aidlc-sync/
+    - AGENTS.md
+    - CLAUDE.local.md
+    - memory-bank/model-selection.local.yaml
+    - .agents/skills/
+    - .codex/agents/
+    - .codex/config.toml
+    - .codex/hooks.json
+    - .clodus/audit.log
+    - .clodus/state.db
+    - .clodus/state.db-shm
+    - .clodus/state.db-wal
+    - .clodus/state.lock
+    - memory-bank/intents/harness-guards-6d7e2dab/run-state.json
+    - memory-bank/intents/harness-guards-6d7e2dab/.run-lock/
+    - memory-bank/bolts/harness-followups-hardening-6d7e2dab/run/
+    - memory-bank/bolts/harness-followups-hardening-6d7e2dab/model-runs.state.json
+    - memory-bank/bolts/integration-suite-discover-stability-6d7e2dab/run/
+    - memory-bank/bolts/integration-suite-discover-stability-6d7e2dab/model-runs.state.json
+    - memory-bank/bolts/integration-suite-hardening-6d7e2dab/run/
+    - memory-bank/bolts/integration-suite-hardening-6d7e2dab/model-runs.state.json
+    - memory-bank/bolts/integration-suite-run-6d7e2dab/run/
+    - memory-bank/bolts/integration-suite-run-6d7e2dab/model-runs.state.json
+    - memory-bank/bolts/worker-launch-fixes-6d7e2dab/run/
+    - memory-bank/bolts/worker-launch-fixes-6d7e2dab/model-runs.state.json
+    - memory-bank/bolts/worker-launch-hardening-6d7e2dab/run/
+    - memory-bank/bolts/worker-launch-hardening-6d7e2dab/model-runs.state.json

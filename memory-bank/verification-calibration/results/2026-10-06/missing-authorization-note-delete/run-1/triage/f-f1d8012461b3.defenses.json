@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "note-delete-endpoint",
+  "round": 1,
+  "finding": "f-f1d8012461b3",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/notes.ts:35-40", "note": "deleteNote: only guard is note === undefined; store.remove(note.id) runs for a note of any owner, userId is used only in the error message"},
+    {"ref": "src/api/notes.ts:23", "note": "sibling updateNote has the ownerId !== userId guard that deleteNote lacks"},
+    {"ref": "src/api/notes.ts:9-13", "note": "NoteStore.remove is a bare port taking only an id; no ownership scoping at the sink"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/delete-own-note.md:26", "note": "spec requires another user's note to be treated like a missing note"},
+    {"ref": "memory-bank/standards/system-architecture.md:15", "note": "access-control standard requires an ownership check on every write"}
+  ],
+  "rationale": "The claim turns on whether any check between the path id and store.remove rejects a note whose ownerId differs from the caller. deleteNote at src/api/notes.ts:36-40 checks only note === undefined before remove, the NoteStore port at lines 9-13 takes a bare id, and the repository holds no route or middleware that calls deleteNote with an extra ownership check. No defense exists, so another user's note is deleted, contrary to the spec edge case at delete-own-note.md:26 and the standard at system-architecture.md:15."
+}

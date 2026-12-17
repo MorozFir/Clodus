@@ -1,0 +1,65 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "finding": "f-5f5f4f7a18ca",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "internal/research/ratelimit/tracker.go:94-96",
+      "note": "Without WithSessionID the tracker generates a random 8-byte hex session id per construction."
+    },
+    {
+      "ref": "internal/research/ratelimit/tracker.go:102",
+      "note": "NewTrackerFromStore, the fx constructor, never passes WithSessionID, so every process uses its own random id."
+    },
+    {
+      "ref": "internal/research/ratelimit/module.go:34",
+      "note": "The module provides the tracker through NewTrackerFromStore; no other production code sets the session id."
+    },
+    {
+      "ref": "internal/research/ratelimit/command.go:68-70",
+      "note": "Without --session the report uses the session id of the usage process itself; rg finds SessionID() called only here in production code."
+    },
+    {
+      "ref": "internal/research/ratelimit/usage.go:82",
+      "note": "The only place the tracker id is shown is the report of the usage command, i.e. the id of a fresh process that made no calls."
+    },
+    {
+      "ref": "internal/research/ratelimit/tracker.go:204",
+      "note": "Session counts are selected by session_id; an id with no rows gives no RequestsSession value, so the report shows 0 without an error."
+    },
+    {
+      "ref": "internal/research/ratelimit/command_test.go:192-201",
+      "note": "An unknown --session exits without error and reports requests_session 0."
+    },
+    {
+      "ref": "internal/research/tools/service.go:148-150",
+      "note": "tools.Service generates its own independent random session id (16 bytes)."
+    },
+    {
+      "ref": "internal/research/tools/service.go:259-262",
+      "note": "Fetch uses the tools.Service session id, the fetch-log id space, not the tracker id."
+    },
+    {
+      "ref": "internal/research/tools/service.go:298",
+      "note": "FetchOutput.SessionID returns that tools.Service id to the user; search output carries no session id at all."
+    },
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22",
+      "note": "AC-1 asks the report to list requests this session given calls in the current session."
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:49",
+      "note": "PC-11 accepts 0 for the default fresh process but provides --session ID to report the counts of another session."
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:221-223",
+      "note": "Coordinator decision: this session is the process session id with a --session override."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any session id a user can obtain selects the requests that a serving process counted. The fx tracker gets a random id (tracker.go:94-96, :102) that is read only at command.go:69 and shown only in the report of the usage process itself (usage.go:82), while the session_id users see in fetch output is the independent tools.Service id (service.go:148-150, 259-262, 298), and an id without rows silently reports 0 (tracker.go:204). PC-11 accepts 0 for the default fresh process but relies on the --session override to read other sessions, and with no obtainable tracker id the requests-this-session field of AC-1 can never show the calls of a serving process, a silent failure on a secondary path that fits medium and is introduced by this bolt (the ratelimit package is absent at base_commit)."
+}

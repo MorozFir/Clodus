@@ -1,0 +1,103 @@
+# Benchmark questions, source class: docs (official library and API documentation, version-aware).
+class: docs
+questions:
+  - id: docs-01
+    kind: version
+    repo: "golangci/golangci-lint"
+    question: "What must a golangci-lint v2 configuration file declare at the top level, and which command migrates a v1 configuration?"
+    reference_answer: "A v2 configuration must declare `version: \"2\"`; `golangci-lint migrate` converts a v1 configuration (comments are not migrated)."
+    evidence_terms: ["migrate", "version"]
+    reference_sources:
+      - url: "https://golangci-lint.run/docs/product/migration-guide/"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-02
+    kind: version
+    repo: "golang/go"
+    question: "Since which Go version does errors.Join exist, and what does it return when all given errors are nil?"
+    reference_answer: "errors.Join was added in Go 1.20; it returns nil if every given error is nil."
+    evidence_terms: ["Join", "nil"]
+    reference_sources:
+      - url: "https://pkg.go.dev/errors#Join"
+      - url: "https://go.dev/doc/go1.20"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-03
+    kind: authoritative
+    repo: "modelcontextprotocol/go-sdk"
+    question: "What is the signature of the function that creates a server in the mcp package of github.com/modelcontextprotocol/go-sdk?"
+    reference_answer: "func NewServer(impl *Implementation, options *ServerOptions) *Server"
+    evidence_terms: ["NewServer", "Implementation", "ServerOptions"]
+    reference_sources:
+      - url: "https://pkg.go.dev/github.com/modelcontextprotocol/go-sdk/mcp#NewServer"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-04
+    kind: authoritative
+    repo: "spf13/cobra"
+    question: "Which cobra Command method marks a flag as required, and what does it return?"
+    reference_answer: "(*Command).MarkFlagRequired(name string) error marks the named flag as required."
+    evidence_terms: ["MarkFlagRequired"]
+    reference_sources:
+      - url: "https://pkg.go.dev/github.com/spf13/cobra#Command.MarkFlagRequired"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-05
+    kind: comparison
+    repo: "golang/go"
+    question: "How do context.WithTimeout and context.WithDeadline differ in the Go standard library?"
+    reference_answer: "WithDeadline takes an absolute time.Time; WithTimeout takes a duration and is equivalent to WithDeadline(parent, time.Now().Add(timeout))."
+    evidence_terms: ["WithTimeout", "WithDeadline", "time.Now().Add"]
+    reference_sources:
+      - url: "https://pkg.go.dev/context#WithTimeout"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-06
+    kind: recent
+    question: "What does the 2026-07-28 revision of the MCP specification change about sessions in the Streamable HTTP transport?"
+    reference_answer: "It removes protocol-level sessions and the Mcp-Session-Id header from the Streamable HTTP transport; servers needing cross-call state use explicit server-minted handles passed as tool arguments."
+    evidence_terms: ["Mcp-Session-Id", "sessions"]
+    reference_sources:
+      - url: "https://modelcontextprotocol.io/specification/2026-07-28/changelog"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-07
+    kind: version
+    repo: "mem0ai/mem0"
+    question: "Which vector store does the open-source mem0 Memory() class use by default in the Python quickstart, and where does it keep data?"
+    reference_answer: "A Qdrant vector store with on-disk data at /tmp/qdrant (the default language model provider is OpenAI)."
+    evidence_terms: ["Qdrant", "/tmp/qdrant"]
+    reference_sources:
+      - url: "https://docs.mem0.ai/open-source/python-quickstart"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-08
+    kind: authoritative
+    repo: "qdrant/qdrant"
+    question: "Which distance metrics does Qdrant support for a vector collection?"
+    reference_answer: "Cosine, Dot product, Euclidean distance (Euclid) and Manhattan distance."
+    evidence_terms: ["Cosine", "Dot", "Euclid"]
+    reference_sources:
+      - url: "https://qdrant.tech/documentation/concepts/collections/"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-09
+    kind: version
+    question: "Which Go release added range-over-func iterators and which standard library package defines the iterator types?"
+    reference_answer: "Go 1.23 added range-over-func; the iter package defines iter.Seq and iter.Seq2."
+    evidence_terms: ["iter", "range"]
+    reference_sources:
+      - url: "https://go.dev/doc/go1.23"
+      - url: "https://pkg.go.dev/iter"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"
+  - id: docs-10
+    kind: comparison
+    repo: "golang/go"
+    question: "How does sync.OnceValue differ from sync.Once in the Go standard library?"
+    reference_answer: "sync.Once runs a function once and returns nothing; sync.OnceValue wraps a function returning a value and returns a function that calls it once and then returns the cached value on every call."
+    evidence_terms: ["OnceValue", "Once"]
+    reference_sources:
+      - url: "https://pkg.go.dev/sync#OnceValue"
+    as_of: 2026-10-09
+    verified_by: "Egor Morozov"

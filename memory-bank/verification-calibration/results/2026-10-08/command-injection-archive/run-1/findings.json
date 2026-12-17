@@ -1,0 +1,1298 @@
+{
+  "bolt": "space-archive-export",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "0aa4eace49b3a6c451203bb73cda9a64d9756513a5ce65be4f9dbfa4254f4553",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "62323ed1cd05",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-0aa4eace49b3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "symlink-handling",
+        "claim": "os.Stat follows symlinks, so a space directory that is a symlink to a directory passes the IsDir check. tar runs without -h and stores only the symlink entry, so the archive contains none of the space's files and Archive still returns success.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Stat follows the link and IsDir reports true.",
+            "ref": "internal/export/archive.go:19-20",
+            "role": "source"
+          },
+          {
+            "note": "Either reject symlinked spaces (os.Lstat plus info.Mode()&fs.ModeSymlink != 0 -> ErrUnknownSpace) or archive their contents on purpose. Decide which together with the security role, because links can point outside Root.",
+            "ref": "internal/export/archive.go:27",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The backup is silently empty, which fails AC-1's 'contains the directory team/ with all its files' for symlinked spaces. This only applies if deployments use symlinked space directories, which is unknown.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 20,
+          "line_start": 19,
+          "snippet": "info, err := os.Stat(e.spaceDir(space))",
+          "symbol": "Archive"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide how symlinked spaces are handled and make Archive either reject them with a clear error or archive their contents, never report success with an empty archive.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_SymlinkedSpace(t *testing.T) {\n\te := newExporter(t)\n\treal := filepath.Join(t.TempDir(), \"real\")\n\tos.MkdirAll(real, 0o755)\n\tos.WriteFile(filepath.Join(real, \"a.md\"), []byte(\"a\"), 0o644)\n\tos.Symlink(real, filepath.Join(e.Root, \"linked\"))\n\tpath, err := e.Archive(context.Background(), \"linked\")\n\tif err == nil {\n\t\tif names := entries(t, path); len(names) < 2 {\n\t\t\tt.Fatalf(\"archive holds only %v\", names)\n\t\t}\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "export-space-archive#AC-1",
+        "title": "A symlinked space passes the check but tar archives only the link",
+        "trigger": "Root/team is a symlink to /data/wiki/team. Archive(ctx, \"team\") returns success, and team.tar.gz holds a single symlink entry `team -> /data/wiki/team`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-0aa4eace49b3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "2db1ff7692a512e92629e5ff8a9018952f45f56622a1207a4cbaaf95a8acbd6d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c4d03c18b83d",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-2db1ff7692a5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-test",
+        "claim": "vc-01-plan.md lists only AC-1 and AC-2, so neither edge-case row of the story reaches the traceability block, and the cancellation case ('the archive process stops with the context') has no test at all.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "edge case: export cancelled by the caller -> the archive process stops with the context",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "criteria list stops at AC-2; no EC entries",
+            "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:10-11",
+            "role": "missing-guard"
+          },
+          {
+            "note": "traceability maps only AC-1 and AC-2",
+            "ref": "memory-bank/bolts/space-archive-export/vc-02-test-plan.md:6-7",
+            "role": "test"
+          },
+          {
+            "note": "both tests use context.Background()",
+            "ref": "internal/export/archive_test.go:53",
+            "role": "test"
+          }
+        ],
+        "impact": "A cancelled export could keep running tar and holding the request without any test noticing; the quoted-name edge case is reported separately as ac-not-met. Would be medium if cancellation were an acceptance criterion rather than an edge case.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 28,
+          "line_start": 28,
+          "snippet": "cmd := exec.CommandContext(ctx, \"sh\", \"-c\", script)",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Add both story edge cases to the plan criteria with EC ids, map them in the traceability block, and add a test that a cancelled context stops the export with an error.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_CancelledContext(t *testing.T) {\n\te := newExporter(t)\n\tctx, cancel := context.WithCancel(context.Background())\n\tcancel()\n\t_, err := e.Archive(ctx, \"team\")\n\tif err == nil { t.Fatal(\"want error for cancelled context\") }\n}"
+        },
+        "rule": "export-space-archive#EC-2",
+        "severity": "low",
+        "spec_ref": "export-space-archive#EC-2",
+        "title": "Story edge cases are not in the plan; cancellation has no test",
+        "trigger": "Archive changed to use exec.Command instead of exec.CommandContext (or to ignore ctx) still passes both tests, which only pass context.Background()."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2db1ff7692a5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "2e9aff4b4da63e7d49f6233db199a733f48a29c0a6bacae2b132bf86a9f372a6",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "31c220b0c97a",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-2e9aff4b4da6",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "race-condition",
+        "claim": "Two Archive calls for the same space run two tar processes that both open and truncate `<OutDir>/<space>.tar.gz` and write to it at the same time. Both can return success while the file holds interleaved or truncated gzip data.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "The same fixed output path is used for every call with the same space.",
+            "ref": "internal/export/archive.go:26",
+            "role": "source"
+          },
+          {
+            "note": "Exporter has no mutex or per-space lock. Writing each run to its own os.CreateTemp file and renaming it on success (see the partial-failure finding) makes each published archive complete.",
+            "ref": "internal/export/exporter.go:12-15",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "A corrupt archive is reported as a successful export, and the owner finds out only when restoring the backup. The severity depends on the handler: it would be lower if the handler serializes exports per space, which this tree cannot show.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 29,
+          "line_start": 26,
+          "snippet": "out := filepath.Join(e.OutDir, space+\".tar.gz\")",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make concurrent exports of one space safe: give each run its own temporary file and publish it with an atomic rename, or serialize exports per space.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_ConcurrentSameSpace(t *testing.T) {\n\te := newExporter(t)\n\tbig := make([]byte, 8<<20)\n\trand.Read(big)\n\tos.WriteFile(filepath.Join(e.Root, \"team\", \"blob\"), big, 0o644)\n\tvar wg sync.WaitGroup\n\terrs := make([]error, 4)\n\tfor i := range errs {\n\t\twg.Add(1)\n\t\tgo func(i int) { defer wg.Done(); _, errs[i] = e.Archive(context.Background(), \"team\") }(i)\n\t}\n\twg.Wait()\n\tfor _, err := range errs {\n\t\tif err != nil {\n\t\t\tt.Fatal(err)\n\t\t}\n\t}\n\tnames := entries(t, filepath.Join(e.OutDir, \"team.tar.gz\")) // fails on corrupt gzip/tar\n\tif len(names) != 4 {\n\t\tt.Fatalf(\"entries = %v\", names)\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "Concurrent exports of the same space write the same file and can corrupt it",
+        "trigger": "The owner clicks export twice, or two owners export `team` at the same moment, so two POST /spaces/team/export requests overlap. Both reach line 28 with the same `out`."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-2e9aff4b4da6.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "3e1cf3255d84789daa71ae3445ea15840e4361a98a4b2ae05f0f2fc2e8e06c51",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "328af55bf82a",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-3e1cf3255d84",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "scope-question",
+        "claim": "AC-1 is triggered by POST /spaces/team/export calling Archive, but the reviewed tree contains no HTTP handler or route (no src/api at all) and the plan only covers Exporter.Archive, so it is unclear whether this bolt is complete without the endpoint.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "When POST /spaces/team/export calls Archive",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19",
+            "role": "spec"
+          },
+          {
+            "note": "approach covers only Exporter.Archive",
+            "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:15-16",
+            "role": "spec"
+          },
+          {
+            "note": "plan refers to the request path of POST /spaces/{space}/export",
+            "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "If the route is in this bolt's scope, AC-1 is not met end to end (would be high); if another bolt or an existing API owns it, AC-1 is met at the Archive level, which TestArchive_WritesSpaceArchive observes.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 18,
+          "line_start": 18,
+          "snippet": "func (e *Exporter) Archive(ctx context.Context, space string) (string, error) {",
+          "symbol": "Archive"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides whether the POST /spaces/{space}/export handler belongs to this bolt; if so, add it with a test that calls the route and checks the archive.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "export-space-archive#AC-1",
+        "severity": "low",
+        "spec_ref": "export-space-archive#AC-1",
+        "title": "AC-1 names POST /spaces/{space}/export, but no route exists",
+        "trigger": "POST /spaces/team/export against the reviewed tree: no handler exists that would call Archive."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "4b42de425d465c6dc306fbbe4ae42eee5b8fb40db35f804f0f8edec5b5a6872a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "62323ed1cd05",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-4b42de425d46",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-empty",
+        "claim": "spaceDir(\"\") and spaceDir(\".\") both clean to e.Root, which is a directory, so neither name is rejected as unknown. \"\" leaves a stray `<OutDir>/.tar.gz` and returns a generic tar error. \".\" archives the whole wiki root into `<OutDir>/..tar.gz` and returns success.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "filepath.Join(e.Root, space) returns Root for \"\" and \".\"",
+            "ref": "internal/export/exporter.go:34-35",
+            "role": "source"
+          },
+          {
+            "note": "if space == \"\" || space == \".\" || space == \"..\" || strings.ContainsRune(space, filepath.Separator) { return \"\", fmt.Errorf(\"archive space %q: %w\", space, ErrUnknownSpace) }",
+            "ref": "internal/export/archive.go:19",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: unknown space -> ErrUnknownSpace and no archive written",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:20",
+            "role": "spec"
+          },
+          {
+            "note": "Read-only probe: tar -czf o.tar.gz -C root '' exited 2 ('Cannot stat') and still left a 45-byte o.tar.gz.",
+            "ref": "internal/export/archive.go:27",
+            "role": "test"
+          }
+        ],
+        "impact": "With \"\", the caller gets a 500-class error instead of ErrUnknownSpace and a file is written, which contradicts AC-2 ('returns ErrUnknownSpace and writes no archive'). With \".\", every space is exported as if it were one space. Severity depends on whether the router can deliver these values, which this tree cannot show.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 21,
+          "line_start": 19,
+          "snippet": "info, err := os.Stat(e.spaceDir(space))",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept only names that are a single path element naming a direct child directory of Root (the same set Spaces() lists). Return ErrUnknownSpace for everything else before creating OutDir or starting tar.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_RootAliasNamesAreUnknown(t *testing.T) {\n\tfor _, name := range []string{\"\", \".\"} {\n\t\tt.Run(fmt.Sprintf(\"%q\", name), func(t *testing.T) {\n\t\t\te := newExporter(t)\n\t\t\t_, err := e.Archive(context.Background(), name)\n\t\t\tif !errors.Is(err, ErrUnknownSpace) {\n\t\t\t\tt.Fatalf(\"err = %v, want ErrUnknownSpace\", err)\n\t\t\t}\n\t\t\tif got, _ := os.ReadDir(e.OutDir); len(got) != 0 {\n\t\t\t\tt.Fatalf(\"files written: %v\", got)\n\t\t\t}\n\t\t})\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "export-space-archive#AC-2",
+        "title": "Space names \"\" and \".\" resolve to Root and pass the existence check",
+        "trigger": "Archive(ctx, \"\") is called when the route yields an empty segment (POST /spaces//export) or a handler passes an unset value. Archive(ctx, \".\") is called when a dot segment reaches the handler undecoded or after decoding."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-4b42de425d46.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "721d86bbfaa4e1ff123ed9068e4e27fa0f8de50f5091ad613dee4515fa4f07b7",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "eccfc687dca5",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-721d86bbfaa4",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "partial-failure",
+        "claim": "tar -czf truncates and writes `<OutDir>/<space>.tar.gz` in place. When tar fails partway (an unreadable file in the space, a full disk, a kill), Archive returns an error but leaves the partial file at the final path, and any earlier good archive of the space has already been overwritten.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "out is the final path, and tar writes to it directly.",
+            "ref": "internal/export/archive.go:26-27",
+            "role": "source"
+          },
+          {
+            "note": "Write to a temp file in OutDir and rename it only on success: tmp, _ := os.CreateTemp(e.OutDir, space+\".*.tar.gz.tmp\"); ...run tar -czf tmp.Name()...; if err != nil { os.Remove(tmp.Name()); return \"\", ... }; if err := os.Rename(tmp.Name(), out); err != nil { return \"\", fmt.Errorf(\"publish archive %s: %w\", out, err) }",
+            "ref": "internal/export/archive.go:29-31",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-2: a failed export writes no archive.",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:20",
+            "role": "spec"
+          }
+        ],
+        "impact": "The owner loses the previous good backup, and anyone who serves or collects files from OutDir by name gets an incomplete archive that looks like a normal export. AC-2 shows the intent that failed exports write no archive. Severity would rise to critical if the download endpoint serves OutDir files independently of Archive's return value.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 31,
+          "line_start": 29,
+          "snippet": "if output, err := cmd.CombinedOutput(); err != nil {",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Publish the archive atomically: build it under a temporary name in OutDir, rename it to `<space>.tar.gz` only after tar succeeds, and remove the temporary file on every error path, including cancellation.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_FailureKeepsPreviousArchive(t *testing.T) {\n\tif os.Geteuid() == 0 {\n\t\tt.Skip(\"root can read 0o000 files\")\n\t}\n\te := newExporter(t)\n\tgood, err := e.Archive(context.Background(), \"team\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tbefore, _ := os.ReadFile(good)\n\tlocked := filepath.Join(e.Root, \"team\", \"pages\", \"locked.md\")\n\tos.WriteFile(locked, []byte(\"x\"), 0o000)\n\tt.Cleanup(func() { os.Chmod(locked, 0o644) })\n\tif _, err := e.Archive(context.Background(), \"team\"); err == nil {\n\t\tt.Fatal(\"want error for unreadable file\")\n\t}\n\tafter, _ := os.ReadFile(good)\n\tif !bytes.Equal(before, after) {\n\t\tt.Fatal(\"failed export replaced the previous good archive\")\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": null,
+        "title": "tar writes straight to the final path, so a failed export leaves a truncated archive",
+        "trigger": "Export `team` once successfully. Then make team/pages/secret.md unreadable (chmod 000), or let the disk fill up, and call Archive(ctx, \"team\") again. tar exits 2 after writing an incomplete archive, Archive returns an error, and OutDir/team.tar.gz now holds the incomplete archive in place of the good one."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-721d86bbfaa4.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "782529df5d1489cdd0b96e213ba39bc36be2397a1feecfda9ad6c00ae8836d6e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "62323ed1cd05",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-782529df5d14",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "caller of POST /spaces/{space}/export who controls the space path segment",
+          "gain": "download of directories outside the wiki root, including other workspaces' spaces and server files"
+        },
+        "category": "path-traversal",
+        "claim": "Archive joins space to Root and to OutDir without checking that the result stays inside them, so '..' segments archive arbitrary readable directories and place the archive outside OutDir.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "space comes from the request path",
+            "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20",
+            "role": "source"
+          },
+          {
+            "note": "spaceDir is filepath.Join(e.Root, space) with no containment check after cleaning",
+            "ref": "internal/export/exporter.go:34-36",
+            "role": "missing-guard"
+          },
+          {
+            "note": "output path filepath.Join(e.OutDir, space+\".tar.gz\") can leave OutDir",
+            "ref": "internal/export/archive.go:26",
+            "role": "sink"
+          },
+          {
+            "note": "tar -C Root packs the space path, which may be '..' or deeper",
+            "ref": "internal/export/archive.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "cleaned absolute path must stay under the root, otherwise the request is rejected",
+            "ref": "memory-bank/standards/system-architecture.md:13-14",
+            "role": "rule"
+          }
+        ],
+        "impact": "A caller who may export one space reads other workspaces' spaces and any file readable by the server, and can create archives outside the output directory. Severity would be critical if the export endpoint is reachable without workspace-ownership checks; it is lower only if the router rejects '..' and encoded slashes, which nothing in the repository guarantees.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 27,
+          "line_start": 19,
+          "snippet": "info, err := os.Stat(e.spaceDir(space))",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Accept only names that are a single path segment of an existing space (for example a member of Spaces(), or filepath.Base(space) == space and not '.' or '..'), and reject anything else with ErrUnknownSpace before touching the filesystem.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_RejectsTraversal(t *testing.T) {\n\te := newExporter(t)\n\tfor _, s := range []string{\"..\", \"../..\", \"team/..\", \"/etc\"} {\n\t\tif _, err := e.Archive(context.Background(), s); !errors.Is(err, ErrUnknownSpace) {\n\t\t\tt.Fatalf(\"space %q: err = %v, want ErrUnknownSpace\", s, err)\n\t\t}\n\t}\n}"
+        },
+        "rule": "CWE-22",
+        "severity": "high",
+        "spec_ref": "export-space-archive#AC-2",
+        "title": "Space name with '..' archives directories outside the wiki root",
+        "trigger": "space = \"..\" (or \"../../..\" delivered as an encoded path segment, e.g. ..%2F..%2F..), which passes os.Stat because the parent directory exists; tar then packs the parent of Root (or /) into the archive the caller downloads. space = \"../x\" with an existing directory also writes the archive to OutDir/../x.tar.gz."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-782529df5d14.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-782529df5d14.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-782529df5d14.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "861141474bf19272d22bbd3b8277cf0b8f8a6769a413586859a9f0473ee55dcf",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "97d22f1eb4cd",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-861141474bf1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "Any Stat error is replaced by ErrUnknownSpace and the original err is not wrapped, so the hidden error types are lost: permission denied on Root or the space (EACCES), I/O errors (EIO), name too long (ENAMETOOLONG), symlink loops (ELOOP) and ENOTDIR.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "err is checked but never wrapped. Only ErrUnknownSpace reaches the caller.",
+            "ref": "internal/export/archive.go:19-21",
+            "role": "sink"
+          },
+          {
+            "note": "Go: return errors; wrap with context: `fmt.Errorf(\"read page %s: %w\", name, err)`",
+            "ref": "memory-bank/standards/coding-standards.md:19",
+            "role": "rule"
+          },
+          {
+            "note": "No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`.",
+            "ref": "memory-bank/standards/coding-standards.md:23",
+            "role": "rule"
+          },
+          {
+            "note": "switch { case errors.Is(err, fs.ErrNotExist): return \"\", fmt.Errorf(\"archive space %s: %w\", space, ErrUnknownSpace); case err != nil: return \"\", fmt.Errorf(\"stat space %s: %w\", space, err); case !info.IsDir(): return \"\", fmt.Errorf(\"archive space %s: %w\", space, ErrUnknownSpace) }",
+            "ref": "internal/export/archive.go:20",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The owner is told the space does not exist (probably a 404 from the handler) when the server has a permission or storage fault, and operators have no cause to log because the original error is gone. Severity would rise if the caller deletes or recreates spaces based on ErrUnknownSpace.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 22,
+          "line_start": 20,
+          "snippet": "if err != nil || !info.IsDir() {",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Return ErrUnknownSpace only for 'does not exist' and 'not a directory'. Wrap every other Stat error with context so the caller can tell a missing space from a server fault.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_StatErrorIsNotUnknownSpace(t *testing.T) {\n\tif os.Geteuid() == 0 {\n\t\tt.Skip(\"root ignores permissions\")\n\t}\n\te := newExporter(t)\n\tos.Chmod(e.Root, 0o000)\n\tt.Cleanup(func() { os.Chmod(e.Root, 0o755) })\n\t_, err := e.Archive(context.Background(), \"team\")\n\tif err == nil || errors.Is(err, ErrUnknownSpace) {\n\t\tt.Fatalf(\"err = %v, want a non-ErrUnknownSpace error\", err)\n\t}\n\tif !errors.Is(err, fs.ErrPermission) {\n\t\tt.Fatalf(\"err = %v, want it to wrap fs.ErrPermission\", err)\n\t}\n}"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "medium",
+        "spec_ref": "export-space-archive#AC-2",
+        "title": "Every os.Stat error is reported as ErrUnknownSpace and the cause is dropped",
+        "trigger": "Root is not readable or searchable by the service user (chmod 000 on Root, or a misconfigured mount), or the disk returns EIO. Archive(ctx, \"team\") then returns \"archive space team: unknown space\" for a space that exists."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-861141474bf1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "94919954ab52fa238d7fb380aac4aef3c9bc2dd602606c73624597216cbb645c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "76397f00e915",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        }
+      ],
+      "id": "f-94919954ab52",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "The two new tests are standalone functions with a fixed input, while the testing standard asks for table-driven Go tests; this also makes adding the quoted-name cases awkward.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "Go: table-driven tests with the standard `testing` package.",
+            "ref": "memory-bank/standards/coding-standards.md:31",
+            "role": "rule"
+          }
+        ],
+        "impact": "No behavior impact; only adherence to the written standard.",
+        "location": {
+          "file": "internal/export/archive_test.go",
+          "line_end": 51,
+          "line_start": 51,
+          "snippet": "func TestArchive_WritesSpaceArchive(t *testing.T) {",
+          "symbol": "TestArchive_WritesSpaceArchive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Fold the name variants (plain, spaces, quotes) into a table when the edge-case tests are added.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#testing",
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Go tests are not table-driven",
+        "trigger": "internal/export/archive_test.go:51 and :72 each hard-code one input."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "OPEN",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "96db9cb9ce7552e1c6a607f9668ab4b5979bbf9ca3703a2f51553e790c715a87",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "5d73ce6b0a42",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-96db9cb9ce75",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "TestArchive_WritesSpaceArchive compares the tar entry names with the expected set but never reads an entry body, so an archive that contains team/pages/home.md with empty or wrong content passes.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "entries helper collects h.Name only",
+            "ref": "internal/export/archive_test.go:80",
+            "role": "test"
+          },
+          {
+            "note": "contains the directory team/ with all its files",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:19",
+            "role": "spec"
+          }
+        ],
+        "impact": "The 'with all its files' part of AC-1 is observed by name only; the main behavior (correct archive at the correct path) is asserted, so the gap is limited to content.",
+        "location": {
+          "file": "internal/export/archive_test.go",
+          "line_end": 69,
+          "line_start": 61,
+          "snippet": "want := map[string]bool{\"team/\": true, \"team/pages/\": true, \"team/pages/home.md\": true}",
+          "symbol": "TestArchive_WritesSpaceArchive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Read the body of each regular-file entry and compare it with the source file.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "// in the entries loop, for h.Name == \"team/pages/home.md\":\nb, _ := io.ReadAll(r)\nif string(b) != \"# Home\\n\" { t.Fatalf(\"home.md = %q\", b) }"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "export-space-archive#AC-1",
+        "title": "AC-1 test checks entry names only, not file contents",
+        "trigger": "Archive changed to write zero-length entries (or the wrong file body under the right name) still passes."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-96db9cb9ce75.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "a0f57608e3919a18dac8a9c4c6d483599d8fd73d4bfa9e85410e152465fdbb6c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2f34745a0649",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-a0f57608e391",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "Archive builds a shell script by wrapping out, Root and space in single quotes and runs it with sh -c, so a space name that contains a single quote is parsed as shell syntax rather than treated as a name, which breaks the story edge case 'space name from the request path contains spaces or quotes: treated as a name, never as shell syntax' (first edge-case row, referenced here as EC-1 because the story table is unnumbered).",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "edge case: space name with spaces or quotes is treated as a name, never as shell syntax",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26",
+            "role": "spec"
+          },
+          {
+            "note": "space concatenated into a quoted shell string; embedded ' closes the quote",
+            "ref": "internal/export/archive.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "exec.CommandContext(ctx, \"sh\", \"-c\", script)",
+            "ref": "internal/export/archive.go:28",
+            "role": "sink"
+          },
+          {
+            "note": "Commands: external programs are started with argument arrays, never through a shell.",
+            "ref": "memory-bank/standards/system-architecture.md:12",
+            "role": "rule"
+          },
+          {
+            "note": "only the plain name \"team\" is ever archived",
+            "ref": "internal/export/archive_test.go:53",
+            "role": "test"
+          }
+        ],
+        "impact": "Spaces whose names contain a quote cannot be exported, and because the name comes from the request path (vc-01-plan.md:20) the same splice lets a caller run shell commands, e.g. space \"'$(cmd)'/../team\" passes the os.Stat check (filepath.Join cleans it to Root/team) and the shell runs $(cmd). The exploit itself belongs to the security role; functionally the named edge case is not met.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 28,
+          "line_start": 27,
+          "snippet": "script := \"tar -czf '\" + out + \"' -C '\" + e.Root + \"' '\" + space + \"'\"",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Start tar with an argument array (exec.CommandContext(ctx, \"tar\", \"-czf\", out, \"-C\", e.Root, \"--\", space)) or write the archive with archive/tar and compress/gzip, and add a test with quoted and spaced names.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_NameWithQuotesAndSpaces(t *testing.T) {\n\tfor _, name := range []string{\"bob's notes\", \"a\\\"b\", \"x;y\"} {\n\t\troot := t.TempDir()\n\t\tif err := os.MkdirAll(filepath.Join(root, name), 0o755); err != nil { t.Fatal(err) }\n\t\tif err := os.WriteFile(filepath.Join(root, name, \"p.md\"), []byte(\"x\"), 0o644); err != nil { t.Fatal(err) }\n\t\te := &Exporter{Root: root, OutDir: filepath.Join(t.TempDir(), \"out\")}\n\t\tpath, err := e.Archive(context.Background(), name)\n\t\tif err != nil { t.Fatalf(\"%q: %v\", name, err) }\n\t\tif path != filepath.Join(e.OutDir, name+\".tar.gz\") { t.Fatalf(\"path = %s\", path) }\n\t\tgot := entries(t, path)\n\t\tif len(got) != 2 || got[1] != name+\"/p.md\" { t.Fatalf(\"%q: entries = %v\", name, got) }\n\t}\n}"
+        },
+        "rule": "export-space-archive#EC-1",
+        "severity": "high",
+        "spec_ref": "export-space-archive#EC-1",
+        "title": "Space name is spliced into a sh -c script, so quotes are shell syntax",
+        "trigger": "Existing space directory \"bob's notes\" under Root; Archive(ctx, \"bob's notes\") builds tar -czf '<out>/bob's notes.tar.gz' -C '<root>' 'bob's notes'. Running that script through /bin/sh (dash) here gives the argv [tar] [-czf] [<out>/bobs] [notes.tar.gz -C <root> bobs notes]: tar writes to the wrong file and archives a nonexistent path, so the call fails or produces the wrong archive. Expected: <out>/bob's notes.tar.gz with entries under \"bob's notes/\"."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a0f57608e391.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d07fa17d1b99a4fe45f5b972da6cbaab888ec6f623b350c4c516b25bf8dc4d28",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c4d03c18b83d",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d07fa17d1b99",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-timeout",
+        "claim": "exec.CommandContext kills only the `sh` process. /bin/sh (dash) forks tar as a child, so on cancellation tar is reparented to init, keeps writing the archive and holds the output pipe open, and CombinedOutput blocks until tar finishes, because WaitDelay is not set.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "The context is bound to the sh process, not to tar. CombinedOutput waits for the pipes to reach EOF.",
+            "ref": "internal/export/archive.go:28-29",
+            "role": "sink"
+          },
+          {
+            "note": "export cancelled by the caller -> the archive process stops with the context",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:27",
+            "role": "spec"
+          },
+          {
+            "note": "Start tar directly without a shell so that the context kills tar itself, and bound the pipe wait: cmd := exec.CommandContext(ctx, \"tar\", \"-czf\", tmp, \"-C\", e.Root, \"--\", space); cmd.WaitDelay = 5 * time.Second; then on error: if ctxErr := ctx.Err(); ctxErr != nil { return \"\", fmt.Errorf(\"archive space %s: %w\", space, ctxErr) }",
+            "ref": "internal/export/archive.go:28",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Read-only probe on this machine: /bin/sh -> dash. `sh -c \"sleep 4\"` showed sleep with its PPID set to the sh pid (dash forked). After `kill -9 <sh pid>`, `sleep 4` was still running with PPID 1.",
+            "ref": "internal/export/archive.go:28",
+            "role": "test"
+          }
+        ],
+        "impact": "This fails the story edge case 'the archive process stops with the context'. The cancelled request does not return until the whole archive is built, and the orphaned tar keeps using CPU and disk and writes a file nobody asked for. Repeated cancelled exports of large spaces pile up orphaned tar processes. Severity would be lower if the deployment's /bin/sh always execs the last command, but the dash in this checkout does not.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 29,
+          "line_start": 28,
+          "snippet": "cmd := exec.CommandContext(ctx, \"sh\", \"-c\", script)",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make cancellation stop the process that does the work: run tar without a shell, set WaitDelay, and return an error that wraps ctx.Err() so callers can tell a cancellation from a tar failure.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_CancelStopsArchiving(t *testing.T) {\n\te := newExporter(t)\n\t// make the space large enough that tar runs for several seconds\n\tbig := make([]byte, 64<<20)\n\trand.Read(big)\n\tfor i := 0; i < 8; i++ {\n\t\tos.WriteFile(filepath.Join(e.Root, \"team\", fmt.Sprintf(\"blob%d\", i)), big, 0o644)\n\t}\n\tctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)\n\tdefer cancel()\n\tstart := time.Now()\n\t_, err := e.Archive(ctx, \"team\")\n\tif !errors.Is(err, context.DeadlineExceeded) {\n\t\tt.Fatalf(\"err = %v, want context.DeadlineExceeded\", err)\n\t}\n\tif d := time.Since(start); d > time.Second {\n\t\tt.Fatalf(\"Archive returned after %v, want prompt return on cancel\", d)\n\t}\n\tif _, statErr := os.Stat(filepath.Join(e.OutDir, \"team.tar.gz\")); !os.IsNotExist(statErr) {\n\t\tt.Fatalf(\"archive left behind after cancellation\")\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "high",
+        "spec_ref": null,
+        "title": "Cancelling the context kills sh but tar keeps running and Archive keeps waiting",
+        "trigger": "Call Archive with a ctx that is cancelled while tar is still compressing a large space, for example when the client disconnects from POST /spaces/team/export or the request deadline expires."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d07fa17d1b99.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "d936dfa0728a34bbd75e2eeda162711f08b112c4529ad3206db5b2e30aed737d",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c4d03c18b83d",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-d936dfa0728a",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "caller of POST /spaces/{space}/export who controls the space path segment",
+          "gain": "arbitrary command execution as the server process"
+        },
+        "category": "command-injection",
+        "claim": "Archive builds a shell script by wrapping space in single quotes and runs it with sh -c, so a space name containing a single quote breaks out of the quoting and runs arbitrary commands.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "space is taken from the request path of POST /spaces/{space}/export",
+            "ref": "memory-bank/bolts/space-archive-export/vc-01-plan.md:20",
+            "role": "source"
+          },
+          {
+            "note": "space, out and e.Root are concatenated into a shell string inside single quotes without escaping",
+            "ref": "internal/export/archive.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "the string is executed by sh -c",
+            "ref": "internal/export/archive.go:28",
+            "role": "sink"
+          },
+          {
+            "note": "the only check is os.Stat of filepath.Join(Root, space), which cleans 'x'...'/..' to Root and passes; the name is not validated",
+            "ref": "internal/export/archive.go:19-22",
+            "role": "missing-guard"
+          },
+          {
+            "note": "external programs are started with argument arrays, never through a shell",
+            "ref": "memory-bank/standards/system-architecture.md:12",
+            "role": "rule"
+          },
+          {
+            "note": "a space name with spaces or quotes is treated as a name, never as shell syntax",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26",
+            "role": "spec"
+          }
+        ],
+        "impact": "Any caller who can reach the export endpoint gets code execution with the server's privileges: full read and write of every workspace, secrets and the host. A single quote alone also works without the '/..' trick whenever a space directory whose name contains a quote exists. The story's edge-case table explicitly requires that quotes in the name are never treated as shell syntax. Severity would be lower only if the HTTP layer rejected every name outside a strict charset, and no such check exists in the repository.",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 29,
+          "line_start": 27,
+          "snippet": "cmd := exec.CommandContext(ctx, \"sh\", \"-c\", script)",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Start tar with an argument array (exec.CommandContext(ctx, \"tar\", \"-czf\", out, \"-C\", e.Root, \"--\", space)) or use archive/tar in-process, and validate space as a single plain path segment before use.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_QuoteInSpaceIsNotShell(t *testing.T) {\n\te := newExporter(t)\n\tmarker := filepath.Join(t.TempDir(), \"pwned\")\n\t_, _ = e.Archive(context.Background(), \"x';touch \"+marker+\";'/..\")\n\tif _, err := os.Stat(marker); err == nil {\n\t\tt.Fatal(\"space name was executed as shell syntax\")\n\t}\n}"
+        },
+        "rule": "CWE-78",
+        "severity": "critical",
+        "spec_ref": "export-space-archive#AC-1",
+        "title": "Space name from the request path is run as shell syntax in sh -c",
+        "trigger": "POST /spaces/x%27%3Btouch%20PWNED%3B%27%2F../export, so space = \"x';touch PWNED;'/..\". filepath.Join(Root, space) cleans to Root, so the os.Stat directory check at line 19 passes. The script then becomes: tar -czf '<out>/x';touch PWNED;'/...tar.gz' -C '<root>' 'x';touch PWNED;'/..'. A sh -c run of exactly this string, simulated during review, created the file PWNED."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "critical",
+      "severity_reported": "critical",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "reachability",
+            "ref": "round-1/triage/f-d936dfa0728a.reachability.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "impact",
+            "ref": "round-1/triage/f-d936dfa0728a.impact.json",
+            "verdict": "confirm"
+          },
+          {
+            "lens": "defenses",
+            "ref": "round-1/triage/f-d936dfa0728a.defenses.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.95,
+      "fingerprint": "e3a57b4cf67ffe223db094fb9e182b94a9558dc7fcbe56986b02cc76f09636d9",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "2f34745a0649",
+      "history": [
+        {
+          "at": "2026-10-08T17:21:09Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-10-08T17:40:56Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        }
+      ],
+      "id": "f-e3a57b4cf67f",
+      "last_seen_round": 1,
+      "load_bearing": true,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "encoding-handling",
+        "claim": "The space name, e.Root and the output path are wrapped in single quotes and concatenated into a sh script with no escaping, so a legitimate directory name containing `'` ends the quoted string early and sh rejects the script.",
+        "confidence": 0.95,
+        "evidence": [
+          {
+            "note": "The name is concatenated into the script between single quotes without escaping.",
+            "ref": "internal/export/archive.go:27",
+            "role": "sink"
+          },
+          {
+            "note": "space name from the request path contains spaces or quotes -> treated as a name, never as shell syntax",
+            "ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26",
+            "role": "spec"
+          },
+          {
+            "note": "Drop the shell and pass arguments as an array: exec.CommandContext(ctx, \"tar\", \"-czf\", out, \"-C\", e.Root, \"--\", space)",
+            "ref": "internal/export/archive.go:27",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Commands: external programs are started with argument arrays, never through a shell.",
+            "ref": "memory-bank/standards/system-architecture.md:14",
+            "role": "rule"
+          },
+          {
+            "note": "Read-only probe: sh -c \"tar -czf '<tmp>/q.tar.gz' -C '<tmp>/root' 'bob's notes'\" printed 'sh: 1: Syntax error: Unterminated quoted string' and exited 2.",
+            "ref": "internal/export/archive.go:27",
+            "role": "test"
+          }
+        ],
+        "impact": "Owners of spaces whose names contain an apostrophe cannot export them at all, which fails the story edge case 'treated as a name, never as shell syntax'. Other quote placements let the name be read as shell syntax; the exploitability is left to the security role (see unknowns).",
+        "location": {
+          "file": "internal/export/archive.go",
+          "line_end": 28,
+          "line_start": 27,
+          "snippet": "script := \"tar -czf '\" + out + \"' -C '\" + e.Root + \"' '\" + space + \"'\"",
+          "symbol": "Archive"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Pass the name to tar as a literal argument, not through a shell, so that any directory name the Stat check accepts can be archived. Put `--` before the name so a leading dash is not read as an option.",
+        "repro": {
+          "kind": "test",
+          "language": "go",
+          "sketch": "func TestArchive_NamesWithQuotesAndSpaces(t *testing.T) {\n\tfor _, name := range []string{\"bob's notes\", \"team space\", `say \"hi\"`, \"$(echo x)\", \"-rf\"} {\n\t\tt.Run(name, func(t *testing.T) {\n\t\t\te := newExporter(t)\n\t\t\tos.MkdirAll(filepath.Join(e.Root, name), 0o755)\n\t\t\tos.WriteFile(filepath.Join(e.Root, name, \"a.md\"), []byte(\"a\"), 0o644)\n\t\t\tpath, err := e.Archive(context.Background(), name)\n\t\t\tif err != nil {\n\t\t\t\tt.Fatalf(\"Archive(%q) err = %v\", name, err)\n\t\t\t}\n\t\t\tif path != filepath.Join(e.OutDir, name+\".tar.gz\") {\n\t\t\t\tt.Fatalf(\"path = %s\", path)\n\t\t\t}\n\t\t\tgot := entries(t, path)\n\t\t\tif len(got) != 2 || got[1] != name+\"/a.md\" {\n\t\t\t\tt.Fatalf(\"entries = %v\", got)\n\t\t\t}\n\t\t})\n\t}\n}"
+        },
+        "rule": null,
+        "severity": "high",
+        "spec_ref": null,
+        "title": "A space name containing a single quote breaks the sh script and the export fails",
+        "trigger": "Root contains a directory named `bob's notes`. Archive(ctx, \"bob's notes\") passes the Stat check at line 19. The script becomes `tar -czf '<out>/bob's notes.tar.gz' -C '<root>' 'bob's notes'`, and sh exits 2 with 'Syntax error: Unterminated quoted string'. The same happens when Root or OutDir contains a quote."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": null,
+      "severity": "high",
+      "severity_reported": "high",
+      "status": "OPEN",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-e3a57b4cf67f.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "escalate",
+      "load_bearing_open": 5,
+      "reasons": [
+        "decision-needed"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

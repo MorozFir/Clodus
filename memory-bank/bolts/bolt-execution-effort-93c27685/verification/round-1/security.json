@@ -1,0 +1,59 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "bolt-execution-effort-93c27685",
+  "round": 1,
+  "role": "security",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "072a9085e61c6d9152450363b1730328a14c85cc",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/models/resolve/resolve.ts",
+      "verdict": "no-sink",
+      "note": "listedEfforts reads project.clients.<client>.models.<id>.effort (untrusted repository config) behind Object.hasOwn on both keys, so no prototype lookup; list entries are enum-checked by validateProvenance (config/profiles.ts:183) and model ids by MODEL_ID_PATTERN, so the resolved effort and the note text stay on fixed alphabets. client_effort still comes from mapEffort on an enum key and may now be null; run/start.ts:448 handles null and runs checkLaunchValue on non-null values before launch."
+    },
+    {
+      "file": "integrations/specsmd/src/models/config/profiles.ts",
+      "verdict": "no-sink",
+      "note": "pure refactor: nearestEffort splits out the selection over an explicit enum list; nearestSupportedEffort keeps its Object.hasOwn filter over EFFORTS."
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/doctor.ts",
+      "verdict": "no-sink",
+      "note": "layer row adds an effort replacement note built from enum efforts and a catalogue client id checked by chooseClient (Object.hasOwn); the table shows only notes with the fixed 'effort: ' prefix; stdout text only."
+    },
+    {
+      "file": "integrations/specsmd/src/models/catalog/coverage.ts",
+      "verdict": "no-sink",
+      "note": "dev-time consistency check; the new exempt option only filters catalogue keys; no production caller (grep of integrations/specsmd/src found only the module and tests)."
+    },
+    {
+      "file": "integrations/specsmd/src/models/catalog/types.ts",
+      "verdict": "no-sink",
+      "note": "type field addition only."
+    },
+    {
+      "file": "integrations/specsmd/src/models/catalog/coverage.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests."
+    },
+    {
+      "file": "integrations/specsmd/src/models/catalog/orphan-exemption.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests."
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/effort-per-model-cli.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests."
+    },
+    {
+      "file": "integrations/specsmd/src/models/resolve/effort-per-model.test.ts",
+      "verdict": "no-sink",
+      "note": "test file; exclusion for tests."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-bash-rules-87d7fac1",
+  "round": 1,
+  "finding": "f-e96973c0eb0f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1000-1009",
+      "note": "GUARDED_SUBS lists commit, merge, rebase, reset, cherry-pick, revert, am, pull; fetch is absent"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1138-1141",
+      "note": "checkProtected returns null for any sub that is not guarded, branch or push, so `git fetch origin +feature/x:dev` gets no protected-branch check"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:1095-1127",
+      "note": "destination-based refspec check exists only for push (checkPush); no equivalent is applied to fetch refspecs"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/protected-branch-guard.md:16-18",
+      "note": "story asks the guard to block writes to main and dev so they change only through MR/PR"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a fetch refspec whose destination is a local protected branch reaches any protected-branch check. checkProtected exits at git-rules.ts:1139-1141 for fetch because it is not in GUARDED_SUBS (1000-1009), and only push gets a destination check (1095-1127), so `git fetch origin +feature/x:dev` is allowed and writes the local dev ref. FR-16 enumerates commit, merge, rebase, reset and push only, but the story goal is blocking writes to main and dev, so this is a real but narrow gap and the reported low severity fits."
+}

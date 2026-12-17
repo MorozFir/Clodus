@@ -1,0 +1,49 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 1,
+  "finding": "f-55173059d724",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:77-82",
+      "note": "source.terminal is taken from the worker-written body field terminal before the Orca from_handle"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/fields.ts:53-69",
+      "note": "options and recommendation are only checked for empty, duplicate and membership; shell metacharacters pass"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/answer.ts:97-109",
+      "note": "a coordinator answer is allowed when the rule table permits the kind and the option equals the worker-chosen recommendation"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/rules.ts:50-51",
+      "note": "procedural is coordinator-decidable at assisted and autonomous levels"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:310-331",
+      "note": "without question.asker_handle the wake goes to the body-supplied terminal with --enter"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:266-268",
+      "note": "any terminal wait error other than timeout counts as idle, so the send is not gated on a confirmed agent-idle state"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:234-239",
+      "note": "wake line embeds the option verbatim after escapeControl"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/context.ts:77-79",
+      "note": "escapeControl only replaces control and bidi characters; ';', '|' and '#' are kept"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/orca-permissions.md:86-88",
+      "note": "worker profile runs dontAsk and allows Bash(orca orchestration:*) but not orca terminal send, so the wake is a capability the worker does not have itself"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The impact turns on whether, once the reply returns no asker_handle, the coordinator's wake can submit attacker-chosen text into a terminal the worker names. The worker-written body field terminal becomes source.terminal (orca-import.ts:80-82), the worker-chosen recommendation passes field validation unrestricted and is taken verbatim by a coordinator answer for procedural questions (fields.ts:53-69, answer.ts:101-109, rules.ts:50-51), and bridge-orca.ts:310-331 sends wakeLine with --enter, where escapeControl keeps ';' and '|' so a plain shell runs the trailing command and an agent TUI receives it as user input. Since the worker's dontAsk profile allows only orca orchestration commands, this is a real escalation to code execution or prompt injection in another terminal, and high fits because it needs a steered worker and the Orca reply shape rather than no preconditions."
+}

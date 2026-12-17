@@ -1,0 +1,129 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "settings-overlay-loader-c6e56de3",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "a0b474ffd3f52bff4f88f3a4007420596cbec420",
+  "reviewed_tree": "857b6de0ac21f10ed26945e7791cca756ded8ec7",
+  "coverage": [
+    { "file": "integrations/specsmd/src/shared/settings-overlay.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/run/execution-config.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/autonomy/level.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/autonomy/set-level.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/shared/settings-overlay.test.ts", "verdict": "reviewed", "note": "oracle quality of every mapped test checked" }
+  ],
+  "ac_verdicts": [
+    {
+      "ref": "local-overlay-loader#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/shared/settings-overlay.ts:111",
+        "integrations/specsmd/src/git/config/config.ts:853",
+        "integrations/specsmd/src/run/execution-config.ts:293",
+        "integrations/specsmd/src/autonomy/level.ts:282",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:268",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:438",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:456",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:485",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:511"
+      ]
+    },
+    {
+      "ref": "local-overlay-loader#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/shared/settings-overlay.ts:130",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:394"
+      ]
+    },
+    {
+      "ref": "local-overlay-loader#AC-3",
+      "verdict": "not_compliant",
+      "evidence": [
+        "integrations/specsmd/src/autonomy/level.ts:284",
+        "integrations/specsmd/src/run/questions/notify.ts:49",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:618"
+      ]
+    },
+    {
+      "ref": "key-classification#AC-1",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/shared/settings-overlay.ts:38",
+        "integrations/specsmd/src/git/config/config.ts:639",
+        "integrations/specsmd/src/run/execution-config.ts:175",
+        "integrations/specsmd/src/autonomy/level.ts:32",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:355",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:361"
+      ]
+    },
+    {
+      "ref": "key-classification#AC-2",
+      "verdict": "compliant",
+      "evidence": [
+        "integrations/specsmd/src/shared/settings-overlay.ts:192",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:752",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:773",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:805"
+      ]
+    },
+    {
+      "ref": "key-classification#AC-3",
+      "verdict": "needs_human_verification",
+      "evidence": [
+        "integrations/specsmd/src/shared/settings-overlay.ts:212",
+        "integrations/specsmd/src/shared/settings-overlay.test.ts:885",
+        "memory-bank/bolts/settings-overlay-loader-c6e56de3/vc-01-plan.md:83"
+      ]
+    }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "local-overlay-loader#AC-3",
+      "title": "Invalid value in a personal notify block is reported against autonomy.yaml",
+      "claim": "An invalid key or value inside the `notify` block of `memory-bank/autonomy.local.yaml` passes the overlay loader, which only checks that the merged `notify` is a mapping, and is then reported by `readNotifySettings` with the project path `memory-bank/autonomy.yaml` instead of the personal file path.",
+      "trigger": "Valid `memory-bank/autonomy.yaml` with `default_level: supervised` and `memory-bank/autonomy.local.yaml` containing `notify:\\n  enabled: \"yes\"\\n` (or `notify:\\n  bogus: 1\\n`, or an invalid `command`); `readNotifySettings(root)` throws `memory-bank/autonomy.yaml: key notify.enabled: must be true or false` (exit 5); expected the message to name `memory-bank/autonomy.local.yaml`.",
+      "impact": "The developer is pointed to the committed project file, which is valid, while the defect is in the untracked personal file; `notify` is the only non-schema key a personal autonomy file may hold, so this is the main invalid-file case for that file. Exit code 5 is correct. The implementation notes list this as a follow-up accepted by the coordinator, but no developer decision in vc-01-plan.md defers it; if the bolt owner defers it explicitly, the severity drops to an accepted gap. The AC-3 test exercises the autonomy row only through `resolveProjectLevel`, which never validates the notify contents, so the gap is unobserved.",
+      "location": {
+        "file": "integrations/specsmd/src/autonomy/level.ts",
+        "line_start": 283,
+        "line_end": 286,
+        "symbol": "readProjectLayers",
+        "snippet": "if (notify === null || typeof notify !== \"object\" || Array.isArray(notify)) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/autonomy/level.ts:283-286", "role": "missing-guard", "note": "only the mapping shape of the merged notify block is checked against the personal file" },
+        { "ref": "integrations/specsmd/src/run/questions/notify.ts:48-49", "role": "sink", "note": "every notify error is built with PROJECT_FILE" },
+        { "ref": "integrations/specsmd/src/run/questions/notify.ts:97-113", "role": "sink", "note": "unknown key, enabled and repeat_after_s checks that fire on personal values" },
+        { "ref": "integrations/specsmd/src/autonomy/level.ts:358-364", "role": "missing-guard", "note": "project validation does not check notify contents either, so the personal values reach notify.ts unchecked" },
+        { "ref": "integrations/specsmd/src/shared/settings-overlay.test.ts:190", "role": "test", "note": "autonomy loader of the AC-3 test table is resolveProjectLevel" },
+        { "ref": "memory-bank/bolts/settings-overlay-loader-c6e56de3/vc-03-implementation-notes.md:61-62", "role": "spec", "note": "implementer acknowledges the gap as a follow-up" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "local-overlay-loader#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"autonomy file: an invalid value in a personal notify block names the personal file\", async () => {\n  for (const text of [\"notify:\\n  enabled: \\\"yes\\\"\\n\", \"notify:\\n  bogus: 1\\n\", \"notify:\\n  repeat_after_s: -1\\n\"]) {\n    const root = makeRoot({\n      \"memory-bank/autonomy.yaml\": \"schema: aidlc-autonomy/v1\\ndefault_level: supervised\\n\",\n      \"memory-bank/autonomy.local.yaml\": text,\n    });\n    const error = await refusalOf(() => readNotifySettings(root));\n    expect(error.exitCode).toBe(5);\n    expect(error.message).toContain(\"memory-bank/autonomy.local.yaml\");\n    expect((error as AutonomyConfigError).file).toBe(\"memory-bank/autonomy.local.yaml\");\n  }\n});"
+      },
+      "recommendation": "Make errors caused by personal notify values name `memory-bank/autonomy.local.yaml`, for example by validating the personal notify block in the overlay step against the personal file, or by carrying the source file of the merged notify block into the notify reader; add the notify reader to the AC-3 case table.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Are `memory-bank/git.local.yaml`, `execution.local.yaml` and `autonomy.local.yaml` excluded from version control?",
+      "why_unresolved": ".gitignore lists only `memory-bank/model-selection.local.yaml` (line 10); no criterion of this bolt names the ignore entries and the notes defer the question, so it may belong to the installer unit."
+    },
+    {
+      "question": "Should `loadExecutionLimits` report a limit set by `execution.local.yaml` with source `file` and `file: memory-bank/execution.yaml`?",
+      "why_unresolved": "integrations/specsmd/src/run/scheduler/limits.ts:56-65 (unchanged) labels every given key with the project file; whether the label is shown to users was not traced."
+    }
+  ]
+}

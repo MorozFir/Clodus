@@ -1,0 +1,275 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "model-resolution-discovery",
+  "round": 2,
+  "role": "security",
+  "base_commit": "1929d062de054e69da2d997db744ad3fae914a44",
+  "reviewed_tree": "046e54d05357d1ad291491bd86c922d6ade40e68",
+  "coverage": [
+    {
+      "file": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files); titles and comments scanned, no instruction-like text"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/discover.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files); titles and comments scanned, no instruction-like text"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/discover.ts",
+      "verdict": "no-sink",
+      "note": "CLI flags are trusted (precedent G3); --available ids are rejected when empty, off-pattern or reserved (discover.ts:76-90) before any read or run; output lines carry only pattern-validated ids, enum sources, fixed probe values and the root-relative file path"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/doctor.ts",
+      "verdict": "candidate",
+      "note": "warnings from discoveryWarnings are written raw to stderr (doctor.ts:257) and stdout (doctor.ts:265); the reported terminal-escape-injection finding is located at its source in staleness.ts. Bolt directory names were already printed unfiltered before this bolt (doctor.ts:149-154, predates_change)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/main.ts",
+      "verdict": "no-sink",
+      "note": "registration of discover only; no hook table or allowlist keys on aidlc-models subcommands (src/hook/path-rules.ts guards only the verification dir and locked tests; review roles cannot run aidlc-models), and memory-bank/model-selection*.yaml is writable by the same principals without the command, so the writing subcommand widens no grant"
+    },
+    {
+      "file": "integrations/specsmd/src/models/cli/resolve.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/candidates.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/candidates.ts",
+      "verdict": "candidate",
+      "note": "candidate examined, not reported: list_command from the repository catalogue reaches exec (candidates.ts:339) without a program allowlist; argument array, shell false, 20 s timeout, default 64 MiB output cap. The launcher runs the dist of the same work tree, so no boundary is crossed today (question kept in unknowns). Listed ids are pattern-checked (candidates.ts:260-262) and list error text passes printable() (candidates.ts:275); exclusion log-spoofing covers the echoed command text"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/discover.ts",
+      "verdict": "candidate",
+      "note": "candidate examined, not reported: same catalogue-command question as candidates.ts. Reserved ids are now rejected (discover.ts:95-103, called at 157) before the probe (discover.ts:199-204). In personal mode ids of the committed project file (discover.ts:107-128, loader-validated) reach the probe argv; the leading '-' question stays in unknowns (exclusion missing-hardening). Client key checked with Object.hasOwn against the catalogue; write targets are fixed paths under the root"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/probe.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/probe.ts",
+      "verdict": "candidate",
+      "note": "candidate examined, not reported: the id replaces {model} inside one element (probe.ts:18-20), shell false; output is discarded on every path and spawn failures map to fixed reasons (probe.ts:55-58), so no output text reaches results, files or stdout; leading '-' ids are in unknowns (exclusion missing-hardening)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/round1-findings.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/staleness.test.ts",
+      "verdict": "no-sink",
+      "note": "test-only file (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/staleness.ts",
+      "verdict": "candidate",
+      "note": "reported terminal-escape-injection: since D20 the client field of a repository run record is echoed unvalidated (staleness.ts:130 -> 226 -> 231) while the model field is pattern-checked (staleness.ts:126); exclusion log-spoofing considered and judged not to fit fully (see finding impact). Symlinked bolt dirs skipped by Dirent.isDirectory, symlinked files by lstat, 8 MiB per-file cap checked before readFile"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/test-helpers.ts",
+      "verdict": "no-sink",
+      "note": "test helper (exclusion test-only-files); imported only by tests, no production import"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/types.ts",
+      "verdict": "no-sink",
+      "note": "type declarations only"
+    },
+    {
+      "file": "integrations/specsmd/src/models/discover/write.ts",
+      "verdict": "no-sink",
+      "note": "fixed target paths; symbolic link at the target refused (write.ts:35); writeAtomic opens the temp file with wx and rename replaces a racing link instead of following it; spliced text is re-parsed and validated before the write (write.ts:170-186). New lock memory-bank/.lock (write.ts:212, 261) is distinct from verification/.lock used by gate and hooks (hook/state-update.ts:24-25), so it cannot stall or bypass the loop state lock. A symlinked memory-bank directory in a cloned repository would redirect the fixed-name write, but the repository author already controls the executed dist (same trust question as unknowns)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/base/.specsmd/aidlc/model-catalog.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files); copied into temporary roots by tests only"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/base/memory-bank/model-selection.local.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/base/memory-bank/model-selection.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/candidates/tiered-for-list.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/candidates/valid.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files); doc URLs use example.invalid"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/candidates/with-failing.yaml",
+      "verdict": "no-sink",
+      "note": "test fixture (exclusion test-only-files)"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/scripts/fake-client.mjs",
+      "verdict": "no-sink",
+      "note": "test script (exclusion test-only-files); writes only to the log path from FAKE_CLIENT_LOG set by tests"
+    },
+    {
+      "file": "integrations/specsmd/testdata/models/discover/scripts/fake-list.mjs",
+      "verdict": "no-sink",
+      "note": "test script (exclusion test-only-files); writes only to the log path from FAKE_LIST_LOG set by tests"
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {
+      "id": "f-0e66bc094d75",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/discover.ts:76-78 rejects an --available value with no ids (exit 5) before loadLayers"
+    },
+    {
+      "id": "f-252524aad60c",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/staleness.ts:191-204 and 227 skip a record whose ts is not later than discovered_at of its client"
+    },
+    {
+      "id": "f-2ae9d9e3cb0a",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/discover.ts:95-103 (called at 157) rejects FORBIDDEN_KEYS ids before the probe at discover.ts:204; write.ts:327 builds models with Object.fromEntries"
+    },
+    {
+      "id": "f-5dabfcca150c",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/staleness.ts:44-47, 57-58, 62-65 and 111-113 emit 'run records <path> skipped: <reason>' for unreadable or oversized files"
+    },
+    {
+      "id": "f-65644ce58576",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts:297-320 covers '_', '/' and leading '.', ':', '@' with examples and a full-pattern property; the original generator at discover.test.ts:703 is unchanged"
+    },
+    {
+      "id": "f-8d9dc187a28a",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/probe.ts:55-58 maps only spawn ENOENT to not-installed, other spawn errors to spawn-error"
+    },
+    {
+      "id": "f-b5e4bf60a8f1",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/write.ts:72-79 seeds an empty or comment-only document with the schema key instead of throwing"
+    },
+    {
+      "id": "f-c98c21b300a4",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/cli/discover-round1-findings.test.ts:267-280 property varies probe stdout/stderr text and exit code and checks results, files and command output"
+    },
+    {
+      "id": "f-d724d62b5bfc",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/staleness.ts:225-232 reports records of every client, attributing client-less records to the doctor client"
+    },
+    {
+      "id": "f-d771cfc5ecff",
+      "state": "resolved",
+      "evidence": "integrations/specsmd/src/models/discover/write.ts:212 and 261 run both read-modify-write cycles under withLock of the target directory"
+    }
+  ],
+  "findings": [
+    {
+      "category": "terminal-escape-injection",
+      "rule": "CWE-150",
+      "title": "Run record client string reaches doctor output without validation",
+      "claim": "Since D20, discoveryWarnings prints the client field of a repository run record verbatim in the doctor warning while only the model field is checked against MODEL_ID_PATTERN, so control characters and arbitrary text from a committed model-runs.jsonl reach the developer's terminal on stderr and stdout.",
+      "trigger": "A cloned repository commits memory-bank/bolts/x/model-runs.jsonl with the line {\"outcome\":\"failed\",\"failure\":\"unknown-model\",\"model\":\"model-a\",\"client\":\"c\\u001b[1A\\u001b[2K\\u001b]0;t\\u0007\"}. The developer runs `aidlc-models doctor` in text mode. staleness.ts:130 keeps the string as any string, staleness.ts:226 makes it the owner, staleness.ts:231 embeds it in the warning, and doctor.ts:257 and doctor.ts:265 write it raw to stderr and stdout, where the terminal interprets the ESC sequences (cursor moves and line erase that hide or forge earlier warnings, window title, OSC 8 links, OSC 52 clipboard writes on terminals that allow them). Expected: like the model at staleness.ts:126, a client that is not a well-formed client id is not echoed (record skipped or attributed to the doctor client).",
+      "impact": "The author of a cloned repository, or any session or teammate that can commit a run record, can hide or forge doctor warnings and send control sequences to the developer's terminal. Low: no code execution, warnings never change the doctor exit code, and bolt directory names were already printed unfiltered before this bolt (doctor.ts:149-154). Exclusion log-spoofing might apply because the warning also goes through logger.warn; it does not fit fully because the same text is the CLI result on stdout and the plan declares run records untrusted and promises validation before stdout (vc-01-plan.md:222-224), which held in round 1 (record client used for filtering only) and was lost with the D20 change. Higher if doctor output is fed to an agent session (planned model-setup skill), where the free text sits inside a tool-authored warning; lower if run records are only ever written by the repository's own executors.",
+      "location": {
+        "file": "integrations/specsmd/src/models/discover/staleness.ts",
+        "line_start": 231,
+        "line_end": 231,
+        "symbol": "discoveryWarnings",
+        "snippet": "`model ${item.model} (client ${owner}): launch failed with an unknown model; run model discovery (model-setup)`,"
+      },
+      "evidence": [
+        {
+          "ref": "integrations/specsmd/src/models/discover/staleness.ts:129-130",
+          "role": "source",
+          "note": "client is taken from the repository JSON record when it is any string"
+        },
+        {
+          "ref": "integrations/specsmd/src/models/discover/staleness.ts:126",
+          "role": "missing-guard",
+          "note": "only the model field is checked against MODEL_ID_PATTERN; the sibling client field reaching the same line has no equivalent check"
+        },
+        {
+          "ref": "integrations/specsmd/src/models/discover/staleness.ts:226",
+          "role": "source",
+          "note": "the record client becomes the owner shown in the warning (D20 change in ac2feb4; before it the line used the doctor client)"
+        },
+        {
+          "ref": "integrations/specsmd/src/models/discover/staleness.ts:231",
+          "role": "sink",
+          "note": "owner interpolated into the warning text"
+        },
+        {
+          "ref": "integrations/specsmd/src/models/cli/doctor.ts:255-258",
+          "role": "sink",
+          "note": "every warning written raw to stderr through logger.warn in text mode"
+        },
+        {
+          "ref": "integrations/specsmd/src/models/cli/doctor.ts:262-265",
+          "role": "sink",
+          "note": "the same warnings written raw to stdout as the command text"
+        },
+        {
+          "ref": "memory-bank/bolts/model-resolution-discovery/vc-01-plan.md:222-224",
+          "role": "spec",
+          "note": "run records are untrusted; ids from every source are validated before they reach an argument array, a file or stdout"
+        }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "discovery-staleness-check#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"run record client with control characters is not echoed\", async () => {\n  const root = makeTempDir(\"aidlc-models-esc-\");\n  runFile(root, \"memory-bank/bolts/alpha/model-runs.jsonl\", [\n    JSON.stringify({ outcome: \"failed\", failure: \"unknown-model\", model: \"model-a\", client: \"c\\u001b]0;x\\u0007\" }),\n  ]);\n  const warnings = await discoveryWarnings({\n    root,\n    project: projectWith({ \"client-a\": \"2026-10-01T00:00:00Z\" }),\n    client: \"client-a\",\n    now: NOW,\n  });\n  expect(warnings.join(\"\\n\")).not.toMatch(/[\\u0000-\\u001f\\u007f]/);\n});"
+      },
+      "recommendation": "Echo the record client only when it is a well-formed client id (for example a catalogue client key or a strict id pattern), otherwise skip the record or attribute it to the doctor client, matching the treatment of the model field; apply the same control-character filter as candidates.ts:31-35 to repository-derived path segments of skippedNote (staleness.ts:33).",
+      "needs_decision": false,
+      "attack": {
+        "attacker": "author of a cloned repository, or anyone who can commit a run record under memory-bank/bolts or memory-bank/intents",
+        "gain": "terminal control sequences and forged or hidden warning text in the developer's aidlc-models doctor output"
+      }
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Is model-catalog.yaml ever loaded by an aidlc-models build other than the repository's own (globally linked bin, or the toolkit installed into another project with its own .specsmd/aidlc/model-catalog.yaml)? If so, list_command (discover.ts:145 -> candidates.ts:339) and probe_command (probe.ts:36) of that repository run as the developer with the inherited environment and without a program allowlist, and the shipped claude probe runs `claude -p` with cwd set to that root, which loads that root's project settings and CLAUDE.md. That would be an untrusted-repo-config (CWE-829) finding at medium severity.",
+      "why_unresolved": "The only entry point, integrations/specsmd/bin/aidlc-models, runs the dist of the work tree containing $PWD, and integrations/specsmd/package.json is private, so today the catalogue author already controls the executed CLI code. The installation model for other projects is not described in the repository."
+    },
+    {
+      "question": "Can a candidate id starting with '-' (accepted by MODEL_ID_PATTERN, config/check.ts:10) be read as an option by a client? In personal mode the ids can come from the committed project file (discover.ts:107-128) and go to the probe argv as the separate value after '--model' (claude) or '-m' (codex).",
+      "why_unresolved": "The client argument parsers are outside the repository. Commander consumes the next element as a required option value and clap rejects a hyphen value by default, but neither client was run here."
+    },
+    {
+      "question": "Should the client effort strings of a candidate file (any non-empty string, candidates.ts:120) be pattern-checked before discovery writes them into the committed project file? resolve returns them as client_effort.",
+      "why_unresolved": "In the reviewed tree client_effort is only printed (cli/resolve.ts:83) and frozen (resolve/freeze.ts:265); no subprocess argv uses it yet, so no sink is reachable in this bolt."
+    },
+    {
+      "question": "Will doctor output be consumed by an agent session (the model-setup skill named in the warnings)? Then repository-controlled text from run records inside doctor warnings would also be a prompt-injection path and the reported finding would rise above low.",
+      "why_unresolved": "The model-setup skill does not exist in the reviewed tree (no reference under .claude/ or .specsmd/), so the consumer of doctor output is not known."
+    }
+  ]
+}

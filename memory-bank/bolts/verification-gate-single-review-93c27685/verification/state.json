@@ -1,0 +1,979 @@
+{
+  "abort": null,
+  "attempts": {
+    "green-0": 1
+  },
+  "base_commit": "2579bec5e537693958708917c384f7549287cc7f",
+  "bolt": "verification-gate-single-review-93c27685",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "coordinator (review after bolt end)",
+      "at": "2026-10-30T16:59:38Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "rule": "autonomous.checkpoint"
+    },
+    "report": {
+      "approved_by": "coordinator (checkpoint, autonomous)",
+      "at": "2026-11-02T01:05:50Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "rule": "autonomous.checkpoint"
+    },
+    "tests": {
+      "approved_by": "coordinator (review after bolt end)",
+      "at": "2026-10-30T17:23:01Z",
+      "decided_by": "coordinator",
+      "level": "autonomous",
+      "rule": "autonomous.checkpoint"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_extra_rounds": 1,
+      "max_fix_attempts": 2,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "max_rounds": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      }
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-10-30T16:59:18Z",
+  "escalation": null,
+  "extra_rounds_used": 1,
+  "history": [
+    {
+      "at": "2026-10-30T16:59:18Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-10-30T16:59:38Z",
+      "detail": "plan approved by coordinator (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-30T16:59:47Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-10-30T17:21:26Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-10-30T17:22:51Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-10-30T17:23:01Z",
+      "detail": "tests approved by coordinator (review after bolt end)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-30T17:23:01Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T17:23:40Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T18:46:41Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T18:47:18Z",
+      "detail": "c-a99ed66a1b22 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T18:47:51Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T18:51:46Z",
+      "detail": "epoch 2",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T18:52:02Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T18:52:16Z",
+      "detail": "c-afb0660977f1 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:10:18Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:14:16Z",
+      "detail": "epoch 3",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:14:23Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:14:37Z",
+      "detail": "c-78fe8884834f test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:15:02Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:18:10Z",
+      "detail": "epoch 4",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:18:10Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:18:11Z",
+      "detail": "c-e8661df1cd98 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:18:17Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:21:08Z",
+      "detail": "epoch 5",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:21:09Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:21:19Z",
+      "detail": "c-574509cf795d test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:21:30Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:24:11Z",
+      "detail": "epoch 6",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:24:11Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:24:12Z",
+      "detail": "c-a27b47e10517 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:24:23Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:27:22Z",
+      "detail": "epoch 7",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:27:22Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:27:23Z",
+      "detail": "c-6a5a716217a1 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:27:32Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:30:32Z",
+      "detail": "epoch 8",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:30:33Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:30:33Z",
+      "detail": "c-aa616f38c7e3 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:30:50Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:33:46Z",
+      "detail": "epoch 9",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:33:46Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:33:47Z",
+      "detail": "c-a800e7c55256 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:33:55Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:37:03Z",
+      "detail": "epoch 10",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:37:03Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:37:04Z",
+      "detail": "c-581ebed338e2 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:37:22Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:40:18Z",
+      "detail": "epoch 11",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:40:18Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:40:19Z",
+      "detail": "c-082633203d2f test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:40:27Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:43:34Z",
+      "detail": "epoch 12",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:43:34Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:43:34Z",
+      "detail": "c-5cd8aa5ad0aa test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:43:44Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-30T19:47:01Z",
+      "detail": "epoch 13",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-30T19:47:09Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-30T19:47:09Z",
+      "detail": "c-8c94f448aaf5 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-30T19:47:20Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-31T12:49:09Z",
+      "detail": "epoch 14",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-31T12:49:16Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-31T16:22:56Z",
+      "detail": "c-332934b43270 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-31T16:25:29Z",
+      "detail": "epoch 15",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-31T16:30:01Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-31T16:40:36Z",
+      "detail": "green-attempts-exhausted",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-31T16:40:48Z",
+      "decided_by": "coordinator",
+      "detail": "approved by coordinator (procedural, review after bolt end)",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "autonomous.procedural",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-31T16:41:37Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-31T16:41:43Z",
+      "detail": "c-8ce254c3d977 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-31T16:43:11Z",
+      "detail": "epoch 16",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-31T16:43:14Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-31T16:43:17Z",
+      "detail": "c-32b7bfb995df test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-31T16:44:56Z",
+      "detail": "epoch 17",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-31T16:45:02Z",
+      "detail": "conflict",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-10-31T16:45:06Z",
+      "detail": "c-55918a40fbd0 test-wrong by coordinator (procedural, review after bolt end)",
+      "event": "conflict-resolve",
+      "from": "awaiting-human",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-10-31T16:46:26Z",
+      "detail": "epoch 18",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-31T17:26:00Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-01T22:45:02Z",
+      "detail": "green-attempts-exhausted",
+      "event": "escalate",
+      "from": "implementing",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-11-01T22:52:31Z",
+      "decided_by": "coordinator",
+      "detail": "approved by coordinator (procedural, review after bolt end)",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "autonomous.procedural",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-11-01T23:29:54Z",
+      "detail": "round 1",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-11-01T23:30:40Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-01T23:40:55Z",
+      "detail": "round 1",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-11-01T23:41:16Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-01T23:47:17Z",
+      "detail": "round 1",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-11-01T23:47:18Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-11-01T23:48:05Z",
+      "detail": "f-7877117b8848 accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:05Z",
+      "detail": "f-713dde5df55b accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:05Z",
+      "detail": "f-80f04556763f accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:06Z",
+      "detail": "f-b84064dda66a accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:06Z",
+      "detail": "f-40853a28b15a deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:06Z",
+      "detail": "f-d531d55fa649 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:06Z",
+      "detail": "f-4132b6f98a94 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:06Z",
+      "detail": "f-d63029c3b76b deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:07Z",
+      "detail": "f-ff5773da0c73 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:07Z",
+      "detail": "f-d60e5ea7ff5b deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:07Z",
+      "detail": "f-6b0ee3060968 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-01T23:48:18Z",
+      "decided_by": "coordinator",
+      "detail": "extra round 1 granted by coordinator (CP-C fix, autonomous)",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "autonomous.procedural",
+      "to": "extending-tests"
+    },
+    {
+      "at": "2026-11-02T00:16:42Z",
+      "detail": "phase extending-tests",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-02T00:18:44Z",
+      "detail": "linked f-a15a3b20bf81; not reproduced ",
+      "event": "red-findings"
+    },
+    {
+      "at": "2026-11-02T00:19:58Z",
+      "detail": "epoch 19",
+      "event": "lock",
+      "from": "extending-tests",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-11-02T00:36:45Z",
+      "detail": "round 2",
+      "event": "green",
+      "from": "implementing",
+      "to": "verifying"
+    },
+    {
+      "at": "2026-11-02T00:45:34Z",
+      "detail": "phase verifying",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-02T00:48:48Z",
+      "detail": "functional a279b7081e0d29914: blocked",
+      "event": "verifier-output"
+    },
+    {
+      "at": "2026-11-02T00:50:58Z",
+      "detail": "edge-case a9ec3b53f2d0549b2: blocked",
+      "event": "verifier-output"
+    },
+    {
+      "at": "2026-11-02T00:51:59Z",
+      "detail": "round 2",
+      "event": "ingest",
+      "from": "verifying",
+      "to": "triaging"
+    },
+    {
+      "at": "2026-11-02T00:52:11Z",
+      "detail": "phase triaging",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-02T00:54:31Z",
+      "detail": "round 2",
+      "event": "tally",
+      "from": "triaging",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-11-02T00:54:31Z",
+      "detail": "decision-needed",
+      "event": "escalate",
+      "from": "deciding",
+      "to": "awaiting-human"
+    },
+    {
+      "at": "2026-11-02T00:54:55Z",
+      "detail": "f-41062c72ddf4 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:55Z",
+      "detail": "f-84f9ddf009ee deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:55Z",
+      "detail": "f-de4aa0fa5223 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:55Z",
+      "detail": "f-6a6fe0230510 deferred by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:56Z",
+      "detail": "f-39b6aa0ca278 accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:56Z",
+      "detail": "f-5813a5ef7aaa accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:56Z",
+      "detail": "f-78113e72b0cc accepted by coordinator (disposition, autonomous)",
+      "event": "finding-accept"
+    },
+    {
+      "at": "2026-11-02T00:54:56Z",
+      "decided_by": "coordinator",
+      "detail": "approved by coordinator (disposition, autonomous)",
+      "event": "resume",
+      "from": "awaiting-human",
+      "level": "autonomous",
+      "rule": "autonomous.procedural",
+      "to": "deciding"
+    },
+    {
+      "at": "2026-11-02T01:04:47Z",
+      "detail": "phase deciding",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-11-02T01:04:51Z",
+      "detail": "done: clean",
+      "event": "decide",
+      "from": "deciding",
+      "to": "reporting"
+    },
+    {
+      "at": "2026-11-02T01:05:50Z",
+      "detail": "report approved by coordinator (checkpoint, autonomous)",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-11-02T01:05:51Z",
+      "detail": "all conditions hold",
+      "event": "complete-check",
+      "from": "reporting",
+      "to": "complete"
+    }
+  ],
+  "last_green": {
+    "attempt": 1,
+    "created": "2026-11-02T00:36:45.831Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/gates/green-1-1.json",
+    "reviewed_tree": "76d898be7c9d5d5f5914fc242c90ccc840f35473",
+    "round": 1
+  },
+  "last_red": {
+    "attempt": 1,
+    "created": "2026-11-02T00:18:44.629Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/gates/red-1-1.json",
+    "reviewed_tree": null,
+    "round": 1
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-11-02T00:18:44.629Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/verification-gate-single-review-93c27685/verification/gates/red-1-1.json",
+    "reviewed_tree": null,
+    "round": 1
+  },
+  "lock_epoch": 19,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "complete",
+  "round": 2,
+  "round_stats": [
+    {
+      "decision": "escalate",
+      "load_bearing": 1,
+      "reasons": [
+        "decision-needed"
+      ],
+      "repro_required": 0,
+      "round": 1
+    },
+    {
+      "decision": "done",
+      "load_bearing": 0,
+      "reasons": [
+        "clean"
+      ],
+      "repro_required": 0,
+      "round": 2
+    }
+  ],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [
+    {
+      "approved_by": "coordinator (CP-C fix, autonomous)",
+      "at": "2026-11-01T23:48:18Z",
+      "findings": [
+        "f-a15a3b20bf81"
+      ],
+      "round": 2
+    }
+  ],
+  "updated": "2026-11-02T01:05:51Z"
+}

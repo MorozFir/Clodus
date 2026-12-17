@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "fetch-retry",
+  "round": 1,
+  "finding": "f-bd3e04fc559f",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {"ref": "internal/fetch/retry_test.go:17-26", "note": "failing returns the same err value on every failing call"},
+    {"ref": "internal/fetch/retry_test.go:45", "note": "exhausted case passes the single boom to failing, so attempts 1..4 all return boom"},
+    {"ref": "internal/fetch/retry_test.go:50", "note": "only checks errors.Is(err, boom), which also holds for bare boom or the first attempt's error"},
+    {"ref": "internal/fetch/retry_test.go:65-79", "note": "the only other test that inspects op errors also uses one boom and stops after one call, so it does not tell last from first or wrapped from bare on exhaustion"},
+    {"ref": "internal/fetch/retry.go:55", "note": "current code wraps the latest err; a change to return err or the first error would still pass the test"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/retry-fetches.md:19", "note": "AC-1 requires the last error to be returned wrapped"}
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test would fail if Do returned the first error or the last error unwrapped after it runs out of attempts. The exhausted case feeds the same boom to every call (retry_test.go:45, 17-26) and checks only errors.Is(err, boom) (retry_test.go:50), which also holds for a bare boom or the first attempt's error, and no other test covers the error returned when attempts run out. So the 'last' and 'wrapped' parts of AC-1 are not tested, while retry.go:55 is correct today."
+}

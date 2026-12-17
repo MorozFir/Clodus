@@ -1,0 +1,57 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-wiring-44ef99e2",
+  "round": 2,
+  "finding": "f-2a457319418b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/finish.ts:146-148",
+      "note": "model-runs.jsonl (not gitignored, see .gitignore:1-13) is appended in the coordinator root before integrateRun runs"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:206-215",
+      "note": "for an in-progress bolt.md the complete step runs bolt-complete.cjs with cwd = bolt worktree; nothing is committed in the topic worktree first"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:485-489",
+      "note": "aidlc-run start creates non-session bolts with aidlc-git bolt start --isolated"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:704-713",
+      "note": "isolated start writes git.branch into bolt.md of the bolt worktree"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:629-676",
+      "note": "gitCompletion runs aidlc-git commit in process.cwd() and aidlc-git integrate in git.topic_worktree whenever git.branch is set; any failure returns ok:false"
+    },
+    {
+      "ref": ".specsmd/aidlc/scripts/bolt-complete.cjs:761-769",
+      "note": "a failed git step makes the script exit 1 after bolt, stories, unit and intent were already written"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:667",
+      "note": "await assertClean(run, topic.worktree, \"topic worktree\"); refuses the inner integrate while model-runs.jsonl is uncommitted"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:243-253",
+      "note": "the record and events are committed in the topic worktree only in the integrate step, which runs after complete"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:217-218",
+      "note": "on script success (inner integrate merged and removed the worktree) git add runs in input.worktree"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/integration.ts:360-365",
+      "note": "a non-zero completion throws 'the run is still active'"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/aidlc-run-wiring.md:25",
+      "note": "AC-4: one finish completes the record, integrates and marks the run integrated"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the complete step of aidlc-run finish can succeed for an isolated bolt whose bolt.md is still in-progress, given that bolt-complete.cjs runs its own aidlc-git commit and integrate when bolt.md carries git.branch. finish.ts appends the tracked model-runs.jsonl in the coordinator root before integrateRun, integration.ts:212-215 runs the script before the integrate step commits that file (integration.ts:247-253), so the script's inner integrate hits assertClean of the topic worktree (integrate.ts:667), the script exits 1 (bolt-complete.cjs:766-769) and integrateRun throws at integration.ts:360-365; if the topic were clean, the inner merge removes the worktree and integration.ts:218 runs git add there. Either way the first finish cannot complete and integrate as AC-4 requires, and the medium severity matches the reporter's reasoning that today the bolt-start skill has the worker run the script itself, so bolt.md is usually complete already."
+}

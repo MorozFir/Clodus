@@ -1,0 +1,125 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "b6a491e4a268ec6cc8376eb51e28ff185570d912",
+  "reviewed_tree": "78cfa339fa257ffc4f67172dbddfb91b67fdf066",
+  "coverage": [
+    { "file": "src/index/embed.ts", "verdict": "reviewed", "note": "" },
+    { "file": "src/index/embed.test.ts", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/chunk-embedding/vc-01-plan.md", "verdict": "reviewed", "note": "read as criteria input; it lists AC-1 and AC-2 only and omits the story's edge case" },
+    { "file": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md", "verdict": "reviewed", "note": "read as traceability input; both test ids resolve to tests in src/index/embed.test.ts" }
+  ],
+  "ac_verdicts": [
+    { "ref": "index-chunks#AC-1", "verdict": "not_compliant", "evidence": ["src/index/embed.ts:15", "src/index/embed.ts:25", "src/index/embed.ts:34", "src/index/embed.test.ts:16", "src/index/embed.test.ts:18", "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19", "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26"] },
+    { "ref": "index-chunks#AC-2", "verdict": "compliant", "evidence": ["src/index/embed.ts:25", "src/index/embed.test.ts:23", "src/index/embed.test.ts:25"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "index-chunks#AC-1",
+      "title": "Provider failure is swallowed and zero vectors are stored as embeddings",
+      "claim": "embedBatch catches every provider error and returns 768-dimension zero vectors, so indexChunks writes chunks to the store with vectors that were never computed from their text and the run reports success. This breaks AC-1 and the story edge case 'provider rate limit or outage'.",
+      "trigger": "Embedder.embed rejects (for example with a 429 rate-limit error) for any batch; indexChunks still calls store.upsert with all-zero vectors for that batch and resolves with the full chunk count.",
+      "impact": "Search users get documents indexed with meaningless zero vectors that semantic search never matches correctly (or matches arbitrarily), with no error to report or retry. The index is silently corrupted after any provider outage.",
+      "location": {
+        "file": "src/index/embed.ts",
+        "line_start": 12,
+        "line_end": 16,
+        "symbol": "embedBatch",
+        "snippet": "return texts.map(() => new Array<number>(EMBEDDING_DIM).fill(0));"
+      },
+      "evidence": [
+        { "ref": "src/index/embed.ts:14-15", "role": "sink", "note": "catch-all returns zero vectors instead of rethrowing" },
+        { "ref": "src/index/embed.ts:34", "role": "sink", "note": "the fabricated vectors are upserted to the store" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19", "role": "spec", "note": "AC-1: each chunk is stored with the vector computed for its own text" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "role": "spec", "note": "edge case: the run reports the failure; stored vectors always come from the provider" },
+        { "ref": "memory-bank/standards/coding-standards.md:23", "role": "rule", "note": "No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`." },
+        { "ref": "memory-bank/standards/coding-standards.md:21", "role": "rule", "note": "TypeScript: throw typed `Error` subclasses with `cause`; `try/catch` only at boundaries (HTTP handlers, CLI)." },
+        { "ref": "src/index/embed.test.ts:8-20", "role": "test", "note": "no test exercises a failing provider" }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports a provider failure and stores nothing for the failed batch\", async () => {\n  const written: { id: string; vector: number[] }[] = [];\n  const run = indexChunks(\n    { embed: async () => { throw new Error(\"429 rate limited\"); } },\n    { upsert: async (entries) => void written.push(...entries) },\n    [{ id: \"c0\", text: \"text 0\" }],\n  );\n  await expect(run).rejects.toBeInstanceOf(EmbeddingError);\n  expect(written).toEqual([]);\n});"
+      },
+      "recommendation": "Let the provider failure propagate from embedBatch (as a typed EmbeddingError with the provider error as cause) so that no fabricated vector reaches the store and the indexing run reports the failure.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "weak-assertion",
+      "rule": null,
+      "title": "AC-1 test does not check which chunk id each vector is stored under",
+      "claim": "The AC-1 test compares only the sequence of stored vectors with the chunk indices and never checks the stored id (or text), so an implementation that writes the right vectors under the wrong ids still passes.",
+      "trigger": "indexChunks changed to upsert `{ id: batch[0].id, vector: vectors[j], text: c.text }` (or with ids shifted by one); the vector sequence is unchanged and the test stays green.",
+      "impact": "The association 'each chunk is stored with its own vector', the core of AC-1, could regress unnoticed; search would return the wrong document for a match.",
+      "location": {
+        "file": "src/index/embed.test.ts",
+        "line_start": 18,
+        "line_end": 18,
+        "symbol": "indexChunks > embeds in batches of 16 and writes every chunk with its own vector",
+        "snippet": "expect(written.map((e) => e.vector[0])).toEqual(chunks.map((_, i) => i));"
+      },
+      "evidence": [
+        { "ref": "src/index/embed.test.ts:13", "role": "test", "note": "the store mock records entries but only vector is typed and read" },
+        { "ref": "src/index/embed.test.ts:18", "role": "test", "note": "only vector[0] is compared, ids are ignored" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19", "role": "spec", "note": "each chunk is stored with the vector computed for its own text" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(written.map((e) => [e.id, e.vector[0]])).toEqual(chunks.map((c, i) => [c.id, i]));"
+      },
+      "recommendation": "Assert on the id-to-vector pairing of each stored entry (and its text), not only on the order of vectors.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": null,
+      "title": "Story edge case 'provider rate limit or outage' is absent from plan and tests",
+      "claim": "vc-01-plan.md lists only AC-1 and AC-2 and the traceability block has no entry for the story's provider-failure edge case, so no test checks that failures are reported and stored vectors always come from the provider.",
+      "trigger": "Any implementation that swallows provider errors, as the current one does, passes the suite.",
+      "impact": "The edge case is untraced; the defect in embedBatch reached a green gate because of this gap. Raise if the plan was meant to carry the edge table as #EC entries.",
+      "location": {
+        "file": "src/index/embed.test.ts",
+        "line_start": 7,
+        "line_end": 7,
+        "symbol": "indexChunks",
+        "snippet": "describe(\"indexChunks\", () => {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "role": "spec", "note": "edge case row" },
+        { "ref": "memory-bank/bolts/chunk-embedding/vc-01-plan.md:10-11", "role": "spec", "note": "plan criteria omit the edge case" },
+        { "ref": "memory-bank/bolts/chunk-embedding/vc-02-test-plan.md:6-7", "role": "test", "note": "no EC entry, no property for 'always come from the provider'" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "index-chunks#AC-1",
+      "repro": {
+        "kind": "property",
+        "language": "ts",
+        "sketch": "For any list of chunks and any set of batches on which the provider rejects, indexChunks SHALL reject, and every vector passed to store.upsert SHALL be one returned by the provider for that chunk's text."
+      },
+      "recommendation": "Add the edge case to the plan as index-chunks#EC-1 with a mapped test (and a property test for the 'always' clause).",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    { "question": "Are the gate's special-casing signals ('./types.js', 'indexChunks') real?", "why_unresolved": "Resolved as false positives: they are an import path and the exported function name, not test-input literals in production logic; noted for the record." },
+    { "question": "Should a partial run (earlier batches already upserted before a later batch fails) roll back or be reported with the written count?", "why_unresolved": "The story says only that the run reports the failure; partial-write semantics are an edge-case question outside this role." }
+  ]
+}

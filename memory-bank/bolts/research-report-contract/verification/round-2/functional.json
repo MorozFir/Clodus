@@ -1,0 +1,157 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-report-contract",
+  "round": 2,
+  "role": "functional",
+  "base_commit": "ea1e009a2b0ddc3e75a51e1c37236ba469f784a6",
+  "reviewed_tree": "cc7d0f6ca98cf102e3dd71adee5ef3cc2823a391",
+  "coverage": [
+    { "file": "internal/research/module_test.go", "verdict": "reviewed", "note": "amended tool and subcommand listing, unchanged since round 1" },
+    { "file": "internal/research/report/helpers_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/markdown.go", "verdict": "reviewed", "note": "round 1 change: bare CR written as CRLF" },
+    { "file": "internal/research/report/markdown_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/persist.go", "verdict": "reviewed", "note": "round 1 change: os.Root bound, slug length" },
+    { "file": "internal/research/report/persist_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/property_test.go", "verdict": "reviewed", "note": "generator has CRLF but never a bare CR" },
+    { "file": "internal/research/report/review_round1_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/review_round1_unix_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/source.go", "verdict": "reviewed", "note": "unchanged since round 1" },
+    { "file": "internal/research/report/source_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/types.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/validate.go", "verdict": "reviewed", "note": "round 1 change: ./ locations rejected, out-of-range numbers" },
+    { "file": "internal/research/report/validate_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/report/verify.go", "verdict": "reviewed", "note": "round 1 change: full case folding, WorkDir, regular files only" },
+    { "file": "internal/research/report/verify_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/schema/report.schema.json", "verdict": "reviewed", "note": "unchanged in round 1 fixes" },
+    { "file": "internal/research/schema/schema.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/schema/schema_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/commands.go", "verdict": "reviewed", "note": "wiring diff only" },
+    { "file": "internal/research/tools/commands_test.go", "verdict": "reviewed", "note": "amended subcommand listing" },
+    { "file": "internal/research/tools/report_commands.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/report_commands_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/report_service.go", "verdict": "reviewed", "note": "round 1 change: Markdown input, Root, WorkDir" },
+    { "file": "internal/research/tools/report_tools.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/report_tools_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/review_round1_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/tools.go", "verdict": "reviewed", "note": "wiring diff only" },
+    { "file": "internal/research/tools/tools_test.go", "verdict": "reviewed", "note": "amended read-only listing" }
+  ],
+  "ac_verdicts": [
+    { "ref": "report-schema-and-validation#AC-1", "verdict": "compliant",
+      "evidence": ["internal/research/schema/report.schema.json:49-73", "internal/research/schema/schema_test.go:113", "internal/research/report/validate_test.go:184"] },
+    { "ref": "report-schema-and-validation#AC-2", "verdict": "compliant",
+      "evidence": ["internal/research/report/validate.go:258-259", "internal/research/tools/report_service.go:84-89", "internal/research/tools/report_commands.go:63-65", "internal/research/report/validate_test.go:40", "internal/research/tools/report_tools_test.go:216", "internal/research/tools/report_commands_test.go:85"] },
+    { "ref": "report-schema-and-validation#AC-3", "verdict": "compliant",
+      "evidence": ["internal/research/report/validate.go:274-295", "internal/research/schema/report.schema.json:49-73", "internal/research/report/validate_test.go:210", "internal/research/report/validate_test.go:263", "internal/research/schema/schema_test.go:141"] },
+    { "ref": "report-schema-and-validation#AC-4", "verdict": "not_compliant",
+      "evidence": ["internal/research/report/markdown.go:97", "internal/research/report/markdown.go:114", "internal/research/report/markdown.go:245", "internal/research/report/property_test.go:21", "internal/research/report/markdown_test.go:119"] },
+    { "ref": "citation-verification#AC-1", "verdict": "compliant",
+      "evidence": ["internal/research/report/verify.go:139-141", "internal/research/report/verify_test.go:67", "internal/research/report/source_test.go:64", "internal/research/tools/report_tools_test.go:290"] },
+    { "ref": "citation-verification#AC-2", "verdict": "compliant",
+      "evidence": ["internal/research/report/verify.go:142-147", "internal/research/report/verify.go:232-248", "internal/research/report/verify_test.go:95", "internal/research/report/verify_test.go:119", "internal/research/report/review_round1_test.go:43", "internal/research/report/property_test.go:140"] },
+    { "ref": "citation-verification#AC-3", "verdict": "compliant",
+      "evidence": ["internal/research/report/verify.go:155-173", "internal/research/report/verify_test.go:184", "internal/research/tools/report_tools_test.go:351", "internal/research/tools/review_round1_test.go:36"] },
+    { "ref": "citation-verification#AC-4", "verdict": "compliant",
+      "evidence": ["internal/research/report/verify.go:93-96", "internal/research/report/verify_test.go:359", "internal/research/report/property_test.go:167", "internal/research/tools/report_tools_test.go:395"] },
+    { "ref": "report-persistence#AC-1", "verdict": "compliant",
+      "evidence": ["internal/research/report/persist.go:114-145", "internal/research/report/persist.go:177", "internal/research/report/persist_test.go:67", "internal/research/tools/report_tools_test.go:438"] },
+    { "ref": "report-persistence#AC-2", "verdict": "compliant",
+      "evidence": ["internal/research/report/persist.go:222-245", "internal/research/report/persist_test.go:189", "internal/research/report/persist_test.go:240", "internal/research/report/persist_test.go:267"] },
+    { "ref": "report-persistence#AC-3", "verdict": "compliant",
+      "evidence": ["internal/research/report/persist.go:288", "internal/research/report/markdown.go:149-151", "internal/research/tools/report_service.go:114-121", "internal/research/report/persist_test.go:339", "internal/research/report/review_round1_test.go:120", "internal/research/tools/review_round1_test.go:121"] }
+  ],
+  "previous": [
+    { "id": "f-501a825a540c", "state": "resolved", "evidence": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:23 now states the Truncated: false placeholder (also lines 39 and 49); line 19 mentions the moved helpers" },
+    { "id": "f-563d066d8d4b", "state": "resolved", "evidence": "internal/research/report/verify.go:236 applies cases.Fold() (full folding); covered by internal/research/report/review_round1_test.go:43" },
+    { "id": "f-7fe8ccb57446", "state": "resolved", "evidence": "internal/research/report/persist.go:229-231, persist.go:289-291 and internal/research/tools/report_commands.go:127-129 carry an EN/RU justification on the preceding lines" },
+    { "id": "f-850f2595a8d7", "state": "resolved", "evidence": "internal/research/report/review_round1_test.go:120-144 feeds a well-formed saved document with an uncited finding to Parse and Load and requires a ValidationError, which the parser itself never returns (its errors wrap ErrMarkdown)" },
+    { "id": "f-bcd41c0099e1", "state": "resolved", "evidence": "internal/research/tools/report_service.go:114-121 reads input starting with --- or # through report.Parse, so `clodus research validate <saved>.md` validates the saved file (review_round1_test.go:121-142); see unknowns for the MCP tool" }
+  ],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "report-schema-and-validation#AC-4",
+      "title": "A bare CR in a value no longer round-trips: Parse(Render(r)) returns CRLF",
+      "claim": "The round 1 fix rewrites every bare CR as CRLF before splitting the value into lines, and Parse joins the lines with LF, so a valid report whose text holds a bare CR comes back with CRLF in its place and Parse(Render(r)) differs from r.",
+      "trigger": "Quote \"first line\\rsecond line\" in a valid report: Validate accepts it, Render writes \"    first line\\r\" and \"    second line\" (markdown.go:97, 114), tokenize keeps the two body lines and take joins them with \"\\n\" (markdown.go:245), so Parse yields \"first line\\r\\nsecond line\"; expected the original \"first line\\rsecond line\" or a refusal of the report by validation.",
+      "impact": "The losslessness promised by the criterion and by the plan property ('for any valid report Parse(Render(r)) SHALL equal r') fails for reports carrying text with old Mac line endings, such as quotes copied from fetched pages; a saved and reloaded report differs from the one that was saved. Citation verification is not affected because normalization collapses both forms. The property test cannot catch it because its fragments contain CRLF but never a bare CR (property_test.go:21).",
+      "location": { "file": "internal/research/report/markdown.go", "line_start": 114, "line_end": 114, "symbol": "writer.block", "snippet": "for _, line := range strings.Split(lineBreaks.Replace(value), \"\\n\") {" },
+      "evidence": [
+        { "ref": "internal/research/report/markdown.go:97", "role": "sink", "note": "bare CR replaced by CRLF; the replacement is not reversed in Parse" },
+        { "ref": "internal/research/report/markdown.go:245", "role": "sink", "note": "body lines joined with LF only" },
+        { "ref": "internal/research/report/markdown.go:47-48", "role": "spec", "note": "doc comment still claims any text survives the round trip unchanged" },
+        { "ref": "internal/research/report/validate.go:301", "role": "missing-guard", "note": "text values are not checked for a bare CR, so such a report is valid" },
+        { "ref": "internal/research/report/property_test.go:21", "role": "test", "note": "fragment list has \\r\\n but no bare \\r" },
+        { "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:88", "role": "spec", "note": "notes acknowledge that Parse returns CRLF where the input held a bare CR" }
+      ],
+      "severity": "medium",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "report-schema-and-validation#AC-4",
+      "repro": { "kind": "test", "language": "go", "sketch": "func TestParse_RoundTripKeepsBareCarriageReturn(t *testing.T) {\n\tr := sampleReport()\n\tr.Findings[0].Citations[0].Quote = \"first line\\rsecond line\"\n\n\tout, err := report.Render(r)\n\tif err != nil {\n\t\t// refusing the report as invalid also keeps the criterion: it holds for valid reports\n\t\trequireValidationError(t, err)\n\t\treturn\n\t}\n\tback, err := report.Parse(out)\n\n\trequire.NoError(t, err)\n\tassertSameJSON(t, r, back)\n}" },
+      "recommendation": "Make the bare-CR handling lossless or move it into validation: either encode a bare CR so that Parse restores it, or reject text values containing a bare CR in Validate (Render then refuses, which also satisfies the round 1 CR test); add a bare \"\\r\" fragment to the round-trip property generator.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "schema-divergence",
+      "rule": "report-schema-and-validation#AC-3",
+      "title": "Schema accepts ./path:line locations that Validate now rejects",
+      "claim": "The round 1 fix makes Validate reject an internal location starting with './', but report.schema.json still accepts it through the pattern ^.+:[1-9][0-9]*$, so the published contract and the validator disagree on which citations are valid.",
+      "trigger": "Citation {\"location\": \"./internal/ctx/ctx.go:12\", \"quote\": \"...\"}: the embedded schema validates the document, Validate returns a violation at findings[i].citations[j].location (validate.go:291-292).",
+      "impact": "A producer that checks reports against the schema (the contract named by AC-1/AC-3) emits reports the validator refuses; the validator's own comment (validate.go:71) and the notes (vc-03:68) require the explicit checks and the schema to change together, and the generic schema-disagreement check at validate.go:77 only covers the opposite direction. Low because the server rejects the report with a clear message.",
+      "location": { "file": "internal/research/report/validate.go", "line_start": 291, "line_end": 292, "symbol": "collector.citation", "snippet": "} else if strings.HasPrefix(loc, \"./\") {" },
+      "evidence": [
+        { "ref": "internal/research/report/validate.go:291-292", "role": "sink", "note": "explicit check stricter than the schema" },
+        { "ref": "internal/research/schema/report.schema.json:70", "role": "spec", "note": "pattern accepts a leading ./" },
+        { "ref": "internal/research/report/validate.go:71-79", "role": "missing-guard", "note": "only schema-rejects-but-walk-accepts is detected" },
+        { "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:68", "role": "spec", "note": "the explicit checks and report.schema.json must be changed together" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "report-schema-and-validation#AC-3",
+      "repro": { "kind": "test", "language": "go", "sketch": "func TestReportSchema_AgreesWithValidateOnDotSlashLocation(t *testing.T) {\n\tdata := mutatedJSON(t, func(doc map[string]any) {\n\t\tcitationDoc(t, doc, 0, 1)[\"location\"] = \"./internal/ctx/ctx.go:12\"\n\t})\n\tresolved, err := schema.Compiled()\n\trequire.NoError(t, err)\n\tvar doc any\n\trequire.NoError(t, json.Unmarshal(data, &doc))\n\n\t_, verr := report.Validate(data)\n\tserr := resolved.Validate(doc)\n\n\tassert.Equal(t, verr == nil, serr == nil, \"schema and validator must agree\")\n}" },
+      "recommendation": "Bring report.schema.json in line with the explicit check (for example a location pattern that excludes a leading ./), so that schema and validator accept the same citations.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-claim",
+      "rule": null,
+      "title": "Notes Decisions still describe per-rune upper/lower folding and ValidPath-only locations",
+      "claim": "vc-03-implementation-notes.md line 37 says both sides are folded 'upper then lower case per rune' and line 38 says internal citations are accepted only when fs.ValidPath holds, while the reviewed code applies cases.Fold() and first maps absolute in-tree paths through WorkDir; line 93 still lists conflict c-0ad96a4ff943 as open although conflicts.json records it resolved.",
+      "trigger": "Read verify.go:157 and verify.go:236 and conflicts.json against vc-03 lines 37, 38 and 93.",
+      "impact": "No behavior impact; the Round 1 fixes section (line 86) describes the new behavior, but a reader of the Decisions section gets the superseded design.",
+      "location": { "file": "internal/research/report/verify.go", "line_start": 236, "line_end": 236, "symbol": "normalize", "snippet": "for _, r := range cases.Fold().String(s) {" },
+      "evidence": [
+        { "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:37", "role": "spec", "note": "claim: upper then lower case per rune" },
+        { "ref": "memory-bank/bolts/research-report-contract/vc-03-implementation-notes.md:38", "role": "spec", "note": "claim: accepted only if fs.ValidPath holds" },
+        { "ref": "internal/research/report/verify.go:157", "role": "sink", "note": "absolute path mapped through WorkDir before the ValidPath check" },
+        { "ref": "memory-bank/bolts/research-report-contract/verification/conflicts.json:22-37", "role": "source", "note": "c-0ad96a4ff943 status resolved" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Update the Decisions section (quote matching, internal citations) and the open-conflict line of the notes to the reviewed tree.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Must the MCP tool research_validate_report also accept the saved Markdown form? The service accepts it (report_service.go:114-121), but the tool input schema declares report as type object (report_tools.go:18), so a tool caller cannot pass the Markdown text; only the CLI reaches the Markdown path, and the 'service' subtest calls the service directly.",
+      "why_unresolved": "f-bcd41c0099e1 has no recorded resolution choosing a reading; under the CLI reading the criterion is met."
+    },
+    {
+      "question": "Should other non-clean locations that Validate accepts ('internal/./x.go:12', 'a//b.go:3', '../x.go:1') be rejected at validation like './x:1'? They still pass Validate and fail verification as invalid-location (verify.go:158).",
+      "why_unresolved": "Residual of f-514e6b60028b, an edge-case finding; the fix covers only the leading ./ and absolute in-tree forms."
+    },
+    {
+      "question": "Do all mapped tests pass on the reviewed tree?",
+      "why_unresolved": "go test is not on this role's command allowlist; relied on green-1-1.json (exit_code 0, failing_tests [], reviewed_tree cc7d0f6c). git diff cc7d0f6c HEAD -- internal/ is empty."
+    }
+  ]
+}

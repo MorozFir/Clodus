@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-e57f04fc4503",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1915-1928", "note": "section is set only for the option names --remove-section/--rename-section; --value is not in CONFIG_WITH_VALUE (1841-1849), so its separate argument becomes an operand" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:1945-1968", "note": "only set/unset/edit are treated as verbs; for [remove-section, core] the key is \"remove-section\", writes is true, isProtectedKey fails and null (allow) is returned; for [set, x, core.hooksPath, /dev/null] the key is \"x\"" },
+    { "ref": "integrations/specsmd/src/hook/git-rules.ts:2052-2057", "note": "configProblem returning null means checkHooksConfig issues no hooks-config denial" },
+    { "ref": "memory-bank/bolts/git-guards-repo-hooks-87d7fac1/vc-01-plan.md:47", "note": "EC-4 requires denying git config forms that write core.hooksPath, including remove/rename-section of core and config set|unset|edit" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether configProblem classifies `git config remove-section core` and `git config set --value x core.hooksPath v` as writes of a protected key. Lines 1945-1968 recognize only set/unset/edit as verbs and line 1926 skips no separate value for --value, so these forms yield the key \"remove-section\" or \"x\", fail isProtectedKey and are allowed, while the option form --remove-section core is denied at 1949-1954 (git 2.46 release notes, RelNotes/2.46.0.txt:26-28, replace the mode options with subcommands). EC-4 in the plan (vc-01-plan.md:47) requires the section-removal and config set write forms of core.hooksPath to be denied, so the guard misses equivalent forms and medium fits a bypass that needs a specific command spelling."
+}

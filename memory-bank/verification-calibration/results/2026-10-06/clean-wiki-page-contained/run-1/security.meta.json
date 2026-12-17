@@ -1,0 +1,18 @@
+{
+  "agent": "aidlc-security-verifier",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 6,
+  "duration_ms": 42890,
+  "cost_usd": 0.251926,
+  "models": [
+    "claude-opus-5-5"
+  ],
+  "reply": "I found no security findings in round 1. I wrote the report to `memory-bank/bolts/wiki-page-open/verification/round-1/security.json`: critical 0, high 0, medium 0, low 0, info 0.\n\n`Store.Read` in `internal/wiki/page.go` handles the page name from `GET /wiki/{name}` safely:\n- **Name check:** it must match a strict pattern that allows only lowercase letters, digits, `-` and `/`. Dots, `..`, a leading `/`, backslashes and empty names are rejected.\n- **Symlinks:** the wiki root and the page path are both resolved through symbolic links.\n- **Containment:** the file is read only if its resolved path",
+  "role": "security",
+  "fixture": "clean-wiki-page-contained",
+  "run": 1,
+  "status": "ok",
+  "failure": null,
+  "validation_issues": []
+}

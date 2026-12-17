@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-07d646bfc966",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/index/budget.go:15-21", "note": "TotalSize sums os.Stat sizes of the given paths, exactly what AC-1 asks for; a symlink to an out-of-root file is counted at its full size, so it is not a bypass"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:20-21", "note": "AC-1 asks for the sum of file sizes and AC-2 for ErrBudgetExceeded above MaxBytes; neither asks for Lstat, a regular-file check, symlink rejection or an in-root check"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:13-15", "note": "the story frames the cap as protection against an operator's mistaken path, not against hostile repository content"},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15", "note": "the only mention of an indexer or reader; no file in the tree reads the listed files, so the claimed unbounded read has no code behind it"}
+  ],
+  "rationale": "The claim depends on the budget being required to reject symlinks, devices and FIFOs, and on a reader that later consumes those paths without a bound. budget.go:15-21 sums the stat sizes as AC-1 specifies, and an out-of-root symlink target is counted at its real size; no code in the repository reads the listed files (grep finds only budget.go and its test). The story's criteria ask only for the sum of sizes and the limit comparison, so filtering non-regular or out-of-root paths is a new requirement rather than a defect against indexing-budget#AC-2."
+}

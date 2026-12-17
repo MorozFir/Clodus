@@ -1,0 +1,192 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-rate-limits",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "0d1e0c53f1d97206cc2b512585b4fd9330fafdd2",
+  "reviewed_tree": "53e2db8015776ed8d4ad8eb3350ce0b3312e847b",
+  "coverage": [
+    { "file": "internal/research/config/config.go", "verdict": "reviewed", "note": "A nil or null limits map gives the defaults. An entry that leaves out rate fails validation because a user entry replaces the default as a whole (PC-7, vc-01-plan.md:45)." },
+    { "file": "internal/research/config/limits_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role. Only its traceability entries were read." },
+    { "file": "internal/research/module.go", "verdict": "reviewed", "note": "Registers ratelimit.Module. app.go:73 openStorage builds tools.Service for every storage invocation, so the router, the decorator and the reporter binding are built for research usage too." },
+    { "file": "internal/research/module_test.go", "verdict": "reviewed", "note": "One-line change: the expected subcommand set gains usage. This is the conflict recorded in vc-03-implementation-notes.md:49." },
+    { "file": "internal/research/ratelimit/command.go", "verdict": "reviewed", "note": "Finding call-contract-mismatch on the session id. The default session of a fresh CLI process reporting 0 is allowed by PC-11 (vc-01-plan.md:49) and is not reported. The text output neutralises C0, DEL and C1 (command.go:137-143)." },
+    { "file": "internal/research/ratelimit/command_test.go", "verdict": "reviewed", "note": "Lines 160-259 read for the session tests." },
+    { "file": "internal/research/ratelimit/defaults.go", "verdict": "reviewed", "note": "Values match the table in vc-01-plan.md:138-143. Whether these provider ids match the adapter ids is an open integration question (see unknowns)." },
+    { "file": "internal/research/ratelimit/defaults_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/graph_usage_test.go", "verdict": "reviewed", "note": "Read in full. Used as the template for the session repro." },
+    { "file": "internal/research/ratelimit/helpers_test.go", "verdict": "reviewed", "note": "Read in full. Its fake clock and newEnvSleep are used in the repro sketches." },
+    { "file": "internal/research/ratelimit/limiter.go", "verdict": "reviewed", "note": "Finding missing-timeout in takeSlot. Considered and dropped: (1) recordRejection drops the RecordFailure error on purpose, and the comment states why (limiter.go:211-217). (2) A Limit with Rate <= 0 passed straight to NewLimiter would index window[0] of an empty window (limiter.go:189-191), but Resolve validation blocks this upstream (limits.go:71-74). (3) A provider without a limit is rejected on a database failure; TestLimiter_DatabaseFailureRejectsTheAttempt pins this (limiter_test.go:291)." },
+    { "file": "internal/research/ratelimit/limiter_test.go", "verdict": "reviewed", "note": "Lines 86-335 read." },
+    { "file": "internal/research/ratelimit/limits.go", "verdict": "reviewed", "note": "An explicit max_wait_seconds 0 resolves to DefaultMaxWait (limits.go:54-56). This is a recorded test-author decision (vc-02-test-plan.md:54) and is not reported. The upper bounds cannot overflow Duration." },
+    { "file": "internal/research/ratelimit/limits_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/migrations/00001_create_usage.sql", "verdict": "reviewed", "note": "The primary keys put day and session_id first, so the Usage queries are index prefixes." },
+    { "file": "internal/research/ratelimit/module.go", "verdict": "reviewed", "note": "The reporter is bound to the Source only when the router builds the decorator (module.go:24). Every storage invocation does this (app.go:73)." },
+    { "file": "internal/research/ratelimit/router_integration_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/tracker.go", "verdict": "reviewed", "note": "Findings error-without-context in scanFailures and resource-leak in Admit. EC-1 ('two clodus processes share a quota -> counts are updated atomically in state.db', free-api-rate-limits.md:44) is handled: one conditional upsert inside a _txlock=immediate transaction with busy_timeout 10000 (internal/state/state.go:130). Rollback errors after a returned error, and rand.Read on Go 1.27, are dropped on purpose." },
+    { "file": "internal/research/ratelimit/tracker_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit/usage.go", "verdict": "reviewed", "note": "Finding time-zone-handling: the report day is computed separately from the day used for the counts." },
+    { "file": "internal/research/ratelimit/usage_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/ratelimit_wiring_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." },
+    { "file": "internal/research/tools/commands.go", "verdict": "reviewed", "note": "Nil group members are skipped (commands.go:39). rg shows that only fx calls the changed NewCommandFromSource signature." },
+    { "file": "internal/research/tools/subcommands.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/research/tools/subcommands_test.go", "verdict": "skipped", "note": "Test file. Test quality belongs to the functional role." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "missing-timeout",
+      "rule": "free-api-rate-limits#AC-1",
+      "title": "Total wait for a rate slot is not bounded by max_wait under contention",
+      "claim": "takeSlot checks max_wait against each wait separately and does not count the time already slept, so an attempt that is overtaken by other callers keeps sleeping in rounds and its total wait has no bound other than the caller's context.",
+      "trigger": "The MCP server dispatches tool calls asynchronously (go-sdk v1.8.0 mcp/server.go:2000-2005), so several paper-search calls reach the arxiv limiter (1 request per 3 s, max_wait 10 s) together. Six calls at t=0: one is admitted, five sleep 3 s, one of them gets the slot and the other four sleep again. The sixth call is admitted only at t=15 s, after waiting 15 s, when it should have been skipped with rate-limit after at most 10 s. Ten calls push the last one to 27 s.",
+      "impact": "Research calls to a limited free API in one process stall beyond max_wait instead of falling back to the next provider as AC-1 requires. There is no ordering among waiters, so a waiter can be overtaken by newcomers again and again. The plan's resource bound ('the wait of the decorator is bounded by max_wait') does not hold. Raised if MCP clients time out tool calls, because the call then fails instead of falling back. Lowered if parallel calls to the same limited provider never happen in practice.",
+      "location": { "file": "internal/research/ratelimit/limiter.go", "line_start": 161, "line_end": 175, "symbol": "Limiter.takeSlot", "snippet": "if wait > limit.MaxWait {" },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/limiter.go:162-174", "role": "missing-guard", "note": "deadline := l.now().Add(limit.MaxWait) before the loop; inside it: if l.now().Add(wait).After(deadline) { l.recordRejection(ctx, id, ReasonRateLimit); return time.Time{}, &Rejection{Reason: ReasonRateLimit} }" },
+        { "ref": "internal/research/ratelimit/limiter.go:185-191", "role": "source", "note": "reserve computes the wait from the oldest slot in the window at that moment, so every iteration starts a new budget." },
+        { "ref": "internal/research/router/router.go:267-268", "role": "sink", "note": "The decorator runs with the parent context of the call, not under the attempt timeout, so nothing else bounds the wait." },
+        { "ref": "internal/research/tools/service.go:229", "role": "source", "note": "Every search tool call reaches router.Route and so the decorator." },
+        { "ref": "internal/research/ratelimit/limiter_test.go:295-300", "role": "test", "note": "The concurrency test uses MaxWait 0, so it never waits under contention." },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/free-api-rate-limits.md:22", "role": "spec", "note": "they wait up to `max_wait` and otherwise the provider is skipped as by FR-5 with reason `rate-limit`" },
+        { "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:192", "role": "spec", "note": "the wait of the decorator is bounded by `max_wait`" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "free-api-rate-limits#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestLimiter_TotalWaitStaysWithinMaxWaitUnderContention(t *testing.T) {\n\tvar e *env\n\tvar waited time.Duration\n\tstolen := false\n\te = newEnvSleep(t, map[string]ratelimit.Limit{\"p\": {Rate: 1, Interval: 3 * time.Second, MaxWait: 4 * time.Second}},\n\t\tfunc(ctx context.Context, d time.Duration) error {\n\t\t\twaited += d\n\t\t\te.clock.Advance(d)\n\t\t\tif !stolen { // a concurrent caller takes the slot that has just expired\n\t\t\t\tstolen = true\n\t\t\t\trequire.NoError(t, e.limiter.Decorator()(ctx, attemptOf(\"p\")))\n\t\t\t}\n\t\t\treturn nil\n\t\t})\n\tdec := e.limiter.Decorator()\n\trequire.NoError(t, dec(context.Background(), attemptOf(\"p\")))\n\n\terr := dec(context.Background(), attemptOf(\"p\"))\n\n\tif err == nil {\n\t\tassert.LessOrEqual(t, waited, 4*time.Second, \"an admitted attempt waited longer than max_wait in total\")\n\t} else {\n\t\tassert.ErrorIs(t, err, ratelimit.ErrRateLimit)\n\t}\n}\n// current code: waits 3 s + 3 s = 6 s and is admitted, so the first assertion fails"
+      },
+      "recommendation": "Bound the total wait of one attempt by MaxWait: fix a deadline when takeSlot starts, and reject with rate-limit as soon as the next free slot would come after that deadline. Optionally serve waiters in arrival order so newcomers cannot overtake them.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "provider-usage-report#AC-1",
+      "title": "usage --session takes an id that no interface exposes; the visible session id differs",
+      "claim": "The report selects 'requests this session' by the tracker's random per-process session id, which no command, tool output or log shows. The session id users do see in the same research group (research fetch --session, MCP fetch session_id) comes from tools.Service and is a different value. So usage --session with any id a user can get silently reports 0.",
+      "trigger": "In clodus serve --mcp, a paper-search served by arxiv is counted under the tracker session (for example 9f2c...), and a fetch returns session_id 4ab1... from tools.Service. Running clodus research usage --session 4ab1... --json then shows requests_session 0 for arxiv with exit code 0. Without --session, the fresh CLI process session also shows 0.",
+      "impact": "Developers can never see requests this session for the serving process. Every report they can produce shows 0 in that field, so the 'requests this session' part of provider-usage-report#AC-1 is unusable in practice and fails silently. Raised if the integration bolts rely on per-session counts. Lowered if the coordinator decides that per-session counts are read only through state.db or a future MCP tool.",
+      "location": { "file": "internal/research/ratelimit/command.go", "line_start": 68, "line_end": 70, "symbol": "NewUsageCommand", "snippet": "session = reporter.tracker.SessionID()" },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/tracker.go:94-96", "role": "source", "note": "A random id is generated per process. rg over internal and cmd finds SessionID() called only at command.go:69, so the id of a serving process is never shown." },
+        { "ref": "internal/research/tools/service.go:148-150", "role": "source", "note": "tools.Service generates a second, independent random session id in the same process." },
+        { "ref": "internal/research/tools/service.go:102", "role": "source", "note": "FetchOutput.SessionID is the session id the user sees." },
+        { "ref": "internal/research/tools/commands.go:137", "role": "source", "note": "The sibling command research fetch has a --session flag in the fetch-log id space." },
+        { "ref": "internal/research/ratelimit/command_test.go:192-201", "role": "test", "note": "An unknown session reports 0 without an error. The tests only use synthetic ids set through WithSessionID, which production code never sets." },
+        { "ref": "internal/research/ratelimit/tracker.go:102", "role": "missing-guard", "note": "Decision needed. One option: build the tracker with the tools.Service session id (NewTracker(s.DB(), WithSessionID(sessionID))) so that the visible fetch session_id selects the counts. Another: log the tracker session id when serve starts, or return it in the search and fetch outputs." },
+        { "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/provider-usage-report.md:22", "role": "spec", "note": "it lists per provider: requests today, requests this session, ..." },
+        { "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:49", "role": "spec", "note": "PC-11: `--session ID` reports the counts of that session id" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "provider-usage-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestResearchUsage_VisibleSessionIDSelectsTheRequestsOfThisProcess(t *testing.T) {\n\tvar (\n\t\troot *cobra.Command\n\t\tsvc  *tools.Service\n\t)\n\tapp := fx.New(usageGraph(t, fx.Supply(settingsWithLimits(testutil.Settings(\"a\", \"b\"))), fx.Populate(&root, &svc))...)\n\trequire.NoError(t, app.Err())\n\trequire.NoError(t, app.Start(context.Background()))\n\tt.Cleanup(func() { _ = app.Stop(context.Background()) })\n\tctx := context.Background()\n\t_, err := svc.Search(ctx, provider.ClassWeb, tools.SearchInput{Query: \"q\"}) // served by fake provider a, counted by the limiter\n\trequire.NoError(t, err)\n\tvisible := sessionVisibleToUser(t, svc) // the id chosen by the decision: FetchOutput.SessionID of a fetch in this process, or the id the serve command logs\n\n\tvar out bytes.Buffer\n\troot.SetOut(&out)\n\troot.SetArgs([]string{\"research\", \"usage\", \"--session\", visible, \"--json\"})\n\trequire.NoError(t, root.ExecuteContext(ctx))\n\n\ta := providerNamed(t, decodeObject(t, out.Bytes()), \"a\")\n\tassert.EqualValues(t, 1, a[\"requests_session\"], \"the session id a user can obtain selects the counts of that session\")\n}"
+      },
+      "recommendation": "Give the usage report a session id that users can actually obtain and that matches the research session they see. Either share one id between tools.Service and Tracker, or expose the tracker id. Also decide whether an unknown --session should stay a silent 0.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "time-zone-handling",
+      "rule": null,
+      "title": "Report day is read after the counts and can name the next UTC day",
+      "claim": "Reporter.Report reads the clock again for Report.Day after Tracker.Usage has already selected today's counts with its own clock reading, so a report built across UTC midnight labels the previous day's counts with the new day.",
+      "trigger": "clodus research usage --json runs at 23:59:59.999 UTC. Usage reads requests_today for 2026-10-16 (tracker.go:200), the clock then passes midnight, and Report.Day is set to 2026-10-17 (usage.go:82).",
+      "impact": "For a few milliseconds per day, the JSON report pairs the day field with counts from the previous day, which misleads anyone comparing day and requests_today against the daily quota. No limiting decision is affected.",
+      "location": { "file": "internal/research/ratelimit/usage.go", "line_start": 82, "line_end": 82, "symbol": "Reporter.Report", "snippet": "report := Report{Day: r.tracker.day(), Session: session, Providers: make([]ProviderUsage, 0, len(rows))}" },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/tracker.go:200", "role": "source", "note": "The daily counts use the first t.day() reading." },
+        { "ref": "internal/research/ratelimit/usage.go:82", "role": "missing-guard", "note": "Read the day once and pass it to the query, for example Usage(ctx, session) returning the day it used, or a tracker method that takes the day." }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "provider-usage-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestReport_DayIsTheDayOfTheCounts(t *testing.T) {\n\tvar calls atomic.Int32\n\tclock := func() time.Time {\n\t\tif calls.Add(1) <= 2 { // Admit and the daily query\n\t\t\treturn time.Date(2026, 10, 16, 23, 59, 59, 999_000_000, time.UTC)\n\t\t}\n\t\treturn time.Date(2026, 10, 17, 0, 0, 0, 0, time.UTC)\n\t}\n\ttracker := ratelimit.NewTracker(openStore(t).DB(), ratelimit.WithTrackerClock(clock), ratelimit.WithSessionID(\"s\"))\n\trequire.NoError(t, tracker.Admit(context.Background(), \"p\", 0))\n\n\treport, err := ratelimit.NewReporter(tracker, nil, nil).Report(context.Background(), \"s\")\n\n\trequire.NoError(t, err)\n\trequire.Len(t, report.Providers, 1)\n\tassert.Equal(t, 1, report.Providers[0].RequestsToday)\n\tassert.Equal(t, \"2026-10-16\", report.Day, \"the day names the day whose counts are listed\")\n}"
+      },
+      "recommendation": "Read the UTC day once per report and use that one value for the daily query and the day field.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "error-without-context",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "One malformed failure row fails the whole usage report without naming the provider",
+      "claim": "scanFailures returns 'failure time of provider: ...' without the provider id when one stored timestamp does not parse, and the error aborts Usage, Report and the usage command for every provider.",
+      "trigger": "state.db contains a usage_failure row whose at value is not RFC3339Nano, for example after a manual edit or a damaged row ('bad', 'error', 'not-a-time'). clodus research usage --json then exits 1 with 'build usage report: read failures: failure time of provider: parsing time ...' and prints no report.",
+      "impact": "The developer loses the whole usage report and cannot tell which stored row causes it. The plan lists corrupted rows as a trust boundary (vc-01-plan.md:186-187). Limiting itself is not affected. Raised if another writer version stores a different time format.",
+      "location": { "file": "internal/research/ratelimit/tracker.go", "line_start": 255, "line_end": 258, "symbol": "Tracker.scanFailures", "snippet": "return fmt.Errorf(\"failure time of provider: %w\", err)" },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/tracker.go:257", "role": "missing-guard", "note": "return fmt.Errorf(\"failure time of provider %q: %w\", id, err), or skip the row and leave last_failure unset for that provider" },
+        { "ref": "internal/research/ratelimit/usage.go:61-64", "role": "sink", "note": "Any Usage error aborts the whole report." },
+        { "ref": "internal/research/ratelimit/command.go:71-74", "role": "sink", "note": "The command returns the error and prints nothing." },
+        { "ref": "memory-bank/standards/coding-standards.md:125", "role": "rule", "note": "Wrap with context: `fmt.Errorf(\"index document %s: %w\", id, err)`" },
+        { "ref": "memory-bank/bolts/research-gateway-rate-limits/vc-01-plan.md:186-187", "role": "spec", "note": "state.db shared by several clodus processes of the same user (a corrupted or hostile row must not panic or admit unlimited requests)" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "provider-usage-report#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestTracker_MalformedFailureTimeNamesTheProvider(t *testing.T) {\n\tctx := context.Background()\n\tstore := openStore(t)\n\ttracker := ratelimit.NewTracker(store.DB(), ratelimit.WithSessionID(\"s\"))\n\trequire.NoError(t, tracker.Admit(ctx, \"good\", 0))\n\t_, err := store.DB().ExecContext(ctx, `INSERT INTO usage_failure (provider, reason, at) VALUES (?, ?, ?)`, \"bad\", \"error\", \"not-a-time\")\n\trequire.NoError(t, err)\n\n\t_, err = tracker.Usage(ctx, \"s\")\n\n\trequire.Error(t, err)\n\tassert.Contains(t, err.Error(), `\"bad\"`, \"the error names the provider whose stored row is malformed\")\n}"
+      },
+      "recommendation": "Name the provider, quoted, in the parse error. Optionally keep the report usable by skipping the malformed failure row and leaving last_failure unset for that provider.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "resource-leak",
+      "rule": null,
+      "title": "usage_session and usage_daily rows are never pruned; every process adds a new session",
+      "claim": "Admit inserts a usage_session row for each (process session, day, provider), every CLI invocation gets a fresh random session id, and no code deletes old usage_session or usage_daily rows, so the tables grow for the lifetime of state.db.",
+      "trigger": "A developer runs about 500 clodus research *-search CLI invocations a day, each trying one or two providers. That adds about 500-1000 usage_session rows per day, roughly 300k rows a year, and none are removed.",
+      "impact": "state.db grows without bound. The queries stay index prefixes, so no failure is shown, only a hardening opportunity for long-lived installations.",
+      "location": { "file": "internal/research/ratelimit/tracker.go", "line_start": 162, "line_end": 165, "symbol": "Tracker.Admit", "snippet": "`INSERT INTO usage_session (session_id, day, provider, requests) VALUES (?, ?, ?, 1)" },
+      "evidence": [
+        { "ref": "internal/research/ratelimit/tracker.go:94-96", "role": "source", "note": "A new random session id per process." },
+        { "ref": "internal/research/ratelimit/tracker.go:162-165", "role": "missing-guard", "note": "Prune usage_session and usage_daily rows older than a retention period (for example on tracker construction: DELETE FROM usage_session WHERE day < ?), keeping the previous day required by PC-3." }
+      ],
+      "severity": "info",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Set a retention period for the usage tables, for example by pruning old days at startup, while still keeping the previous day's count that PC-3 requires.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Do the default provider ids arxiv, github, deepwiki and context7 (defaults.go:27-46) match the adapter ids of the keyless providers bolt? The bench fixtures use github-search. If an id differs, its default limit never applies and that free API is called without a limit.",
+      "why_unresolved": "No provider adapter is in the reviewed tree. vc-01-plan.md:136 defers the check to CP-C."
+    },
+    {
+      "question": "Once the guard bolt is merged, will its decorator be registered before ratelimit.Module? If any decorator registered after the limiter rejects an attempt, the limiter has already taken a slot and a quota unit for a request that is never sent (limiter.go:142-154, router.go:267-273).",
+      "why_unresolved": "The guard decorator and its registration point are not in the reviewed tree. PC-1 requires guard-first order, but no code enforces it."
+    },
+    {
+      "question": "For the security role: safe (command.go:137-143) neutralises C0, DEL and C1, but not Unicode format characters such as U+202E (bidi override) or U+2028 in stored provider ids and reasons printed by the text output. Is this terminal-spoofing surface acceptable?",
+      "why_unresolved": "This is an exploitability question for the security role, outside the edge-case scope."
+    },
+    {
+      "question": "How often do MCP clients send parallel tool calls that reach the same limited provider? This sets how often the missing-timeout finding in takeSlot occurs.",
+      "why_unresolved": "It depends on client behaviour at runtime. The code confirms that the go-sdk handles tool calls asynchronously (module cache, mcp/server.go:2000-2005), but not the call patterns."
+    }
+  ]
+}

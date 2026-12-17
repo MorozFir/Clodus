@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 2,
+  "finding": "f-4e086a62de5b",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/verification.yaml:64", "note": "ts coverage argv starts with npx, vitest, run before the first option" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:144-153", "note": "commandPrefixes cuts at the first word starting with '-', yielding 'npx vitest run'" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:96", "note": "bashRule turns the prefix into Bash(npx vitest run:*)" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:202", "note": "verification prefixes are added to the allow list" },
+    { "ref": "integrations/specsmd/src/run/profile.ts:233-246", "note": "deny list has *--out* rules only for git diff|log|show, nothing for vitest options" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:565-569", "note": "allow prefix rule matches any text that starts with 'npx vitest run '" },
+    { "ref": "integrations/specsmd/src/hook/worker-profile.ts:743-757", "note": "bashProblem checks allow/deny on the text and output paths only for git (gitOutputProblem returns null for non-git words[0] at 677-679)" },
+    { "ref": "integrations/specsmd/src/run/start.ts:679-700", "note": "the profile is built for every started bolt worker" },
+    { "ref": "integrations/specsmd/src/run/start.ts:282-293", "note": "the Orca launch receives the profile file" },
+    { "ref": "integrations/specsmd/src/run/launch.ts:94", "note": "the profile is passed to the worker client as --settings" },
+    { "ref": "node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:4012-4017", "note": "coverage clean removes reportsDirectory recursively" },
+    { "ref": "node_modules/vitest/dist/chunks/defaults.B7q_naMc.js:44", "note": "clean defaults to true" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a worker-issued `npx vitest run --coverage --coverage.reportsDirectory=<any dir>` (or `--outputFile=<any file>`) passes both the client allow list and the worker hook. commandPrefixes stops at the first option of the coverage argv (profile.ts:150, verification.yaml:64), so allowRules emits Bash(npx vitest run:*) (profile.ts:96, 202), which bashRuleMatches accepts for any trailing arguments (worker-profile.ts:565-569); no deny rule names vitest (profile.ts:233-246), and bashProblem checks option-named output paths only for git (worker-profile.ts:677-679, 755-757). The profile is built and handed to every started worker (start.ts:679-700, 282-293, launch.ts:94), and profile.ts does not exist at base_commit, so the worker model controls an allowed path to vitest's recursive rm of reportsDirectory (coverage.DfSpMS-b.js:4012-4017, clean true by default at defaults.B7q_naMc.js:44)."
+}

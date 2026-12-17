@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-5e0dcd0b1065",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/worktrees.ts:83-88",
+      "note": "new bolt-worktree branch of resolveCoordinatorRoot added by the bolt (git diff d2e6da9d..HEAD); the only diff in src/run/questions is this file, no worktrees.test.ts exists"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-guards-93c27685/bolt.md:25-26",
+      "note": "worktrees.ts and worktrees.test.ts are now in owned_paths"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md:97-98",
+      "note": "AC-2 is still manual and says the worktrees.ts caller is outside owned_paths and waits for the coordinator answer"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/inbox.test.ts:389-397",
+      "note": "only test running a questions command from a linked work tree uses branch feature/demo--unit-a-plan, which worktreeKind classifies as other, so lines 83-88 are not taken"
+    },
+    {
+      "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:163-165",
+      "note": "a branch without the bolt/ prefix returns kind other"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/subagent.test.ts:106-107",
+      "note": "the bolt/unit-a-plan worktree fixture is created, but every command in the file runs with the coordinator root, not the worktree"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/launcher-and-decision-guard.md:23",
+      "note": "AC-2: the coordinator root is never taken from a worker-writable tree"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test reaches the new bolt-worktree branch of resolveCoordinatorRoot, and whether the AC-2 traceability entry still describes the current state. The bolt changed worktrees.ts:83-88 and added it to owned_paths, but no worktrees.test.ts exists. The only work-tree test (inbox.test.ts:389) uses a non-bolt branch, so worktreeKind returns other, and the subagent bolt/unit-a-plan fixture never runs a command from the worktree; meanwhile vc-02-test-plan.md:98 still says the caller is outside owned_paths. If the branch were removed, every test would still pass even though it is the main behavior of AC-2, so medium fits the coverage rubric."
+}

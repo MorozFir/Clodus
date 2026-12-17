@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-db53ff16d4bf",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:59-70",
+      "note": "branchesOfScopedMerge pushes the capture of /^integrate (\\S+) with\\b/ and filters only through isBranch, so the word 'topic' is kept."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:27-38",
+      "note": "isBranch accepts any [\\w./-]+ name outside dev/main/master; 'topic' passes."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:49",
+      "note": "mergeKindOf treats 'integrate topic (branch )?(into|with)' as the placeholder sync form, which branchesOfScopedMerge does not mirror."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:153-163",
+      "note": "Every name from a two-parent scoped merge of a known intent is added to that intent's mentioned set."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:184-186",
+      "note": "Mentioned names are claimed in the owner map, so 'topic' gets an owner."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:345-349",
+      "note": "git.branches counts the union of declared and mentioned names with status ok."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/git-process-metrics.md:44-50",
+      "note": "AC-4 names 'integrate topic into bolt' as a placeholder sync form and requires branches to come from work_branch fields and merge subjects, i.e. real branch names."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the literal placeholder 'topic' in a scoped 'integrate topic with ...' subject becomes a branch name of the intent. branchesOfScopedMerge (git-metrics.ts:61-69) captures 'topic' and isBranch (git-metrics.ts:37-38) lets it through, and attributeCommits adds it to the mentioned set and owner map (lines 160-161, 184-185), which layoutMetrics counts in git.branches (line 345); the history has two-parent merge 5060ef07 'merge(gate-test-scan-each): integrate topic with root vitest configuration', no ref named 'topic' exists (git rev-parse --verify topic fails), and memory-bank/intents/gate-test-scan-each exists. So git.branches of that intent is one too high while still reported as ok, which goes against AC-4's requirement that branches be real names taken from work_branch fields and merge subjects; the file is new in this bolt (not present at base_commit), and medium fits a wrong count on a secondary, non-baseline path."
+}

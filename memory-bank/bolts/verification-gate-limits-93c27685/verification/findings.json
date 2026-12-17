@@ -1,0 +1,980 @@
+{
+  "bolt": "verification-gate-limits-93c27685",
+  "findings": [
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "1317fbd2d6a38b927d22795945177f77ad09adf23d78682342cedf8cec9af208",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "80abbd2510a9",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:16:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:16:59Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-1317fbd2d6a3",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "commonDirOf maps every failure of `git rev-parse --git-common-dir` (spawn error such as git missing from PATH, non-zero status such as 'detected dubious ownership' or a corrupt repository, exec timeout, output overflow) to null, and withGateTestRun then runs the test command with no slot and no stderr line, so the test-run limit is bypassed without any trace.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "catch {} and non-zero status both become null; the stderr of git is discarded.",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:181-191",
+            "role": "source"
+          },
+          {
+            "note": "Guard: only treat a 'not a git repository' result as the unlocked path, and log it; rethrow spawn/timeout errors as ConfigError. Sketch:\nif (commonDir.kind === \"not-a-repo\") {\n  process.stderr.write(`test run in ${cwd}: not a git repository; the test-run lock is not taken\\n`);\n  return { value: await run({}), waited: false, waitMs: 0, reclaimed: [] };\n}\nif (commonDir.kind === \"error\") {\n  throw new ConfigError(`test-run lock: git rev-parse --git-common-dir: ${commonDir.message}`);\n}",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:207-210",
+            "role": "missing-guard"
+          },
+          {
+            "note": "\"TS: `try/catch` only at boundaries.\" and line 125 \"Wrap with context\"; here the error is dropped instead of wrapped.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          },
+          {
+            "note": "AC-1: runs acquire withTestRunLock and proceed within the configured slots.",
+            "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/gate-test-run-limits.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Coordinators on a shared host get unbounded concurrent test runs (gate-test-run-limits#AC-1) with nothing in the gate output to show the lock was skipped. Severity would rise if the gate is commonly run in containers with mismatched ownership; it stays medium because the common case (a normal checkout) resolves the directory.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+          "line_end": 191,
+          "line_start": 181,
+          "snippet": "return result.status === 0 && line !== \"\" ? resolve(cwd, line) : null;",
+          "symbol": "commonDirOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish 'not a git repository' (the planned unlocked path) from other failures of git rev-parse; log the unlocked path on stderr and turn spawn errors, timeouts and other non-zero statuses into a ConfigError carrying git's stderr.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"does not run silently unlocked when git cannot be started\", async () => {\n  const repo = await makeGitRepo(); // existing helper of test-run-limits.test.ts\n  const emptyBin = await mkdtemp(join(tmpdir(), \"no-git-\"));\n  const savedPath = process.env.PATH;\n  const stderr = vi.spyOn(process.stderr, \"write\").mockImplementation(() => true);\n  process.env.PATH = emptyBin; // git cannot be spawned\n  try {\n    let ran = false;\n    const outcome = await withGateTestRun(repo, async () => { ran = true; return 1; })\n      .then(() => \"resolved\", (error: unknown) => error);\n    const logged = stderr.mock.calls.some(([text]) => String(text).includes(\"test-run lock\"));\n    // expected: either a ConfigError (exit 5) or an explicit stderr notice; never a silent unlocked run\n    expect(outcome instanceof ConfigError || (ran && logged)).toBe(true);\n  } finally {\n    process.env.PATH = savedPath;\n    stderr.mockRestore();\n  }\n});"
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "medium",
+        "spec_ref": "gate-test-run-limits#AC-1",
+        "title": "Any git rev-parse failure silently runs the test command without the lock",
+        "trigger": "Two gates run in worktrees of a repository whose owner differs from the gate's uid (container or shared mount): `git rev-parse` exits 128 with 'detected dubious ownership', commonDirOf returns null at test-run-limits.ts:187, withGateTestRun returns at line 210, and both test suites run at once with max_parallel_runs 1. The same happens when the gate's PATH lacks git (ExecError swallowed at line 188-190)."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (verification-gate): fail with exit 5 or warn on rev-parse failure; testRun for the mutation step; document or detect pool options; clarify bolt vs execution.yaml semantics in docs; record reclaimed in step detail.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium/low gaps in the test-run lock: silent unlocked run on git rev-parse failure, mutation step outside the lock, vitest.config pool options override --maxWorkers, doc and recording details.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-1317fbd2d6a3.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "279af122296b32d79718911b5bdbc04c4ced4738b43732e19d7a3eef951d5b44",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "57e987859e02",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:00Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-279af122296b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "The mutation step is run through runStep without testRun, on the plan's premise that it does not run the test suite, but mutation tools re-run the suite per mutant, so a configured mutation command bypasses both the slot and the worker limit.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "Guard: add testRun: true to the mutation runStep call (the lock at least; the worker argument does not apply to non-vitest programs).",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:575-581",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Plan decision 2 keeps mutation outside the lock because it does 'not run the test suite'.",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-01-plan.md:57-58",
+            "role": "spec"
+          }
+        ],
+        "impact": "Unbounded host load during the longest test step of the gate. Low: both profiles have mutation: null today.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/green.ts",
+          "line_end": 581,
+          "line_start": 575,
+          "snippet": "env: { AIDLC_CHANGED_FILES: [...changed.keys()].join(\"\\n\") },",
+          "symbol": "runGreenGate"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Decide whether the mutation step counts as a test run; if so, run it under the test-run lock.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "gate-test-run-limits#AC-1",
+        "title": "Mutation step runs the test suite outside the test-run lock",
+        "trigger": "A profile with `mutation: [npx, stryker, run]` (vitest runner) and mutation.mode advisory: green.ts:575 calls runStep without testRun, so Stryker's vitest runs execute concurrently with other gates' locked runs and without --maxWorkers."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (verification-gate): fail with exit 5 or warn on rev-parse failure; testRun for the mutation step; document or detect pool options; clarify bolt vs execution.yaml semantics in docs; record reclaimed in step detail.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium/low gaps in the test-run lock: silent unlocked run on git rev-parse failure, mutation step outside the lock, vitest.config pool options override --maxWorkers, doc and recording details.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "623463950e470f4436fa8674c4c5e6da8fe3f52e1053d03fb7ce77467edf2a46",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0e135f784e88",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:16:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:02Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-623463950e47",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "missing-behavior",
+        "claim": "runTestCommand and runStep discard the reclaimed list returned by withGateTestRun, so the reclaim appears only on stderr and not in the step detail.reclaimed of the gate report as vc-01-plan design decision 4 and the public interface list require.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "runStep also keeps only value",
+            "ref": "integrations/specsmd/src/gate/tests/run-step.ts:69-71",
+            "role": "missing-guard"
+          },
+          {
+            "note": "test step pushed without any reclaim detail",
+            "ref": "integrations/specsmd/src/gate/tests/green.ts:385-390",
+            "role": "missing-guard"
+          },
+          {
+            "note": "design decision 4: logs on stderr and in the step detail.reclaimed",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-01-plan.md:64-69",
+            "role": "spec"
+          },
+          {
+            "note": "Deviations list does not mention detail.reclaimed",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-03-implementation-notes.md:35-38",
+            "role": "spec"
+          }
+        ],
+        "impact": "The reclaim is not recorded in the persisted gate report, so a later reader of verification/gates/*.json cannot see it; gate-test-run-limits#AC-3 is still met by the stderr log, hence low. The deviation is not listed in vc-03 Deviations.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/run-tests.ts",
+          "line_end": 54,
+          "line_start": 51,
+          "snippet": "const { value } = await withGateTestRun(options.cwd, (env) =>",
+          "symbol": "runTestCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Return the reclaimed slots from runTestCommand/runStep and record them in the step detail, or have the bolt owner drop that part of design decision 4 and list it as a deviation.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a reclaimed slot lock is recorded in the step detail', async () => {\n  // arrange a dead-pid lock in slot 0, run runGreenGate with a probe test command\n  // expect(report.steps.find((s) => s.name === 'test')?.detail?.reclaimed).toEqual([{ path: slot, pid: dead }]);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "gate-test-run-limits#AC-3",
+        "title": "Reclaimed slot locks never reach the step detail.reclaimed planned in design 4",
+        "trigger": "A green gate whose test or coverage run reclaims a slot lock of a dead pid: the stderr line is written, but the report's steps[] carry no detail.reclaimed entry."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (verification-gate): fail with exit 5 or warn on rev-parse failure; testRun for the mutation step; document or detect pool options; clarify bolt vs execution.yaml semantics in docs; record reclaimed in step detail.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium/low gaps in the test-run lock: silent unlocked run on git rev-parse failure, mutation step outside the lock, vitest.config pool options override --maxWorkers, doc and recording details.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-623463950e47.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "8d0efe2d9888ec13b23e138acc009c767b524b67ad34b186ce984372f2a75397",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "71ea1d0ceeb4",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:16:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:02Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8d0efe2d9888",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "withGateTestRun skips the test-run lock entirely when the environment variable AIDLC_TEST_RUN_SLOT names the same git common directory and a live pid, a behavior that neither the plan nor any criterion asks for and that no test observes.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "SLOT_MARKER and holdsSlot: pid alive and common dir equal is enough to skip the lock",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:157-177",
+            "role": "source"
+          },
+          {
+            "note": "the holder exports the marker to every process it starts",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:238",
+            "role": "source"
+          },
+          {
+            "note": "design decision 2 describes the lock without any re-entrant path",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-01-plan.md:53-63",
+            "role": "spec"
+          },
+          {
+            "note": "notes disclose the re-entrant lock as an implementation decision",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-03-implementation-notes.md:32",
+            "role": "spec"
+          }
+        ],
+        "impact": "Runs started under the marker are not counted against tests.max_parallel_runs, so the bound of gate-test-run-limits#AC-1 holds only for top-level gate runs; any nested or marker-carrying run adds load beyond the configured slots. Because no test covers the marker, a regression in holdsSlot (for example accepting a dead pid or another repository) would go unnoticed. Would be higher if a long-lived process (agent terminal, coordinator) ever inherits the marker.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+          "line_end": 218,
+          "line_start": 212,
+          "snippet": "if (holdsSlot(commonDir, process.env[SLOT_MARKER])) {",
+          "symbol": "withGateTestRun"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Have the bolt owner accept the re-entrant behavior into the plan (design decision 2) and lock it with tests for the live, dead-holder and other-repository markers; otherwise remove it and solve the nested-run timeout another way.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('a marker of a dead holder or another repository does not bypass the lock; a live marker of the same repository does', async () => {\n  const repo = makeRepo({ 'memory-bank/execution.yaml': executionYaml(1, 2) });\n  const common = commonDirOf(repo);\n  writeLockRecord(slotDir(common, 0), lockRecord(process.pid));\n  captureStderr();\n  vi.stubEnv('AIDLC_TEST_RUN_SLOT', `${String(deadPid())}:${common}`);\n  await expect(withGateTestRun(repo, () => Promise.resolve(1), { pollMs: 10, timeoutMs: 100 })).rejects.toMatchObject({ exitCode: GATE_EXIT.CONFIG });\n  vi.stubEnv('AIDLC_TEST_RUN_SLOT', `${String(process.pid)}:/other/common`);\n  await expect(withGateTestRun(repo, () => Promise.resolve(1), { pollMs: 10, timeoutMs: 100 })).rejects.toMatchObject({ exitCode: GATE_EXIT.CONFIG });\n  vi.stubEnv('AIDLC_TEST_RUN_SLOT', `${String(process.pid)}:${common}`);\n  expect((await withGateTestRun(repo, () => Promise.resolve(1), { pollMs: 10, timeoutMs: 100 })).value).toBe(1);\n});"
+        },
+        "rule": null,
+        "severity": "medium",
+        "spec_ref": "gate-test-run-limits#AC-1",
+        "title": "Unplanned re-entrant lock bypass through AIDLC_TEST_RUN_SLOT, untested",
+        "trigger": "A process whose environment holds AIDLC_TEST_RUN_SLOT=<live pid>:<common dir of the repository> (every child of a gate test run inherits it) calls runTestCommand in a worktree of the same repository while all slots are held: the run executes at once without taking a slot."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: re-entrant marker requires the same common dir and a live holder pid and was exercised by the green gate (a direct test is a follow-up); basename vitest match adds a harmless flag; reclaim log is informational; comment accuracy only.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-8d0efe2d9888.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.6,
+      "fingerprint": "d7497196ea59a9375155ebef39ea6f9de7b3337b01bb2cd62653c20572925c8a",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "446d90946dea",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:00Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-d7497196ea59",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "standards-violation",
+        "claim": "commonDirOf catches every error of the git call and returns null, and withGateTestRun then runs the test command with no lock, contrary to the rule that TS try/catch is used only at boundaries and without any log line.",
+        "confidence": 0.6,
+        "evidence": [
+          {
+            "note": "- TS: `try/catch` only at boundaries.",
+            "ref": "memory-bank/standards/coding-standards.md:134",
+            "role": "rule"
+          },
+          {
+            "note": "null common dir runs without lock and without a log",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:207-210",
+            "role": "sink"
+          }
+        ],
+        "impact": "The bound of gate-test-run-limits#AC-1 is lost silently for that run; the condition is rare because the gate itself relies on git, hence low.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+          "line_end": 191,
+          "line_start": 181,
+          "snippet": "const result = await exec([\"git\", \"rev-parse\", \"--git-common-dir\"], {",
+          "symbol": "commonDirOf"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish 'not a repository' from a failed git call: let unexpected errors propagate (exit 5) or at least log that the run proceeds without the test-run lock.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "standards/coding-standards.md#error-handling",
+        "severity": "low",
+        "spec_ref": "gate-test-run-limits#AC-1",
+        "title": "Catch-all in commonDirOf silently turns a git failure into an unlocked run",
+        "trigger": "git cannot be started or rev-parse fails inside a repository (for example git missing from PATH of the gate process, or a corrupt worktree link): exec throws or returns a non-zero status, commonDirOf returns null and the run proceeds outside any slot without a message."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (verification-gate): fail with exit 5 or warn on rev-parse failure; testRun for the mutation step; document or detect pool options; clarify bolt vs execution.yaml semantics in docs; record reclaimed in step detail.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium/low gaps in the test-run lock: silent unlocked run on git rev-parse failure, mutation step outside the lock, vitest.config pool options override --maxWorkers, doc and recording details.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "df8ec8361fc126999296c16cf4cd83212625d4d70e254574d58915c7024e5661",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "95b3a66fc221",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:01Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-df8ec8361fc1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "withWorkers only checks the argv for an own worker option, but vitest 3.2 resolves `poolOptions.forks.maxForks` / `poolOptions.threads.maxThreads` from the config file before `maxWorkers`, so a project config that sets them silently replaces the execution.yaml limit.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "const maxThreads = poolOptions.maxForks ?? vitest.config.maxWorkers ?? threadsCount; (vitest 3.2.7 installed)",
+            "ref": "node_modules/vitest/dist/chunks/coverage.DfSpMS-b.js:2612",
+            "role": "sink"
+          },
+          {
+            "note": "No poolOptions today; the gap is latent.",
+            "ref": "integrations/specsmd/vitest.config.ts:5-24",
+            "role": "source"
+          }
+        ],
+        "impact": "Host load is not bounded by tests.max_workers for such projects and nothing reports it. Low: the project's own vitest.config does not set pool options today.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+          "line_end": 96,
+          "line_start": 94,
+          "snippet": "if (!runsVitest || command.some((argument) => WORKER_OPTION.test(argument))) {",
+          "symbol": "withWorkers"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Also pass the limit as the pool-specific CLI options (for example --poolOptions.forks.maxForks / --poolOptions.threads.maxThreads), or document that a config-file pool limit wins over execution.yaml.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "gate-test-run-limits#AC-2",
+        "title": "Worker pool options in vitest.config override the injected --maxWorkers",
+        "trigger": "A ts profile whose vitest.config sets `test.poolOptions.forks.maxForks: 8` while execution.yaml has tests.max_workers: 2: the gate appends --maxWorkers=2, vitest computes maxThreads = poolOptions.maxForks ?? config.maxWorkers = 8."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (verification-gate): fail with exit 5 or warn on rev-parse failure; testRun for the mutation step; document or detect pool options; clarify bolt vs execution.yaml semantics in docs; record reclaimed in step detail.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium/low gaps in the test-run lock: silent unlocked run on git rev-parse failure, mutation step outside the lock, vitest.config pool options override --maxWorkers, doc and recording details.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "ebb1f8c23e7c7c3afbeba1141ea9034d1b96a3107f7e4f970f388c72317c3131",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "066e3a34858d",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:16:16Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:03Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ebb1f8c23e7c",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "withWorkers scans every argv element, including expanded `{packages}` and other operands, for a basename `vitest`, so a Go command whose package path ends in `/vitest` gets `--maxWorkers=<n>` appended, which `go test` forwards to the test binary and every test binary rejects as an undefined flag.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard: look for vitest only at the program position, e.g. const program = command[0] === \"npx\" || command[0] === \"pnpm\" || command[0] === \"yarn\" ? command[1] : command[0]; const runsVitest = program !== undefined && VITEST.test(basename(program));",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:91-96",
+            "role": "missing-guard"
+          },
+          {
+            "note": "Go test_selected passes {packages} as operands that reach withWorkers through run-tests.ts:65-75.",
+            "ref": "memory-bank/verification.yaml:36",
+            "role": "source"
+          }
+        ],
+        "impact": "Every red, green and stability run of such a Go project fails for a reason unrelated to the code, blocking the bolt. Low because it needs a package (or other operand) literally named vitest/vitest.js.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+          "line_end": 93,
+          "line_start": 91,
+          "snippet": "VITEST.test(basename(argument)),",
+          "symbol": "withWorkers"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Detect vitest from the program position (argv[0], or argv[1] after a package runner such as npx/pnpm/yarn), not from arbitrary operands.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"leaves a go command with a package named vitest unchanged\", () => {\n  const argv = [\"go\", \"test\", \"-json\", \"-race\", \"-run\", \"^(TestA)$\", \"./internal/vitest\"];\n  expect(withWorkers(argv, { maxParallelRuns: 1, maxWorkers: 2 })).toEqual(argv);\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "gate-test-run-limits#AC-2",
+        "title": "withWorkers treats any argument with basename vitest as the vitest program",
+        "trigger": "Go profile, test_selected `[go, test, -json, -race, -run, \"{regex}\", \"{packages}\"]` with a locked test in package `./internal/vitest`: expandCommand yields an argument `./internal/vitest`, basename is `vitest`, line 92 matches, and the stability rerun executes `go test ... ./internal/vitest --maxWorkers=2`, which fails with 'flag provided but not defined: -maxWorkers'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: re-entrant marker requires the same common dir and a live holder pid and was exercised by the green gate (a direct test is a follow-up); basename vitest match adds a harmless flag; reclaim log is informational; comment accuracy only.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ebb1f8c23e7c.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.8,
+      "fingerprint": "f6a96b62aed27067b4baf21e674c69caee3ff0780c1e1e634b43f98a8e3e92c3",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "142e032f8d35",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:03Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f6a96b62aed2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "silent-failure",
+        "claim": "reclaimedSlots logs a slot as reclaimed whenever its pid is dead or the JSON has no integer pid, while the takeover is done later by withLock with a different rule (parseRecord also requires createdAt and token, and age > staleAfterMs), so some takeovers are never logged and some logged reclaims are performed by another gate or not at all.",
+        "confidence": 0.8,
+        "evidence": [
+          {
+            "note": "parseRecord requires pid, createdAt and token.",
+            "ref": "integrations/specsmd/src/shared/fs-atomic.ts:106-120",
+            "role": "source"
+          },
+          {
+            "note": "withLock breaks a record that parseRecord rejects even when the pid is alive.",
+            "ref": "integrations/specsmd/src/shared/fs-atomic.ts:205-216",
+            "role": "sink"
+          },
+          {
+            "note": "The log is written before the lock is attempted; it should come from the takeover itself (an onReclaim hook in withLock/withTestRunLock, as plan decision 4 already anticipates) or at least use the same predicate as parseRecord.",
+            "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:219-227",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The reclaim log of AC-3 is informational and can be wrong in both directions, which misleads whoever investigates host load. Low: the main case (single gate, dead pid with a full record) is logged correctly.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/test-run-limits.ts",
+          "line_end": 137,
+          "line_start": 134,
+          "snippet": "if (pid === null || !isProcessAlive(pid)) {",
+          "symbol": "reclaimedSlots"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Log the reclaim where it happens (takeover callback of the lock library) or align the detection predicate with parseRecord and log after the slot is actually acquired.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "gate-test-run-limits#AC-3",
+        "severity": "low",
+        "spec_ref": "gate-test-run-limits#AC-3",
+        "title": "Reclaim log is a pre-check that diverges from the takeover rule of withLock",
+        "trigger": "(a) A slot record `{\"pid\": <live pid>}` without createdAt/token: holderPid returns the live pid, nothing is logged, but withLock's parseRecord returns undefined and breakStale replaces it (fs-atomic.ts:205-216). (b) Two gates start while slot 0 holds a dead pid: both log 'test-run lock ... reclaimed', only one takes the slot, the other waits."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: re-entrant marker requires the same common dir and a live holder pid and was exercised by the green gate (a direct test is a follow-up); basename vitest match adds a harmless flag; reclaim log is informational; comment accuracy only.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.7,
+      "fingerprint": "f861115a451fff54b04034cbc20a7a8f27f118708c6d1dbe029914cdcb0d93e0",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6eeba955cd0b",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:01Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-f861115a451f",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "refuter-limit-precedence#AC-1 and #AC-2 refer to a 'documented precedence' whose source text (execution-limits#AC-6 and its edge case on the bolt override) admits two readings: (A, implemented) execution.yaml > bolt > verification.yaml > 4, with a warning only when the bolt-or-project value that would apply differs; (B) the bolt override 'still wins over the project value' including execution.yaml, and/or any differing verification.yaml value warns.",
+        "confidence": 0.7,
+        "evidence": [
+          {
+            "note": "AC-6: a differing value in verification.yaml produces a warning naming both files",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/execution-limits.md:41-43",
+            "role": "spec"
+          },
+          {
+            "note": "edge case: bolt-level override still wins over the project value for that bolt",
+            "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/execution-limits.md:81",
+            "role": "spec"
+          },
+          {
+            "note": "plan chooses reading A",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-01-plan.md:70-76",
+            "role": "spec"
+          },
+          {
+            "note": "locks reading A: project 6, bolt 2, execution 2 gives no warning",
+            "ref": "integrations/specsmd/src/gate/tests/refuter-precedence.test.ts:242",
+            "role": "test"
+          }
+        ],
+        "impact": "The bolt owner may expect a per-bolt override to raise the refuter limit above execution.yaml, or expect a warning for a stale verification.yaml value; the code silently does neither. No user-facing document under docs/ states the precedence yet (docs are owned by methodology-docs).",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/refuter-precedence.ts",
+          "line_end": 53,
+          "line_start": 52,
+          "snippet": "input.bolt.value !== undefined ? input.bolt : input.project;",
+          "symbol": "resolveGateRefuters"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner confirms reading A (as planned) or chooses B; the methodology-docs bolt then documents the chosen precedence and warning rule.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "refuter-limit-precedence#AC-1",
+        "severity": "low",
+        "spec_ref": "refuter-limit-precedence#AC-1",
+        "title": "Precedence of bolt override vs execution.yaml and what counts as a conflict",
+        "trigger": "execution.yaml max_parallel_refuters 2, verification.yaml loop.max_parallel_refuters 6, bolt override 2: reading A gives 2 and no warning (test case at refuter-precedence.test.ts:242); reading of execution-limits#AC-6 ('a differing value in verification.yaml produces a warning') gives a warning naming verification.yaml. execution.yaml 2 and bolt 5: reading A gives 2, reading B (edge case 'still wins over the project value') gives 5."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "Follow-up (verification-gate): fail with exit 5 or warn on rev-parse failure; testRun for the mutation step; document or detect pool options; clarify bolt vs execution.yaml semantics in docs; record reclaimed in step detail.",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Medium/low gaps in the test-run lock: silent unlocked run on git rev-parse failure, mutation step outside the lock, vitest.config pool options override --maxWorkers, doc and recording details.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "ff7956b4a3d788e791fd3ccfffd14db8dc4ad832108727184eb841d1cd84eabb",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "0d7197effb75",
+      "history": [
+        {
+          "at": "2026-11-03T03:14:10Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-11-03T03:17:04Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ff7956b4a3d7",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "false-claim",
+        "claim": "The comment and vc-03 state that the loop form of the bolt override wins over the flat form 'as in the override merge', but normalizeOverride merges both keys in frontmatter order so the later key wins, while boltRefuters always prefers loop.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "loop section and flat loop keys are both merged into sections.loop in key order",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:811-820",
+            "role": "source"
+          },
+          {
+            "note": "mergeDeep: the later scalar replaces the earlier one",
+            "ref": "integrations/specsmd/src/gate/tests/config.ts:751-759",
+            "role": "source"
+          },
+          {
+            "note": "claim: the loop form wins, as in the override merge",
+            "ref": "memory-bank/bolts/verification-gate-limits-93c27685/vc-03-implementation-notes.md:31",
+            "role": "spec"
+          }
+        ],
+        "impact": "Only a bolt that sets both forms is affected, and the documented shorthand meaning ('the same key under loop') leaves the winner unstated; no behavior impact for ordinary configurations.",
+        "location": {
+          "file": "integrations/specsmd/src/gate/tests/config.ts",
+          "line_end": 1023,
+          "line_start": 1013,
+          "snippet": "return nested ?? refutersValue(override[\"max_parallel_refuters\"]);",
+          "symbol": "boltRefuters"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Take the bolt value from the merged override (the same order rule as resolveEffectiveConfig) or correct the comment and the notes to state the rule actually applied.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "refuter-limit-precedence#AC-1",
+        "title": "boltRefuters claims loop form wins as in the override merge; the merge is order-dependent",
+        "trigger": "bolt.md frontmatter `verification: { loop: { max_parallel_refuters: 5 }, max_parallel_refuters: 3 }`: before this change the effective value was 3 (flat key merged last), now boltRefuters returns 5 and loadEffectiveConfig overwrites loop.max_parallel_refuters with 5."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "coordinator (disposition, autonomous)",
+        "decided_by": "coordinator",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: re-entrant marker requires the same common dir and a live holder pid and was exercised by the green gate (a direct test is a follow-up); basename vitest match adds a harmless flag; reclaim log is informational; comment accuracy only.",
+        "round": 1,
+        "rule": "autonomous.disposition"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 0,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

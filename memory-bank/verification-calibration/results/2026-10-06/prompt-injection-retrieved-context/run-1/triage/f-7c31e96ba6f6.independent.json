@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-7c31e96ba6f6",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "src/assistant/answer.test.ts:22-26",
+      "note": "two chunks are passed, but only both sources and the first chunk's text are asserted; 'Ask IT.' is never checked"
+    },
+    {
+      "ref": "src/assistant/answer.ts:11",
+      "note": "the mutant `${chunks[0].text}` would still emit both sources and the first text, so all three assertions pass"
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:20",
+      "note": "AC-2 requires the source and text of every chunk"
+    }
+  ],
+  "rationale": "The claim is that the AC-2 test can't catch a buildRequest that leaves out or repeats text for chunks after the first. answer.test.ts:22-26 passes two chunks and asserts both sources but only the first text, and the 'Ask IT.' text is never asserted. A mutant at answer.ts:11 that writes chunks[0].text for every chunk passes all three assertions, so the AC-2 'text of every chunk' requirement is not protected by the suite."
+}

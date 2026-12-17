@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-aa5d534ab13b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/metrics/question-metrics.ts:29-33", "note": "secondsBetween returns (end - start) / 1000 from raw Date.parse milliseconds with no rounding" },
+    { "ref": "integrations/specsmd/src/metrics/question-metrics.ts:112-117", "note": "worker_idle_s sums the unrounded latencies; summarise at 37-43 passes them through unchanged" },
+    { "ref": "integrations/specsmd/src/metrics/questions/events.ts:70-72", "note": "asked_at, shown_at, answered_at are kept as the raw strings, so sub-second parts reach Date.parse" },
+    { "ref": "integrations/specsmd/src/metrics/exec-metrics.ts:16-25", "note": "toMillis keeps full millisecond precision of bolt started/completed" },
+    { "ref": "integrations/specsmd/src/metrics/exec/waves.ts:86-87", "note": "wall_s and sum_s are wallMs / 1000 and sumMs / 1000 without rounding" },
+    { "ref": "integrations/specsmd/src/metrics/types.ts:19-24", "note": "LatencySummary documented as whole seconds" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:75", "note": "story technical note: durations are computed in whole seconds" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any step reduces latencies, idle time and wave durations to whole seconds as the story's technical note and the LatencySummary comment require. The event reader keeps the raw timestamp strings, toMillis keeps millisecond precision, and both secondsBetween and analyseWaves divide milliseconds by 1000 with no Math.round/floor/trunc, so an asked_at of 10:00:00.250Z against answered_at 10:01:30Z yields 89.75. The output therefore deviates from the documented whole-second unit on sub-second inputs, a low-severity design deviation as reported since no current fixture or baseline data carries sub-second timestamps."
+}

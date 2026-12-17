@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "chunk-embedding",
+  "round": 1,
+  "finding": "f-a58488c8a1ae",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "src/index/embed.ts:12-16", "note": "bare catch around embedder.embed returns one EMBEDDING_DIM zero vector per text instead of rethrowing" },
+    { "ref": "src/index/embed.ts:31-33", "note": "the only check is on vector count, which the zero-vector fallback always satisfies" },
+    { "ref": "src/index/embed.ts:34-37", "note": "the fabricated vectors are upserted, counted as written, and indexChunks resolves normally" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:19", "note": "AC-1: each chunk is stored with the vector computed for its own text" },
+    { "ref": "memory-bank/intents/workspace/units/core/stories/index-chunks.md:26", "note": "edge case: run reports the failure; stored vectors always come from the provider" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a rejecting provider leads to zero vectors being stored while indexChunks resolves successfully. embedBatch catches every error at lines 14-15 and returns batch-length zero vectors, which pass the length check at line 31 and are upserted and counted at lines 34-35. That violates AC-1 and the story's outage edge case, which requires the run to report the failure and all stored vectors to come from the provider; the file is new in this bolt, so the defect does not predate it."
+}

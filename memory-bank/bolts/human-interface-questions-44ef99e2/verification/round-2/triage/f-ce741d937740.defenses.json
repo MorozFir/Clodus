@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-questions-44ef99e2",
+  "round": 2,
+  "finding": "f-ce741d937740",
+  "lens": "defenses",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/questions/orca-import.ts:75-86",
+      "note": "the only bolt-side check on from_handle is the term_ prefix; sender is not compared with the dispatch's worker terminal or with sender_pane_key"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/questions/bridge-orca.ts:351-377",
+      "note": "asker_handle from the reply wins, otherwise source.sender is woken with terminal send --enter after the tui-idle check; wakeLine escapes only control characters"
+    },
+    {
+      "ref": "memory-bank/bolts/human-interface-questions-44ef99e2/probes/question-bridge.log:480",
+      "note": "escalation row carries from_handle term_<worker> and a separate sender_pane_key; the probe does not show whether from_handle comes from --from or from the authenticated pane"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/orca-reply-wake.md:22-31",
+      "note": "ask --from term_82f1b8b6-... was recorded with from_handle dispatch:ctx_44fe652fa3e3, so from_handle does not simply mirror --from for asks, which weakens the finding's inference"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-spike-44ef99e2/evidence/orca-check-wait.md:47-52",
+      "note": "Orca rejects an escalation with sender_not_assignee when no active Dispatch belongs to the sender, so Orca does check sender identity; whether that check would reject a foreign --from is not shown"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim depends on whether Orca records a worker-supplied --from term_<victim> as the from_handle of an escalation and returns no asker_handle when that escalation is replied to. The bolt code has no defense beyond the term_ prefix check at orca-import.ts:80, while the recorded Orca evidence shows sender checks (sender_not_assignee, a sender_pane_key per row, ask --from not copied into from_handle) but never covers a foreign --from on an escalation. Whether Orca stops this trigger depends on the external Orca binary, which is not in the repository, so the code cannot confirm or refute the finding under the defenses lens. Repro: from a dispatched worker terminal, run orca orchestration send --to run:<run> --type escalation --from term_<other live terminal>, then check whether the send is rejected or the row records from_handle term_<other>, and whether orchestration reply on that escalation id returns question.asker_handle."
+}

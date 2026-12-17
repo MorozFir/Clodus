@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-2c04d7a3c7ad",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-continue.test.ts:173-203",
+      "note": "the 'no merge in progress' case checks exit 3, unchanged shape and only run.err matching /merge/i"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:404-409",
+      "note": "explicit refusal when MERGE_HEAD is undefined"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:410-420",
+      "note": "without the check, undefined !== tip refuses with 'the merge in progress ... has MERGE_HEAD undefined', also exit 3 and also matching /merge/i"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate.ts:545-551",
+      "note": "with a complete bolt the --continue path reaches continueMerge, so the trigger is the one the test runs"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-integration-44ef99e2/vc-01-plan.md:79",
+      "note": "AC-4 requires exit 3 naming the reason"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the 'no merge in progress' oracle /merge/i would fail if the MERGE_HEAD-undefined refusal were removed. Without integrate.ts:405-409 the run falls through to the tip comparison at 416-419, which also throws RefusalError (exit 3) with text containing 'merge', and the test at integrate-continue.test.ts:177 and 201 checks only that pattern. The named reason of AC-4 can therefore regress to a misleading one unnoticed while exit code and unchanged state stay observed, which matches the reported low severity under the coverage rule."
+}

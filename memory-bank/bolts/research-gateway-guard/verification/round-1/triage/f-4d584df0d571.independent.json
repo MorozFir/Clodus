@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "research-gateway-guard",
+  "round": 1,
+  "finding": "f-4d584df0d571",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-code-fragment-guard.md:16-22",
+      "note": "the story and AC-1 cited by spec_ref cover queries sent to search providers; fetch URLs are not named"
+    },
+    {
+      "ref": "memory-bank/bolts/research-gateway-guard/vc-01-plan.md:128-131",
+      "note": "approved interface: CheckQuery runs secret then fragment scan of Text; CheckFetch is defined as local-only check plus secret scan of the URL and its percent-decoded form only"
+    },
+    {
+      "ref": "internal/research/guard/guard.go:88-98",
+      "note": "CheckFetch implements exactly the planned local-only and secret scan, without a fragment scan"
+    },
+    {
+      "ref": "internal/research/tools/service.go:271-273",
+      "note": "fetch path calls the fetch guard before the fetcher, as fetch-guard#AC-1 requires"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether outbound-code-fragment-guard#AC-1 requires the fragment scan on research_fetch URLs; the code does indeed run only local-only and the secret scan in CheckFetch (guard.go:88-98). The story AC-1 speaks of queries sent to search providers, and the approved plan defines CheckFetch explicitly as local-only plus secret scan of the raw and percent-decoded URL (vc-01-plan.md:128-131), which is what the code does. The missing fragment scan on fetch URLs is therefore a scope gap for a future story, not a defect against the cited criterion."
+}

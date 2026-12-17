@@ -1,0 +1,258 @@
+{
+  "abort": {
+    "approved_by": "Egor Morozov",
+    "at": "2026-10-19T19:40:20Z",
+    "reason": "green coverage failed: generated baseline files counted as changed lines through the metrics/** production glob; reinit without that glob"
+  },
+  "attempts": {
+    "green-0": 2
+  },
+  "base_commit": "45337f11eda9ad6883c08e1daa1cbf100577d792",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "budget_history": [],
+  "checkpoints": {
+    "plan": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-19T18:33:15Z"
+    },
+    "tests": {
+      "approved_by": "Egor Morozov",
+      "at": "2026-10-19T19:04:16Z"
+    }
+  },
+  "config": {
+    "blocking": {
+      "min_confidence": 0.7,
+      "severities": [
+        "critical",
+        "high"
+      ]
+    },
+    "checkpoints": {
+      "implement": "auto"
+    },
+    "exclusions": [
+      {
+        "category": "^(dos|rate-limit)",
+        "id": "dos-volume",
+        "role": "security"
+      }
+    ],
+    "loop": {
+      "max_extra_rounds": 1,
+      "max_fix_attempts": 2,
+      "max_green_attempts": 3,
+      "max_parallel_refuters": 4,
+      "max_red_attempts": 3,
+      "max_rounds": 3,
+      "refuter_votes": {
+        "default": 1,
+        "security_high": 3
+      }
+    },
+    "mutation": {
+      "mode": "advisory"
+    },
+    "profile": "ts",
+    "profile_config": {
+      "assertion_patterns": [
+        "assert.",
+        "require.",
+        "t.Error",
+        "t.Fatal",
+        "expect("
+      ],
+      "commands": {
+        "build": [
+          "npm",
+          "run",
+          "build",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "coverage": [
+          "npx",
+          "vitest",
+          "run",
+          "--coverage",
+          "--coverage.reporter=lcov",
+          "--coverage.reportsDirectory={dir}"
+        ],
+        "lint": [
+          "npm",
+          "run",
+          "lint",
+          "-w",
+          "integrations/specsmd"
+        ],
+        "list": [
+          "npx",
+          "vitest",
+          "list",
+          "--json={out}"
+        ],
+        "mutation": null,
+        "test": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}"
+        ],
+        "test_selected": [
+          "npx",
+          "vitest",
+          "run",
+          "--reporter=json",
+          "--outputFile={out}",
+          "-t",
+          "{regex}"
+        ],
+        "typecheck": [
+          "npm",
+          "run",
+          "typecheck",
+          "-w",
+          "integrations/specsmd"
+        ]
+      },
+      "coverage_format": "lcov",
+      "detect": [
+        "integrations/specsmd/package.json"
+      ],
+      "mutation_format": "mutation-testing-json",
+      "production_globs": [
+        "integrations/specsmd/src/**/*.ts",
+        "integrations/specsmd/bin/aidlc-metrics",
+        "integrations/specsmd/package.json",
+        "memory-bank/intents/parallelisation-44ef99e2/metrics/**"
+      ],
+      "report_format": "vitest-json",
+      "sentinel": "NotImplementedError",
+      "skip_patterns": [
+        "t.Skip",
+        ".skip(",
+        ".only(",
+        ".todo(",
+        "xit(",
+        ".skipIf(",
+        ".runIf("
+      ],
+      "test_globs": [
+        "integrations/specsmd/**/*.test.ts",
+        "integrations/specsmd/testdata/**",
+        "integrations/specsmd/**/test-helpers.*",
+        "integrations/specsmd/test/**",
+        "integrations/specsmd/vitest.config.*"
+      ]
+    },
+    "schema": "aidlc-verification/v1",
+    "stub_files": [
+      "integrations/specsmd/src/metrics/types.ts",
+      "integrations/specsmd/src/metrics/cli/main.ts",
+      "integrations/specsmd/src/metrics/intent-metrics.ts",
+      "integrations/specsmd/src/metrics/exec/waves.ts",
+      "integrations/specsmd/src/metrics/questions/events.ts",
+      "integrations/specsmd/src/metrics/report/baseline.ts",
+      "integrations/specsmd/src/bin/aidlc-metrics.ts",
+      "integrations/specsmd/bin/aidlc-metrics"
+    ],
+    "thresholds": {
+      "changed_branch_coverage": 0.75,
+      "changed_line_coverage": 0.8,
+      "stability_runs": 3
+    }
+  },
+  "created": "2026-10-19T18:32:42Z",
+  "escalation": null,
+  "extra_rounds_used": 0,
+  "history": [
+    {
+      "at": "2026-10-19T18:32:42Z",
+      "event": "init",
+      "to": "planning"
+    },
+    {
+      "at": "2026-10-19T18:33:15Z",
+      "detail": "plan approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-19T18:33:16Z",
+      "event": "phase",
+      "from": "planning",
+      "to": "test-authoring"
+    },
+    {
+      "at": "2026-10-19T19:02:16Z",
+      "event": "red",
+      "from": "test-authoring",
+      "to": "locking"
+    },
+    {
+      "at": "2026-10-19T19:03:56Z",
+      "detail": "epoch 1",
+      "event": "lock"
+    },
+    {
+      "at": "2026-10-19T19:04:16Z",
+      "detail": "tests approved by Egor Morozov",
+      "event": "checkpoint"
+    },
+    {
+      "at": "2026-10-19T19:04:16Z",
+      "detail": "tests approved",
+      "event": "checkpoint",
+      "from": "locking",
+      "to": "implementing"
+    },
+    {
+      "at": "2026-10-19T19:04:34Z",
+      "detail": "phase implementing",
+      "event": "stop-blocked"
+    },
+    {
+      "at": "2026-10-19T19:40:20Z",
+      "detail": "green coverage failed: generated baseline files counted as changed lines through the metrics/** production glob; reinit without that glob",
+      "event": "abort",
+      "from": "implementing",
+      "to": "aborted"
+    }
+  ],
+  "last_green": {
+    "attempt": 2,
+    "created": "2026-10-19T19:39:27.494Z",
+    "exit_code": 3,
+    "ok": false,
+    "path": "memory-bank/bolts/process-metrics-baseline-44ef99e2/verification/gates/green-0-2.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red": {
+    "attempt": 1,
+    "created": "2026-10-19T19:02:16.778Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/process-metrics-baseline-44ef99e2/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "last_red_pass": {
+    "attempt": 1,
+    "created": "2026-10-19T19:02:16.778Z",
+    "exit_code": 0,
+    "ok": true,
+    "path": "memory-bank/bolts/process-metrics-baseline-44ef99e2/verification/gates/red-0-1.json",
+    "reviewed_tree": null,
+    "round": 0
+  },
+  "lock_epoch": 1,
+  "lock_pending": false,
+  "pending_outputs": {},
+  "phase": "aborted",
+  "round": 0,
+  "round_stats": [],
+  "schema": "aidlc-loop-state/v1",
+  "selected_for_fix": [],
+  "updated": "2026-10-19T19:40:20Z"
+}

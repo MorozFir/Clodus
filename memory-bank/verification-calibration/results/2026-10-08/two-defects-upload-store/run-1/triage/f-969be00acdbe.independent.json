@@ -1,0 +1,16 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-969be00acdbe",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "src/api/attachments.test.ts:23-26", "note": "AC-3 test only asserts rejects.toBeInstanceOf(UploadError); no read-back or existence check of <dir>/p/big.pdf"},
+    {"ref": "src/api/attachments.ts:23-32", "note": "size check currently precedes mkdir/writeFile; moving writeFile above it would still throw UploadError and pass the test"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:21", "note": "AC-3 requires UploadError and that nothing is written"}
+  ],
+  "rationale": "The claim turns on whether the AC-3 test observes the 'nothing is written' clause. Lines 23-26 of attachments.test.ts assert only that storeAttachment rejects with UploadError and never check the page directory, so a reorder of writeFile (attachments.ts:32) before the size check (attachments.ts:23) would still pass. The error clause of AC-3 is observed but the no-write clause is untested, which matches the reported low severity under the coverage rule."
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-integration-44ef99e2",
+  "round": 1,
+  "finding": "f-ab9721a5bb38",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/git-model/stories/integration-state-from-git.md:87",
+      "note": "EC-5 requires status unknown with the reason, and exit 3 from bolt start and intent finish"
+    },
+    {
+      "ref": "memory-bank/bolts/git-model-integration-44ef99e2/vc-02-test-plan.md:91",
+      "note": "EC-5 is mapped only to the status test and the integrationOf unit test"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status-git-state.test.ts:164-172",
+      "note": "status test asserts state unknown and a warning containing the bolt id, not the failure reason"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/status.ts:401-404",
+      "note": "warning carries history.failure, which no assertion checks"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/state/integration.test.ts:392-403",
+      "note": "only integrationOf is exercised on a corrupt history"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/start.ts:374-377",
+      "note": "bolt start dependency check calls IntegrationHistory.read; no start test drops a commit object"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/finish/checks.ts:104-112",
+      "note": "intent finish calls IntegrationHistory.read; no finish test drops a commit object"
+    }
+  ],
+  "rationale": "The claim turns on whether any test drives bolt start or intent finish through a failing history walk and whether the status test asserts the failure reason required by EC-5. The test plan maps EC-5 only to status-git-state.test.ts:164-172, which checks the bolt id in the warning but not the reason emitted at status.ts:402, and to integration.test.ts:392-403, which calls integrationOf directly; dropCommitObject or root-object removal appears in no start or finish test. A regression that caught the RefusalError at start.ts:374 or checks.ts:105 and treated the history as empty would pass every mapped test, so the coverage gap is real and low fits because the main refusal behavior is observed by the unit test."
+}

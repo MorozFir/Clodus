@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "verification-gate-single-review-93c27685",
+  "round": 1,
+  "finding": "f-6b0ee3060968",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-lifecycle.ts:358-394",
+      "note": "checkpoint --name report is accepted in phase reporting and stores checkpoints.report"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-fix-pass.ts:127-161",
+      "note": "runFixPass checks only the phase and the budget, never checkpoints.report, and the new state spreads ...state so the report checkpoint is kept"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/state.ts:537-561",
+      "note": "moveTo copies the state and changes only phase, updated and history"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/commands-gates.ts:625-631",
+      "note": "finishFixPass returns to reporting with a new last_green and the old checkpoints"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/phases.ts:100-103",
+      "note": "reporting with a recorded report checkpoint points to complete-check"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/loop/complete-check.ts:91-98",
+      "note": "complete-check only requires that checkpoints.report is present, not that it postdates the last green gate"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/verification-gate/stories/single-review-enforcement.md:24",
+      "note": "AC-3 treats CP-C decided fix as the trigger of the fix pass, which an earlier CP-C approval contradicts"
+    }
+  ],
+  "rationale": "The claim turns on whether a CP-C approval recorded in reporting survives a later fix-pass and green gate and then satisfies complete-check. The checkpoint command stores checkpoints.report in reporting (commands-lifecycle.ts:358-394), runFixPass checks only phase and budget and keeps the checkpoint through ...state and moveTo (commands-fix-pass.ts:127-161, state.ts:537-561), finishFixPass returns to reporting with the old checkpoints (commands-gates.ts:625-631), and complete-check only tests that checkpoints.report is present (complete-check.ts:91-98). The bolt can therefore complete on a CP-C approval that predates the fix-pass code, while open load-bearing findings and the tree check still block completion, so low severity fits."
+}

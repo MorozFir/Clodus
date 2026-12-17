@@ -1,0 +1,199 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-installer-setup",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "206fd37c9b07b59c74073bc12ab3f71db73ed53e",
+  "reviewed_tree": "c9be08ca0cd25f7a8bca54d8c2233208428c2e84",
+  "coverage": [
+    {"file": "deploy/compose.yaml", "verdict": "reviewed", "note": "Port on loopback, pinned tag, read-only settings mount; healthcheck budget (15s start, 12 x 10s) fits inside composeUpTimeout of 3 minutes. Per-10s search load is the accepted f-7d1392003d98."},
+    {"file": "deploy/searxng/settings.yml", "verdict": "reviewed", "note": "Engines and formats are static; an empty result set still answers 200 and counts as healthy, which matches the probe contract."},
+    {"file": "go.mod", "verdict": "skipped", "note": "Dependency manifest, no paths."},
+    {"file": "go.sum", "verdict": "skipped", "note": "Checksums only."},
+    {"file": "internal/app/app.go", "verdict": "reviewed", "note": "Module registration only."},
+    {"file": "internal/research/config/config.go", "verdict": "reviewed", "note": "Default base_url is valid; zero timeout means provider default."},
+    {"file": "internal/research/config/searxng_settings_test.go", "verdict": "skipped", "note": "Test file; read for call-site contracts only."},
+    {"file": "internal/research/fetch/backends/probe_strict_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/research/fetch/backends/searxng.go", "verdict": "reviewed", "note": "Probe now rejects a 200 body without a results array; null results and non-JSON bodies are covered by hasResultsArray; body size stays bounded."},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": "Invalid base_url fails startup with the key name and without the URL; the default is valid."},
+    {"file": "internal/research/ratelimit_wiring_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/research/searxng_wiring_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/answers.go", "verdict": "reviewed", "note": "Strict decode, size cap, empty file, unknown keys, duplicates and ids outside the catalog are handled."},
+    {"file": "internal/setup/answers_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/apply.go", "verdict": "reviewed", "note": "Order of steps traced; failure after a managed start leaves the container running, which is acceptable (rerun is idempotent). Registered command defaults to the bare name clodus (finding)."},
+    {"file": "internal/setup/apply_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/catalog.go", "verdict": "reviewed", "note": "Static catalog."},
+    {"file": "internal/setup/catalog_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/check.go", "verdict": "reviewed", "note": "Unreadable config yields an error component; nil keystore and nil probe handled; Codex detection by exact header is the accepted f-df11f3fe15d7."},
+    {"file": "internal/setup/check_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/clients.go", "verdict": "reviewed", "note": "Symlinked .mcp.json refused, atomic writes, one-time Codex backup. The clodus entry is replaced as a whole (finding). Form-before-.mcp.json order is the accepted f-3ead50fd0605."},
+    {"file": "internal/setup/clients_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/codextoml.go", "verdict": "reviewed", "note": "Round 1 fix of dotted keys, [mcp_servers] key and inline mcp_servers verified at replaceOtherShapes; multi-line strings and arrays, quoted keys, missing trailing newline and a missing file handled. Sub-tables of an existing clodus table are replaced (finding in clients.go)."},
+    {"file": "internal/setup/codextoml_extra_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/codextoml_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/command.go", "verdict": "reviewed", "note": "Flag and file merge order, missing required answers, --yes without a source, relative --source and --root traced."},
+    {"file": "internal/setup/command_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/configfile.go", "verdict": "reviewed", "note": "Atomic write, size cap, null and empty sections, non-mapping top level handled. Comment-only file and tuned limits findings below; symlink replacement is the accepted f-7d05432d23cc."},
+    {"file": "internal/setup/configfile_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/credentials.go", "verdict": "reviewed", "note": "Empty key, missing keychain and missing entry on purge handled; the dropped keychain error is intentional and documented."},
+    {"file": "internal/setup/credentials_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/deploy_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/env.go", "verdict": "reviewed", "note": "Runner returns stderr with the error; keychain errors mapped to sentinels."},
+    {"file": "internal/setup/graph_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/helpers_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/install_script_relative_test.go", "verdict": "skipped", "note": "Test file; covers the round 1 relative bin dir fix."},
+    {"file": "internal/setup/install_script_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/module.go", "verdict": "reviewed", "note": "Module registration only."},
+    {"file": "internal/setup/prompt.go", "verdict": "reviewed", "note": "End of input, empty answers, public host confirmation, empty typed key handled."},
+    {"file": "internal/setup/prompt_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/services.go", "verdict": "reviewed", "note": "Compose path made absolute (round 1 fix verified); bounded context; output bounded; IPv4-mapped IPv6, userinfo and scheme checks present."},
+    {"file": "internal/setup/services_relative_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "internal/setup/services_test.go", "verdict": "skipped", "note": "Test file."},
+    {"file": "scripts/install.sh", "verdict": "reviewed", "note": "Round 1 relative bin dir fix verified (bin_dir made absolute before any cd). Argument rotation around -- traced for n = 0 and n > 0; temporary directory cleaned on exit and signals. Registered command name vs bin dir outside PATH (finding); replace-then-copy order is the accepted f-543c2ebfba9e."}
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {"id": "f-040ca58bce7e", "state": "resolved", "evidence": "scripts/install.sh:115"},
+    {"id": "f-dc27eab95e09", "state": "resolved", "evidence": "scripts/install.sh:117"},
+    {"id": "f-c1548e0998c7", "state": "resolved", "evidence": "internal/setup/services.go:37"},
+    {"id": "f-b61388588fa8", "state": "resolved", "evidence": "internal/setup/codextoml.go:36"},
+    {"id": "f-3ead50fd0605", "state": "still-present", "evidence": "internal/setup/clients.go:112"},
+    {"id": "f-543c2ebfba9e", "state": "still-present", "evidence": "scripts/install.sh:215"},
+    {"id": "f-7d05432d23cc", "state": "still-present", "evidence": "internal/setup/configfile.go:403"},
+    {"id": "f-7d1392003d98", "state": "still-present", "evidence": "deploy/compose.yaml:33"}
+  ],
+  "findings": [
+    {
+      "category": "deleted-contract",
+      "rule": "memory-bank/intents/researcher-agent/units/research-installer/stories/client-registration.md#AC-1",
+      "title": "Rerun of setup drops user keys inside the existing clodus MCP entry",
+      "claim": "The clodus server entry is rebuilt from scratch in .mcp.json and the existing [mcp_servers.clodus] table with its sub-tables is replaced in config.toml, so keys the user added (env, timeouts, tool filters) are removed without a notice.",
+      "trigger": "The user adds an \"env\" object to mcpServers.clodus in .mcp.json (the keychain-unavailable message tells them to set CLODUS_<NAME> for the clodus process) and runs setup again: MergeMCPJSON writes only type, command and args, so env disappears. The same happens to [mcp_servers.clodus.env] in Codex, where the one-time backup holds only the first state.",
+      "impact": "Keys that make the provider credentials reach the server are lost silently on the next rerun and the researcher runs without them. Limited to users who customised the entry; the story keeps only other entries, so this is judged low. Rises to medium if the setup message is meant to be satisfied by editing this entry.",
+      "location": {
+        "file": "internal/setup/clients.go",
+        "line_start": 82,
+        "line_end": 82,
+        "symbol": "MergeMCPJSON",
+        "snippet": "servers[\"clodus\"] = map[string]any{\"type\": \"stdio\", \"command\": entry.Command, \"args\": args}"
+      },
+      "evidence": [
+        {"ref": "internal/setup/clients.go:82", "role": "sink", "note": "the existing object under mcpServers.clodus is replaced, not merged"},
+        {"ref": "internal/setup/codextoml.go:61", "role": "sink", "note": "the whole existing clodus span including sub-tables is replaced by the fresh table"},
+        {"ref": "memory-bank/intents/researcher-agent/units/research-installer/stories/client-registration.md:22", "role": "spec", "note": "existing entries are preserved"},
+        {"ref": "internal/setup/clients.go:82", "role": "missing-guard", "note": "guard: copy keys of the old clodus object other than type, command and args into the new object before assigning"}
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "client-registration#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "old := []byte(`{\"mcpServers\":{\"clodus\":{\"type\":\"stdio\",\"command\":\"x\",\"args\":[],\"env\":{\"CLODUS_CONTEXT7_API_KEY\":\"k\"}}}}`)\nout, err := MergeMCPJSON(old, DefaultMCPEntry(\"clodus\"))\nrequire.NoError(t, err)\nassert.Contains(t, string(out), \"CLODUS_CONTEXT7_API_KEY\", \"keys outside type, command and args survive a merge\")"
+      },
+      "recommendation": "Keep the keys of the existing clodus entry that setup does not own, in both the JSON and the TOML merge, or state in the output that the entry is replaced.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": "memory-bank/intents/researcher-agent/units/research-installer/stories/non-interactive-setup.md#AC-1",
+      "title": "Rerun resets user-tuned rate limits of catalog providers to the defaults",
+      "claim": "fillLimits compares each limits entry with the default and rewrites it when it differs, so a value the user tuned in research.limits is overwritten on every setup run.",
+      "trigger": "The user lowers research.limits.github-search.quota in .clodus/config.yaml and reruns setup with the same choices: the entry differs from ratelimit.DefaultSettings(), setEntry replaces it and the file changes, although the story says a rerun with the same choices changes no file.",
+      "impact": "A deliberate quota is silently restored to the default, which can exhaust a provider quota the user meant to protect. The story states that defaults are written, so only reruns after tuning are affected; low.",
+      "location": {
+        "file": "internal/setup/configfile.go",
+        "line_start": 352,
+        "line_end": 352,
+        "symbol": "fillLimits",
+        "snippet": "if err := setEntry(node, id, l, func() *yaml.Node {"
+      },
+      "evidence": [
+        {"ref": "internal/setup/configfile.go:352", "role": "sink", "note": "existing entry replaced when it differs from the default"},
+        {"ref": "internal/setup/configfile.go:352", "role": "missing-guard", "note": "guard: write a limits entry only when the key is absent, keep a present one"},
+        {"ref": "memory-bank/intents/researcher-agent/units/research-installer/stories/non-interactive-setup.md:23", "role": "spec", "note": "rerun with the same choices changes no file"}
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "non-interactive-setup#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "path := filepath.Join(t.TempDir(), \"config.yaml\")\nwrite(path, \"research:\\n  providers: [github-search]\\n  limits:\\n    github-search: {rps: 1, burst: 1, quota: 5, window: 24h}\\n\")\nchanged, err := ApplyConfig(path, NewConfigChange([]string{\"github-search\"}, nil))\nrequire.NoError(t, err)\nassert.Contains(t, read(path), \"quota: 5\", \"tuned limit survives a rerun\")\n_ = changed"
+      },
+      "recommendation": "Decide whether setup owns existing limits entries; if it does not, add defaults only for providers without an entry.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "memory-bank/intents/researcher-agent/units/research-installer/stories/install-script-bootstrap.md#AC-1",
+      "title": "Script installs into a bin directory outside PATH but registers the bare name clodus",
+      "claim": "The script places the binary at $bin_dir/clodus and execs it, but passes no --binary, so clients are registered with the command clodus and setup --check looks it up on PATH.",
+      "trigger": "Default run on a machine where $HOME/.local/bin is not in PATH: the script prints the PATH warning, setup writes command \"clodus\" into .mcp.json and config.toml, and Claude Code or Codex cannot start the server; a later `clodus setup --check` reports the binary missing.",
+      "impact": "The one-command install ends with a registration that does not work until the user edits PATH; the warning is printed but the registered entry stays unusable. Low because the warning is specified and the fix is a PATH change; raised if the bin directory is commonly outside PATH on supported platforms.",
+      "location": {
+        "file": "scripts/install.sh",
+        "line_start": 236,
+        "line_end": 236,
+        "symbol": null,
+        "snippet": "exec \"$bin_dir/clodus\" setup --source \"$source_dir\" \"$@\""
+      },
+      "evidence": [
+        {"ref": "scripts/install.sh:236", "role": "source", "note": "absolute binary path is known here and is not passed on"},
+        {"ref": "internal/setup/apply.go:206", "role": "sink", "note": "entry built from opts.Binary, default clodus"},
+        {"ref": "scripts/install.sh:236", "role": "missing-guard", "note": "guard: pass --binary \"$bin_dir/clodus\" before \"$@\" when bin_dir is not in PATH, so a user --binary still wins"}
+      ],
+      "severity": "low",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "install-script-bootstrap#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "res := s.run(\"--bin-dir\", s.bin, \"--yes\", \"--providers\", \"arxiv\", \"--clients\", \"claude\") // s.bin not on PATH\nrequire.Equal(t, 0, res.code)\nassert.Contains(t, s.recordedArgs(), \"--binary \"+filepath.Join(s.bin, \"clodus\"))"
+      },
+      "recommendation": "Make the registered command resolve for a bin directory outside PATH, or state in the warning that the clients need PATH to include it.",
+      "needs_decision": true,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": null,
+      "title": "Comment-only config file is replaced and its comments are lost",
+      "claim": "A .clodus/config.yaml that holds only comments decodes to an empty document, so ApplyConfig starts from a fresh mapping and the write drops the comments.",
+      "trigger": "A freshly generated config.yaml with commented-out examples only is present and setup runs: yaml.v3 returns a zero node, line 144 builds a new document, the encoded result differs and the atomic write replaces the file.",
+      "impact": "Documentation comments of the user file disappear; no data keys are lost. Unconfirmed that yaml.v3 yields a zero node for a comment-only file, hence low confidence.",
+      "location": {
+        "file": "internal/setup/configfile.go",
+        "line_start": 144,
+        "line_end": 144,
+        "symbol": "ApplyConfig",
+        "snippet": "if doc.Kind == 0 {"
+      },
+      "evidence": [
+        {"ref": "internal/setup/configfile.go:144", "role": "sink", "note": "an existing file with no document node is treated as absent"},
+        {"ref": "internal/setup/configfile.go:144", "role": "missing-guard", "note": "guard: when exists is true and the document is empty, append the research mapping after the original text instead of replacing it"}
+      ],
+      "severity": "low",
+      "confidence": 0.45,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "path := filepath.Join(t.TempDir(), \"config.yaml\")\nwrite(path, \"# keep me\\n\")\n_, err := ApplyConfig(path, NewConfigChange([]string{\"arxiv\"}, nil))\nrequire.NoError(t, err)\nassert.Contains(t, read(path), \"# keep me\")"
+      },
+      "recommendation": "Preserve the original comments when the existing file has no document node.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {"question": "Does yaml.v3 decode a comment-only file to a node with Kind 0 (finding on configfile.go:144)?", "why_unresolved": "Go execution was outside the read-only allowlist of this round."},
+    {"question": "Should setup drop providers in research.providers that are not in the catalog (user-added ids)?", "why_unresolved": "free-provider-selection#AC says the list holds exactly the selected providers; whether custom ids are allowed is not stated."}
+  ]
+}

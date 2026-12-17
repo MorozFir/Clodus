@@ -1,0 +1,20 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "worker-launch-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-5a73a638896b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/launch.ts:256-269", "note": "runOrcaLaunch runs prepare, wait, argv and refuses with waitTimeoutMessage(handle) via waitReady (lines 216-235); a repository grep finds it referenced only in launch.ts, launch.test.ts, launch-wait.ts and launch-wait-run.test.ts, so no production module calls it." },
+    { "ref": "integrations/specsmd/src/run/start.ts:301-315", "note": "aidlc-run start on the orca backend only builds the arrays with buildOrcaLaunch; it never executes them." },
+    { "ref": "integrations/specsmd/src/run/start.ts:367-376", "note": "The arrays are printed as text (prepare:, wait:, launch:) for the coordinator." },
+    { "ref": ".specsmd/aidlc/skills/construction/bolt-start.md:213-221", "note": "The real launch runs prepare and wait by hand, and the timeout report naming the terminal comes from this skill instruction, not from code." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/worker-launch/stories/readiness-timeout-reported.md:16-22", "note": "The story asks for a timeout 'reported by real code' when the launch runs through the production path." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:184", "note": "FR-18 asks for the readiness timeout to reach the coordinator through a production code path." },
+    { "ref": "memory-bank/bolts/worker-launch-hardening-6d7e2dab/vc-03-implementation-notes.md:74-76", "note": "The implementer states runOrcaLaunch is exported but not wired, and that no production code runs the launch arrays." }
+  ],
+  "severity_adjustment": "lower-one",
+  "rationale": "The claim turns on whether a timed-out terminal wait in a real Orca launch is reported by code, as readiness-timeout-reported AC-1 and FR-18 require. runOrcaLaunch has no production caller: start.ts only builds and prints the arrays, and the coordinator runs the wait by hand following bolt-start.md:213-221, so the code that names the terminal is never reached on the production path and the criterion is not met. Severity drops one level because the skill text on that same path still tells the coordinator to stop and name the terminal, so a stuck start goes silent only when the coordinator ignores an explicit instruction."
+}

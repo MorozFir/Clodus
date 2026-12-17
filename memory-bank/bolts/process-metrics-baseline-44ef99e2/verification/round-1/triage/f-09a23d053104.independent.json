@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-09a23d053104",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.ts:117-137",
+      "note": "parse throws FrontmatterError on a YAML error (uniqueKeys: true makes a duplicate key an error) and on non-mapping frontmatter."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:72-78",
+      "note": "parseDocument catches every error and returns null without recording the path or the cause."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:114-118",
+      "note": "readAllBolts continues past a null result, so the bolt.md is dropped with no excluded entry or stderr message."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/intent-data.ts:167",
+      "note": "readIntent passes an unparseable requirements.md through the same null path, giving git: null."
+    },
+    {
+      "ref": "integrations/specsmd/src/metrics/git-metrics.ts:347-369",
+      "note": "git: null with no events yields git.worktrees unavailable with reason 'no git: block in .../requirements.md', which misstates a parse failure as an absent block."
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/execution-question-metrics.md:20-21",
+      "note": "User story asks that missing data is reported instead of guessed."
+    },
+    {
+      "ref": "memory-bank/standards/coding-standards.md:134",
+      "note": "TS: try/catch only at boundaries; parseDocument is an internal catch-all."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bolt.md or requirements.md whose frontmatter fails to parse leaves any trace in the output. intent-data.ts:72-78 swallows every FrontmatterError into null, readAllBolts skips that bolt at lines 114-118 without listing it anywhere, and a broken requirements.md becomes git: null, which git-metrics.ts:365-369 reports as 'no git: block'. The defect is real as stated, in code new in this bolt, and contradicts the story's 'missing data is reported instead of guessed'; low fits because the trigger is a hand-edited malformed file and none of the AC fixtures hit it."
+}

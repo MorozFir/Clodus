@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "title-slugs",
+  "round": 1,
+  "role": "security",
+  "base_commit": "06b53c92325bd9283559c996a87bd207e9fcb445",
+  "reviewed_tree": "53f072a86e6ec8b3559a30250438199b4e774bf5",
+  "coverage": [
+    { "file": "memory-bank/bolts/title-slugs/vc-01-plan.md", "verdict": "no-sink", "note": "bolt plan document; read in full, no instruction-like text aimed at reviewers or tools" },
+    { "file": "memory-bank/bolts/title-slugs/vc-02-test-plan.md", "verdict": "no-sink", "note": "traceability document; read in full, no instruction-like text aimed at reviewers or tools" },
+    { "file": "src/text/slug.test.ts", "verdict": "no-sink", "note": "test file (exclusion: tests)" },
+    { "file": "src/text/slug.ts", "verdict": "no-sink", "note": "pure string function with no callers in src/; output is limited to [a-z0-9-] by the replace at line 12, so it cannot carry '/', '.', '..' or markup into a later path or URL sink; regexes are linear (no nested quantifiers, the anchored trim runs on at most one hyphen at each end); unbounded input length is volume DoS (exclusion dos-volume)" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [],
+  "unknowns": []
+}

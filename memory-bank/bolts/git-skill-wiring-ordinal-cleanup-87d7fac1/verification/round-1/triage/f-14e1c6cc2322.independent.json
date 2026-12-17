@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-skill-wiring-ordinal-cleanup-87d7fac1",
+  "round": 1,
+  "finding": "f-14e1c6cc2322",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "memory-bank/bolts/git-skill-wiring-ordinal-cleanup-87d7fac1/vc-01-plan.md:76", "note": "plan property covers intent, unit, story or bolt folder names starting with digits and dash" },
+    { "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:76-80", "note": "slug patterns accept 016-x; only the ordinal pattern rejects it" },
+    { "ref": ".specsmd/aidlc/scripts/artifact-validator.cjs:134", "note": "bolt ordinal check, likewise unit at 157 and story at 176" },
+    { "ref": "integrations/specsmd/test/vendored-ids-scripts.test.ts:78-87", "note": "only ordinal intent folders are created" },
+    { "ref": "integrations/specsmd/test/vendored-ids-scripts.test.ts:113-128", "note": "regression test covers only accepted symbolic names" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test observes the ordinal rejection for bolt, unit and story names that the plan property at vc-01-plan.md:76 requires. The slug patterns at artifact-validator.cjs:76-79 accept names like 016-x, so the ordinal clauses at lines 134, 157 and 176 are the only rejection, while the tests at vendored-ids-scripts.test.ts:78-87 create only intent folders and the regression test at 113-128 only accepted names. Removing those clauses would leave all tests green, but the story criterion's main case (001-name as intent) is observed, so the reported low severity fits."
+}

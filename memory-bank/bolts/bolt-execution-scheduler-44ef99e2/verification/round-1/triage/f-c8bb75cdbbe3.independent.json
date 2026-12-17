@@ -1,0 +1,37 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-scheduler-44ef99e2",
+  "round": 1,
+  "finding": "f-c8bb75cdbbe3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/dag.ts:77-84",
+      "note": "bare `catch { continue; }` around readFrontmatter drops the bolt for every error, not only a missing file"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.ts:69-73",
+      "note": "invalid UTF-8 throws EncodingError"
+    },
+    {
+      "ref": "integrations/specsmd/src/shared/frontmatter.ts:110-131",
+      "note": "unterminated header or any YAML parse error throws FrontmatterError; readFile errors (EACCES, EISDIR) propagate from line 218"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/dag.ts:126-141",
+      "note": "a required id that is not a node only has to have an existing bolt.md, so the dropped bolt passes as a bolt of another intent and gets no edge"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/scheduler/next.ts:91-105",
+      "note": "running and holder bolts are taken from the nodes only, so a dropped running bolt no longer blocks overlapping bolts"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/commit-files.ts:137-146",
+      "note": "readBoltRecord returns undefined only for ENOENT and refuses other read and parse errors"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that readIntentBolts treats a bolt.md that exists but cannot be read or parsed as if it were absent. dag.ts:78-84 catches every error from readFrontmatter and continues, and readFrontmatter throws FrontmatterError or EncodingError for a malformed header and passes read errors through, so the bolt silently disappears from the nodes; dag.ts:137 then accepts a requirement on it because the file exists, and next.ts:91-105 no longer counts it as running or holding paths. Plan and next therefore exit 0 with a wrong DAG and no note, unlike readBoltRecord, which refuses non-ENOENT errors; the file does not exist at base_commit, so the bolt introduced this, and medium fits because it needs a broken bolt.md."
+}

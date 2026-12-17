@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "finding": "f-3a155ad01f50",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/suite/gate.ts:102-108", "note": "passingSuiteResult keys the lookup on the commit only and returns any passed result; it does not compare result.commands." },
+    { "ref": "integrations/specsmd/src/git/commands/finish.ts:114-116", "note": "finish skips the run when a passed result exists for the tip, as the finding says." },
+    { "ref": "integrations/specsmd/src/git/commands/integrate.ts:433-445", "note": "integrate deliberately records the result on the merge commit with the pre-merge configuration." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-before-finish.md:22-24", "note": "AC-1 requires no new run given a passing result for the tip; AC-3 names only a later commit as invalidating it." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/requirements.md:76-85", "note": "FR-4 records the result with the commit it ran on; FR-5 reuses a passing recorded result of the tip and invalidates it only by a later commit." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether finish must reject a passing result of the tip that was produced by a command list different from the one the tip configures. The code does reuse any passed result keyed by commit (gate.ts:102-108, finish.ts:114), but suite-before-finish AC-1 and FR-5 define reuse by tip commit alone and name only a later commit as invalidating it, while integrate.ts:433-445 records the merge result with the pre-merge list by design. Comparing command lists is a hardening the criteria do not ask for, so the behavior meets the cited criterion and the finding is not a defect against suite-before-finish#AC-1."
+}

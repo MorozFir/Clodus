@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-74f1bd8d34d3",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1688-1692",
+      "note": "the quote-stripping regex ignores backslash escapes outside quotes, so in `echo \\' ; /b/aidlc-g(a)te abort ; echo \\'` the span from the first escaped quote to the last one is replaced by `''` and the glued group disappears; `aidlc-g\"\"(a)te` becomes `aidlc-g''(a)te`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1680",
+      "note": "GLUED_GROUP accepts only `[\\w./-]` before `(`, so a `'` left by the replacement never matches"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:738-751",
+      "note": "the parser itself treats `\\'` as an escaped literal, so the second trigger parses as three commands with `aidlc-g(a)te` outside quotes"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:960-968",
+      "note": "`(` ends the command and opens a subshell, so the program words become `/b/aidlc-g`, `a`, `te`"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:793",
+      "note": "unquoted() deletes quotes and backslashes, giving `aidlc-g(a)te`, which GATE_OR_RUN (line 232) does not match, so `named` is false"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1029-1035",
+      "note": "NOT_LITERAL has no `(`, so `aidlc-g` and `te` count as literal programs and workerProgramProblem raises nothing"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/bash-rules.ts:1721-1733",
+      "note": "the guard itself is built on the premise that a glued group is a zsh glob, which the second trigger hides from it"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that hasGluedGroup misses a glued group that sits next to a quote or between two backslash-escaped quotes, and the rest of the worker guard then allows the line. The regex at bash-rules.ts:1690 does not honour backslash escapes outside quotes, and GLUED_GROUP at line 1680 rejects a `'` before `(`, so both triggers return false. The parser (shell.ts:738-751, 960-968), unquoted() (line 793) and isLiteralProgram (lines 1029-1035) then see only literal programs `aidlc-g`, `a`, `te` and no `aidlc-gate` text, so the line gets past the zsh-grouping guard that AC-3 asks for; the escaped-quote trigger relies only on the guard's own premise that `aidlc-g(a)te` is a zsh glob, so the defect holds without running zsh."
+}

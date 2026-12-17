@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "finding": "f-f90e0a9f4e7b",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:570-594",
+      "note": "endWord computes the literal-tilde flag but applies the ./ rewrite only to redirect targets (line 583); an ordinary command word is pushed as the unquoted value at line 594 and the flag is dropped"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:774-777",
+      "note": "a double-quoted leading ~ sets literalTilde, so the parser knows the shell will not expand it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:703-716",
+      "note": "gitOutputProblem takes words[at + 1] for a separate --output value and passes it to writeTarget and writeProblem with no quote information"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:761-776",
+      "note": "writeTarget resolves a leading ~/ under the home directory, so a quoted ~/y.ts is checked as $HOME/y.ts instead of <cwd>/~/y.ts"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-followups-93c27685/units/human-interface/stories/worker-read-rule-bypasses.md:23",
+      "note": "AC-2 asks that quoted ~ forms are decided on the parsed form and that write forms are denied"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a quoted leading ~ in a separate git --output value reaches the write check with its literal meaning. shell.ts:583 rewrites a literal ~ to ./~ only for redirect targets, while shell.ts:594 pushes the command word unquoted, and worker-profile.ts:708-712 hands it to writeTarget, which resolves it under HOME at lines 761-776. The write is therefore checked at $HOME/y.ts while the shell passes the literal ~/y.ts, so AC-2 is not met for this write form, and the reported low severity fits because a bypass needs HOME inside the allowed write paths."
+}

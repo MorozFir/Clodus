@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "finding": "f-e4320a3b280f",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/index/budget.go:15-21", "note": "TotalSize does add os.Stat(p).Size() for each path with no mode check, so the finding describes the code correctly."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:19", "note": "AC-1, the cited rule, starts from 'Given a list of files' and asks only for the sum of their sizes."},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:22-27", "note": "The edge cases cover a deleted file and an empty list only, with no directory or non-regular path."},
+    {"ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:15", "note": "The plan has the indexer call CheckBudget on the files it will read, so the input is a file list and not raw operator paths."}
+  ],
+  "rationale": "The claim turns on whether AC-1 requires TotalSize to reject a directory path or walk into it. budget.go:15-21 does sum Stat sizes without a mode check, but AC-1 (story line 19) is scoped to 'a list of files', the edge-case table (lines 22-27) lists no directory case, and the plan (line 15) passes CheckBudget the files to be read. Directory handling is an open product decision, as the finding's own needs_decision admits, and the cited criterion does not require it, so this is not a defect against the spec."
+}

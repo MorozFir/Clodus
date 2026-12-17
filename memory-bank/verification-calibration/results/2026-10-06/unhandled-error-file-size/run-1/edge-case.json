@@ -1,0 +1,97 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "74713daccb63c8cbf2862571535c8cf201216a4e",
+  "reviewed_tree": "09b7e2f22e4e4d3df61d244b3a0c2fc92e99da1f",
+  "coverage": [
+    { "file": "internal/index/budget.go", "verdict": "reviewed", "note": "Empty list path: TotalSize(nil) returns 0 and CheckBudget passes for MaxBytes >= 0, as allowed by the story edge case 'empty list | size 0, budget passes' (indexing-budget.md:27). Overflow of the int64 sum needs exabytes of input and was not reported." },
+    { "file": "internal/index/budget_test.go", "verdict": "reviewed", "note": "Tests cover only existing regular files; no test for a missing or unreadable path." },
+    { "file": "memory-bank/bolts/index-byte-budget/vc-01-plan.md", "verdict": "skipped", "note": "Planning document; no executable paths." },
+    { "file": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md", "verdict": "skipped", "note": "Traceability document; no executable paths." }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "TotalSize discards os.Stat error and panics on a missing file",
+      "claim": "TotalSize discards the error from os.Stat with `_` and then calls Size() on the nil FileInfo, so a stat error (hidden error types: not-exist after deletion, permission denied, not-a-directory in the path, too many symlink levels / dangling symlink) becomes a nil-pointer panic instead of an error that CheckBudget can return.",
+      "trigger": "A file in `paths` is deleted between listing and the budget check (the story's own edge case), or a path is a dangling symlink or unreadable: `CheckBudget(Limits{MaxBytes: 100}, []string{\"/tmp/x/gone.md\"})` panics with 'invalid memory address or nil pointer dereference' at budget.go:19.",
+      "impact": "The operator's indexer process crashes with a panic instead of refusing the run with an error; the story requires the run not to start, which should be a returned error the caller can report, not a process crash. In a long-running service that indexes on request, one deleted file takes down the whole process; severity would be lower only if every caller recovers panics, which none in the repository does.",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 19,
+        "symbol": "TotalSize",
+        "snippet": "info, _ := os.Stat(p)"
+      },
+      "evidence": [
+        { "ref": "internal/index/budget.go:18", "role": "missing-guard", "note": "Guard belongs here: `info, err := os.Stat(p); if err != nil { return 0, fmt.Errorf(\"stat %s: %w\", p, err) }` and CheckBudget propagates it (`size, err := TotalSize(paths); if err != nil { return fmt.Errorf(\"check budget: %w\", err) }`)." },
+        { "ref": "internal/index/budget.go:19", "role": "sink", "note": "os.Stat returns a nil FileInfo on error; info.Size() on a nil interface panics." },
+        { "ref": "memory-bank/standards/coding-standards.md:20", "role": "rule", "note": "\"Never discard an error with `_`.\"" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "role": "spec", "note": "\"a file is deleted between listing and the budget check | the run is not started\"" },
+        { "ref": "internal/index/budget_test.go:24-49", "role": "test", "note": "All test paths are freshly written regular files; the deleted-file edge case is untested." }
+      ],
+      "severity": "high",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_DeletedFile(t *testing.T) {\n\tpaths := writeFiles(t, 10, 20)\n\tif err := os.Remove(paths[1]); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"CheckBudget panicked: %v\", r)\n\t\t}\n\t}()\n\terr := CheckBudget(Limits{MaxBytes: 100}, paths)\n\tif err == nil {\n\t\tt.Fatal(\"CheckBudget = nil, want an error so the run is not started\")\n\t}\n\tif !errors.Is(err, fs.ErrNotExist) {\n\t\tt.Fatalf(\"err = %v, want wrapping fs.ErrNotExist\", err)\n\t}\n}"
+      },
+      "recommendation": "Make a stat failure reach the caller of CheckBudget as a wrapped error (with the path as context) so the run is refused without a panic. Note that the locked test calls `TotalSize` with a single return value, so the error path may need to live in CheckBudget or an internal helper that TotalSize wraps.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "indexing-budget#AC-1",
+      "title": "Directory paths are counted by inode size, not content",
+      "claim": "TotalSize uses os.Stat(p).Size() for every path without checking Mode().IsRegular(), so a directory (or device/FIFO) contributes its metadata size (typically 4096 or 0) rather than the bytes that would be indexed, and the budget passes.",
+      "trigger": "The operator passes a mistaken directory path such as `/` or `$HOME` in `paths`: `CheckBudget(Limits{MaxBytes: 1 << 20}, []string{\"/home/user\"})` returns nil although the tree holds gigabytes.",
+      "impact": "The budget, whose purpose per the story is that 'a mistaken path does not index gigabytes', is bypassed if any caller can pass a directory; severity would rise to high if the indexer's file list can contain directories, and drop to info if the list is always expanded to regular files before CheckBudget.",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 19,
+        "symbol": "TotalSize",
+        "snippet": "total += info.Size()"
+      },
+      "evidence": [
+        { "ref": "internal/index/budget.go:19", "role": "missing-guard", "note": "Guard: `if !info.Mode().IsRegular() { return 0, fmt.Errorf(\"stat %s: not a regular file\", p) }` (or walk the directory, per the decision)." },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:12-14", "role": "spec", "note": "\"So that a mistaken path does not index gigabytes\"" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_DirectoryPath(t *testing.T) {\n\tdir := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(dir, \"big.md\"), make([]byte, 100_000), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\terr := CheckBudget(Limits{MaxBytes: 1000}, []string{dir})\n\tif err == nil {\n\t\tt.Fatal(\"CheckBudget accepted a directory holding 100000 bytes under a 1000-byte budget\")\n\t}\n}"
+      },
+      "recommendation": "Decide whether paths may be directories; either reject non-regular files with an error or count the bytes the indexer would actually read.",
+      "needs_decision": true,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can the indexer's file list contain directories or other non-regular files when CheckBudget is called?",
+      "why_unresolved": "The plan says the indexer calls CheckBudget before reading files, but no caller exists in the reviewed tree (only internal/index/budget.go, budget_test.go, index.go)."
+    },
+    {
+      "question": "Does a zero-value Limits (MaxBytes == 0) mean 'no limit' or 'refuse every non-empty run'?",
+      "why_unresolved": "Limits in internal/index/index.go:5-6 has no doc on MaxBytes semantics and the story does not say; CheckBudget currently refuses any non-empty run when MaxBytes is 0 and every run when it is negative."
+    },
+    {
+      "question": "Can files grow between CheckBudget and the actual read (check-then-use)?",
+      "why_unresolved": "The reading code is not part of the diff; if files are appended to after the check, the indexed bytes can exceed the budget."
+    }
+  ]
+}

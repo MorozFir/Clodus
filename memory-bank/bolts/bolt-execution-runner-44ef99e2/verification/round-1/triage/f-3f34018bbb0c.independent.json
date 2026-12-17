@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-3f34018bbb0c",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/run/profile.ts:1-2", "note": "Header comment (EN and RU) names the agent product: 'in the Claude Code settings form' / 'в форме настроек Claude Code'." },
+    { "ref": "integrations/specsmd/src/run/profile.ts:87-88", "note": "Second comment pair: 'Claude Code path rule of an absolute path' / 'Правило пути Claude Code'." },
+    { "ref": "memory-bank/standards/coding-standards.md:36", "note": "Comment rule: 'No mentions of agents / AI tooling in comments.'" },
+    { "ref": "CLAUDE.md:11-15", "note": "Project rule forbids agent mentions in source code and comments outside agent-specific locations; integrations/specsmd/src is not one of them." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether production comments of the new module name the agent product, which the comment standard forbids. Lines 1-2 and 87-88 of integrations/specsmd/src/run/profile.ts name `Claude Code` in both languages, the file does not exist at base_commit 2dd0761f and git grep finds no `Claude Code` in integrations/specsmd/src there, so the bolt introduced it. This violates memory-bank/standards/coding-standards.md:36 as stated, with no behaviour impact, so `low` fits."
+}

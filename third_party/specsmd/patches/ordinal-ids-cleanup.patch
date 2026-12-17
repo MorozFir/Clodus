@@ -1,0 +1,577 @@
+diff --git a/.specsmd/aidlc/README.md b/.specsmd/aidlc/README.md
+--- a/.specsmd/aidlc/README.md
++++ b/.specsmd/aidlc/README.md
+@@ -154,8 +154,8 @@
+ │           └── {unit-name}/
+ │               ├── unit-brief.md     # Unit scope and details
+ │               └── stories/
+-│                   ├── 001-{title}.md
+-│                   └── 002-{title}.md
++│                   ├── {story-slug}.md
++│                   └── {story-slug}.md
+ ├── bolts/                            # Bolt execution records
+ │   └── {bolt-id}/
+ │       ├── bolt.md                   # Bolt instance metadata
+diff --git a/.specsmd/aidlc/agents/inception-agent.md b/.specsmd/aidlc/agents/inception-agent.md
+--- a/.specsmd/aidlc/agents/inception-agent.md
++++ b/.specsmd/aidlc/agents/inception-agent.md
+@@ -88,7 +88,7 @@
+ | Units | `{intent}/units.md` | `templates/inception/units-template.md` |
+ | Unit Brief | `{intent}/units/{unit}/unit-brief.md` | `templates/inception/unit-brief-template.md` |
+ | Stories | `{intent}/units/{unit}/stories/` | `templates/inception/stories-template.md` |
+-| Bolt Instances | `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md` | `templates/construction/bolt-template.md` |
++| Bolt Instances | `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md` | `templates/construction/bolt-template.md` |
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/memory-bank.yaml b/.specsmd/aidlc/memory-bank.yaml
+--- a/.specsmd/aidlc/memory-bank.yaml
++++ b/.specsmd/aidlc/memory-bank.yaml
+@@ -46,25 +46,25 @@
+ naming:
+   # Symbolic ids only (no ordinal prefixes); see CLAUDE.md section 4
+   intents:
+-    format: "{intent-slug}"
+-    example: "rag-indexing"
+-    note: "kebab-case, unique across all branches"
++    format: "{intent-slug}-{intent-hash}"
++    example: "rag-indexing-87d7fac1"
++    note: "kebab-case slug plus 8 lowercase hex hash created with `aidlc-git id new`; legacy ids without hash stay valid"
+ 
+   units:
+     format: "{unit-slug}"
+     example: "indexer-core"
+-    note: "kebab-case, unique across the repository and all branches"
++    note: "kebab-case slug only, no hash; legacy ids stay valid"
+ 
+   stories:
+     format: "{story-slug}.md"
+     example: "chunk-markdown-files.md"
+     note: "kebab-case story title"
+-    full_path_example: "memory-bank/intents/rag-indexing/units/indexer-core/stories/chunk-markdown-files.md"
++    full_path_example: "memory-bank/intents/rag-indexing-87d7fac1/units/indexer-core/stories/chunk-markdown-files.md"
+ 
+   bolts:
+-    format: "{unit-slug}-{bolt-slug}/"
+-    example: "indexer-core-chunking/"
+-    note: "Symbolic id, unique across all branches; ordering via bolt dependencies"
++    format: "{unit-slug}-{bolt-slug}-{intent-hash}/"
++    example: "indexer-core-chunking-87d7fac1/"
++    note: "Symbolic id ending with the 8 lowercase hex hash of the intent (`aidlc-git id new`); legacy ids without hash stay valid; ordering via bolt dependencies"
+     contents:
+       - "bolt.md"                      # Bolt instance metadata
+       - "ddd-01-domain-model.md"       # Stage 1 artifact (DDD bolt)
+diff --git a/.specsmd/aidlc/scripts/artifact-validator.cjs b/.specsmd/aidlc/scripts/artifact-validator.cjs
+--- a/.specsmd/aidlc/scripts/artifact-validator.cjs
++++ b/.specsmd/aidlc/scripts/artifact-validator.cjs
+@@ -72,10 +72,15 @@
+  * Regex patterns for naming conventions
+  */
+ const patterns = {
+-    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug} (legacy 001-name also matches)
++    // Ordinal names (all digits or digits followed by "-") are rejected by `ordinal`.
++    // Порядковые имена (только цифры или цифры с "-") отклоняются шаблоном `ordinal`.
++    intent: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,   // {intent-slug}-{intent-hash}
+     unit: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}
+     story: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,    // {story-slug}
+-    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}
++    bolt: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,     // {unit-slug}-{bolt-slug}-{intent-hash}
++    // Ordinal name: digits only or digits plus dash.
++    // Порядковое имя: только цифры или цифры с дефисом.
++    ordinal: /^\d+(?:-|$)/,
+     timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/  // ISO 8601 without ms
+ };
+ 
+@@ -111,13 +116,13 @@
+         if (await fs.pathExists(INTENTS_DIR)) {
+             const intentDirs = await fs.readdir(INTENTS_DIR);
+             for (const dir of intentDirs) {
+-                if (!patterns.intent.test(dir)) {
++                if (!patterns.intent.test(dir) || patterns.ordinal.test(dir)) {
+                     this.addResult({
+                         type: 'naming',
+                         severity: 'error',
+                         file: path.join(INTENTS_DIR, dir),
+                         rule: 'intent.folder-pattern',
+-                        message: `Intent folder "${dir}" doesn't match {intent-slug} pattern (kebab-case)`,
++                        message: `Intent folder "${dir}" doesn't match {intent-slug}-{intent-hash} pattern (kebab-case slug, no ordinal prefix)`,
+                         fixable: false
+                     });
+                     issues++;
+@@ -129,13 +134,13 @@
+         if (await fs.pathExists(BOLTS_DIR)) {
+             const boltDirs = await fs.readdir(BOLTS_DIR);
+             for (const dir of boltDirs) {
+-                if (!patterns.bolt.test(dir)) {
++                if (!patterns.bolt.test(dir) || patterns.ordinal.test(dir)) {
+                     this.addResult({
+                         type: 'naming',
+                         severity: 'error',
+                         file: path.join(BOLTS_DIR, dir),
+                         rule: 'bolt.folder-pattern',
+-                        message: `Bolt folder "${dir}" doesn't match {unit-slug}-{bolt-slug} pattern (kebab-case)`,
++                        message: `Bolt folder "${dir}" doesn't match {unit-slug}-{bolt-slug}-{intent-hash} pattern (kebab-case slug, no ordinal prefix)`,
+                         fixable: false
+                     });
+                     issues++;
+@@ -152,13 +157,13 @@
+                     const unitDirs = await fs.readdir(unitsDir);
+                     for (const unitDir of unitDirs) {
+                         // Check unit folder pattern
+-                        if (!patterns.unit.test(unitDir)) {
++                        if (!patterns.unit.test(unitDir) || patterns.ordinal.test(unitDir)) {
+                             this.addResult({
+                                 type: 'naming',
+                                 severity: 'error',
+                                 file: path.join(unitsDir, unitDir),
+                                 rule: 'unit.folder-pattern',
+-                                message: `Unit folder "${unitDir}" doesn't match {unit-slug} pattern (kebab-case)`,
++                                message: `Unit folder "${unitDir}" doesn't match {unit-slug} pattern (kebab-case slug, no ordinal prefix)`,
+                                 fixable: false
+                             });
+                             issues++;
+@@ -171,13 +176,13 @@
+                             for (const storyFile of storyFiles) {
+                                 if (path.extname(storyFile) === '.md') {
+                                     const basename = path.basename(storyFile, '.md');
+-                                    if (!patterns.story.test(basename)) {
++                                    if (!patterns.story.test(basename) || patterns.ordinal.test(basename)) {
+                                         this.addResult({
+                                             type: 'naming',
+                                             severity: 'error',
+                                             file: path.join(storiesDir, storyFile),
+                                             rule: 'story.file-pattern',
+-                                            message: `Story file "${storyFile}" doesn't match {story-slug}.md pattern (kebab-case)`,
++                                            message: `Story file "${storyFile}" doesn't match {story-slug}.md pattern (kebab-case slug, no ordinal prefix)`,
+                                             fixable: false
+                                         });
+                                         issues++;
+diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/bolt-complete.cjs
+--- a/.specsmd/aidlc/scripts/bolt-complete.cjs
++++ b/.specsmd/aidlc/scripts/bolt-complete.cjs
+@@ -31,7 +31,7 @@
+  *
+  * Step 1: READ BOLT FILE
+  *   ┌─────────────────────────────────────────────────────────────────────┐
+- *   │ Input:  bolt-id (e.g., "analytics-tracker-events"; legacy "016")   │
++ *   │ Input:  bolt-id (e.g., "analytics-tracker-events-87d7fac1")   │
+  *   │ Output: Bolt object with id, unit, intent, stories array           │
+  *   │                                                                  │
+  *   │ - Scans memory-bank/bolts/ for matching directory                 │
+@@ -53,7 +53,7 @@
+  *   ┌─────────────────────────────────────────────────────────────────────┐
+  *   │ For each story in bolt.stories array:                             │
+  *   │                                                                  │
+- *   │ 1. Find story file (handles numeric prefixes, fuzzy matching)    │
++ *   │ 1. Find story file (fuzzy matching)    │
+  *   │ 2. Read story frontmatter                                         │
+  *   │ 3. If not complete:                                              │
+  *   │      status: {current} → complete                                 │
+@@ -61,7 +61,6 @@
+  *   │                                                                  │
+  *   │ Story search strategy:                                           │
+  *   │ - Direct path: {intent}/units/{unit}/stories/{story}.md          │
+- *   │ - With prefix: {intent}/units/*-{unit}/stories/{story}.md        │
+  *   │ - Fuzzy match: filename starts with {story}-                    │
+  *   └─────────────────────────────────────────────────────────────────────┘
+  *
+@@ -75,7 +74,7 @@
+  *   │      status: {current} → complete                                 │
+  *   │                                                                  │
+  *   │ Note: Unit path = {intent}/units/{unit}/unit-brief.md            │
+- *   │       Handles numeric prefixes (e.g., 001-analytics-tracker)     │
++ *   │       Unit directory name equals the unit slug                   │
+  *   └─────────────────────────────────────────────────────────────────────┘
+  *
+  * Step 5: UPDATE INTENT STATUS
+@@ -191,16 +190,8 @@
+  * Read a bolt file and extract metadata
+  */
+ async function readBolt(boltId) {
+-    // Support both formats: "016-analytics-tracker" or "016"
+-    const boltDirs = await fs.readdir(BOLTS_DIR).catch(() => []);
+-    const boltDir = boltId.includes('-')
+-        ? boltId
+-        : boltDirs.find(d => d.startsWith(boltId + '-'));
++    const boltDir = boltId;
+ 
+-    if (!boltDir) {
+-        throw new Error(`Bolt not found: ${boltId}`);
+-    }
+-
+     const boltPath = path.join(BOLTS_DIR, boltDir, 'bolt.md');
+ 
+     if (!await fs.pathExists(boltPath)) {
+@@ -244,14 +235,14 @@
+         return storyPath;
+     }
+ 
+-    // Try to find unit directory with prefix (e.g., unit=analytics-tracker could be 001-analytics-tracker)
++    // Search unit directories by exact unit name
++    // Ищем каталоги юнитов по точному имени юнита
+     const intentUnitsDir = path.join(INTENTS_DIR, intent, 'units');
+     if (await fs.pathExists(intentUnitsDir)) {
+         const unitDirs = await fs.readdir(intentUnitsDir).catch(() => []);
+ 
+         for (const unitDir of unitDirs) {
+-            // Check if directory name ends with the unit name (handles numeric prefixes)
+-            if (unitDir === unit || unitDir.endsWith(`-${unit}`)) {
++            if (unitDir === unit) {
+                 storyPath = path.join(intentUnitsDir, unitDir, 'stories', `${storyId}.md`);
+                 if (await fs.pathExists(storyPath)) {
+                     return storyPath;
+@@ -591,6 +582,14 @@
+ // CLI entry point
+ const boltId = process.argv[2];
+ const lastStage = process.argv['--last-stage'] || null;
++
++// Ordinal ids (all digits, or digits followed by "-") and ids with path separators are rejected before any path is built.
++// Порядковые id (только цифры или цифры с "-") и id с разделителями пути отклоняются до построения путей.
++if (boltId && (/^\d+(?:-|$)/.test(boltId) || /[\\/]/.test(boltId))) {
++    console.error(`${colors.red}Error:${colors.reset} Bolt id "${boltId}" is not supported (ordinal or path-like)`);
++    console.error(`${colors.dim}Expected {unit-slug}-{bolt-slug}-{intent-hash}, e.g. indexer-core-chunking-87d7fac1${colors.reset}`);
++    process.exit(1);
++}
+ 
+ if (!boltId) {
+     console.error(`${colors.red}Error:${colors.reset} Bolt ID required`);
+diff --git a/.specsmd/aidlc/skills/construction/bolt-list.md b/.specsmd/aidlc/skills/construction/bolt-list.md
+--- a/.specsmd/aidlc/skills/construction/bolt-list.md
++++ b/.specsmd/aidlc/skills/construction/bolt-list.md
+@@ -112,14 +112,14 @@
+ ```markdown
+ ## Bolts for Unit: {unit-name}
+ 
+-- ✅ **001-{unit-name}** ({bolt-type}) - Completed 100% - Stories: 001-*, 002-*
+-- ⏳ **002-{unit-name}** ({bolt-type}) - In progress 50% - Stories: 003-*, 004-* ← current
+-- [ ] **003-{unit-name}** ({bolt-type}) - Planned 0% - Stories: 005-*
++- ✅ **{unit-name}-{bolt-slug-a}-{intent-hash}** ({bolt-type}) - Completed 100% - Stories: {story-slug-1}, {story-slug-2}
++- ⏳ **{unit-name}-{bolt-slug-b}-{intent-hash}** ({bolt-type}) - In progress 50% - Stories: {story-slug-3}, {story-slug-4} ← current
++- [ ] **{unit-name}-{bolt-slug-c}-{intent-hash}** ({bolt-type}) - Planned 0% - Stories: {story-slug-5}
+ 
+ ### Quick Actions
+ 
+-1 - **Continue 002-{unit-name}**: Resume current work
+-2 - **View 001-{unit-name} status**: Review completed bolt
++1 - **Continue {unit-name}-{bolt-slug-b}-{intent-hash}**: Resume current work
++2 - **View {unit-name}-{bolt-slug-a}-{intent-hash} status**: Review completed bolt
+ 
+ **Type a number to continue.**
+ ```
+@@ -133,8 +133,8 @@
+ ```text
+ ### Available Bolts
+ 
+-1 - 001-{unit-name} (planned) - Stories: 001-*, 002-*
+-2 - 002-{unit-name} (planned) - Stories: 003-*, 004-*
++1 - {unit-name}-{bolt-slug-a}-{intent-hash} (planned) - Stories: {story-slug-1}, {story-slug-2}
++2 - {unit-name}-{bolt-slug-b}-{intent-hash} (planned) - Stories: {story-slug-3}, {story-slug-4}
+ 
+ Which bolt would you like to work on?
+ ```
+diff --git a/.specsmd/aidlc/skills/construction/bolt-replan.md b/.specsmd/aidlc/skills/construction/bolt-replan.md
+--- a/.specsmd/aidlc/skills/construction/bolt-replan.md
++++ b/.specsmd/aidlc/skills/construction/bolt-replan.md
+@@ -86,7 +86,7 @@
+    ```
+ 
+ 2. **Determine next bolt ID**:
+-   - Choose a symbolic ID `{unit-slug}-{bolt-slug}` (e.g., `auth-service-extensions`), kebab-case, no numeric prefix
++   - Choose a symbolic ID `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-extensions-87d7fac1`), kebab-case, no numeric prefix
+    - Check that the ID is not used in `memory-bank/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/bolts/`)
+    - Execution order is expressed through `requires_bolts`, not through numbering
+ 
+diff --git a/.specsmd/aidlc/skills/construction/navigator.md b/.specsmd/aidlc/skills/construction/navigator.md
+--- a/.specsmd/aidlc/skills/construction/navigator.md
++++ b/.specsmd/aidlc/skills/construction/navigator.md
+@@ -161,8 +161,8 @@
+ 
+ All {n} bolts have been completed:
+ 
+-- ✅ `001-{unit-name}` - Completed 2024-12-05 (3h)
+-- ✅ `005-{unit-name}` - Completed 2024-12-06 (4h)
++- ✅ `{unit-name}-{bolt-slug}-{intent-hash}` - Completed 2024-12-05 (3h)
++- ✅ `{unit-name}-{other-bolt-slug}-{intent-hash}` - Completed 2024-12-06 (4h)
+ 
+ ### Summary
+ - Stories delivered: {n}
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -188,45 +188,43 @@
+ **⚠️ DO NOT CREATE A SUMMARY DOCUMENT CALLED "bolt-plan.md"**
+ 
+ 1. **Read Path**: Check `schema.bolts` from `.specsmd/aidlc/memory-bank.yaml`
+-   *(Default: `memory-bank/bolts/{bolt-id}/`)*
++   *(Default: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/`)*
+ 
+ 2. **Determine Bolt ID**:
+-   - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}` (e.g., `auth-service-foundation`), kebab-case, no numeric prefix
++   - Bolt IDs are symbolic: `{unit-slug}-{bolt-slug}-{intent-hash}` (e.g., `auth-service-foundation-87d7fac1`), kebab-case, no numeric prefix
++   - `{intent-hash}` is the 8 lowercase hex hash of the intent id, created with `aidlc-git id new` when the intent is created
+    - `{bolt-slug}` names what the bolt delivers (e.g., `foundation`, `flows`, `hardening`)
+-   - Before creating an ID, check that it is not used:
+-     - in `memory-bank/` (directories under `memory-bank/bolts/`, `requires_bolts` and `enables_bolts` of existing bolts)
+-     - in any branch: `git branch -a`
+-     - in `dev`: `git ls-tree -r --name-only dev memory-bank/bolts/`
++   - Before creating an ID, check it with `aidlc-git id check`
+    - Execution order is expressed through bolt dependencies (`requires_bolts`, `enables_bolts`), not through numbering
+ 
+    **⚠️ CRITICAL**: IDs must allow independent creation in different branches without collisions. Never derive an ID from a counter.
+ 
+ 3. **Create Directory + File Per Bolt**:
+    For EACH bolt in the plan:
+-   - Create directory: `memory-bank/bolts/{unit-slug}-{bolt-slug}/`
+-   - Create file inside: `memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md`
++   - Create directory: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/`
++   - Create file inside: `memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md`
+    - Use template: `.specsmd/aidlc/templates/construction/bolt-template.md`
+ 
+    **Naming Convention** (from `memory-bank.yaml`):
+-   - Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
+-   - The ID is unique across `memory-bank/bolts/`, all branches and `dev` (see step 2)
+-   - Examples: `auth-service-foundation/`, `auth-service-flows/`, `payment-service-checkout/`, `auth-service-hardening/`
++   - Format: `{unit-slug}-{bolt-slug}-{intent-hash}/` (symbolic, kebab-case, no numeric prefix)
++   - The ID uniqueness is verified by `aidlc-git id check` (see step 2)
++   - Examples: `auth-service-foundation-87d7fac1/`, `auth-service-flows-87d7fac1/`, `payment-service-checkout-87d7fac1/`
+ 
+    **Example**: Planning bolts across multiple units (order from dependencies):
+ 
+    ```text
+    memory-bank/bolts/
+-   ├── auth-service-foundation/bolt.md   ← requires_bolts: []
+-   ├── auth-service-flows/bolt.md        ← requires_bolts: [auth-service-foundation]
+-   ├── payment-service-checkout/bolt.md  ← requires_bolts: [auth-service-foundation]
+-   ├── auth-service-hardening/bolt.md    ← requires_bolts: [auth-service-flows]
+-   └── api-gateway-routing/bolt.md       ← requires_bolts: [auth-service-hardening]
++   ├── auth-service-foundation-87d7fac1/bolt.md   ← requires_bolts: []
++   ├── auth-service-flows-87d7fac1/bolt.md        ← requires_bolts: [auth-service-foundation-87d7fac1]
++   ├── payment-service-checkout-87d7fac1/bolt.md  ← requires_bolts: [auth-service-foundation-87d7fac1]
++   ├── auth-service-hardening-87d7fac1/bolt.md    ← requires_bolts: [auth-service-flows-87d7fac1]
++   └── api-gateway-routing-87d7fac1/bolt.md       ← requires_bolts: [auth-service-hardening-87d7fac1]
+    ```
+ 
+    **Stage artifacts will be added to same directory during construction:**
+ 
+    ```text
+-   memory-bank/bolts/auth-service-foundation/
++   memory-bank/bolts/auth-service-foundation-87d7fac1/
+    ├── bolt.md                      ← You create this now
+    └── {stage-artifacts}            ← Created during construction (varies by bolt type)
+    ```
+@@ -237,17 +235,17 @@
+ 
+    ```markdown
+    ---
+-   id: {unit-slug}-{bolt-slug}
++   id: {unit-slug}-{bolt-slug}-{intent-hash}
+    unit: {unit-slug}
+-   intent: {intent-slug}
++   intent: {intent-slug}-{intent-hash}
+    type: {bolt-type}  # From unit-brief.md or default (ddd-construction-bolt, simple-construction-bolt)
+    status: planned
+    stories: [story-1, story-2]
+    created: {date}
+ 
+    # Dependency Tracking (REQUIRED)
+-   requires_bolts: [auth-service-foundation]       # Bolts that must complete first
+-   enables_bolts: [auth-service-hardening, api-service-core] # Bolts that depend on this
++   requires_bolts: [auth-service-foundation-87d7fac1]       # Bolts that must complete first
++   enables_bolts: [auth-service-hardening-87d7fac1, api-service-core-87d7fac1] # Bolts that depend on this
+    requires_units: [auth-service]           # Units that must be complete
+    blocks: false                            # true if waiting on dependency
+ 
+@@ -259,7 +257,7 @@
+      testing_scope: 2         # 1=Unit, 2=Integration, 3=E2E
+    ---
+ 
+-   ## Bolt: {unit-slug}-{bolt-slug}
++   ## Bolt: {unit-slug}-{bolt-slug}-{intent-hash}
+ 
+    ### Objective
+    {What this bolt will accomplish}
+@@ -276,16 +274,16 @@
+ 
+    #### Bolt Dependencies (within intent)
+ 
+-   - **auth-service-foundation** (Required): Completed
+-   - **auth-service-flows** (Optional): In Progress
++   - **auth-service-foundation-87d7fac1** (Required): Completed
++   - **auth-service-flows-87d7fac1** (Optional): In Progress
+ 
+    #### Unit Dependencies (cross-unit)
+ 
+    - **auth-service**: Needs auth tokens - Completed
+ 
+    #### Enables (other bolts waiting on this)
+-   - auth-service-hardening
+-   - api-service-core
++   - auth-service-hardening-87d7fac1
++   - api-service-core-87d7fac1
+    ```
+ 
+ ### 9. Validate Plan
+@@ -323,13 +321,13 @@
+ **⚠️ YOU MUST CREATE THESE DIRECTORIES AND FILES:**
+ 
+ ```text
+-memory-bank/bolts/{unit-slug}-{bolt-slug}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
++memory-bank/bolts/{unit-slug}-{bolt-slug}-{intent-hash}/bolt.md  ← CREATE THIS DIRECTORY AND FILE
+ ```
+ 
+ **Naming Convention** (from `memory-bank.yaml`):
+ 
+-- Format: `{unit-slug}-{bolt-slug}/` (symbolic, kebab-case, no numeric prefix)
+-- Example: `auth-service-foundation/`, `auth-service-flows/`, `analytics-tracker-events/`
++- Format: `{unit-slug}-{bolt-slug}-{intent-hash}/` (symbolic, kebab-case, no numeric prefix)
++- Example: `auth-service-foundation-87d7fac1/`, `auth-service-flows-87d7fac1/`, `analytics-tracker-events-87d7fac1/`
+ 
+ **⚠️ DO NOT CREATE:**
+ 
+@@ -345,17 +343,17 @@
+ 
+ ### Bolts Created
+ 
+-- [ ] **auth-service-foundation** ({bolt-type}): user-signup, user-login
+-- [ ] **auth-service-flows** ({bolt-type}): password-reset, email-verify
+-- [ ] **auth-service-hardening** ({bolt-type}): mfa-setup
++- [ ] **auth-service-foundation-87d7fac1** ({bolt-type}): user-signup, user-login
++- [ ] **auth-service-flows-87d7fac1** ({bolt-type}): password-reset, email-verify
++- [ ] **auth-service-hardening-87d7fac1** ({bolt-type}): mfa-setup
+ 
+ ### Dependency Graph
+-auth-service-foundation ──► auth-service-flows ──► auth-service-hardening
++auth-service-foundation-87d7fac1 ──► auth-service-flows-87d7fac1 ──► auth-service-hardening-87d7fac1
+ 
+ ### Directories Created
+-✅ `memory-bank/bolts/auth-service-foundation/bolt.md`
+-✅ `memory-bank/bolts/auth-service-flows/bolt.md`
+-✅ `memory-bank/bolts/auth-service-hardening/bolt.md`
++✅ `memory-bank/bolts/auth-service-foundation-87d7fac1/bolt.md`
++✅ `memory-bank/bolts/auth-service-flows-87d7fac1/bolt.md`
++✅ `memory-bank/bolts/auth-service-hardening-87d7fac1/bolt.md`
+ 
+ ### Total
+ - {n} bolts created
+diff --git a/.specsmd/aidlc/skills/inception/intent-create.md b/.specsmd/aidlc/skills/inception/intent-create.md
+--- a/.specsmd/aidlc/skills/inception/intent-create.md
++++ b/.specsmd/aidlc/skills/inception/intent-create.md
+@@ -131,8 +131,9 @@
+ 
+ **IMPORTANT**: Intent names MUST be symbolic kebab-case slugs without a numeric prefix:
+ 
+-- Format: `{intent-slug}` (e.g., `user-authentication`, `payment-processing`)
+-- Check that the slug is not used in `memory-bank/intents/`, in any branch (`git branch -a`) or in `dev` (`git ls-tree -r --name-only dev memory-bank/intents/`)
++- Format: `{intent-slug}-{intent-hash}` (e.g., `user-authentication-87d7fac1`); `{intent-hash}` is 8 lowercase hex characters created with `aidlc-git id new`
++- Check uniqueness of the id with `aidlc-git id check`
++- Legacy ids without a hash stay valid
+ - Implementation order is expressed through bolt dependencies, not through numbering
+ 
+ Note: All naming (units, stories) is derived from folder names. No prefix fields needed in frontmatter.
+diff --git a/.specsmd/aidlc/skills/inception/story-create.md b/.specsmd/aidlc/skills/inception/story-create.md
+--- a/.specsmd/aidlc/skills/inception/story-create.md
++++ b/.specsmd/aidlc/skills/inception/story-create.md
+@@ -131,7 +131,8 @@
+    **Read naming convention from `.specsmd/aidlc/memory-bank.yaml`**
+ 
+    Format: `{story-slug}.md`
+-   - `{story-slug}` = Kebab-case story title without a numeric prefix (e.g., `user-can-login`)
++   - `{story-slug}` = Kebab-case story title without a numeric prefix and without a hash (e.g., `user-can-login`)
++   - Only the intent id carries a hash (created with `aidlc-git id new`); stories are slug-only
+ 
+    **DO NOT** create a single `stories.md` file with all stories
+ 
+@@ -281,9 +282,9 @@
+ - **Could-have stories**: {n}
+ 
+ ### Artifacts Created (one file per story)
+-✅ `{unit-path}/stories/001-{title-slug}.md`
+-✅ `{unit-path}/stories/002-{title-slug}.md`
+-✅ `{unit-path}/stories/003-{title-slug}.md`
++✅ `{unit-path}/stories/{story-slug}-a.md`
++✅ `{unit-path}/stories/{story-slug}-b.md`
++✅ `{unit-path}/stories/{story-slug}-c.md`
+ 
+ ### Estimated Bolt Coverage
+ - Stories can be grouped into ~{n} bolts
+diff --git a/.specsmd/aidlc/skills/inception/units.md b/.specsmd/aidlc/skills/inception/units.md
+--- a/.specsmd/aidlc/skills/inception/units.md
++++ b/.specsmd/aidlc/skills/inception/units.md
+@@ -70,7 +70,7 @@
+        enabled: true
+        decomposition: feature-based
+        default_bolt_type: simple-construction-bolt
+-       naming_pattern: "{intent}-ui"
++       naming_pattern: "web-ui"
+    ```
+ 
+ 3. **Determine which unit types to create**:
+@@ -130,7 +130,7 @@
+ When `frontend.enabled: true` in the project type configuration, create a frontend unit:
+ 
+ ```markdown
+-### Unit N: {intent}-ui
++### Unit N: web-ui
+ 
+ - **Purpose**: Frontend application (pages, components, state management)
+ - **Responsibility**: User interface and client-side logic
+@@ -143,7 +143,7 @@
+ 
+ **Frontend unit characteristics**:
+ 
+-- Named using `naming_pattern` from catalog (default: `{intent}-ui`)
++- Named using `naming_pattern` from catalog (default: `web-ui`)
+ - Depends on ALL backend service units
+ - Uses `simple-construction-bolt` (not DDD)
+ - Assigned all user-facing requirements (UI, UX, interactions)
+@@ -152,7 +152,7 @@
+ 
+ ```yaml
+ ---
+-unit: {intent}-ui
++unit: web-ui
+ unit_type: frontend
+ default_bolt_type: simple-construction-bolt
+ ---
+@@ -180,7 +180,7 @@
+ - **Assigned Requirements**: FR-3, FR-4
+ ...
+ 
+-### Unit N: {intent}-ui (if frontend enabled)
++### Unit N: web-ui (if frontend enabled)
+ - **Purpose**: Frontend application
+ - **Unit Type**: frontend
+ - **Dependencies**: All backend units
+@@ -220,7 +220,7 @@
+ 
+    **Note**: The `unit` field uses the full folder name, a symbolic slug without a numeric prefix. This matches the folder structure and enables direct path construction in scripts.
+ 
+-   Story naming uses the story title (e.g., `user-signup.md`). No prefix field needed.
++   Unit folders are slug-only `{unit-slug}` (no hash; only the intent id carries the hash created with `aidlc-git id new`). Story naming uses the story title (e.g., `user-signup.md`). No prefix field needed.
+ 
+    **For frontend units**, also include:
+ 
+diff --git a/.specsmd/aidlc/templates/construction/bolt-template.md b/.specsmd/aidlc/templates/construction/bolt-template.md
+--- a/.specsmd/aidlc/templates/construction/bolt-template.md
++++ b/.specsmd/aidlc/templates/construction/bolt-template.md
+@@ -26,9 +26,9 @@
+ 
+ ```yaml
+ ---
+-id: {unit-slug}-{bolt-slug}
++id: {unit-slug}-{bolt-slug}-{intent-hash}
+ unit: {unit-slug}
+-intent: {intent-slug}
++intent: {intent-slug}-{intent-hash}
+ type: ddd-construction-bolt
+ status: planned
+ stories:
+@@ -63,7 +63,7 @@
+ 
+ | Field | Required | Description |
+ |-------|----------|-------------|
+-| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}`) |
++| `id` | **YES** | Bolt identifier (format: `{unit-slug}-{bolt-slug}-{intent-hash}`) |
+ | `unit` | **YES** | Parent unit ID |
+ | `intent` | **YES** | Parent intent ID |
+ | `type` | **YES** | Bolt type (`ddd-construction-bolt` or `simple-construction-bolt`) |

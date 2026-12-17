@@ -1,0 +1,216 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "research-gateway-guard",
+  "round": 2,
+  "role": "edge-case",
+  "base_commit": "c7a46fcf75418c724a6303a0bbc134181431fb6e",
+  "reviewed_tree": "07c7e81e4a97a5d02f44852824d601549bb72b92",
+  "coverage": [
+    {"file": "internal/app/guard_test.go", "verdict": "skipped", "note": "test-only file; test quality belongs to the functional role"},
+    {"file": "internal/app/research_test.go", "verdict": "skipped", "note": "test-only file; test quality belongs to the functional role"},
+    {"file": "internal/audit/audit.go", "verdict": "reviewed", "note": "provider record branch; Provider empty keeps the four-field line"},
+    {"file": "internal/audit/provider_fields_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/config/config.go", "verdict": "reviewed", "note": "max_code_fragment bounded 20..200; allow-list compiled and checked against empty string and secretsamples"},
+    {"file": "internal/research/config/guard_bounds_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/config/guard_config_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/decorator_router_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/endpoints_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/fragments.go", "verdict": "reviewed", "note": "rolling-hash scan, GitSource root resolution, refresh paths; bounded index, binary and oversized skips are allowed by outbound-code-fragment-guard edge case 'very large repository'"},
+    {"file": "internal/research/guard/fragments_extension_test.go", "verdict": "reviewed", "note": "read for previous-finding states (long query bound, late NUL fixture, guard-unavailable)"},
+    {"file": "internal/research/guard/fragments_test.go", "verdict": "skipped", "note": "test-only file; late-nul fixture checked by grep only"},
+    {"file": "internal/research/guard/git_source_extension_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/git_source_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/guard.go", "verdict": "reviewed", "note": "CheckQuery index-error branch (ctx alive vs ended), CheckFetch lenient decoding, Decorator order"},
+    {"file": "internal/research/guard/guard_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/helpers_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/module.go", "verdict": "reviewed", "note": "optional logger wiring; app provides *slog.Logger (internal/app/app.go:48)"},
+    {"file": "internal/research/guard/module_settings_audit_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/module_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/observer.go", "verdict": "reviewed", "note": "locality classified on a detached context; audit write bounded"},
+    {"file": "internal/research/guard/observer_extension_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/observer_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/policy.go", "verdict": "reviewed", "note": "secret and fragment checks for local providers too are planned (vc-01-plan.md:131-132)"},
+    {"file": "internal/research/guard/policy_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/property_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/secrets.go", "verdict": "reviewed", "note": "secret capture groups, Accept filter, prefix-free keyword name; false positive on hash-like tokens is covered by outbound-secret-guard edge case (allow-list), identifier-like values are reported"},
+    {"file": "internal/research/guard/secrets_extension_test.go", "verdict": "reviewed", "note": "prose fixtures read to check the false-positive candidate is not already a locked case"},
+    {"file": "internal/research/guard/secrets_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/settings.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/guard/settings_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/guard/startup.go", "verdict": "reviewed", "note": "start hook writes warn and audit only for non-default settings"},
+    {"file": "internal/research/module.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/module_doc_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/module_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/router/observer.go", "verdict": "reviewed", "note": "nil observer and wrong constructor fail the build"},
+    {"file": "internal/research/router/observer_cancel_test.go", "verdict": "reviewed", "note": "read for previous-finding state of f-9678bf567bf4"},
+    {"file": "internal/research/router/observer_fx_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/router/observer_property_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/router/observer_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/router/reason_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/router/router.go", "verdict": "reviewed", "note": "attempt/observeAttempt paths: rejected (not observed), cancelled before call (not observed), cancelled after call (observed, errors joined), retry after rate limit"},
+    {"file": "internal/research/secretsamples/secretsamples.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/tools/fetchguard.go", "verdict": "reviewed", "note": ""},
+    {"file": "internal/research/tools/fetchguard_test.go", "verdict": "skipped", "note": "test-only file"},
+    {"file": "internal/research/tools/service.go", "verdict": "reviewed", "note": "rejected fetch still audited through finish; non-reasoned guard error stays internal"}
+  ],
+  "ac_verdicts": [],
+  "previous": [
+    {"id": "f-0942b7799717", "state": "resolved", "evidence": "internal/research/guard/fragments.go:60-69 lists at the root from `git rev-parse --show-toplevel`; the silent empty list outside a repository remains and is reported separately (fragments.go:62-63)"},
+    {"id": "f-1e3b952c8e8f", "state": "resolved", "evidence": "internal/research/guard/observer.go:54 classifies on context.WithoutCancel(ctx); a transient resolver failure between decorator and observer still classifies as external (policy.go:110-112), which only adds an audit line"},
+    {"id": "f-384210d8e9c1", "state": "still-present", "evidence": "internal/research/router/router.go:206 still returns ErrNoProvider with the class only (accepted)"},
+    {"id": "f-3a6f26d2d992", "state": "still-present", "evidence": "internal/research/guard/fragments.go:293-295 breaks at the total limit without a log entry (accepted)"},
+    {"id": "f-4d584df0d571", "state": "still-present", "evidence": "internal/research/guard/guard.go:115-125 CheckFetch still runs no fragment scan (refuted in round 1)"},
+    {"id": "f-580534345fdb", "state": "still-present", "evidence": "internal/research/guard/fragments.go:323-324 reuses the cached entry on equal size and mtime (accepted)"},
+    {"id": "f-58b0530bd6eb", "state": "resolved", "evidence": "internal/research/guard/fragments.go:402-463 one rolling-hash pass per file, ctx checked every 4096 runes (fragments.go:413-416, 439-442)"},
+    {"id": "f-5b260c2cd92f", "state": "resolved", "evidence": "internal/research/guard/fragments_extension_test.go:104-113 fixture with a NUL after 8 KiB asserts the file stays indexed"},
+    {"id": "f-7683cae65bd3", "state": "resolved", "evidence": "internal/research/module.go:2-3 Russian line names the outbound guard"},
+    {"id": "f-933f688dde41", "state": "resolved", "evidence": "internal/research/guard/secrets.go:60 generic-secret-unquoted rule covers ?api_key=<mixed 20+ value>"},
+    {"id": "f-9678bf567bf4", "state": "resolved", "evidence": "internal/research/router/observer_cancel_test.go:30-44 asserts Outcome{Reason: cancelled, Called: true} and context.Canceled"},
+    {"id": "f-aac97bd9c236", "state": "resolved", "evidence": "internal/research/guard/secrets.go:58 marks the password as group `secret`; secrets.go:86-95 matches the allow-list against that value only"},
+    {"id": "f-ba616226b4a7", "state": "resolved", "evidence": "internal/research/config/config.go:92-107 bounds max_code_fragment and rejects broad allow-list patterns; internal/research/guard/startup.go:27-46 warns and audits non-default settings"},
+    {"id": "f-eee2c13e7f3d", "state": "resolved", "evidence": "internal/research/guard/guard.go:96-106 logs the cause and returns Violation{Reason: guard-unavailable}; router.go:343 takes the reason from FailureReason"},
+    {"id": "f-f622643304ed", "state": "resolved", "evidence": "internal/research/guard/secrets.go:37 keyword name pattern has no leading \\b, so DB_PASSWORD and OPENAI_API_KEY match"}
+  ],
+  "findings": [
+    {
+      "category": "encoding-handling",
+      "rule": null,
+      "title": "Invalid UTF-8 at the end of a tracked file makes the fragment scan panic",
+      "claim": "occursIn computes the end of a window as pos+utf8.RuneLen(r), but ranging over a string yields utf8.RuneError with width 1 for an invalid byte while RuneLen(RuneError) is 3, so a hash hit whose last rune is an invalid byte in the last two bytes of a file slices past the end of the string and panics.",
+      "trigger": "A tracked legacy file in Latin-1 or Windows-1251 whose normalized text ends in a non-ASCII letter, e.g. 100 'x' followed by byte 0xE9. A query whose last 80+ characters are the same text with U+FFFD in place of the byte (pasted from a UTF-8 terminal, or sent by a client as raw cp1251 bytes, which encoding/json turns into one U+FFFD per byte) reaches Index.Find; the query window and the file window hash equally (both map the byte to RuneError), and line 459 evaluates text[21:103] on a 101-byte string: slice bounds out of range.",
+      "impact": "The research tool call fails with the generic internal error (the MCP handler recovers the panic, internal/mcp/server.go:113-117) for every query that carries that tail, and the cause in the log is a panic stack instead of a diagnosable error; no data leaves the machine. Low because it needs a non-UTF-8 tracked file and a query that reproduces its tail; higher if a caller outside the MCP handler (CLI command, background job) runs the guard without a recover.",
+      "location": {
+        "file": "internal/research/guard/fragments.go",
+        "line_start": 459,
+        "line_end": 461,
+        "symbol": "occursIn",
+        "snippet": "if text[from:pos+utf8.RuneLen(r)] == w.text[w.offset[start]:w.offset[start+w.minLen]] {"
+      },
+      "evidence": [
+        {"ref": "internal/research/guard/fragments.go:438", "role": "source", "note": "`for pos, r := range text` gives RuneError of width 1 for each invalid byte"},
+        {"ref": "internal/research/guard/fragments.go:237", "role": "source", "note": "the query is converted with []rune, so its invalid bytes and U+FFFD both become RuneError with the same hash weight"},
+        {"ref": "internal/research/guard/fragments.go:347", "role": "missing-guard", "note": "decode the file text the same way as the query, e.g. `fresh.text = normalize(string([]rune(string(data))))`, or in occursIn take the width from the range step (`_, width := utf8.DecodeRuneInString(text[pos:])`) instead of utf8.RuneLen(r)"},
+        {"ref": "internal/mcp/server.go:113-117", "role": "sink", "note": "panic recovered into the generic internal error"}
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestIndex_InvalidUTF8AtFileEndDoesNotPanic(t *testing.T) {\n\tbody := strings.Repeat(\"x\", 100) + \"\\xe9\" // Latin-1 e-acute as the last byte\n\tidx := guard.NewIndex(newMemSource(\"legacy.txt\", body), 80)\n\tquery := strings.Repeat(\"x\", 100) + \"\\uFFFD\"\n\trequire.NotPanics(t, func() {\n\t\t_, _, err := idx.Find(t.Context(), query)\n\t\trequire.NoError(t, err)\n\t})\n}"
+      },
+      "recommendation": "Make the file side of the scan use the same rune decoding as the query side (or compute byte positions from the actual decode width), so window ends never exceed the text and invalid bytes compare consistently.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "false-positive",
+      "rule": "outbound-secret-guard#AC-2",
+      "title": "Generic secret rules flag identifiers like tokenizer_class with plain values",
+      "claim": "The keyword name pattern accepts any identifier that contains api_key, secret, token, passwd or password with any prefix and suffix, so configuration lines such as `\"tokenizer_class\": \"PreTrainedTokenizerFast\"` (quoted rule, no value check) or `tokenizer=xlm-roberta-large-finetuned-conll03-english` (unquoted rule, letters and digits) are rejected as secrets.",
+      "trigger": "research_web_search with query `why does \"tokenizer_class\": \"PreTrainedTokenizerFast\" fail to load` (a line of a Hugging Face tokenizer_config.json): assignmentName matches `tokenizer_class\": `, the quoted value has 23 non-space characters, Detector.Scan returns generic-secret-assignment and every provider is skipped with secret-detected:generic-secret-assignment. Same for `tokenizer=xlm-roberta-large-finetuned-conll03-english` via generic-secret-unquoted (mixedValue true because of `03`).",
+      "impact": "A clean developer question is refused by every provider; the user has to find out that an allow-list entry for the value is needed. Low because the documented allow-list is the workaround and no data leaks; higher if such configuration snippets are a common query form for the users.",
+      "location": {
+        "file": "internal/research/guard/secrets.go",
+        "line_start": 37,
+        "line_end": 37,
+        "symbol": null,
+        "snippet": "const assignmentName = `(?i)(?:api[_-]?key|secret|token|passwd|password)\\w*[\"']?[ \\t]*[:=][ \\t]*`"
+      },
+      "evidence": [
+        {"ref": "internal/research/guard/secrets.go:59-60", "role": "sink", "note": "quoted rule has no Accept filter; unquoted rule accepts any mixed letter/digit value of 20+ characters"},
+        {"ref": "internal/research/guard/secrets.go:37", "role": "missing-guard", "note": "end the keyword at the end of the name, e.g. `(?:api[_-]?key|secret|token|passwd|password)(?:[_-]?(?:id|value|key))?[\"']?` instead of `\\w*`, or exclude names such as tokenizer*/tokens* explicitly"},
+        {"ref": "internal/research/guard/secrets_extension_test.go:93-102", "role": "test", "note": "prose fixtures cover words around keywords but no identifier that only contains a keyword"},
+        {"ref": "memory-bank/intents/researcher-agent/units/research-gateway/stories/outbound-secret-guard.md:22", "role": "spec", "note": "a clean query passes unchanged"}
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "outbound-secret-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestDetector_KeywordInsideIdentifierWithPlainValueIsClean(t *testing.T) {\n\td := guard.NewDetector(guard.DefaultRules(), nil)\n\tfor _, text := range []string{\n\t\t`\"tokenizer_class\": \"PreTrainedTokenizerFast\"`,\n\t\t\"tokenizer=xlm-roberta-large-finetuned-conll03-english\",\n\t} {\n\t\tid, found := d.Scan(text)\n\t\tassert.False(t, found, \"%s flagged by %s\", text, id)\n\t}\n}"
+      },
+      "recommendation": "Bound the name part of the generic rules to names that end in the keyword (optionally followed by a short qualifier such as _id or _value) so identifiers that merely contain a keyword are not treated as secret names, keeping the DB_PASSWORD and OPENAI_API_KEY cases flagged.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "Files inside git submodules are never indexed",
+      "claim": "`git ls-files -z` at the repository root lists a submodule as one gitlink entry, Stat refuses it as not a regular file and refreshFile drops it without a log entry, so code tracked in submodules is never protected by the fragment guard.",
+      "trigger": "A repository with a submodule `libs/billing` holding company code. A query with 120 characters copied from libs/billing/ledger.go is guarded: List returns `libs/billing` (gitlink), Stat returns ErrNotRegular, refreshFile returns nil, Index.Find finds no hit and the query is sent to the provider; expected under the reading that submodule files are tracked files of the workspace: rejection with code-fragment:libs/billing/ledger.go.",
+      "impact": "Proprietary code kept in submodules reaches external providers verbatim. Low because it depends on the reading of 'tracked file' and on submodule use; higher in enterprise layouts where shared code is vendored as submodules.",
+      "location": {
+        "file": "internal/research/guard/fragments.go",
+        "line_start": 69,
+        "line_end": 72,
+        "symbol": "List",
+        "snippet": "out, err := g.git(ctx, root, \"ls-files\", \"-z\")"
+      },
+      "evidence": [
+        {"ref": "internal/research/guard/fragments.go:171-172", "role": "source", "note": "gitlink directory is refused as ErrNotRegular"},
+        {"ref": "internal/research/guard/fragments.go:319-321", "role": "sink", "note": "a stat error drops the entry silently"},
+        {"ref": "internal/research/guard/fragments.go:69", "role": "missing-guard", "note": "e.g. `g.git(ctx, root, \"ls-files\", \"-z\", \"--recurse-submodules\")`, whose paths stay relative to the root"}
+      ],
+      "severity": "low",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "// git init sub; commit sub/ledger.go with a 120-char line L; git init dir; git -C dir submodule add ../sub libs/billing; commit\nidx := guard.NewIndex(guard.GitSource{Dir: dir}, 80)\npath, found, err := idx.Find(t.Context(), L)\nrequire.NoError(t, err)\nassert.True(t, found)\nassert.Equal(t, \"libs/billing/ledger.go\", path)"
+      },
+      "recommendation": "Decide whether submodule content is in scope; if so, list with --recurse-submodules, otherwise record the exclusion in the documentation of the guard.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#logging",
+      "title": "Fragment guard is a silent no-op when the workspace is not a repository",
+      "claim": "When `git rev-parse --show-toplevel` reports 'not a git repository', List returns an empty list without any log entry, so the fragment guard protects nothing and neither the operator nor the startup announcement says so. Hidden condition: workspace above the repositories (multi-root IDE workspace, server started in ~/work).",
+      "trigger": "The server is started in ~/work, which contains the repositories api/ and billing/ but is not a repository itself: GitSource.List gets errNotRepository at line 62, returns nil, nil, every Index.Find returns no hit, and a query with 120 characters copied from billing/ledger.go is sent to the provider with no warn line.",
+      "impact": "Verbatim code from the repositories under the workspace reaches providers while the operator assumes the guard is active. Info because outside a repository there are by definition no tracked files (documented at fragments.go:55-58); the gap is the missing signal ('warn: recoverable issues, degraded behavior').",
+      "location": {
+        "file": "internal/research/guard/fragments.go",
+        "line_start": 62,
+        "line_end": 64,
+        "symbol": "List",
+        "snippet": "if errors.Is(err, errNotRepository) {"
+      },
+      "evidence": [
+        {"ref": "internal/research/guard/fragments.go:62-64", "role": "source", "note": "not-a-repository becomes an empty list"},
+        {"ref": "internal/research/guard/guard.go:95-110", "role": "missing-guard", "note": "log once at warn when the index has no tracked files, e.g. in refresh: `if len(paths) == 0 && !i.warnedEmpty { slog warn \"research guard: no tracked files, fragment scan inactive\" }`"},
+        {"ref": "memory-bank/standards/coding-standards.md:146", "role": "rule", "note": "warn: Recoverable issues, degraded behavior, retries"}
+      ],
+      "severity": "info",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "outbound-code-fragment-guard#AC-1",
+      "repro": {
+        "kind": "none",
+        "language": "",
+        "sketch": ""
+      },
+      "recommendation": "Emit one warn entry when the fragment index has no tracked files (not a repository), so a disabled fragment scan is visible.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does any non-MCP caller (CLI command, background job) run Guard.CheckQuery or Index.Find without a panic recover?",
+      "why_unresolved": "Only internal/mcp/server.go:113-117 recovers; internal/cli has no research command today, future callers were not in the diff."
+    },
+    {
+      "question": "Is content of git submodules meant to count as 'tracked files' for outbound-code-fragment-guard#AC-1?",
+      "why_unresolved": "The story and the plan name `git ls-files` without stating submodule handling."
+    }
+  ]
+}

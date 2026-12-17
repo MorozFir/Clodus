@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 2,
+  "finding": "f-d17a9d7b82e5",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:82-83",
+      "note": "Owner ranges come only from `func TestX(<name> *testing.T)`; RUN_CALL matches any `<ident>.Run(`, so `b.Run(` inside `func BenchmarkGet(b *testing.B)` is matched but has no owner range."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:152-170",
+      "note": "`b.Run(fmt.Sprintf(...), func...)` passes isDynamicCall (two arguments, first not a lone literal), counts in `calls`, finds no owner, sets `outside = true`, and then every Test function of the file is added to `functions`."
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/lock.ts:239-281",
+      "note": "A file with non-empty `functions` is run through goSubtestNames and gets `names_source: runner`, or on a failed run `names_source: scan`, `unresolved_titles = runs.calls` and a warning."
+    },
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:26",
+      "note": "AC-3: literal `t.Run(\"name\", ...)` calls only -> names unchanged compared with the static scanner."
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:66-78",
+      "note": "Contract: `calls` counts dynamic `t.Run` calls and literal-only Go files are unchanged; the helper deviation at lines 110-111 covers calls outside test functions meant to create test names, which a benchmark b.Run does not."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim is that a dynamic `b.Run` inside a Benchmark function makes every literal-only Test function of the file count as dynamic. At go-subtests.ts:82-83 and 152-170 only `*testing.T` Test functions get owner ranges, so the benchmark call has no owner, sets `outside`, adds every Test function and adds 1 to `calls`, and lock.ts:239-281 then runs `go test` for the file and either switches it to `names_source: runner` or, if the run fails, sets `unresolved_titles: 1` and emits a warning. So a file whose `t.Run` calls are all literal no longer gets the unchanged static-scan result that AC-3 and the plan contract (vc-01-plan.md:78) require, and the defect is new in this bolt because go-subtests.ts does not exist at base_commit."
+}

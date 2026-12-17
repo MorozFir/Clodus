@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "human-interface-ansi-c-quoting-93c27685",
+  "round": 1,
+  "finding": "f-6e38af0037dc",
+  "lens": "defenses",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:281-283",
+      "note": "a decoded NUL returns the text decoded so far; nothing marks the word as shell-dependent or the line as unparsable"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/shell.ts:1036-1042",
+      "note": "the decoded text is appended to the open word and scanning continues, so the p after the closing quote joins it as -ep"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:811-854",
+      "note": "bashProblem only checks unparsable, allow/deny prefix match, readFormProblem, gitOutputProblem and redirect targets; no check for a decoded NUL or for which shell runs the line"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:545-548",
+      "note": "readFormProblem hands the parsed words of sed to sedReadProblem"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:459-471",
+      "note": "-ep is read as -e with script p; later words stay operands and are never checked as scripts"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/worker-profile.ts:772",
+      "note": "the only run-time check on redirect targets is a $ or backtick, which the decoded word no longer contains"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-rules.ts:2070",
+      "note": "git subcommand guard checks DYNAMIC_TEXT only; a decoded pushx passes it"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any guard between the parsed words and the allow decision stops a $'...' segment with a decoded NUL whose meaning differs between bash and the session shell. decodeAnsiC returns at the NUL (shell.ts:281-283), scan joins the following text to the word (shell.ts:1036-1042), and bashProblem (worker-profile.ts:811-854) has no NUL, control-character or shell check, so sed -n $'-e\\0'p '1e touch /tmp/pwned' README.md reaches sedReadProblem as -ep with script p (worker-read-forms.ts:459-471) and is allowed. No defense in the hook stops the trigger, and decodeAnsiC is new in this bolt (shell.ts has only insertions since 6093e2c7), so under this lens the finding stands at the reported severity."
+}

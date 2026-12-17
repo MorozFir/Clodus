@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clodus.invalid/schema/aidlc-test-lock/v1",
+  "title": "aidlc-test-lock/v1",
+  "description": "Locked test files of a bolt: verification/test-lock.json (design 4.13).",
+  "type": "object",
+  "required": ["schema", "bolt", "epoch", "created", "test_globs", "files", "amendments"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "aidlc-test-lock/v1" },
+    "bolt": { "type": "string", "minLength": 1 },
+    "epoch": { "type": "integer", "minimum": 1 },
+    "created": { "type": "string", "minLength": 1 },
+    "test_globs": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["sha256", "tests", "assertions", "skip_markers"],
+        "additionalProperties": false,
+        "properties": {
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "tests": { "type": "array", "items": { "type": "string" } },
+          "assertions": { "type": "integer", "minimum": 0 },
+          "skip_markers": { "type": "integer", "minimum": 0 },
+          "names_source": { "enum": ["runner", "scan"] },
+          "unresolved_titles": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "amendments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["epoch", "kind", "files"],
+        "additionalProperties": false,
+        "if": { "properties": { "kind": { "const": "upstream" } }, "required": ["kind"] },
+        "then": { "required": ["ref", "commit", "approved_by"] },
+        "properties": {
+          "epoch": { "type": "integer", "minimum": 2 },
+          "kind": { "enum": ["extension", "amendment", "upstream"] },
+          "ref": { "type": "string", "minLength": 1 },
+          "commit": { "type": "string", "minLength": 1 },
+          "findings": { "type": "array", "items": { "type": "string" } },
+          "conflict": { "type": "string" },
+          "approved_by": { "type": "string" },
+          "files": { "type": "array", "items": { "type": "string" } },
+          "unchanged_name_changes": { "type": "array", "items": { "type": "string" } },
+          "source_transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["file", "from", "to"],
+              "additionalProperties": false,
+              "properties": {
+                "file": { "type": "string" },
+                "from": { "enum": ["runner", "scan"] },
+                "to": { "enum": ["runner", "scan"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

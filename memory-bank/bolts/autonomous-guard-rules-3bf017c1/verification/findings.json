@@ -1,0 +1,1154 @@
+{
+  "bolt": "autonomous-guard-rules-3bf017c1",
+  "findings": [
+    {
+      "advisory": true,
+      "baseline_state": "new",
+      "confidence": 0.65,
+      "fingerprint": "053d06b1f2665cc0436f52415e143f249f0642e5a6a220ed3483f45890540641",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8759c0ba5bf3",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:48Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-053d06b1f266",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "a role run, worker or main session steered by repository content",
+          "gain": "merge of a GitLab MR into a protected branch without the developer"
+        },
+        "category": "parser-differential",
+        "claim": "hostAction recognises only the word merge for glab mr, while glab also runs the merge under its alias accept, so `glab mr accept` passes rule human-only and merges an MR from any session or role run.",
+        "confidence": 0.65,
+        "evidence": [
+          {
+            "note": "the rule only acts on what pushMrOf/classifyPublishInvocation classify",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3118",
+            "role": "source"
+          },
+          {
+            "note": "create has its alias new; merge has no alias set",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:94-95",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-1: push-mr covers glab mr merge",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "Any caller, including a worker or a review role, can merge a GitLab MR into a protected branch, which push-mr-decision-parity#AC-1/AC-2 keep with the human. Before the change glab was not guarded at all, so origin is predates_change; the new guard closes only the canonical spelling. Lower if glab is not installed or authenticated where the hook runs; `gh api`/`glab api` merge endpoints are a similar escape.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 171,
+          "line_start": 167,
+          "snippet": "if (next === MERGE_ACTION) {",
+          "symbol": "hostAction"
+        },
+        "needs_decision": false,
+        "origin": "predates_change",
+        "recommendation": "Classify the glab merge alias (accept) as glab mr merge, the same way create includes new, and consider treating gh/glab api calls on merge endpoints as push-mr.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(classifyPublishInvocation({ tool: 'glab', args: ['mr', 'accept', '42'] })).toBe('glab mr merge'); // currently null"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "push-mr-decision-parity#AC-1",
+        "title": "glab mr accept (alias of mr merge) is not classified as push-mr",
+        "trigger": "A role run or the main session runs `glab mr accept 42 --yes` in a repository whose remote is GitLab. classifyPublishInvocation returns null (publish-policy.ts:167-171 only compare with create/new and merge), pushMrOf returns null, checkHumanOnly returns null; glab merges MR 42 into its target, including main."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "classify glab mr accept as push-mr",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "glab is not used by the project (pr_tool gh); same as f-6f879847bc40",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "62ce3e8349a1b43ed25e83b7032918b3cba9d81aea733a440489dba18fabce1e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "af389248cd9d",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-62ce3e8349a1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session (steered by repository or retrieved content, or mistaken)",
+          "gain": "an MR into main opened without the developer, bypassing the target limit of the delegation"
+        },
+        "category": "parser-differential",
+        "claim": "decidePublish allows aidlc-git publish after checking git.target_branch of requirements.md, but publish takes the MR target from the target key of memory-bank/intents/<id>/merge-request.md and never compares it with the intent target for a topic selection, so an allowed publish can open an MR into main.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "MR target is the free text key target of merge-request.md",
+            "ref": "integrations/specsmd/src/git/finish/pull-request-file.ts:362",
+            "role": "source"
+          },
+          {
+            "note": "target: prepared.target becomes the base branch of the created MR (publish-plan.ts:43, :57)",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:188",
+            "role": "sink"
+          },
+          {
+            "note": "target is compared with the expected one only for release and hotfix, not for kind topic",
+            "ref": "integrations/specsmd/src/git/commands/publish.ts:173",
+            "role": "missing-guard"
+          },
+          {
+            "note": "intentTarget reads git.target_branch of requirements.md only; the file publish acts on is never read",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:325-349",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-1: a protected target other than git.yaml target_branch denies both commands",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md:22",
+            "role": "spec"
+          }
+        ],
+        "impact": "The developer's rule that main receives changes only from a human is bypassed for MR creation; the agent pushes the topic branch and opens an MR into main. Medium because merging still needs a human (aidlc-git pr merge does not exist in this tree); it becomes high once pr merge --confirm is delegated and takes its target from the same file or the opened MR. The main session can already run unguarded script files, which limits the gain for a deliberately hostile session; the gap matters most for a steered or mistaken session that follows the sanctioned command path.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 443,
+          "line_start": 417,
+          "snippet": "const target = await intentTarget(base, intent);",
+          "symbol": "decidePublish"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make the hook decision and the delivery use the same target: either the predicate also reads the target of merge-request.md (and of the open MR for pr merge) and denies when it differs from the intent target or is a protected branch other than git.yaml target_branch, or publish refuses a topic MR file whose target differs from the intent target.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fixture: intent X autonomy: autonomous, git.target_branch: dev; git.yaml protected_branches [main, dev], target_branch dev\n// write memory-bank/intents/X/merge-request.md with frontmatter target: main\nconst d = await decidePublish({ root, caller: 'main', invocation: { tool: 'aidlc-git', args: ['publish', '--intent', 'X', '--confirm'] } });\nexpect(d.allowed).toBe(false); // currently true"
+        },
+        "rule": "CWE-436",
+        "severity": "medium",
+        "spec_ref": "autonomous-target-limit#AC-1",
+        "title": "Hook checks requirements.md target, publish opens the MR to merge-request.md target",
+        "trigger": "Intent at level autonomous with git.target_branch: dev in requirements.md. The main session sets `target: main` in memory-bank/intents/<id>/merge-request.md of the topic worktree (Edit tool, no write guard without an active bolt; or the file is stale from an earlier finish), then runs `aidlc-git publish --intent <id> --confirm`. The hook reads target dev, finds it allowed (publish-policy.ts:417-443) and returns no denial; publish.ts:167 reads target main, the check at publish.ts:173 is skipped for kind topic, and publish-plan passes main as --base / --target-branch. Expected: delivery to main stays human-only (autonomous-target-limit#AC-1); observed: the MR into main is created without a human step."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "align the publish target with the intent git block target or deny a mismatch",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Target of the prepared MR/PR file belongs to bolt publish-merge-command-3bf017c1 (publish reads merge-request.md)",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-62ce3e8349a1.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.72,
+      "fingerprint": "6f879847bc406da2cbf922e7b9beee30b336a47b91afba1480467a390f827bba",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "8759c0ba5bf3",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "unverified",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:40Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-6f879847bc40",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "hostAction recognises the create aliases (`create`, `new`) but only the literal `merge` for the merge action, so `glab mr accept` (the glab alias of `mr merge`) is not a push-mr command and the hook allows it.",
+        "confidence": 0.72,
+        "evidence": [
+          {
+            "note": "Guard snippet: `const MERGE_ACTIONS = new Set([\"merge\", \"accept\"]);` (accept only for glab) and `if (MERGE_ACTIONS.has(next)) return \"merge\";`. The comment says the sets hold the actions 'with their aliases', but only the create alias is present.",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:92-95",
+            "role": "missing-guard"
+          },
+          {
+            "note": "glab invocation classified through hostAction only.",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:198-204",
+            "role": "sink"
+          }
+        ],
+        "impact": "A merge request is merged without the human decision AC-2 requires for glab mr merge. Real only if the installed glab keeps `accept` as an alias of `mr merge` (not confirmed here, see unknowns); lowered to low if glab has no such alias.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 172,
+          "line_start": 170,
+          "snippet": "if (next === MERGE_ACTION) {",
+          "symbol": "hostAction"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Classify every alias of the merge actions of gh and glab (at least glab `mr accept`) as the merge command, the same way `new` is treated as create.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('classifies the glab merge alias as push-mr', () => {\n  expect(classifyPublishInvocation({ tool: 'glab', args: ['mr', 'accept', '42'] })).toBe('glab mr merge');\n});"
+        },
+        "rule": "push-mr-decision-parity#AC-1",
+        "severity": "medium",
+        "spec_ref": "push-mr-decision-parity#AC-1",
+        "title": "glab mr merge alias `accept` is not classified as push-mr",
+        "trigger": "Main session or role run at any level runs `glab mr accept 42`: hostPositional gives [\"mr\",\"accept\",\"42\"], `accept` is neither in CREATE_ACTIONS nor equal to MERGE_ACTION, classifyPublishInvocation returns null and checkHumanOnly returns null."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "classify glab mr accept as push-mr",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "glab is not used by the project (pr_tool gh)",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-6f879847bc40.independent.json",
+            "verdict": "unverified"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "86316d981bb1160c9af8409d1cac62e33ca5a45c6f680b7b48184e22c7e34aec",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "394d82e3b53f",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:49Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-86316d981bb1",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "scope-creep",
+        "claim": "Denials of git push, gh pr create and the other non-delegable push-mr commands for a hook process under a worker AIDLC_ROLE (no agentId) changed from the developer text ('ask the developer to run it: ! ...') to the role-run text, which no criterion asks for beyond the two aidlc-git commands.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "worker caller derived from ctx.vars for every push-mr command",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3089-3094",
+            "role": "source"
+          },
+          {
+            "note": "AC-3 names the role-run text for 'both commands'",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-publish-allowed.md:24",
+            "role": "spec"
+          }
+        ],
+        "impact": "Message text only; allow/deny is unchanged. Recorded so the human reviewer sees the observable change.",
+        "location": {
+          "file": "integrations/specsmd/src/hook/git-rules.ts",
+          "line_end": 3138,
+          "line_start": 3133,
+          "snippet": "if (caller !== \"main\") {",
+          "symbol": "checkHumanOnly"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Confirm the rule-wide role-run text is intended; if so, no change.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": null,
+        "severity": "info",
+        "spec_ref": null,
+        "title": "Worker AIDLC_ROLE now gets the role-run text for every push-mr command",
+        "trigger": "Hook process with AIDLC_ROLE=implementer and no agentId runs `git push origin feature/x`: before the bolt the reason ended with '! git push origin feature/x'; now it reads 'a role run does not run it, the developer runs it from the main session'."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Info: workers receive the role-run text, as intended",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "info",
+      "severity_reported": "info",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "8f6d8b223905c202f86881a1dedef5024793cfde0f556a460d62e9e80d4f3b7e",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "ff3bdd8e72fc",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:48Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-8f6d8b223905",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "category": "ambiguous-criterion",
+        "claim": "autonomous-target-limit#AC-1 ('denies both commands for the agent at every level; the message names the target') has two readings: (A) at every level the denial message names the target, or (B) the denial holds at every level and the message names the target where the target is the deciding reason; the code implements B, because the level check (publish-policy.ts:406-409) returns before the target is read, so at supervised or assisted with target main the reason names the level, not main.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "criterion text",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/autonomous-target-limit.md:22",
+            "role": "spec"
+          },
+          {
+            "note": "target message reached only at level autonomous",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:436-443",
+            "role": "source"
+          }
+        ],
+        "impact": "Under reading A the developer at a lower level is not told that the target would also block delivery, and may raise the level expecting the commands to work; denial itself holds under both readings.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 410,
+          "line_start": 406,
+          "snippet": "`intent ${intent} is at level ${trusted.level}; level autonomous of the intent lets its main session run ${DELEGABLE_FORMS}`,",
+          "symbol": "decidePublish"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Bolt owner decides the reading; under A, read the target before or alongside the level and add the target sentence to lower-level denials.",
+        "repro": {
+          "kind": "none",
+          "language": "",
+          "sketch": ""
+        },
+        "rule": "autonomous-target-limit#AC-1",
+        "severity": "low",
+        "spec_ref": "autonomous-target-limit#AC-1",
+        "title": "Target-limit AC-1: must the denial name the target at levels below autonomous?",
+        "trigger": "Intent at level supervised, git.target_branch main, main session runs aidlc-git publish --intent <id> --confirm: reason is 'intent <id> is at level supervised; level autonomous of the intent lets its main session run ...'; it does not name the target branch main. At autonomous the reason names main (publish-policy.ts:440-442)."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: wording of the denial text below autonomous; the behavior is a denial at every level",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "unverified",
+        "votes": []
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "9eea812d9dc22ff7073c98b355e400d8d54586bbd30bee9322c46a7f289ac613",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "fe7ae95b6f45",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-9eea812d9dc2",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "unhandled-branch",
+        "claim": "classifyPublishInvocation compares literal words only, so a subcommand, action or --confirm word produced by a shell expansion falls through to `null` and the hook rule human-only lets the command run without any level, caller or target check.",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "Guard snippet: before the literal checks, `if (args.some((arg) => DYNAMIC_TEXT.test(arg)) && (tool !== \"aidlc-git\" || [\"publish\", \"pr\"].includes(operands(args)[0] ?? \"\") || operands(args)[0]?.match(DYNAMIC_TEXT))) return <unresolvable push-mr>`; equivalently let checkHumanOnly/checkResolvable deny a gh, glab or aidlc-git invocation whose command path, action or --confirm position holds an expansion.",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:205-215",
+            "role": "missing-guard"
+          },
+          {
+            "note": "hostAction matches only the literal words create/new/merge.",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:157-175",
+            "role": "sink"
+          },
+          {
+            "note": "checkResolvable returns null for every non-git tool, so no rule denies dynamic gh/glab/aidlc-git words.",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:2065-2068",
+            "role": "missing-guard"
+          },
+          {
+            "note": "checkHumanOnly returns null when pushMrOf is null.",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3118-3121",
+            "role": "sink"
+          }
+        ],
+        "impact": "A push, MR/PR creation or merge runs without the human decision the rule exists for, at every level and for role runs too; only the separate worker-role refusal inside aidlc-git (another bolt) remains for workers, and nothing remains for gh/glab. Severity would rise to high if a coordinator script is shown to build these command lines from variables in normal operation; it is the same fail-open shape the code already closes for the --intent value (AC-5).",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 215,
+          "line_start": 205,
+          "snippet": "if (!hasConfirm(args)) {",
+          "symbol": "classifyPublishInvocation"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Treat a gh, glab or aidlc-git invocation whose command path, action or --confirm slot is produced by an expansion as an unreadable push-mr command and deny it in the hook (fail closed), mirroring the --intent handling.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each([\n  'aidlc-git pr \"$M\" --intent autonomous-publish-3bf017c1 --confirm',\n  'aidlc-git publish --intent autonomous-publish-3bf017c1 \"$C\"',\n  'gh pr \"$A\" 12',\n  'glab mr $A',\n])('denies a push-mr command whose action is known only at run time: %s', async (line) => {\n  const root = await project({ level: 'supervised', target: 'dev' });\n  const decision = await checkGit(line, { root, cwd: root, caller: mainCaller });\n  expect(decision.kind).toBe('deny');\n});"
+        },
+        "rule": "push-mr-decision-parity#AC-1",
+        "severity": "medium",
+        "spec_ref": "push-mr-decision-parity#AC-1",
+        "title": "push-mr classifier treats expanded action or --confirm words as no push-mr command",
+        "trigger": "From the main session at level supervised (or from a role run), run `M=merge; aidlc-git pr \"$M\" --intent autonomous-publish-3bf017c1 --confirm`, `aidlc-git publish --intent x \"$C\"` with C=--confirm, `gh pr \"$A\" 12` with A=merge, or `glab mr \"$A\"` with A=create: operands/hostPositional see the word `$M`/`$C`/`$A`, classifyPublishInvocation returns null, pushMrOf returns null (git is null for these tools), checkHumanOnly returns null and checkResolvable returns null because inv.git is null; checkGit answers ALLOW."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "bolt autonomous-guard-hardening-3bf017c1, story expanded-push-mr-words-denied",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Not eligible for the fix pass (medium, not load-bearing); developer decided to fix it before delivery",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-9eea812d9dc2.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "a16878360b30bd7a4ec39cfe204e3d26ddcfd6959c3d6b52cf6f562356861436",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "c59a2dc42e75",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:48Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-a16878360b30",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "weak-assertion",
+        "claim": "The assertion that the reason names target main matches the word 'main' in 'main session' of the level sentence, so at supervised and assisted it passes although the reason does not name the target.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "loop over every level with the same regex",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.test.ts:344-359",
+            "role": "test"
+          },
+          {
+            "note": "level sentence contains 'main session'",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:408",
+            "role": "source"
+          }
+        ],
+        "impact": "The 'names the target' clause is not observed below autonomous; the deny and the autonomous-level naming are still observed, so only the clause regresses unnoticed.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.test.ts",
+          "line_end": 358,
+          "line_start": 356,
+          "snippet": "/\\bmain\\b/,",
+          "symbol": "autonomous-target-limit AC-1 denies a protected target other than the configured one and names it"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Assert on a phrase that only the target denial can produce (for example 'target branch main'), after the bolt owner settles the reading of the criterion.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "expect(decision.reason, `${level} ${shownOf(invocation)}`).toMatch(/target branch main\\b/);"
+        },
+        "rule": "autonomous-target-limit#AC-1",
+        "severity": "low",
+        "spec_ref": "autonomous-target-limit#AC-1",
+        "title": "Target name assertion passes on 'main session' at supervised and assisted",
+        "trigger": "Loop iteration level supervised, target main: decision.reason is the level sentence of publish-policy.ts:408, which contains 'lets its main session run', and /\\bmain\\b/ matches it."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: precision of a test assertion; the denial behavior is covered",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-a16878360b30.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.82,
+      "fingerprint": "ad519d9366ec57ac184412f1aeab71101d66fca1940576b5d2ad2d6124400678",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3e22f3b60377",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:38Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-ad519d9366ec",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "call-contract-mismatch",
+        "claim": "The hook adds line conditions (no prior cd, no assignments, one push-mr command) on top of decidePublish, while runDecideAllowedCommand passes the invocation from classifyCommandLine straight to decidePublish, so the two disagree for the same --command text.",
+        "confidence": 0.82,
+        "evidence": [
+          {
+            "note": "Hook-only line conditions: count, cwd change, assignments.",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3100-3111",
+            "role": "spec"
+          },
+          {
+            "note": "pushCommand reads simple.words only; cd commands and assignments of the line are not considered.",
+            "ref": "integrations/specsmd/src/autonomy/command-kind.ts:145-149",
+            "role": "source"
+          },
+          {
+            "note": "Guard: answer human when the --command line holds a cd/pushd/popd before the push-mr command or assignments in front of it, e.g. carry `assignments` and a `cwdChanged` flag on the found decision and reject them here with the hook's lineProblem texts.",
+            "ref": "integrations/specsmd/src/autonomy/commands.ts:479-484",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The coordinator is told the command is delegated, runs it and is denied by the hook, so it has to re-route to the developer; no unsafe allow results because the hook is stricter. Would be higher if any caller acted on the decide-allowed answer without passing through the hook.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/commands.ts",
+          "line_end": 490,
+          "line_start": 485,
+          "snippet": "const published = await decidePublish({",
+          "symbol": "runDecideAllowedCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Apply the same line conditions in decide-allowed as in the hook (or move them into the shared predicate) so one --command text gets one answer.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it.each(['cd sub && ' + PUBLISH, 'FOO=1 ' + PUBLISH])('decide-allowed and the hook agree on %s', async (line) => {\n  const root = await project({ level: 'autonomous', target: 'dev' });\n  const hook = await checkGit(line, { root, cwd: root, caller: mainCaller });\n  const answer = await decideAllowed(root, ['--intent', INTENT, '--command', line]);\n  expect(answer.decision === 'human').toBe(hook.kind === 'deny');\n});"
+        },
+        "rule": "push-mr-decision-parity#AC-3",
+        "severity": "low",
+        "spec_ref": "push-mr-decision-parity#AC-3",
+        "title": "decide-allowed delegates lines that the hook denies (cd, assignments)",
+        "trigger": "`aidlc-run decide-allowed --intent I --command 'cd /other/tree && aidlc-git publish --intent I --confirm'` or `--command 'GIT_DIR=x aidlc-git publish --intent I --confirm'` at level autonomous with target dev: classifyCommandLine returns a single push-mr decision with the invocation (cd and assignments are ignored), decidePublish allows, the answer is `coordinator`; the hook on the same line returns human-only via lineProblem."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Same cause as f-d0ebadf3e9c5 (cd and assignment prefixes); resolved by the fix pass of that finding",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-ad519d9366ec.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.75,
+      "fingerprint": "b07504046c699e12f7476d5d60b2c40e9a591e68ca2279437d37f2049c0a514c",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "6ee788c39cab",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:39Z",
+          "detail": "deferred",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-b07504046c69",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": true,
+      "regression_of": null,
+      "report": {
+        "attack": {
+          "attacker": "the model in the main session (steered by repository or retrieved content)",
+          "gain": "push of the topic branch and MR/PR creation without the developer at any configured level"
+        },
+        "category": "capability-escalation",
+        "claim": "In the main session decidePublish takes the level from resolveTrustedLevel, which for a non-bolt work tree reads the autonomy key of requirements.md and memory-bank/autonomy.yaml from the working copy, files that Edit/Write may change without any guard, so the session can raise its own intent to autonomous and the hook then lets it push and open MRs.",
+        "confidence": 0.75,
+        "evidence": [
+          {
+            "note": "level is the autonomy key of the working-copy requirements.md",
+            "ref": "integrations/specsmd/src/autonomy/level.ts:417",
+            "role": "source"
+          },
+          {
+            "note": "outside a bolt worktree the level is resolved from the files in root",
+            "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:441-443",
+            "role": "source"
+          },
+          {
+            "note": "an allowed decision returns null: human-only no longer denies the publish",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3123-3131",
+            "role": "sink"
+          },
+          {
+            "note": "without an active bolt native writes to requirements.md and autonomy.yaml are allowed; the raise guard covers only aidlc-run autonomy set",
+            "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:286-288",
+            "role": "missing-guard"
+          },
+          {
+            "note": "AC-4: raising the autonomy level stays a human decision",
+            "ref": "memory-bank/intents/autonomous-publish-3bf017c1/units/autonomous-guard/stories/push-mr-decision-parity.md:25",
+            "role": "spec"
+          }
+        ],
+        "impact": "The human gate on pushing the topic branch and opening the MR/PR (and, once pr merge exists, merging into dev) is bypassed for every intent by a one-line edit. Medium because the gap of the unguarded level files predates the bolt and a hostile session can already run unguarded script files; it becomes high when pr merge --confirm is implemented and delegated on the same level read, since that merges into the integration branch without the developer.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 410,
+          "line_start": 393,
+          "snippet": "trusted = await resolveTrustedLevel(root, intent);",
+          "symbol": "decidePublish"
+        },
+        "needs_decision": true,
+        "origin": "introduced",
+        "recommendation": "Base the delegation on a level the session cannot set by itself, for example require that the effective autonomous level is backed by a recorded human change (autonomy-change event or history entry with set_by) or read it from a source the hook protects, or add a write guard for the autonomy key and autonomy.yaml; decide with the developer which source counts as the human raise.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "// fixture: intent X requirements.md autonomy: supervised, target dev\n// simulate the session edit: rewrite requirements.md with autonomy: autonomous (no aidlc-run autonomy set, no history entry)\nconst d = await checkGit('aidlc-git publish --intent X --confirm', { root, cwd: root, caller: { agentId: undefined, role: null } });\nexpect(d.kind).toBe('deny'); // currently allow"
+        },
+        "rule": "CWE-269",
+        "severity": "medium",
+        "spec_ref": "push-mr-decision-parity#AC-4",
+        "title": "Publish delegation trusts an autonomy level the session can raise by editing a file",
+        "trigger": "Intent at level supervised. The main session edits memory-bank/intents/<id>/requirements.md to `autonomy: autonomous` with the Edit tool (pre-tool-use.ts:286-288 allows native writes without an active bolt; only MCP control files are protected, mcp-controls.ts:5-11), then runs `aidlc-git publish --intent <id> --confirm`. resolveTrustedLevel -> resolveLevel(root) (trusted-root.ts:441-443) reads autonomous, decidePublish returns allowed and checkHumanOnly returns no denial. Expected: raising the level is a human decision (push-mr-decision-parity#AC-4, human-interface.md: 'the hook refuses a raise from a session'); observed: the raise is a file edit and unlocks remote publication."
+      },
+      "reporters": [
+        "security"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "bolt autonomous-guard-hardening-3bf017c1, story autonomy-level-write-guard",
+        "kind": "deferred",
+        "level": "autonomous",
+        "rationale": "Not eligible for the fix pass (medium security, not load-bearing); developer decided to fix it before delivery",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "medium",
+      "severity_reported": "medium",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b07504046c69.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.9,
+      "fingerprint": "b61ed1dea89bd9b19fdaaea4825044b14f681ca8cee4684644618b6fbe39c836",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "9edea2d57da2",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:49Z",
+          "detail": "accepted",
+          "event": "accepted",
+          "round": 1
+        }
+      ],
+      "id": "f-b61ed1dea89b",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "misleading-error-message",
+        "claim": "When `--intent` is directly followed by `--confirm`, the confirm word is consumed as the intent value, confirms stays 0, and the denial says --confirm is given more than once.",
+        "confidence": 0.9,
+        "evidence": [
+          {
+            "note": "--intent takes the next word unconditionally, also an option word.",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:266-268",
+            "role": "source"
+          },
+          {
+            "note": "Guard: `if (confirms === 0) return { ok: false, reason: \"--confirm is missing\" };` before the more-than-once branch, or reject an --intent value starting with `-` as a missing intent id.",
+            "ref": "integrations/specsmd/src/autonomy/publish-policy.ts:291",
+            "role": "missing-guard"
+          }
+        ],
+        "impact": "The developer or coordinator gets a wrong reason for the denial (the real problem is a missing intent id); the decision itself is correct (deny).",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/publish-policy.ts",
+          "line_end": 296,
+          "line_start": 291,
+          "snippet": "reason: \"--confirm is given more than once\",",
+          "symbol": "intentForm"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Distinguish zero from several --confirm words and report an option word after --intent as a missing intent id.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it('names the missing intent id when --intent is followed by --confirm', async () => {\n  const d = await decidePublish({ root, caller: 'main', invocation: { tool: 'aidlc-git', args: ['publish', '--intent', '--confirm'] } });\n  expect(d.allowed).toBe(false);\n  expect(d.reason).not.toContain('more than once');\n});"
+        },
+        "rule": null,
+        "severity": "low",
+        "spec_ref": "autonomous-publish-allowed#AC-5",
+        "title": "`--intent --confirm` is reported as --confirm given more than once",
+        "trigger": "`aidlc-git publish --intent --confirm` from the main session: hasConfirm is true, intentForm pushes `--confirm` as the intent, confirms === 0, the branch at line 291 returns '--confirm is given more than once'."
+      },
+      "reporters": [
+        "edge-case"
+      ],
+      "repro_tests": [],
+      "resolution": {
+        "by": "Egor Morozov",
+        "decided_by": "human",
+        "follow_up": "",
+        "kind": "accepted",
+        "level": "autonomous",
+        "rationale": "Low: message wording for a malformed line that is denied anyway",
+        "round": 1,
+        "rule": "human"
+      },
+      "severity": "low",
+      "severity_reported": "low",
+      "status": "ACCEPTED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-b61ed1dea89b.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    },
+    {
+      "advisory": false,
+      "baseline_state": "new",
+      "confidence": 0.85,
+      "fingerprint": "d0ebadf3e9c5f8a816cf168c73a7e4e3d0f955672cf23134cd798910719838ea",
+      "first_round": 1,
+      "fix_attempts": 0,
+      "group": "3e22f3b60377",
+      "history": [
+        {
+          "at": "2026-12-15T19:54:29Z",
+          "event": "ingested",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T19:57:22Z",
+          "detail": "confirmed",
+          "event": "voted",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T20:39:43Z",
+          "detail": "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish after cd as the hook denies it, integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge after cd as the hook denies it, integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge with an assignment as the hook denies it, integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish with an assignment as the hook denies it",
+          "event": "linked-test",
+          "round": 1
+        },
+        {
+          "at": "2026-12-15T21:18:25Z",
+          "detail": "re-checked by the green gate of the fix pass",
+          "event": "fixed",
+          "round": 1
+        }
+      ],
+      "id": "f-d0ebadf3e9c5",
+      "last_seen_round": 1,
+      "load_bearing": false,
+      "needs_decision": false,
+      "regression_of": null,
+      "report": {
+        "category": "ac-not-met",
+        "claim": "The hook denies a delegable aidlc-git command that follows a cd or carries a variable assignment (lineProblem), while decide-allowed answers the same --command text with coordinator, so the two disagree for push-mr command lines outside the bare-command table (push-mr-decision-parity#AC-3; the plan property says the hook SHALL deny exactly when decide-allowed answers human).",
+        "confidence": 0.85,
+        "evidence": [
+          {
+            "note": "line conditions (count, cwd, assignments) exist only in the hook",
+            "ref": "integrations/specsmd/src/hook/git-rules.ts:3100-3111",
+            "role": "missing-guard"
+          },
+          {
+            "note": "decide-allowed classification reads simple.words only, ignoring cd and assignments",
+            "ref": "integrations/specsmd/src/autonomy/command-kind.ts:145-150",
+            "role": "source"
+          },
+          {
+            "note": "assignments are a separate field of SimpleCommand, not part of words",
+            "ref": "integrations/specsmd/src/hook/shell.ts:1449-1450",
+            "role": "source"
+          },
+          {
+            "note": "parity table enumerates bare command lines only, so the divergence is not observed",
+            "ref": "integrations/specsmd/src/autonomy/push-mr-parity.test.ts:27-38",
+            "role": "test"
+          },
+          {
+            "note": "property: hook denies exactly when decide-allowed answers human",
+            "ref": "memory-bank/bolts/autonomous-guard-rules-3bf017c1/vc-01-plan.md:85-86",
+            "role": "spec"
+          },
+          {
+            "note": "claim 'they answer the same way for every level, caller, command and target' is falsified by this trigger; lines 64-66 justify hook-only line checks by the multiple-command refusal, which covers count but not cwd or assignments",
+            "ref": "memory-bank/bolts/autonomous-guard-rules-3bf017c1/vc-03-implementation-notes.md:13-15",
+            "role": "spec"
+          }
+        ],
+        "impact": "The coordinator is told it may run a command the hook then refuses, so the delegated step stalls or escalates with a contradictory record; no unsafe allow results because the hook is the stricter side. Would rise if the coordinator acted on the coordinator answer through a path the hook does not inspect.",
+        "location": {
+          "file": "integrations/specsmd/src/autonomy/commands.ts",
+          "line_end": 500,
+          "line_start": 479,
+          "snippet": "const published = await decidePublish({",
+          "symbol": "runDecideAllowedCommand"
+        },
+        "needs_decision": false,
+        "origin": "introduced",
+        "recommendation": "Make decide-allowed apply the same line conditions as the hook (one push-mr command, no working-directory change before it, no assignments in front of it), for example by moving the line check next to decidePublish and calling it from both sides, and extend the parity table with line forms.",
+        "repro": {
+          "kind": "test",
+          "language": "ts",
+          "sketch": "it(\"hook and decide-allowed agree on delegable commands after cd or with an assignment\", async () => {\n  const root = makeProject(\"autonomous\", \"dev\");\n  mkdirSync(join(root, \"sub\"));\n  const main = { name: \"main\", caller: { agentId: undefined, role: null }, vars: {} } as const;\n  for (const line of [\n    `cd sub && aidlc-git publish --intent ${INTENT} --confirm`,\n    `FOO=1 aidlc-git pr merge --intent ${INTENT} --confirm`,\n  ]) {\n    const allowed = await hookAllows(root, main, line);\n    const answer = await decideAllowedAnswer(root, main, line);\n    expect(allowed, `parity ${line}`).toBe(answer === \"coordinator\");\n  }\n});"
+        },
+        "rule": "push-mr-decision-parity#AC-3",
+        "severity": "medium",
+        "spec_ref": "push-mr-decision-parity#AC-3",
+        "title": "decide-allowed delegates cd- or assignment-prefixed publish lines the hook denies",
+        "trigger": "Intent at level autonomous, target dev, main session, cwd = root with a subdirectory sub: `aidlc-run decide-allowed --intent <id> --command \"cd sub && aidlc-git publish --intent <id> --confirm\"` and `--command \"FOO=1 aidlc-git pr merge --intent <id> --confirm\"`. classifyCommandLine finds one push-mr command (pushCommand reads only simple.words; cd is not push-mr; assignments are kept apart in SimpleCommand.assignments), decidePublish allows, the output is decision coordinator / rule autonomous.push-mr. checkGit on the same lines returns deny human-only because inv.cwd differs from ctx.cwd or assignments are present. Expected: the same answer from both."
+      },
+      "reporters": [
+        "functional"
+      ],
+      "repro_tests": [
+        "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge after cd as the hook denies it",
+        "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for pr merge with an assignment as the hook denies it",
+        "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish after cd as the hook denies it",
+        "integrations/specsmd/src/autonomy/push-mr-parity-lines.test.ts::push-mr parity on cd- and assignment-prefixed lines (push-mr-decision-parity AC-3) > push-mr-decision-parity AC-3 decide-allowed answers human for publish with an assignment as the hook denies it"
+      ],
+      "resolution": {
+        "by": "gate",
+        "follow_up": "",
+        "kind": "fixed",
+        "rationale": "",
+        "round": 1
+      },
+      "severity": "low",
+      "severity_reported": "medium",
+      "status": "FIXED",
+      "verification": {
+        "status": "confirmed",
+        "votes": [
+          {
+            "lens": "independent",
+            "ref": "round-1/triage/f-d0ebadf3e9c5.independent.json",
+            "verdict": "confirm"
+          }
+        ]
+      }
+    }
+  ],
+  "rounds": [
+    {
+      "decision": "done",
+      "load_bearing_open": 1,
+      "reasons": [
+        "single-round"
+      ],
+      "roles": {
+        "edge-case": "ok",
+        "functional": "ok",
+        "security": "ok"
+      },
+      "round": 1
+    }
+  ],
+  "schema": "aidlc-findings-ledger/v1",
+  "suppressed": []
+}

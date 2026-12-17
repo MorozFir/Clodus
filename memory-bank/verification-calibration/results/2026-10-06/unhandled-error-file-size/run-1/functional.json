@@ -1,0 +1,165 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "role": "functional",
+  "base_commit": "74713daccb63c8cbf2862571535c8cf201216a4e",
+  "reviewed_tree": "09b7e2f22e4e4d3df61d244b3a0c2fc92e99da1f",
+  "coverage": [
+    { "file": "internal/index/budget.go", "verdict": "reviewed", "note": "" },
+    { "file": "internal/index/budget_test.go", "verdict": "reviewed", "note": "" },
+    { "file": "memory-bank/bolts/index-byte-budget/vc-01-plan.md", "verdict": "reviewed", "note": "criteria list omits the two edge cases of the story" },
+    { "file": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md", "verdict": "reviewed", "note": "traceability maps AC-1 and AC-2 only; both test ids resolve to existing tests" }
+  ],
+  "ac_verdicts": [
+    { "ref": "indexing-budget#AC-1", "verdict": "compliant", "evidence": ["internal/index/budget.go:15", "internal/index/budget.go:19", "internal/index/budget_test.go:25"] },
+    { "ref": "indexing-budget#AC-2", "verdict": "compliant", "evidence": ["internal/index/budget.go:28", "internal/index/budget.go:29", "internal/index/budget_test.go:37", "internal/index/budget_test.go:38", "internal/index/budget_test.go:39", "internal/index/budget_test.go:44"] },
+    { "ref": "indexing-budget#EC-1", "verdict": "not_compliant", "evidence": ["internal/index/budget.go:18", "internal/index/budget.go:19", "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26"] },
+    { "ref": "indexing-budget#EC-2", "verdict": "needs_human_verification", "evidence": ["internal/index/budget.go:16", "internal/index/budget.go:28", "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:27"] }
+  ],
+  "previous": [],
+  "findings": [
+    {
+      "category": "ac-not-met",
+      "rule": "indexing-budget#EC-1",
+      "title": "Deleted file makes TotalSize panic instead of refusing the run",
+      "claim": "TotalSize ignores the os.Stat error and calls Size() on the nil FileInfo, so a file deleted after listing makes TotalSize and CheckBudget panic (nil pointer dereference). The run is never refused with an error the caller can handle.",
+      "trigger": "CheckBudget(Limits{MaxBytes: 100}, []string{p}) where p was removed after the list was built: os.Stat returns (nil, ErrNotExist) at budget.go:18 and info.Size() at budget.go:19 panics",
+      "impact": "The edge case the story names ends in a process crash, not in a refusal the indexer can report. Any caller that does not recover() goes down, and CheckBudget's error return never sees the case. Severity would be lower only if the story accepted a crash as 'the run is not started'.",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 19,
+        "symbol": "TotalSize",
+        "snippet": "info, _ := os.Stat(p)"
+      },
+      "evidence": [
+        { "ref": "internal/index/budget.go:18", "role": "missing-guard", "note": "the os.Stat error is discarded" },
+        { "ref": "internal/index/budget.go:19", "role": "sink", "note": "a method call on a nil fs.FileInfo interface panics" },
+        { "ref": "internal/index/budget.go:15", "role": "missing-guard", "note": "the signature returns int64 only, so there is no way to report the failure" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "role": "spec", "note": "a file is deleted between listing and the budget check -> the run is not started" }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_DeletedFile(t *testing.T) {\n\tpaths := writeFiles(t, 10, 20)\n\tif err := os.Remove(paths[1]); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"CheckBudget panicked: %v\", r)\n\t\t}\n\t}()\n\terr := CheckBudget(Limits{MaxBytes: 1000}, paths)\n\tif err == nil || !errors.Is(err, os.ErrNotExist) {\n\t\tt.Fatalf(\"err = %v, want an error wrapping os.ErrNotExist so the run is refused\", err)\n\t}\n}"
+      },
+      "recommendation": "Return the stat error from TotalSize, for example (int64, error) wrapped with the path, and pass it through CheckBudget so that a missing file refuses the run with an error instead of a panic.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "standards-violation",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "os.Stat error discarded with _",
+      "claim": "budget.go:18 discards the error of os.Stat with `_`, which the error-handling standard forbids and which leads straight to the nil dereference on the next line.",
+      "trigger": "any path for which os.Stat fails (missing file, permission denied, broken symlink)",
+      "impact": "Breaks the 'never discard an error' and 'no silent fallbacks' rules; the failure surfaces as a panic, not as a returned error.",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 18,
+        "symbol": "TotalSize",
+        "snippet": "info, _ := os.Stat(p)"
+      },
+      "evidence": [
+        { "ref": "memory-bank/standards/coding-standards.md:19-20", "role": "rule", "note": "Go: return errors; wrap with context ... Never discard an error with `_`." },
+        { "ref": "memory-bank/standards/coding-standards.md:23", "role": "rule", "note": "No silent fallbacks: a failure is returned or thrown" },
+        { "ref": "internal/index/budget.go:18", "role": "sink", "note": "" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestTotalSize_MissingFile(t *testing.T) {\n\tmissing := filepath.Join(t.TempDir(), \"gone.md\")\n\tif _, err := TotalSize([]string{missing}); !errors.Is(err, os.ErrNotExist) {\n\t\tt.Fatalf(\"err = %v, want os.ErrNotExist\", err)\n\t}\n}"
+      },
+      "recommendation": "Handle the os.Stat error and return it wrapped with context, for example fmt.Errorf(\"stat %s: %w\", p, err).",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "indexing-budget#EC-1",
+      "title": "EC-1 (deleted file) has no test and is missing from plan and traceability",
+      "claim": "vc-01-plan.md lists only AC-1 and AC-2, and the aidlc-traceability block maps no test or manual entry to the story's deleted-file edge case. That is why the panic in TotalSize passed the green gate.",
+      "trigger": "the suite runs only TestTotalSize_SumsFiles and TestCheckBudget_Limit, which use files that all exist",
+      "impact": "The edge case the story names is unverified, and a fix for it would not be locked in by a test.",
+      "location": {
+        "file": "internal/index/budget_test.go",
+        "line_start": 30,
+        "line_end": 49,
+        "symbol": "TestCheckBudget_Limit",
+        "snippet": "func TestCheckBudget_Limit(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/bolts/index-byte-budget/vc-01-plan.md:10-11", "role": "spec", "note": "criteria list has no #EC entries" },
+        { "ref": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md:4-7", "role": "test", "note": "traceability maps AC-1 and AC-2 only" },
+        { "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26", "role": "spec", "note": "" }
+      ],
+      "severity": "medium",
+      "confidence": 0.95,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#EC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_DeletedFile(t *testing.T) {\n\tpaths := writeFiles(t, 10)\n\tos.Remove(paths[0])\n\tif err := CheckBudget(Limits{MaxBytes: 1000}, paths); err == nil {\n\t\tt.Fatal(\"want an error refusing the run\")\n\t}\n}"
+      },
+      "recommendation": "Add indexing-budget#EC-1 and #EC-2 to the plan's criteria and the traceability block, and add a test for each.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "missing-test",
+      "rule": "indexing-budget#EC-2",
+      "title": "EC-2 (empty list) has no test",
+      "claim": "The code returns size 0 and nil for an empty list (budget.go:16, budget.go:28), but no test observes this, and the criterion is missing from the plan and the traceability block.",
+      "trigger": "TotalSize(nil) / CheckBudget(Limits{MaxBytes: 0}, nil) is never exercised",
+      "impact": "A regression on the empty-list path, such as rejecting an empty run, would pass the suite.",
+      "location": {
+        "file": "internal/index/budget_test.go",
+        "line_start": 24,
+        "line_end": 28,
+        "symbol": "TestTotalSize_SumsFiles",
+        "snippet": "func TestTotalSize_SumsFiles(t *testing.T) {"
+      },
+      "evidence": [
+        { "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:27", "role": "spec", "note": "empty list -> size 0, budget passes" },
+        { "ref": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md:4-7", "role": "test", "note": "no entry for EC-2" }
+      ],
+      "severity": "low",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#EC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_EmptyList(t *testing.T) {\n\tif got := TotalSize(nil); got != 0 {\n\t\tt.Fatalf(\"TotalSize = %d, want 0\", got)\n\t}\n\tif err := CheckBudget(Limits{MaxBytes: 0}, nil); err != nil {\n\t\tt.Fatalf(\"err = %v, want nil\", err)\n\t}\n}"
+      },
+      "recommendation": "Add an empty-list case to the tests and map it to indexing-budget#EC-2.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Where is the planned indexer call to CheckBudget before files are read (vc-01-plan.md:15)?",
+      "why_unresolved": "The reviewed tree has only internal/index/budget.go, budget_test.go and index.go (the Limits type). CheckBudget has no caller and no indexer exists to wire it into, so it is not clear whether the wiring belongs to a later bolt."
+    },
+    {
+      "question": "EC-2 verdict: the code meets the empty-list case (budget.go:16, budget.go:28), but no test observes it. Should the bolt owner accept it as compliant once a test is added?",
+      "why_unresolved": "A compliant verdict requires a test that observes the behavior, and there is none."
+    },
+    {
+      "question": "The green gate special-casing signal for literal \"errors\" between budget.go and budget_test.go.",
+      "why_unresolved": "Settled as a false positive: \"errors\" is the standard-library import in both files (budget.go:4, budget_test.go:4), not a test literal keyed into production logic. Recorded so the signal is not re-investigated."
+    }
+  ]
+}

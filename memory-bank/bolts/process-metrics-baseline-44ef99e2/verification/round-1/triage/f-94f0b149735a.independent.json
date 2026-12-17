@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-94f0b149735a",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "evidence": [
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:34-37", "note": "AC-4 is a Given/When/Then over a given baseline.md; 'no cell shows a number' quantifies over the cells of that document, not over arbitrary inputs" },
+    { "ref": "memory-bank/bolts/process-metrics-baseline-44ef99e2/vc-01-plan.md:115-124", "note": "the plan's Properties section names the invariant criteria needing property tests; baseline-report#AC-4 is not among them" },
+    { "ref": "integrations/specsmd/src/metrics/report/report.test.ts:241-258", "note": "the example test checks every metric of every set and asserts n/a for each unavailable one, so the whole quantifier of the criterion is asserted on the report" },
+    { "ref": "integrations/specsmd/src/metrics/report/report.test.ts:163-167", "note": "git.worktrees aggregates to 4/4/4 over three fixture intents, so the fixture already mixes ok and unavailable values of one metric" },
+    { "ref": "integrations/specsmd/src/metrics/report/baseline.ts:161-171", "note": "valueCell returns n/a for every unavailable metric, whatever the other sets hold" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The finding depends on baseline-report#AC-4 being an invariant over arbitrary inputs that needs a property test. The criterion text is a Given/When/Then about the cells of one baseline.md, the plan's Properties section does not list AC-4, and report.test.ts:241-258 asserts n/a for every unavailable metric cell of the fixture report, which already mixes ok and unavailable values of the same metric (lines 163-167). The spec therefore does not ask for the generator-based property, and the main behavior of the criterion cannot regress without the existing assertion failing."
+}

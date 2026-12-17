@@ -1,0 +1,33 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "tool-guards-mcp-policy-6d7e2dab",
+  "round": 1,
+  "finding": "f-de82d084125a",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": ".claude/settings.json:15-20",
+      "note": "The new MCP matcher invokes the shell launcher; at base 402e06cb3d8f709ab4c76aa005c9866ae46b7db3 this matcher was absent."
+    },
+    {
+      "ref": "integrations/specsmd/bin/aidlc-hook:39-62",
+      "note": "When dist is absent, only built-in write tool names can produce a denial, followed by exit 0; the TypeScript entry point is never executed. This fallback is unchanged from base."
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:58-78",
+      "note": "The unlisted-tool denial and policy-error denial exist only in the bypassed runtime."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-write-denied.md:22-26",
+      "note": "The story explicitly requires denial in bypassPermissions and dontAsk modes and a manual skip-permissions check."
+    },
+    {
+      "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/tool-guards/stories/mcp-guard-fails-closed.md:17-27",
+      "note": "The story requires failures to deny and explicitly identifies hook failure as fail-open."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The impact turns on losing the explicit MCP denial when the registered launcher's runtime build is missing. The launcher emits no MCP decision and exits successfully before either the allowlist or its fail-closed boundary runs, independently of permission mode. Consequently the intended external-write boundary is absent in the explicitly supported bypass-permissions case, which warrants high severity; ordinary host permissions can still limit other modes as the finding acknowledges. The shell fallback predates the bolt, but routing MCP enforcement through it is newly introduced by the matcher."
+}

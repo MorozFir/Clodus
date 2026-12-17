@@ -1,0 +1,315 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "human-interface-guards-93c27685",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "d2e6da9df40c2a664d6c4f33ab5b587350cbd245",
+  "reviewed_tree": "cf6d2aa66423f4fc0572970b54b60e93f818ef47",
+  "coverage": [
+    { "file": "integrations/specsmd/src/autonomy/command-kind.ts", "verdict": "reviewed", "note": "hasGluedGroup call shares the findings on hasGluedGroup; findGateInvocations shares xargsCommandIndex" },
+    { "file": "integrations/specsmd/src/autonomy/commands.ts", "verdict": "reviewed", "note": "bolt-state-missing branch: paths missing/unreadable/read walked; a budget raise given only as --kind (no --command) keeps the plain table, which the criterion does not name" },
+    { "file": "integrations/specsmd/src/autonomy/human-interface-guards.test.ts", "verdict": "skipped", "note": "test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/hook/bash-rules.ts", "verdict": "reviewed", "note": "launch, programAt (coproc, trap), commandString, readsScriptFromInput, hasGluedGroup, decisionGuard, xargsCommandIndex" },
+    { "file": "integrations/specsmd/src/hook/human-interface-guards.test.ts", "verdict": "reviewed", "note": "read the xargs, coproc/trap, ssh, stdin-shell and quoted ~ cases to check which triggers are covered" },
+    { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/hook/shell.ts", "verdict": "reviewed", "note": "literalTilde hunks only" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.test.ts", "verdict": "skipped", "note": "one removed line; test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/hook/worker-profile.ts", "verdict": "reviewed", "note": "writeTarget and its callers" },
+    { "file": "integrations/specsmd/src/hook/worker-read-forms.ts", "verdict": "reviewed", "note": "sedScriptProblem and labelEnd" },
+    { "file": "integrations/specsmd/src/run/profile.test.ts", "verdict": "skipped", "note": "test quality belongs to the functional role" },
+    { "file": "integrations/specsmd/src/run/profile.ts", "verdict": "reviewed", "note": "finish removed from WORKER_RUN_COMMANDS; brief.ts and aidlc-bolt-worker.md already say the coordinator runs finish, so no caller contract breaks" },
+    { "file": "integrations/specsmd/src/run/questions/worktrees.ts", "verdict": "reviewed", "note": "resolveCoordinatorRoot with resolveTrustedLevel/topicLevel in autonomy/trusted-root.ts and callers ask.ts, commands.ts" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/bolt.md", "verdict": "skipped", "note": "bolt record, no code" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/model-runs.jsonl", "verdict": "skipped", "note": "run log, no code" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-01-plan.md", "verdict": "reviewed", "note": "read as context for criteria and settlement table" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-02-test-plan.md", "verdict": "skipped", "note": "test plan, functional role" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/vc-03-implementation-notes.md", "verdict": "reviewed", "note": "read as context" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/verification/gates/red-0-1.json", "verdict": "skipped", "note": "gate-owned report" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/verification/state.json", "verdict": "skipped", "note": "gate-owned state; reviewed_tree taken from it" },
+    { "file": "memory-bank/bolts/human-interface-guards-93c27685/verification/test-lock.json", "verdict": "skipped", "note": "gate-owned lock" },
+    { "file": "memory-bank/units/human-interface/construction-log.md", "verdict": "skipped", "note": "log, no code" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "worker-read-rule-bypasses#AC-1",
+      "title": "sed label ended at } hides a w/e command after ; behind a text command",
+      "claim": "labelEnd ends a label at `}`, while GNU sed ends it only at a blank, `;` or newline, so a label such as `x}a` is read by the guard as label `x`, a `}` and an `a` text command that swallows the rest of the line, including a following `;w FILE` or `;e CMD` that sed executes.",
+      "trigger": "A worker runs `sed -n ':x}a;w memory-bank/bolts/<bolt>/verification/state.json' src/x.ts` (or `':x}#;e aidlc-gate abort ...'`). sedScriptProblem: `:` -> labelEnd stops at `}` (worker-read-forms.ts:171) -> `}` skipped as separator (line 195) -> `a` takes the rest of the line (lines 230-235) -> returns null, so the read rule allows the call; GNU sed reads the label `x}a`, then `;`, then runs `w`.",
+      "impact": "A worker can write any file (gate-owned state, ledger) or run a program through the allowed `sed -n` read form, which is exactly the bypass f-115e18bdad50 / f-4ab36757dfee were meant to close. Lower if every worker is also held by a permission profile that has no `sed -n` allow rule; the `e` variant running aidlc-gate is still refused at tool level while AIDLC_ROLE=worker is set, the `w` variant is not.",
+      "location": { "file": "integrations/specsmd/src/hook/worker-read-forms.ts", "line_start": 169, "line_end": 173, "symbol": "labelEnd", "snippet": "const rest = script.slice(start).search(/[ \\t;\\n}]/);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:162-164", "role": "rule", "note": "the comment itself states GNU sed ends a label at a blank or `;`; `}` is an extra stop that is not fail closed because the next token can be a line-swallowing command" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:191-198", "role": "sink", "note": "`}` after the shortened label is skipped as a separator" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:230-235", "role": "sink", "note": "`a`, `i`, `c`, `#` consume the rest of the line, hiding `;w`/`;e`" },
+        { "ref": "integrations/specsmd/src/hook/worker-read-forms.ts:171", "role": "missing-guard", "note": "end the label only at [ \\t;\\n] like GNU sed: `const rest = script.slice(start).search(/[ \\t;\\n]/);` (a `}` inside a label then stays part of it, and the `;w` after it is checked)" }
+      ],
+      "severity": "high",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('a label containing } does not hide a write or run after ;', () => {\n  for (const script of [':x}a;w /tmp/x', ':x}#;w /tmp/x', 'bx}i;:x}i;e date', ':l}r;W /tmp/x']) {\n    expect(sedScriptProblem(script), script).not.toBeNull();\n  }\n  expect(sedScriptProblem(':a;N;$!ba;p')).toBeNull();\n});"
+      },
+      "recommendation": "Make labelEnd stop exactly where GNU sed stops (blank, `;`, newline) so the guard never ends a label earlier than sed at a character after which a line-consuming command can follow.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "launcher-and-decision-guard#AC-1",
+      "title": "xargs --max-lines takes an optional value, so the guard skips the real command",
+      "claim": "XARGS_LONG_VALUES lists `max-lines`, but GNU xargs declares `--max-lines[=N]` with an optional argument that must be attached with `=`, so the word after `--max-lines` is the command, while xargsCommandIndex skips it as a value.",
+      "trigger": "A worker runs `printf 'x\\n' | xargs --max-lines aidlc-gate abort --bolt <bolt> --reason r`. xargsCommandIndex skips `aidlc-gate` as the value of `--max-lines` (bash-rules.ts:2039-2040) and returns `abort` as the command; programAt finds no tool, no hidden flag is set, so decisionGuard allows the line, and classifyCommandLine (through findGateInvocations) reports no gate invocation. Abbreviations `--max-l`, `--max-li` behave the same.",
+      "impact": "The text guard misses a human-only gate command behind xargs, the exact case f-11214ba1099d settles as fixed. The tool-level refusal under AIDLC_ROLE=worker still blocks the effect while the variable is set, so this is a missing check behind another guard.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 2011, "line_end": 2031, "symbol": "XARGS_LONG_VALUES", "snippet": "const XARGS_LONG_VALUES = [" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014", "role": "source", "note": "`max-lines` listed as taking a separate value" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2035-2046", "role": "sink", "note": "the next word is skipped and the one after is returned as the command" },
+        { "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:376-389", "role": "test", "note": "the property draws only max-args, max-procs, max-chars, delimiter, arg-file, process-slot-var; max-lines is not exercised" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2014", "role": "missing-guard", "note": "remove \"max-lines\" from XARGS_LONG_VALUES (like --replace and --eof, it only takes `=value`), or treat both readings as candidate commands" }
+      ],
+      "severity": "medium",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('xargs --max-lines without = runs the next word', async () => {\n  const root = repo();\n  await expectWorkersDenied(root, [\n    `xargs --max-lines aidlc-gate ${ABORT}`,\n    `xargs --max-l aidlc-gate ${ABORT}`,\n  ]);\n  expect(classifyCommandLine(`xargs --max-lines aidlc-gate ${ABORT}`).status).not.toBe('none');\n});"
+      },
+      "recommendation": "Model the xargs long options by their getopt kind (required versus optional argument) so that only required-argument options consume the next word.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "launcher-and-decision-guard#AC-1",
+      "title": "xargs clustered short option with a trailing value letter hides the command",
+      "claim": "xargsCommandIndex only recognises the exact words `-n`, `-P`, `-L`, ... as taking a value, so a cluster such as `-0n` or `-rP`, whose last letter takes the next word as its value in getopt, is skipped as a flag and its value word is returned as the command.",
+      "trigger": "A worker runs `printf 'x\\0' | xargs -0n 1 aidlc-gate abort --bolt <bolt> --reason r`: `-0n` is skipped as a flag, `1` is returned as the command, `aidlc-gate` is never read; decisionGuard allows the line.",
+      "impact": "Same effect as the long-option case of f-11214ba1099d through the short-option spelling; the tool-level refusal under AIDLC_ROLE=worker still blocks while the variable is set.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 2035, "line_end": 2046, "symbol": "xargsCommandIndex", "snippet": "if (withValue.has(arg) || xargsLongWithSeparateValue(arg)) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2036", "role": "source", "note": "withValue holds only bare two-character words" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2041-2042", "role": "sink", "note": "the value word is returned as the command" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:2039", "role": "missing-guard", "note": "also skip the next word when a short cluster ends in a value letter: `|| /^-[^-]*[InPLsdEa]$/.test(arg)`" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "predates_change",
+      "spec_ref": "launcher-and-decision-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('xargs short cluster ending in a value letter', async () => {\n  await expectWorkersDenied(repo(), [\n    `xargs -0n 1 aidlc-gate ${ABORT}`,\n    `xargs -rP 2 aidlc-gate ${ABORT}`,\n  ]);\n});"
+      },
+      "recommendation": "Read xargs short options letter by letter like readOption does for the launcher table, so a value letter at the end of a cluster consumes the next word.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "launcher-and-decision-guard#AC-1",
+      "title": "ssh remote words are not re-parsed as one command line",
+      "claim": "For `ssh` the guard only drops the quote marks and then reads the first word after the host as the program, but ssh joins all remaining words with blanks and the remote shell parses them again, so a separator passed as a quoted or escaped word starts a second remote command that the guard never reads.",
+      "trigger": "A worker runs `ssh localhost true ';' aidlc-gate abort --bolt <bolt> --reason r` (or `... status \\; aidlc-gate abort ...`, or `ssh localhost echo x '&&' aidlc-gate abort ...`). launch reads `true` as the program and returns (bash-rules.ts:1181-1182); the words after it are never read, the line names aidlc-gate but no invocation is found and nothing marks it hidden, so decisionGuard allows it. The remote shell runs `true ; aidlc-gate abort ...`. In the `status \\; ...` form the invocation args start with `status`, so workerGateProblem sees a read-only subcommand.",
+      "impact": "ssh does not forward AIDLC_ROLE by default, so on the remote side the tool-level refusal of aidlc-gate does not apply; the text guard is the only check for a worker that is not also held by a permission profile without an ssh rule. Needs a reachable ssh host with non-interactive login (for example localhost with keys).",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 1114, "line_end": 1116, "symbol": "launch", "snippet": "if (spec.remote === true) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:587-594", "role": "source", "note": "ssh spec: one operand, remote: true" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1181-1182", "role": "sink", "note": "only the first program word is read, the rest is ignored" },
+        { "ref": "integrations/specsmd/src/hook/human-interface-guards.test.ts:431-444", "role": "test", "note": "only quoted-substitution forms are tested, no separator word" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1114", "role": "missing-guard", "note": "for a remote spec, after options and operands: `commandString(words.slice(position).join(\" \"), depth, filled, scan, true); return;` so the joined remote line is parsed as the remote shell parses it" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('ssh remote words are joined and parsed again', async () => {\n  await expectWorkersDenied(repo(), [\n    `ssh localhost true ';' aidlc-gate ${ABORT}`,\n    `ssh localhost aidlc-gate status \\\\; aidlc-gate ${ABORT}`,\n    `ssh localhost echo x '&&' aidlc-gate ${ABORT}`,\n  ]);\n});"
+      },
+      "recommendation": "Treat the words after the ssh destination as one command string (joined with blanks) and read it with commandString, which is what the remote shell does.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "launcher-and-decision-guard#AC-1",
+      "title": "stdin-shell check misses launchers, `sh -` and `bash -s ARG`",
+      "claim": "readsScriptFromInput only looks at words[0] and treats any operand as a script file, so a shell started through a launcher (`env sh`, `nohup bash`, `sudo sh`), `sh -`, `sh /dev/stdin` or `bash -s ARG` reads its script from input without being denied.",
+      "trigger": "A worker runs `echo YWlkbGMtZ2F0ZSBhYm9ydCAuLi4= | base64 -d | env -u AIDLC_ROLE sh` (or `... | sh -`, `... | bash -s x`). words[0] is `env` (or the operand `-`/`x` is counted), so readsScriptFromInput returns false (bash-rules.ts:1290, 1296); the line names no tool, so neither `named` branch applies, and decisionGuard allows it.",
+      "impact": "This is the f-fc28115d103a case settled as fixed for workers. With `env -u AIDLC_ROLE` the decoded script also escapes the tool-level refusal of aidlc-gate, which is the limit the settlement says the refusal covers. Lower for workers whose permission profile has no rule for `env`/`sh`.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 1289, "line_end": 1297, "symbol": "readsScriptFromInput", "snippet": "return operands(command.words.slice(1)).length === 0;" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1290", "role": "source", "note": "only words[0] is tested against SHELL_NAMES" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:57-68", "role": "source", "note": "operands() counts `-` and the positional argument after `-s` as operands" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1751-1757", "role": "sink", "note": "the only worker deny for a stdin shell" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1250-1255", "role": "missing-guard", "note": "in programAt's shell branch (reached behind every launcher): when shellCommandIndex is -1 and the shell reads input (no operand, first operand `-` or `/dev/stdin`, or a `-s` flag), set a scan flag that decisionGuard denies for a worker" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('a stdin shell behind a launcher or with - / -s ARG is denied for a worker', async () => {\n  await expectWorkersDenied(repo(), [\n    'echo YWlk | base64 -d | env sh',\n    'echo YWlk | base64 -d | env -u AIDLC_ROLE sh',\n    'echo YWlk | base64 -d | nohup bash',\n    'echo YWlk | base64 -d | sh -',\n    'echo YWlk | base64 -d | sh /dev/stdin',\n    'echo YWlk | base64 -d | bash -s x',\n  ]);\n});"
+      },
+      "recommendation": "Decide 'reads its script from input' where the shell program word is found (programAt, after launchers), and count `-`, `/dev/stdin` and any word after `-s` as input rather than a script file.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "worker-read-rule-bypasses#AC-3",
+      "title": "glued-group check is defeated by an adjacent or escaped quote",
+      "claim": "hasGluedGroup replaces every quoted span by `''` without tracking backslash escapes outside quotes and only accepts `[\\w./-]` before `(`, so a group glued to a quote (`aidlc-g\"\"(a)te`) or hidden between two escaped quotes (`\\' ... aidlc-g(a)te ... \\'`) is not seen, while zsh still treats it as a glob group.",
+      "trigger": "A worker runs `/abs/bin/aidlc-g\"\"(a)te abort --bolt <bolt> --reason r`: after replacement the text is `aidlc-g''(a)te`, the char before `(` is `'`, the regex fails; the bash-grammar parser splits `aidlc-g`, a subshell `a` and `te`, unquoted text does not contain `aidlc-gate`, every program word is literal, so the line is allowed. Second trigger: `echo \\' ; /abs/bin/aidlc-g(a)te abort --bolt <bolt> --reason r ; echo \\'` - the regex takes `' ; ... \\'` as one single-quoted span.",
+      "impact": "The f-be8eb5d37d4d zsh-glob spelling still passes the text guard and classifyCommandLine (command-kind.ts:113). The tool-level refusal under AIDLC_ROLE=worker still blocks while set; the zsh behaviour for a quote directly before `(` was not executed here.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 1688, "line_end": 1692, "symbol": "hasGluedGroup", "snippet": "command.replace(/'[^']*'|\"(?:[^\"\\\\]|\\\\[\\s\\S])*\"/g, \"''\")," },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1680", "role": "source", "note": "character class excludes quote characters" },
+        { "ref": "integrations/specsmd/src/hook/shell.ts:960-968", "role": "sink", "note": "the parser reads `(` as a subshell, so the program word becomes `aidlc-g`" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1690", "role": "missing-guard", "note": "scan left to right, skip `\\\\.` outside quotes before matching quotes, replace a quoted span by a word character (`x`) instead of `''`, so `\"\"(` and `''(` count as glued" }
+      ],
+      "severity": "medium",
+      "confidence": 0.65,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('a group glued after a quote or between escaped quotes is denied', async () => {\n  expect(hasGluedGroup('/b/aidlc-g\"\"(a)te abort')).toBe(true);\n  expect(hasGluedGroup(\"/b/aidlc-g''(a)te abort\")).toBe(true);\n  expect(hasGluedGroup(\"echo \\\\' ; /b/aidlc-g(a)te abort ; echo \\\\'\")).toBe(true);\n  expect(hasGluedGroup('git commit -m \"fix(scope): text\"')).toBe(false);\n});"
+      },
+      "recommendation": "Strip quoted text with a quote-aware scan that honours backslash escapes, and treat a closing quote as a word character for the glued test.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "glued-group check denies heredoc bodies and comments",
+      "claim": "hasGluedGroup runs over the raw command text, including heredoc bodies and `#` comments, which are not shell words, so ordinary worker commands such as a heredoc with `fix(scope):` or `foo(x)` are denied as unreadable.",
+      "trigger": "A worker runs `git commit -F - <<'EOF'\\nfix(hook): end sed labels\\nEOF` or `cat > notes.txt <<'EOF'\\ncall foo(bar)\\nEOF` or `npm test # see f(x)`: `x(` / `o(` / `f(` match GLUED_GROUP and decisionGuard denies; classifyCommandLine reports `unreadable` for the same lines.",
+      "impact": "Legitimate worker calls are refused with a 'human decision cannot be ruled out' reason and turn into escalations; the Conventional Commits `type(scope):` subject makes the heredoc case common. Fail closed, no unsafe effect.",
+      "location": { "file": "integrations/specsmd/src/hook/bash-rules.ts", "line_start": 1727, "line_end": 1733, "symbol": "decisionGuard", "snippet": "if (worker && hasGluedGroup(command)) {" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1688-1691", "role": "source", "note": "only quoted spans are removed" },
+        { "ref": "integrations/specsmd/src/autonomy/command-kind.ts:113", "role": "sink", "note": "same test for classification" },
+        { "ref": "integrations/specsmd/src/hook/bash-rules.ts:1727", "role": "missing-guard", "note": "test only the words of the parsed simple commands (and unquoted text outside heredoc bodies and comments), e.g. drop heredoc bodies and `#...` comments before the regex" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "expect(hasGluedGroup(\"git commit -F - <<'EOF'\\nfix(hook): x\\nEOF\")).toBe(false);\nexpect(hasGluedGroup('npm test # see f(x)')).toBe(false);"
+      },
+      "recommendation": "Apply the glued-group test to the shell words the parser produced (or to text with heredoc bodies and comments removed), not to the raw line.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "deleted-contract",
+      "rule": "launcher-and-decision-guard#AC-2",
+      "title": "bolt worktree questions fall back to the bolt worktree instead of the topic worktree",
+      "claim": "In a bolt worktree resolveCoordinatorRoot now returns `root` (the worker's own bolt worktree) whenever resolveTrustedLevel is fail-closed or names no topic worktree, which drops the previous lookup of the topic branch's work tree in `git worktree list`, so the question log is written where the coordinator does not read it.",
+      "trigger": "(a) A worker of a bolt without `verification/state.json` (for example a `simple-construction-bolt` or `spike-bolt` run isolated on `bolt/<id>`) runs `aidlc-run ask`: topicLevel fails reading the state (trusted-root.ts:278-283), status is `fail-closed`, and worktrees.ts:85-87 returns the bolt worktree. (b) A tdd bolt whose intent records no or a relative `git.topic_worktree` at base_commit: topicLevel returns `coordinatorRoot: null` (trusted-root.ts:339-342, 388) and the same line returns the bolt worktree. In both cases ask.ts:79-80 appends the question to the bolt worktree's events.jsonl.",
+      "impact": "The worker's escalation never reaches the coordinator inbox (commands.ts:199 reads the topic worktree), with exit 0 and an id printed, so the worker waits or proceeds as if asked. Before the change both cases found the topic worktree through `listWorktrees(...).find(item.branch === topic)`. Raise to high-certainty if isolated non-verified bolts are run; lower if every intent has an absolute topic_worktree and every isolated bolt is a tdd bolt with state.",
+      "location": { "file": "integrations/specsmd/src/run/questions/worktrees.ts", "line_start": 83, "line_end": 88, "symbol": "resolveCoordinatorRoot", "snippet": "return trusted.status === \"trusted\"" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/run/questions/worktrees.ts:89-97", "role": "source", "note": "previous resolution through the topic branch, now skipped for bolt worktrees" },
+        { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:278-283", "role": "source", "note": "missing gate state is fail-closed" },
+        { "ref": "integrations/specsmd/src/autonomy/trusted-root.ts:384-389", "role": "source", "note": "trusted with coordinatorRoot null when topic_worktree is absent or not a directory relative to the bolt worktree" },
+        { "ref": "integrations/specsmd/src/run/questions/ask.ts:79-80", "role": "sink", "note": "question appended under the returned root" },
+        { "ref": "integrations/specsmd/src/run/questions/worktrees.ts:85", "role": "missing-guard", "note": "when the result is fail-closed or coordinatorRoot is null, resolve the work tree of the trusted topic branch (read from base_commit or the main work tree, not from the worker's requirements.md) via git worktree list, and throw a RefusedError instead of returning the bolt worktree when none is found" }
+      ],
+      "severity": "high",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "launcher-and-decision-guard#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it('a bolt worktree without gate state still resolves the topic worktree', async () => {\n  const fx = await makeTopicWithBoltWorktree({ verificationState: false });\n  expect(await resolveCoordinatorRoot(fx.boltWorktree, fx.intent)).toBe(fx.topicWorktree);\n});\nit('a bolt worktree whose intent names no topic_worktree resolves the topic branch worktree', async () => {\n  const fx = await makeTopicWithBoltWorktree({ topicWorktreeKey: null });\n  expect(await resolveCoordinatorRoot(fx.boltWorktree, fx.intent)).toBe(fx.topicWorktree);\n});"
+      },
+      "recommendation": "Keep the trusted source for the topic branch but keep resolving its work tree through git worktree list, and refuse loudly when no coordinator work tree can be found instead of writing into the bolt worktree.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "process.cwd() outside the worker try block fails open when it throws",
+      "claim": "The new cwd fallback calls process.cwd() outside workerDecision's try/catch, and process.cwd() throws ENOENT when the hook's directory was removed; the error leaves preToolUse, hook-cli returns exit 1, and a non-zero exit other than 2 lets the tool call proceed.",
+      "trigger": "A worker-marked Bash call without `cwd` reaches a hook process whose working directory was deleted (a removed bolt worktree while the session lives on): process.cwd() throws at pre-tool-use.ts:62, hook-cli.ts:91-95 prints the error and returns 1, no deny document is written.",
+      "impact": "The worker call is not checked at all in that state; rare precondition.",
+      "location": { "file": "integrations/specsmd/src/hook/pre-tool-use.ts", "line_start": 61, "line_end": 63, "symbol": "preToolUse", "snippet": "input.cwd === undefined ? { ...input, cwd: process.cwd() } : input;" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:79-95", "role": "source", "note": "the deny-on-error try block starts inside workerDecision" },
+        { "ref": "integrations/specsmd/src/hook/hook-cli.ts:91-95", "role": "sink", "note": "an uncaught error returns 1 without a deny document" },
+        { "ref": "integrations/specsmd/src/hook/pre-tool-use.ts:62", "role": "missing-guard", "note": "wrap the fallback: `let cwd; try { cwd = process.cwd(); } catch (e) { return deny(`the working directory of the worker call is unknown (${String(e)})`); }`" }
+      ],
+      "severity": "low",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Resolve the fallback directory inside the deny-on-error path so a worker call is denied, not unchecked, when the directory cannot be read.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "worker-read-rule-bypasses#AC-2",
+      "title": "quoted ~ is fixed for redirect targets only, not for option values",
+      "claim": "The literal-tilde rewrite lives in the redirect scanner, while writeTarget is also used for `git --output` values taken from parsed words, where quote information is gone, so `git diff --output \"~/y\"` is still resolved under HOME although git writes `./~/y`.",
+      "trigger": "A worker runs `git diff --output \"~/y.ts\"` with HOME inside the owned paths: worker-profile.ts:708-712 resolves `~/y.ts` to HOME/y.ts and allows it; git writes `<cwd>/~/y.ts`. A redirect `> \"\"~/y.ts` (empty quotes first) is likewise read as HOME because literalTilde is only set when the quote is directly followed by `~` (shell.ts:775-777).",
+      "impact": "The real write goes to a `~` directory under the current directory, which must already exist; in practice the mismatch denies more often than it allows. Hardening observation.",
+      "location": { "file": "integrations/specsmd/src/hook/worker-profile.ts", "line_start": 708, "line_end": 712, "symbol": null, "snippet": "const resolved = writeTarget(target, base, home);" },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/hook/shell.ts:572-584", "role": "source", "note": "rewrite applied to redirect targets only" },
+        { "ref": "integrations/specsmd/src/hook/worker-profile.ts:761-776", "role": "sink", "note": "a leading `~` word is HOME" }
+      ],
+      "severity": "info",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "worker-read-rule-bypasses#AC-2",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Carry the literal-tilde information on words as well, or treat a `~` option value as unknown (deny) for a worker.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does GNU sed (the version on the worker hosts) end a label at `}`?",
+      "why_unresolved": "Running sed in the scratchpad was refused by the permission profile; the finding on labelEnd relies on GNU sed's read_label stopping only at whitespace, `;` and newline (as the code comment at worker-read-forms.ts:163 also states)."
+    },
+    {
+      "question": "Is `--max-lines` an optional-argument option in the installed xargs?",
+      "why_unresolved": "`xargs --help` was refused by the permission profile; the finding follows the GNU findutils option table (`--max-lines[=max-lines]`)."
+    },
+    {
+      "question": "Does zsh treat `word\"\"(a)rest` as a glob group?",
+      "why_unresolved": "No shell execution was allowed; the confidence of the hasGluedGroup quote finding is kept below 0.7 for that reason."
+    },
+    {
+      "question": "Are the sed, ssh, stdin-shell and glued-group bypasses also exploitable for callers that have no permission profile?",
+      "why_unresolved": "Overlap with the security role: the attacker analysis (which callers rely only on decisionGuard and the read rule) is left to aidlc-security-verifier."
+    },
+    {
+      "question": "Should a budget raise given only as `--kind disposition --bolt <id>` (no `--command`) with a missing verification state also use the strict table?",
+      "why_unresolved": "commands.ts:487-491 keys the new rule on `derived?.command.isBudgetRaise`, which needs `--command`; launcher-and-decision-guard#AC-3 does not say whether a kind-only call counts as a budget decision."
+    }
+  ]
+}

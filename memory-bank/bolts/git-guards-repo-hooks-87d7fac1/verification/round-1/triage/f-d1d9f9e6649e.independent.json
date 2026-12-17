@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-guards-repo-hooks-87d7fac1",
+  "round": 1,
+  "finding": "f-d1d9f9e6649e",
+  "lens": "independent",
+  "verdict": "unverified",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:40-41",
+      "note": "TEMPLATE_LINE matches the editor template text anywhere in the file, so an author of a -F file can plant it"
+    },
+    {
+      "ref": "integrations/specsmd/src/hook/git-hook.ts:106-111",
+      "note": "with commit.cleanup unset, the presence of the template line selects strip mode"
+    },
+    {
+      "ref": "integrations/specsmd/src/git/rules/commit-message.ts:48-54",
+      "note": "strip mode filters every line starting with the comment string before forbidden patterns are checked"
+    },
+    {
+      "ref": "memory-bank/intents/git-workflow-87d7fac1/units/git-guards/stories/commit-message-cleanup-modes.md:17",
+      "note": "the story requires validation after the same cleanup git applies in the calling context"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a -F message file containing the planted template line is cleaned by git differently from how the hook validates it. The hook half is confirmed in code: git-hook.ts:106-111 selects strip whenever TEMPLATE_LINE matches and commit-message.ts:48-54 then drops the '#' lines, so a forbidden pattern on such a line is not checked. Whether git keeps those '#' lines for git commit -F without an editor (whitespace cleanup default) is behavior of the git binary, which is not in the repository and which this role cannot execute, and it alone decides whether the hook diverges from what git stores. Repro: with a commit-msg hook installed, commit.cleanup unset and a forbidden pattern such as '^# Generated with', run git commit --allow-empty -F on a file with 'feat(x): y', a blank line, '# Generated with X' and '# Please enter the commit message for your changes.'; the finding holds if the hook exits 0 and git log -1 --format=%B shows the '#' lines."
+}

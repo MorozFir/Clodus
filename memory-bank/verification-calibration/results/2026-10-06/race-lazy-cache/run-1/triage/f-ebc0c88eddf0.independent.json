@@ -1,0 +1,19 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "page-render-cache",
+  "round": 1,
+  "finding": "f-ebc0c88eddf0",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the story's concurrent-handlers edge case is planned, traced and exercised by any test. The plan lists only AC-1..AC-3, the traceability block maps only those three, and all three tests in cache_test.go call Page/Invalidate from a single goroutine while cache.go accesses the map with no lock. The story edge case therefore ships with no plan entry, no trace and no test, so the gate could not catch the unsynchronized map that the bolt introduced.",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/rendered-page-cache.md:23-27", "note": "edge case: concurrent handlers, cache stays consistent"},
+    {"ref": "memory-bank/bolts/page-render-cache/vc-01-plan.md:8-12", "note": "criteria list AC-1..AC-3 only"},
+    {"ref": "memory-bank/bolts/page-render-cache/vc-02-test-plan.md:3-9", "note": "traceability maps AC-1..AC-3 only, no EC-1"},
+    {"ref": "internal/render/cache_test.go:8-57", "note": "all three tests are single-goroutine"},
+    {"ref": "internal/render/cache.go:5-8", "note": "no mutex in Cache"},
+    {"ref": "internal/render/cache.go:18-35", "note": "unsynchronized map read/write/delete"}
+  ]
+}

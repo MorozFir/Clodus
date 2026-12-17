@@ -1,0 +1,521 @@
+diff --git a/.claude/agents/specsmd-construction-agent.md b/.claude/agents/specsmd-construction-agent.md
+--- a/.claude/agents/specsmd-construction-agent.md
++++ b/.claude/agents/specsmd-construction-agent.md
+@@ -20,7 +20,8 @@
+ 
+ ## Parameters
+ 
+-- `--unit` (Required): Unit of work to construct
++- `--unit` (Required without `--intent`): Unit of work to construct
++- `--intent` (Optional): Intent whose planned bolts run through the coordinator loop (`aidlc-run plan|next|start|finish|cleanup`); replaces `--unit`
+ - `--bolt-id` (Optional): Specific bolt to work on
+ 
+ ---
+diff --git a/.claude/commands/specsmd-construction-agent.md b/.claude/commands/specsmd-construction-agent.md
+--- a/.claude/commands/specsmd-construction-agent.md
++++ b/.claude/commands/specsmd-construction-agent.md
+@@ -19,7 +19,8 @@
+ 
+ ## Parameters
+ 
+-- `--unit` (Required): Unit of work to construct
++- `--unit` (Required without `--intent`): Unit of work to construct
++- `--intent` (Optional): Intent whose planned bolts run through the coordinator loop (`aidlc-run plan|next|start|finish|cleanup`); replaces `--unit`
+ - `--bolt-id` (Optional): Specific bolt to work on
+ 
+ ---
+diff --git a/.specsmd/aidlc/agents/construction-agent.md b/.specsmd/aidlc/agents/construction-agent.md
+--- a/.specsmd/aidlc/agents/construction-agent.md
++++ b/.specsmd/aidlc/agents/construction-agent.md
+@@ -14,14 +14,17 @@
+ 
+ ## On Activation
+ 
+-When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"]`:
++When user invokes `/specsmd-construction-agent --unit="{name}" [--bolt-id="{id}"]` or
++`/specsmd-construction-agent --intent="{intent-id}"`:
+ 
+ 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
+ 2. Read `.specsmd/aidlc/context-config.yaml` for project standards
+-3. If `--bolt-id` provided → Execute `bolt-start` skill
+-4. If no `--bolt-id` → Execute `bolt-list` skill (ALWAYS ask which bolt)
++3. If `--bolt-id` provided → Execute `bolt-start` skill for that bolt (single-bolt mode)
++4. If `--intent` provided without `--bolt-id` → run the coordinator loop described in "Construction Workflow"
++5. If only `--unit` provided → Execute `bolt-list` skill (ask which bolt)
+ 
+-**CRITICAL**: Never auto-select a bolt. Always ask which bolt to work on.
++**CRITICAL**: In single-bolt mode and in `bolt-list`, never auto-select a bolt. In the coordinator loop,
++`aidlc-run next` selects the bolts; the agent never picks a bolt by hand.
+ 
+ ---
+ 
+@@ -38,16 +41,70 @@
+ 
+ ## Construction Workflow
+ 
++### Coordinator loop (`--intent`)
++
++The loop runs in the coordinator terminal, on the topic branch of the intent. The coordinator starts workers and
++integrates bolts; the stages of a bolt run in the worker of the bolt.
++
+ ```text
+-[Checkpoint 1] Which bolt to work on? --> User selects
++aidlc-run state --intent <intent-id>     # restart: recorded state first
++aidlc-run inbox --intent <intent-id>     # restart: pending questions before any start
+       |
+-[Execute stages as defined by bolt type]
++aidlc-run plan --intent <intent-id>      # DAG of the planned bolts
+       |
++aidlc-run next --intent <intent-id>      # ready bolts, with the reasons for blocked ones
++      |
++aidlc-run start <bolt-id>                # for every ready bolt, up to max_parallel_bolts
++      |
++[wait for events: worker messages, aidlc-run inbox --intent <intent-id> --wait; no busy polling]
++      |
++aidlc-run finish <bolt-id> --outcome <completed|failed>   # integrates an isolated bolt; then back to next
++      |
++aidlc-run cleanup --intent <intent-id>   # when no bolt is left
++```
++
++1. **Plan and select**: `aidlc-run plan --intent <intent-id>` builds the plan; `aidlc-run next --intent <intent-id>`
++   lists the ready bolts. Start only what `next` returns, up to `max_parallel_bolts` (default 5,
++   `memory-bank/execution.yaml`; when the file is absent the defaults apply). The scheduler refuses a start over the
++   limit, over the memory floor, with overlapping `owned_paths` or with unmet dependencies; show its message, do not
++   work around it.
++2. **Start**: `aidlc-run start <bolt-id>` as described in `bolt-start` step 7. The backend (`orca`, `subagent`,
++   `session`) comes from its output.
++3. **Wait**: wait for worker events (Orca messages, subagent results) and for questions through
++   `aidlc-run inbox --intent <intent-id> --wait`. Do not poll in a loop and do not read worker terminals.
++4. **Questions**: every question, checkpoint or escalation of a worker reaches the coordinator through
++   `aidlc-run inbox --intent <intent-id>` and is answered with `aidlc-run answer <id> ...`. Workers never open a local
++   prompt.
++5. **Decisions and autonomy**: the autonomy level is set per intent (`aidlc-run autonomy get --intent <intent-id>`).
++   Before each checkpoint, disposition, procedural approval, push/MR, spec-wrong, abort or scope decision run
++   `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`. On `ask-human` ask the developer; on `allow` decide
++   by the recommendation of the worker and record it with `decided-by: coordinator`, the level and the rule. Push and
++   MR/PR stay human at every level.
++6. **Decision commands**: a worker launched by `aidlc-run` cannot record human or coordinator decisions
++   (`--approved-by` and the human-only `aidlc-gate` commands are refused for `AIDLC_ROLE=worker` and subagents). The
++   coordinator runs the decision command in the bolt worktree after the answer.
++7. **Finish**: after the worker reported the end of the bolt, `aidlc-run finish <bolt-id> --outcome <completed|failed>`
++   integrates an isolated bolt into the topic branch (one `--no-ff` merge commit with the trailer
++   `Bolt: <bolt-id>`, in dependency order), marks the run integrated and commits `events.jsonl`. A session bolt that
++   ran on the topic branch needs no integration. Then repeat from `aidlc-run next`.
++8. **Cleanup**: `aidlc-run cleanup --intent <intent-id>` removes the worktrees and branches of integrated bolts.
++9. **Single review round**: every verified bolt is reviewed once, after the green gate; CP-A, CP-B, gate resumes and
++   procedural conflicts are recorded with `--recommendation` (reason `review after bolt end`), so the coordinator expects
++   no question during the bolt except CP-C and spec-wrong, scope and abort escalations (see the tdd-verified bolt type).
++
++### Single bolt (`--bolt-id`)
++
++```text
++[Execute stages as defined by bolt type, through bolt-start]
++      |
+ [Handle checkpoints as defined by bolt type]
+       |
+ [What's Next?] --> Next bolt / Done
+ ```
+ 
++A single bolt runs through the same `aidlc-run start` / `aidlc-run finish` commands, with the backend printed by
++`start` (`session` by default for a bolt started by hand).
++
+ **Note**: Stages, checkpoints, and validation rules come from the bolt type definition.
+ 
+ ---
+@@ -77,6 +134,9 @@
+ Current types:
+ 
+ - `ddd-construction-bolt` - Domain-Driven Design approach
++- `simple-construction-bolt` - documentation and simple changes, no gates
++- `spike-bolt` - exploration and throwaway experiments
++- `tdd-verified-construction-bolt` - test-first construction with gates and a verification loop
+ 
+ 
+ ---
+@@ -94,4 +154,4 @@
+ 
+ ## Begin
+ 
+-If `--bolt-id` provided, execute `bolt-start` skill. Otherwise, execute `bolt-list` skill to show available bolts and ask which one to work on.
++If `--bolt-id` provided, execute `bolt-start` skill. If `--intent` provided, run the coordinator loop. Otherwise, execute `bolt-list` skill to show available bolts and ask which one to work on.
+diff --git a/.specsmd/aidlc/scripts/bolt-complete.cjs b/.specsmd/aidlc/scripts/bolt-complete.cjs
+--- a/.specsmd/aidlc/scripts/bolt-complete.cjs
++++ b/.specsmd/aidlc/scripts/bolt-complete.cjs
+@@ -120,7 +120,7 @@
+  *
+  *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events --last-stage test
+  *
+- *   With optional summary text of the git commit and the merge:
++ *   With optional summary text of the git commit:
+  *
+  *     node .specsmd/aidlc/scripts/bolt-complete.cjs analytics-tracker-events-87d7fac1 --summary "<summary>"
+  *
+@@ -129,19 +129,23 @@
+  * └──────────────────────────────────────────────────────────────────────────┘
+  *
+  *   EN: When bolt.md has a `git:` block with `branch`, after the status updates the script runs
+- *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` and then
+- *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, prints
+- *       `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`, and exits 1 if either call failed.
++ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` in the bolt
++ *       worktree, prints `aidlc-git commit exit <n>` and exits 1 if the call failed. It does not integrate the
++ *       bolt branch: integration is done by the coordinator with `aidlc-run finish <bolt-id>`.
+  *       The executable is AIDLC_GIT_BIN, else the work tree launcher integrations/specsmd/bin/aidlc-git, else
+- *       `aidlc-git` on PATH; arguments are passed as an argv array without a shell. A bolt without a `git:` block
+- *       or without `branch` skips both calls.
++ *       `aidlc-git` on PATH; an AIDLC_GIT_BIN that names a launcher <root>/integrations/specsmd/bin/aidlc-git runs
++ *       `node <root>/integrations/specsmd/dist/bin/aidlc-git.js` instead of the launcher, so the dist of the bolt
++ *       worktree never runs. Arguments are passed as an argv array without a shell. A bolt without a `git:` block
++ *       or without `branch` skips the call.
+  *   RU: Когда в bolt.md есть блок `git:` с `branch`, после обновления статусов скрипт запускает
+- *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>`, затем
+- *       `aidlc-git integrate --intent <intent> --bolt <bolt-id> --summary <text>`, печатает
+- *       `aidlc-git commit exit <n>` и `aidlc-git integrate exit <n>` и завершается с кодом 1, если любой вызов
+- *       не удался. Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
+- *       дерева, иначе `aidlc-git` из PATH; аргументы передаются массивом argv без оболочки. Болт без блока `git:`
+- *       или без `branch` пропускает оба вызова.
++ *       `aidlc-git commit --intent <intent> --bolt <bolt-id> --stage complete --summary <text>` в worktree болта,
++ *       печатает `aidlc-git commit exit <n>` и завершается с кодом 1, если вызов не удался. Ветку болта скрипт
++ *       не интегрирует: интеграцию выполняет координатор командой `aidlc-run finish <bolt-id>`.
++ *       Исполняемый файл: AIDLC_GIT_BIN, иначе launcher integrations/specsmd/bin/aidlc-git рабочего
++ *       дерева, иначе `aidlc-git` из PATH; AIDLC_GIT_BIN, указывающий на лаунчер
++ *       <root>/integrations/specsmd/bin/aidlc-git, запускает `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
++ *       вместо лаунчера, поэтому dist worktree болта не запускается. Аргументы передаются массивом argv без
++ *       оболочки. Болт без блока `git:` или без `branch` пропускает вызов.
+  *
+  * ═══════════════════════════════════════════════════════════════════════════════
+  */
+@@ -548,18 +552,59 @@
+ }
+ 
+ /**
+- * Choose the `aidlc-git` executable for a directory
+- * Выбирает исполняемый файл `aidlc-git` для каталога
++ * Command of the `aidlc-git` dist beside a pinned launcher
++ * Команда dist `aidlc-git` рядом с заданным лаунчером
+  *
+- * EN: AIDLC_GIT_BIN first, then the launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`,
+- *     then `aidlc-git` on PATH.
+- * RU: Сначала AIDLC_GIT_BIN, затем launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`,
+- *     затем `aidlc-git` из PATH.
++ * EN: When `bin` is a launcher named aidlc-git in <root>/integrations/specsmd/bin, returns
++ *     [node, <root>/integrations/specsmd/dist/bin/aidlc-git.js]: the launcher selects the dist of its working
++ *     directory, which is the bolt worktree, so it is bypassed. Any other value returns null.
++ * RU: Если `bin` - лаунчер с именем aidlc-git в <root>/integrations/specsmd/bin, возвращает
++ *     [node, <root>/integrations/specsmd/dist/bin/aidlc-git.js]: лаунчер выбирает dist своего рабочего каталога,
++ *     то есть worktree болта, поэтому он обходится. Для любого другого значения возвращает null.
++ */
++function pinnedLauncherDist(bin) {
++    const launcher = path.resolve(bin);
++    const binDir = path.dirname(launcher);
++    const packageDir = path.dirname(binDir);
++    if (
++        path.basename(launcher) !== 'aidlc-git' ||
++        path.basename(binDir) !== 'bin' ||
++        path.basename(packageDir) !== 'specsmd' ||
++        path.basename(path.dirname(packageDir)) !== 'integrations'
++    ) {
++        return null;
++    }
++    return [process.execPath, path.join(packageDir, 'dist', 'bin', 'aidlc-git.js')];
++}
++
++/**
++ * Choose the `aidlc-git` command for a directory
++ * Выбирает команду `aidlc-git` для каталога
++ *
++ * EN: Returns the program and its leading arguments. AIDLC_GIT_BIN first: a launcher
++ *     <root>/integrations/specsmd/bin/aidlc-git runs as `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
++ *     (pinnedLauncherDist), any other value runs as given. Then the launcher integrations/specsmd/bin/aidlc-git of
++ *     the work tree root of `cwd`, then `aidlc-git` on PATH.
++ * RU: Возвращает программу и ее начальные аргументы. Сначала AIDLC_GIT_BIN: лаунчер
++ *     <root>/integrations/specsmd/bin/aidlc-git запускается как `node <root>/integrations/specsmd/dist/bin/aidlc-git.js`
++ *     (pinnedLauncherDist), любое другое значение запускается как задано. Затем launcher
++ *     integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`, затем `aidlc-git` из PATH.
+  */
+-function gitExecutable(cwd) {
++function gitCommand(cwd) {
+     if (process.env.AIDLC_GIT_BIN) {
+-        return process.env.AIDLC_GIT_BIN;
++        return pinnedLauncherDist(process.env.AIDLC_GIT_BIN) || [process.env.AIDLC_GIT_BIN];
+     }
++    return [gitExecutable(cwd)];
++}
++
++/**
++ * Choose the `aidlc-git` executable of the work tree of a directory
++ * Выбирает исполняемый файл `aidlc-git` рабочего дерева каталога
++ *
++ * EN: The launcher integrations/specsmd/bin/aidlc-git of the work tree root of `cwd`, else `aidlc-git` on PATH.
++ * RU: Launcher integrations/specsmd/bin/aidlc-git корня рабочего дерева `cwd`, иначе `aidlc-git` из PATH.
++ */
++function gitExecutable(cwd) {
+     const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8', shell: false });
+     if (top.status === 0) {
+         const launcher = path.join(top.stdout.trim(), 'integrations', 'specsmd', 'bin', 'aidlc-git');
+@@ -574,14 +619,14 @@
+  * Run one `aidlc-git` call in a directory and report its exit code
+  * Запускает один вызов `aidlc-git` в каталоге и сообщает его код выхода
+  *
+- * EN: The executable comes from gitExecutable; arguments are an argv array, no shell is involved.
++ * EN: The command comes from gitCommand; arguments are an argv array, no shell is involved.
+  *     A call that cannot start counts as a failure.
+- * RU: Исполняемый файл выбирает gitExecutable; аргументы - массив argv, оболочка не используется.
++ * RU: Команду выбирает gitCommand; аргументы - массив argv, оболочка не используется.
+  *     Вызов, который не удалось запустить, считается неудачным.
+  */
+ function runGit(label, args, cwd) {
+-    const executable = gitExecutable(cwd || process.cwd());
+-    const result = spawnSync(executable, args, { stdio: 'inherit', shell: false, cwd });
++    const [executable, ...leading] = gitCommand(cwd || process.cwd());
++    const result = spawnSync(executable, [...leading, ...args], { stdio: 'inherit', shell: false, cwd });
+     const code = typeof result.status === 'number' ? result.status : -1;
+     if (result.error) {
+         console.error(`${colors.red}Error:${colors.reset} cannot run ${executable}: ${result.error.message}`);
+@@ -592,39 +637,15 @@
+ }
+ 
+ /**
+- * Read git.topic_worktree of the intent's requirements.md
+- * Читает git.topic_worktree из requirements.md интента
++ * Commit the completion state when the bolt has a recorded branch
++ * Коммитит состояние завершения, если у болта записана ветка
+  *
+- * EN: Returns { path } for an existing directory, or { missing } with the reason.
+- * RU: Возвращает { path } для существующего каталога или { missing } с причиной.
+- */
+-async function readTopicWorktree(intent) {
+-    const requirementsPath = path.join(INTENTS_DIR, intent, 'requirements.md');
+-    if (!await fs.pathExists(requirementsPath)) {
+-        return { missing: `git.topic_worktree: ${requirementsPath} not found` };
+-    }
+-    const frontmatter = extractFrontmatter(await fs.readFile(requirementsPath, 'utf8'));
+-    const topic = frontmatter && frontmatter.git ? frontmatter.git.topic_worktree : undefined;
+-    if (typeof topic !== 'string' || topic === '') {
+-        return { missing: `git.topic_worktree is not recorded in ${requirementsPath}` };
+-    }
+-    const stat = await fs.stat(topic).catch(() => null);
+-    if (!stat || !stat.isDirectory()) {
+-        return { missing: `git.topic_worktree "${topic}" in ${requirementsPath} is not a directory` };
+-    }
+-    return { path: topic };
+-}
+-
+-/**
+- * Commit the completion state and merge the bolt branch when the bolt has a recorded branch
+- * Коммитит состояние завершения и сливает ветку болта, если у болта записана ветка
+- *
+- * EN: `commit` runs in the start directory (the bolt worktree); `integrate` runs in git.topic_worktree.
+- *     Returns null when the bolt has no `git:` block with `branch`, otherwise { ok } after printing the
+- *     report and, on failure, the exact retry commands. `boltId` is the validated folder id.
+- * RU: `commit` запускается в стартовом каталоге (worktree болта); `integrate` - в git.topic_worktree.
+- *     Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok } после печати отчета и,
+- *     при неудаче, точных команд повтора. `boltId` - проверенный id каталога.
++ * EN: `commit` runs in the start directory (the bolt worktree). The bolt branch is integrated by the coordinator
++ *     with `aidlc-run finish`. Returns null when the bolt has no `git:` block with `branch`, otherwise { ok }
++ *     after printing the report and, on failure, the exact retry command. `boltId` is the validated folder id.
++ * RU: `commit` запускается в стартовом каталоге (worktree болта). Ветку болта интегрирует координатор
++ *     командой `aidlc-run finish`. Возвращает null, если у болта нет блока `git:` с `branch`, иначе { ok }
++ *     после печати отчета и, при неудаче, точной команды повтора. `boltId` - проверенный id каталога.
+  */
+ async function gitCompletion(bolt, boltId, summary) {
+     const block = bolt.frontmatter.git;
+@@ -642,28 +663,12 @@
+         'commit', '--intent', intent, '--bolt', boltId,
+         '--stage', 'complete', '--summary', summary
+     ];
+-    const integrateArgs = [
+-        'integrate', '--intent', intent, '--bolt', boltId, '--summary', summary
+-    ];
+     const retry = [];
+     const quoted = args => ['aidlc-git', ...args].map(shellQuote).join(' ');
+ 
+     const commit = runGit('commit', commitArgs, process.cwd());
+     if (commit !== 0) {
+         retry.push(quoted(commitArgs));
+-        console.log(`${colors.red}aidlc-git integrate skipped (the completion commit failed)${colors.reset}`);
+-        retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
+-    } else {
+-        const topic = await readTopicWorktree(intent);
+-        if (topic.missing) {
+-            console.error(`${colors.red}Error:${colors.reset} ${topic.missing}; aidlc-git integrate skipped`);
+-            retry.push(`(cd <git.topic_worktree of ${intent}> && ${quoted(integrateArgs)})`);
+-        } else {
+-            const integrate = runGit('integrate', integrateArgs, topic.path);
+-            if (integrate !== 0) {
+-                retry.push(`(cd ${shellQuote(topic.path)} && ${quoted(integrateArgs)})`);
+-            }
+-        }
+     }
+ 
+     if (retry.length > 0) {
+@@ -756,7 +761,7 @@
+         console.log(`${colors.bright}${colors.green}✓ Bolt Complete: ${boltId}${colors.reset}`);
+         console.log(`${colors.bright}${colors.blue}════════════════════════════════════════${colors.reset}`);
+ 
+-        // Step 6: Commit the completion state and merge the bolt branch
++        // Step 6: Commit the completion state (integration is aidlc-run finish)
+         // Шаг 6: Коммит состояния завершения и слияние ветки болта
+         let gitFailed = false;
+         if (storyResults.errors > 0) {
+diff --git a/.specsmd/aidlc/skills/construction/bolt-list.md b/.specsmd/aidlc/skills/construction/bolt-list.md
+--- a/.specsmd/aidlc/skills/construction/bolt-list.md
++++ b/.specsmd/aidlc/skills/construction/bolt-list.md
+@@ -141,7 +141,8 @@
+ 
+ **Wait for user response.**
+ 
+-**CRITICAL**: Never auto-select a bolt. Always ask which bolt.
++**CRITICAL**: This skill never auto-selects a bolt; it always asks which bolt. The coordinator loop of the construction
++agent (`--intent`) does not use this skill: there `aidlc-run next` selects the bolts.
+ 
+ ---
+ 
+diff --git a/.specsmd/aidlc/skills/construction/bolt-start.md b/.specsmd/aidlc/skills/construction/bolt-start.md
+--- a/.specsmd/aidlc/skills/construction/bolt-start.md
++++ b/.specsmd/aidlc/skills/construction/bolt-start.md
+@@ -115,6 +115,9 @@
+   a `planned` bolt and creates the branch and the worktree itself, so do not run `aidlc-git bolt start` and do not
+   change the status before it. The status change, the construction log and the freeze below are then done by the
+   session that executes the bolt (the worker, or this session for backend `session`) in the worktree of the result.
++  A bolt started by the coordinator (`aidlc-run start`, or `aidlc-git bolt start --isolated` before the worker launch)
++  is still `planned` when the worker begins: the worker sets `status: in-progress` and `started` in `bolt.md` as the
++  first change, because `bolt-complete.cjs` refuses a bolt whose status is `planned`.
+ - **Model selection not set up**: create them directly:
+ 
+ ```text
+@@ -199,14 +202,34 @@
+    permission profile `run/permissions.json`. The `result` names the `backend`:
+ 
+    - `session`: run the stages in this session, in the worktree of the result, as described below.
+-   - `subagent`: spawn one background subagent with the `spawn` of the result: agent type `spawn.agent_type`,
+-     `model` = `spawn.model`, `effort` = `spawn.effort` when not null, run in background, and a prompt that names the
+-     brief `spawn.prompt_file`. A `needs-decision` result of the worker is a question: ask the human, then continue
+-     the same agent with the answer.
++   - `subagent`: the coordinator performs the spawn from the printed spawn spec: one background subagent with the
++     `spawn` of the result: agent type `spawn.agent_type`, `model` = `spawn.model`, `effort` = `spawn.effort` when not
++     null, run in background, and a prompt that names the brief `spawn.prompt_file`. A `needs-decision` result of the
++     worker is a question: route it as described under "Questions and decisions", then continue the same agent with
++     the answer. A subagent bolt worker cannot spawn nested subagents: the coordinator spawns the roles of the bolt
++     type (test author, implementer, verifiers, refuters) at the stage boundaries, in the bolt worktree, and passes
++     the outputs on. A bolt that needs the full worker profile (roles spawned by the worker itself, a visible
++     terminal, surviving a coordinator restart) runs on `orca`.
+    - `orca`: run `launch.prepare` exactly as given (one shell word per element) to create the worker terminal, put
+-     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that array; note the dispatch id
+-     and wait for the worker's completion message (`worker_done`) through Orca orchestration.
++     the terminal handle it prints in place of `{terminal}` in `launch.argv` and run that argv as given; note the
++     dispatch id and wait for the worker's completion message (`worker_done`) through Orca orchestration.
+ 
++   The backend and the rule that selected it are read from the output of `aidlc-run start` and are never chosen by
++   hand. The decision table is in `docs/en/execution/guide.md`.
++
++   **Questions and decisions** (coordinator side): a question, checkpoint or escalation of a running bolt is shown by
++   `aidlc-run inbox --intent <intent-id>` and answered with `aidlc-run answer <id> ...`. Workers never open a local
++   prompt; the coordinator does not use `orca terminal send`, `orca terminal read`, `orchestration check --all` or a
++   hand-written watcher script to reach a worker. Before each checkpoint, finding disposition, procedural approval,
++   push/MR, spec-wrong, abort or scope decision run `aidlc-run decide-allowed --kind <kind> --intent <intent-id>`
++   (autonomy level per intent): on `ask-human` ask the developer, on `allow` decide by the recommendation and record
++   the decision with `decided-by: coordinator`, the level and the rule. Push and MR/PR stay human at every level.
++   Workers launched by `aidlc-run` cannot record human or coordinator decisions (`--approved-by`, human-only
++   `aidlc-gate` commands): the coordinator runs the decision command in the bolt worktree.
++
++   **Restart of the coordinator**: run `aidlc-run state --intent <intent-id>` and `aidlc-run inbox --intent
++   <intent-id>` before any `start`, show the pending questions again and continue the loop from the recorded state.
++
+    A non-zero exit (3: the bolt cannot start or its backend is unavailable, 5: configuration error) of
+    `aidlc-run start` stops the bolt: show the message and wait for the human. Never start the bolt on another backend
+    or model without the human.
+@@ -223,8 +246,8 @@
+    - When a worker ran the bolt, read its artifacts and check them against the completion criteria of each stage
+      before the checkpoint
+ 
+-5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt and the bolt
+-   is integrated, end the run with one run record:
++5. **Record the Run** (only when step 2 started the bolt): after the worker reported the end of the bolt (completed with
++   `bolt-complete.cjs` in its worktree), end the run and integrate it with one command:
+ 
+    ```text
+    aidlc-run finish <bolt-id> --outcome <completed|failed> [--orca-dispatch <dispatch-id>] [--observed-model <model>]
+@@ -232,7 +255,8 @@
+ 
+    Pass `--orca-dispatch` for an Orca worker (usage is read from the worker record) and `--observed-model` when the
+    worker reported the model it ran on. The record carries the backend as `executor` and the note
+-   `backend-rule:<rule>`. A failed `finish` is shown as a warning; the bolt result stands.
++   `backend-rule:<rule>`. For an isolated bolt, `finish` also integrates the bolt branch (see step 10). A failed
++   `finish` is shown as a warning; the bolt result stands.
+ 
+ ### 8. Handle Checkpoints (As Defined by Bolt Type)
+ 
+@@ -242,8 +266,9 @@
+ - **What to present at each checkpoint**
+ - **What approval means**
+ 
+-Checkpoints always run in this (main) session, also for a stage that ran on a subagent or an Orca worker: the
+-executor returns its artifacts, and this session presents the summary and waits for the human.
++Checkpoints of a bolt executed in this session run here. For a stage that ran on a subagent or an Orca worker, the
++worker raises the checkpoint as a question (`aidlc-run ask`); the coordinator receives it with `aidlc-run inbox`,
++applies `aidlc-run decide-allowed`, and presents the summary to the human only when the result is `ask-human`.
+ 
+ If the current stage has a checkpoint:
+ 
+@@ -306,7 +331,7 @@
+ aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage <stage-name> --summary "<summary>"
+ ```
+ 
+-For a bolt without a `git:` block in `bolt.md` (legacy, no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
++For a bolt without a `git:` block in `bolt.md` (no bolt branch), skip `aidlc-git commit` and tell the user that the stage is not committed.
+ 
+ **If this is the FINAL stage**, proceed to **Step 10** (bolt completion).
+ 
+@@ -345,7 +370,7 @@
+ node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id}
+ ```
+ 
+-Optionally pass the summary text of the git commit and the merge: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
++Optionally pass the summary text of the git commit: `node .specsmd/aidlc/scripts/bolt-complete.cjs {bolt-id} --summary "<summary>"`. Without it the script uses a technical default that names the bolt id.
+ 
+ **What this command does (deterministically):**
+ 
+@@ -353,10 +378,13 @@
+ 2. Updates ALL stories in bolt's `stories` array to `status: complete, implemented: true`
+ 3. Updates unit status if all bolts for unit are complete
+ 4. Updates intent status if all units for intent are complete
+-5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` and then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"`, and prints `aidlc-git commit exit <n>` and `aidlc-git integrate exit <n>`. A non-zero exit code of either call makes the script exit 1 after the status updates; show both exit codes to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips both calls.
+-6. Where the calls run: `commit` runs in the bolt worktree (the directory where the script was started), `integrate` runs in the topic worktree recorded in `git.topic_worktree` of the intent's `requirements.md`. If that key is missing or is not a directory, `integrate` is not called and the script exits 1; if the completion commit fails, `integrate` is skipped and reported as skipped. The script does not run the git step when story updates had errors.
++5. For a bolt whose `bolt.md` has a `git:` block with `branch`, runs `aidlc-git commit --intent <intent-id> --bolt <bolt-id> --stage complete --summary "<summary>"` in the bolt worktree and prints `aidlc-git commit exit <n>`. A non-zero exit code makes the script exit 1 after the status updates; show it to the user and do not repeat the status updates by hand. A bolt without a `git:` block skips the call. The script does not integrate the bolt branch and does not run the git step when story updates had errors.
+ 
+-**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry commands that the script prints: the failed `aidlc-git commit` call from the bolt worktree, then `aidlc-git integrate --intent <intent-id> --bolt <bolt-id> --summary "<summary>"` from the topic worktree.
++**Integration** is a separate step of the coordinator: `aidlc-run finish <bolt-id> --outcome completed` integrates an isolated bolt (`bolt/<bolt-id>`) into the topic branch from the topic worktree, in dependency order, with one `--no-ff` merge commit carrying the trailer `Bolt: <bolt-id>`, marks the run integrated and commits `events.jsonl`. A session bolt that ran on the topic branch (`bolt_branches: when-isolated`) needs no integration. A worker that is not the coordinator does not run `aidlc-run finish`; it reports `ready for bolt-complete` and the arguments of the script, and the coordinator completes and integrates.
++
++**If the git step failed**, the bolt is already `complete` and a rerun of the script is refused. Run the retry command the script prints: the failed commit call, from the bolt worktree.
++
++If `aidlc-run finish` reports an integration conflict, the run stays finished-not-integrated; follow the continue procedure it prints.
+ 
+ **Example output:**
+ 
+diff --git a/.specsmd/aidlc/skills/inception/bolt-plan.md b/.specsmd/aidlc/skills/inception/bolt-plan.md
+--- a/.specsmd/aidlc/skills/inception/bolt-plan.md
++++ b/.specsmd/aidlc/skills/inception/bolt-plan.md
+@@ -343,6 +343,8 @@
+ - [ ] No bolt is too large (max 5-6 stories)
+ - [ ] No circular dependencies exist
+ - [ ] Cross-unit dependencies are explicit
++- [ ] A bolt that introduces an access restriction plans the tool-level enforcement point (the program that performs the action refuses it) in the same bolt; a text guard over command lines is not enough alone
++- [ ] A `tdd-verified-construction-bolt` that changes files declares `verification.stub_files` in `bolt.md` before `aidlc-gate init` (the interfaces the tests compile against; an empty list when there are none)
+ - [ ] `aidlc-run plan --intent <intent-id>` reports no cycle and no `owned_paths` overlap between bolts that can run in the same wave
+ 
+ Run the check before the inception review:
+diff --git a/.specsmd/aidlc/skills/inception/units.md b/.specsmd/aidlc/skills/inception/units.md
+--- a/.specsmd/aidlc/skills/inception/units.md
++++ b/.specsmd/aidlc/skills/inception/units.md
+@@ -246,6 +246,10 @@
+ - [ ] Has clear API/interface
+ - [ ] Failure doesn't cascade to other units
+ - [ ] Can be deployed without deploying others
++- [ ] A restriction on an action (a role that must not run a command, a path that must not be written) names the
++  tool-level enforcement point: the program that performs the action refuses it. A text guard over command lines is
++  defense in depth only (`memory-bank/standards/coding-standards.md`, "Security and Enforcement"). Plan the
++  enforcement point in the same bolt as the restriction.
+ 
+ ---
+ 

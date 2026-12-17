@@ -1,0 +1,25 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "workspace-answers",
+  "round": 1,
+  "finding": "f-b059021110dd",
+  "lens": "independent",
+  "verdict": "refute",
+  "grounds": "not-required-by-spec",
+  "severity_adjustment": "none",
+  "evidence": [
+    {
+      "ref": "src/assistant/answer.ts:22-25",
+      "note": "answer passes question to retriever.search and buildRequest without a check; the missing guard is factual, and the cited guard snippet does not exist anywhere in the file."
+    },
+    {
+      "ref": "memory-bank/intents/workspace/units/core/stories/answer-from-workspace.md:19-26",
+      "note": "AC-1, AC-2 and the only edge case (instruction-like document text) say nothing about rejecting empty or whitespace-only questions; spec_ref is null."
+    },
+    {
+      "ref": "memory-bank/bolts/workspace-answers/vc-01-plan.md:8-15",
+      "note": "Plan criteria cover only retrieval of 5 chunks and chunk source/text in the request; no input validation or API entry point is in scope."
+    }
+  ],
+  "rationale": "The claim turns on whether answer must reject an empty or whitespace-only question before calling the retriever and provider. answer.ts:22-25 indeed has no guard, but the story's AC-1, AC-2 and edge-case table and the bolt plan specify no behavior for empty questions, and the repository contains no API or form entry point that would supply the stated member-input trigger. The missing check is therefore a hardening suggestion, not a violation of the spec this bolt implements, so it should not send the bolt back."
+}

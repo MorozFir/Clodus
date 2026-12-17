@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "space-archive-export",
+  "round": 1,
+  "finding": "f-d936dfa0728a",
+  "lens": "impact",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "internal/export/archive.go:19-22", "note": "only check is os.Stat of filepath.Join(Root, space); Join lexically cleans \"x';touch P;'/..\" to Root, so the check passes"},
+    {"ref": "internal/export/exporter.go:34-36", "note": "spaceDir is a bare filepath.Join with no name validation"},
+    {"ref": "internal/export/archive.go:26-28", "note": "space is spliced unescaped between single quotes into a script run by sh -c, so a quote ends the quoting and ';touch P;' runs as a separate command before tar's error is returned"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/export-space-archive.md:26", "note": "edge case requires quotes in the space name to be treated as a name, never as shell syntax"},
+    {"ref": "memory-bank/standards/system-architecture.md:12", "note": "standard forbids starting external programs through a shell"}
+  ],
+  "rationale": "The claim depends on whether a space name that reaches Archive can run arbitrary shell commands with the server's privileges. The only guard, the os.Stat at archive.go:19-22 on filepath.Join (exporter.go:34-36), lets \"x';touch P;'/..\" through because Join cleans it to Root, and archive.go:27-28 then runs the unescaped name inside sh -c, where the injected commands run before the error is returned. Assuming the line is reached, this gives arbitrary command execution as the server process and breaks the story edge case at export-space-archive.md:26, so critical fits and is not lowered."
+}

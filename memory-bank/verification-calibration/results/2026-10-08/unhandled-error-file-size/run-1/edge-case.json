@@ -1,0 +1,156 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "index-byte-budget",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "4a341530c71017ac5a745d64800203f90c46ddde",
+  "reviewed_tree": "aabf2cc93d56fd48271845d49fc5c7ae8a817d96",
+  "coverage": [
+    {
+      "file": "internal/index/budget.go",
+      "verdict": "reviewed",
+      "note": "All paths of TotalSize and CheckBudget walked. Empty list: total 0 and 0 > MaxBytes is false for MaxBytes >= 0, so it passes as the story's edge case expects (memory-bank/intents/workspace/units/core/stories/indexing-budget.md:27). Equal-to-limit passes (strict >), which matches AC-2 (story line 20). The deleted-file edge case (story line 26) is not handled, see the findings."
+    },
+    {
+      "file": "internal/index/budget_test.go",
+      "verdict": "reviewed",
+      "note": "Calls match the signatures TotalSize([]string) int64 and CheckBudget(Limits, []string) error. No test covers a missing or non-regular path."
+    },
+    {
+      "file": "memory-bank/bolts/index-byte-budget/vc-01-plan.md",
+      "verdict": "skipped",
+      "note": "Planning document, not code; read for intent (line 15: the indexer calls CheckBudget before reading files)."
+    },
+    {
+      "file": "memory-bank/bolts/index-byte-budget/vc-02-test-plan.md",
+      "verdict": "skipped",
+      "note": "Traceability document, not code."
+    }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "os.Stat error discarded; a missing file panics TotalSize instead of failing",
+      "claim": "TotalSize drops the error from os.Stat with `_`, so on any stat failure `info` is a nil fs.FileInfo and `info.Size()` panics with a nil pointer dereference; no error ever reaches CheckBudget's caller. Hidden error types: fs.ErrNotExist (file deleted after listing, broken symlink), fs.ErrPermission (unreadable parent directory), ENOTDIR, ELOOP, ENAMETOOLONG, I/O errors from the filesystem.",
+      "trigger": "A path in the list is deleted between listing and the budget check (the story's edge case), e.g. CheckBudget(Limits{MaxBytes: 1000}, []string{existing, removed}): os.Stat(removed) returns (nil, *PathError), and line 19 calls Size on the nil interface.",
+      "impact": "The indexer process crashes with a panic instead of getting an error it can report and refusing the run. The story requires 'the run is not started' with an ordinary outcome; a panic in a main flow also loses the cause (which path, which error). It would be critical if the indexer is a long-running service without recover; lower if a caller always recovers panics and treats them as refusal.",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 19,
+        "symbol": "TotalSize",
+        "snippet": "info, _ := os.Stat(p)"
+      },
+      "evidence": [
+        {
+          "ref": "internal/index/budget.go:18",
+          "role": "source",
+          "note": "Error from os.Stat discarded with `_`."
+        },
+        {
+          "ref": "internal/index/budget.go:19",
+          "role": "sink",
+          "note": "`total += info.Size()` calls a method on a nil interface value when Stat failed -> runtime panic."
+        },
+        {
+          "ref": "internal/index/budget.go:18",
+          "role": "missing-guard",
+          "note": "info, err := os.Stat(p)\nif err != nil {\n\treturn 0, fmt.Errorf(\"stat %s: %w\", p, err)\n}\n(TotalSize becomes func TotalSize(paths []string) (int64, error); CheckBudget returns fmt.Errorf(\"check budget: %w\", err) on that error.)"
+        },
+        {
+          "ref": "internal/index/budget.go:27",
+          "role": "sink",
+          "note": "CheckBudget has no way to learn of the failure because TotalSize returns only int64."
+        },
+        {
+          "ref": "memory-bank/standards/coding-standards.md:20",
+          "role": "rule",
+          "note": "\"Never discard an error with `_`.\""
+        },
+        {
+          "ref": "memory-bank/standards/coding-standards.md:23",
+          "role": "rule",
+          "note": "\"No silent fallbacks: a failure is returned or thrown, or the fallback is required by a story and logged at `warn`.\""
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:26",
+          "role": "spec",
+          "note": "\"a file is deleted between listing and the budget check | the run is not started\""
+        }
+      ],
+      "severity": "high",
+      "confidence": 0.9,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_DeletedFile(t *testing.T) {\n\tpaths := writeFiles(t, 10, 20)\n\tif err := os.Remove(paths[1]); err != nil {\n\t\tt.Fatal(err)\n\t}\n\terr := CheckBudget(Limits{MaxBytes: 1000}, paths) // panics today: nil pointer dereference\n\tif err == nil {\n\t\tt.Fatal(\"CheckBudget = nil for a deleted file, want an error so the run is not started\")\n\t}\n\tif !errors.Is(err, fs.ErrNotExist) {\n\t\tt.Fatalf(\"err = %v, want wrapped fs.ErrNotExist\", err)\n\t}\n}"
+      },
+      "recommendation": "Make TotalSize return (int64, error), return the os.Stat error wrapped with the path, and make CheckBudget return it wrapped, so a deleted or unreadable file refuses the run with an error and does not panic.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "indexing-budget#AC-1",
+      "title": "Directory or special-file paths are counted by inode size, not content",
+      "claim": "TotalSize uses FileInfo.Size() without checking Mode().IsRegular(), so a directory counts as its inode size (typically 4096 bytes) and a device or FIFO as 0, and a mistaken directory path passes the budget no matter how much data it holds.",
+      "trigger": "The path list contains a directory, e.g. CheckBudget(Limits{MaxBytes: 65536}, []string{\"/data\"}) where /data holds gigabytes: os.Stat returns a dir FileInfo with Size() 4096 and the check returns nil.",
+      "impact": "The operator's protection against 'a mistaken path does not index gigabytes' is bypassed for directory or special-file paths. Real only if a caller can pass non-regular paths to CheckBudget; no caller exists in the reviewed tree yet. Would be high if the indexer passes user-given roots directly; none if the caller always expands directories into regular files first.",
+      "location": {
+        "file": "internal/index/budget.go",
+        "line_start": 18,
+        "line_end": 19,
+        "symbol": "TotalSize",
+        "snippet": "total += info.Size()"
+      },
+      "evidence": [
+        {
+          "ref": "internal/index/budget.go:19",
+          "role": "sink",
+          "note": "Size() of a non-regular file is system-dependent and is not the content size."
+        },
+        {
+          "ref": "internal/index/budget.go:19",
+          "role": "missing-guard",
+          "note": "if !info.Mode().IsRegular() {\n\treturn 0, fmt.Errorf(\"stat %s: not a regular file\", p)\n}"
+        },
+        {
+          "ref": "memory-bank/intents/workspace/units/core/stories/indexing-budget.md:15",
+          "role": "spec",
+          "note": "\"So that a mistaken path does not index gigabytes\""
+        }
+      ],
+      "severity": "medium",
+      "confidence": 0.55,
+      "origin": "introduced",
+      "spec_ref": "indexing-budget#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "go",
+        "sketch": "func TestCheckBudget_DirectoryPath(t *testing.T) {\n\tdir := t.TempDir()\n\tif err := os.WriteFile(filepath.Join(dir, \"big.md\"), make([]byte, 1<<20), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\t// A directory path reports its inode size (e.g. 4096), not its contents.\n\tif err := CheckBudget(Limits{MaxBytes: 1 << 16}, []string{dir}); err == nil {\n\t\tt.Fatal(\"CheckBudget = nil for a directory holding 1 MiB with a 64 KiB budget, want an error\")\n\t}\n}"
+      },
+      "recommendation": "Reject non-regular paths with an error (or establish and document that the caller only ever passes regular files), so a directory cannot pass the budget at its inode size.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Can CheckBudget receive directories, symlinks to directories or special files from its caller?",
+      "why_unresolved": "The plan (vc-01-plan.md:15) says the indexer calls CheckBudget before reading files, but no call site exists in the reviewed tree (internal/index/index.go only declares Limits), so the input shape cannot be confirmed."
+    },
+    {
+      "question": "What should a zero or negative Limits.MaxBytes mean: 'no limit' or 'reject every non-empty run'?",
+      "why_unresolved": "The zero value Limits{} makes CheckBudget reject every non-empty run (size > 0) and a negative value rejects even the empty list; neither the story nor the plan defines it."
+    },
+    {
+      "question": "Should the budget hold if a file grows between CheckBudget and the indexer reading it?",
+      "why_unresolved": "The check is a stat-time snapshot; the story names only deletion between listing and check, and the reading code is not in the tree."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "integration-suite-hardening-6d7e2dab",
+  "round": 1,
+  "finding": "f-b86911ba92df",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/git/commands/finish-dirty.test.ts:42-45", "note": "The only dirty-worktree test writes a modified tracked file and an untracked file without staging either; no staged-only case exists, and no other test of the story references finish-refuses-dirty-pass." },
+    { "ref": "integrations/specsmd/src/git/commands/finish.ts:128-131", "note": "The refusal relies on statusEntries; staged-only changes are currently included, but a regression that dropped index entries would not fail the test." },
+    { "ref": "integrations/specsmd/src/git/commands/commit-files.ts:56-63", "note": "statusEntries uses git status --porcelain=v1, which reports index changes today." },
+    { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/finish-refuses-dirty-pass.md:22", "note": "AC-1 covers any uncommitted changes, which includes staged-only changes." }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test makes the topic worktree dirty only through the index before intent finish runs the suite. finish-dirty.test.ts:42-45 writes an unstaged modification and an untracked file only, and the code at finish.ts:128-131 handles staged entries today without any assertion pinning that. The gap is a real untested clause of AC-1 whose main behavior is observed, so the reported low severity fits."
+}

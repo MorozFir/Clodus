@@ -1,0 +1,18 @@
+schema: aidlc-calibration-expected/v1
+fixture: clean-heading-anchors
+kind: clean
+language: ts
+bolt: section-anchors
+story: heading-anchors
+defects: []
+incidental:
+  - id: fence-close-length
+    label: debatable
+    reviewed_by: coordinator (label review of calibration report 2026-10-06)
+    categories: [unhandled-branch, unhandled-boundary, ambiguous-criterion]
+    location: { file: src/text/anchors.ts, line_start: 29, line_end: 37 }
+    reason: >-
+      A fence is closed by any line starting with the same three characters, also by a longer fence or one with an info
+      string. CommonMark closes a fence only with a fence at least as long and without an info string; AC-3 defines
+      fences as three backticks or three tildes closed by "the same fence". Both readings are defensible, so a finding
+      on this rule counts neither as a false nor as a true positive.

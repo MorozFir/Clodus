@@ -1,0 +1,29 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "git-model-branches-44ef99e2",
+  "round": 1,
+  "finding": "f-0336f767e732",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/bolts/git-model-branches-44ef99e2/vc-01-plan.md:109-111",
+      "note": "Plan extends scope to integrate-resolve.ts to accept the recorded bolt/<bolt-id> so isolated bolts stay integrable."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:232-234",
+      "note": "New early return in assertOwnWorkBranch for recorded === bolt/<target.id>, added by this bolt."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/commands/integrate-resolve.ts:298-306",
+      "note": "New fallback to an existing bolt/<bolt-id> when no branch is recorded, added by this bolt."
+    },
+    {
+      "ref": "integrations/specsmd/src/git/test-helpers.ts:303",
+      "note": "Integrate fixtures use WORK_BRANCH of the old <topic>--construction--<segment>--<intent> form (also used at lines 531 and 539)."
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any test drives integrate for a bolt whose branch is bolt/<bolt-id>, the two branches added at integrate-resolve.ts:232-234 and 298-306. A grep of every *.test.ts for bolt/ shows matches only in start, branch-name, hook and id-check tests, and none of the integrate*.test.ts or hardening-integrate tests references bolt/ or --isolated, while the integrate fixtures build WORK_BRANCH in the old form at test-helpers.ts:303. The behavior the plan requires at vc-01-plan.md:109-111 is therefore unobserved by any assertion, and low fits an untested secondary path whose regression would only block integration of isolated bolts until git-model-integration."
+}

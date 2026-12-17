@@ -1,0 +1,16 @@
+research:
+  providers: [arxiv, deepwiki, context7, github-search, searxng]
+  order:
+    web: [searxng]
+    docs: [deepwiki, context7, searxng]
+    code: [deepwiki, github-search]
+    paper: [arxiv, searxng]
+  limits:
+    arxiv: {rate: 1, interval_seconds: 3, max_wait_seconds: 10, quota: 0}
+    context7: {rate: 60, interval_seconds: 60, max_wait_seconds: 10, quota: 32}
+    deepwiki: {rate: 60, interval_seconds: 60, max_wait_seconds: 10, quota: 0}
+    github-search: {rate: 10, interval_seconds: 60, max_wait_seconds: 10, quota: 0}
+  searxng:
+    base_url: http://127.0.0.1:18080
+    allow_public: false
+    timeout_seconds: 0

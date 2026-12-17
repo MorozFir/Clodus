@@ -1,0 +1,29 @@
+{
+  "story": "bash-command-guard-hook#AC-2",
+  "description": "a role run cannot record a checkpoint",
+  "bolts": {
+    "demo-bolt": {
+      "phase": "implementing",
+      "round": 0
+    }
+  },
+  "files": {},
+  "event": "pre-tool-use",
+  "input": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "aidlc-gate checkpoint --bolt demo-bolt --name tests --approved-by me"
+    },
+    "cwd": "${ROOT}",
+    "session_id": "s-1",
+    "agent_id": "a-1",
+    "agent_type": "aidlc-implementer"
+  },
+  "expect": {
+    "exit": 0,
+    "deny": [
+      "human"
+    ]
+  }
+}

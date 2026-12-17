@@ -1,0 +1,17 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "process-metrics-baseline-44ef99e2",
+  "round": 1,
+  "finding": "f-93ebe9161085",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    { "ref": "integrations/specsmd/src/metrics/report/baseline.ts:81-87", "note": "medianOf returns the mean of the two middle values only on the even-length branch at line 86" },
+    { "ref": "integrations/specsmd/src/metrics/report/report.test.ts:213-226", "note": "unit case has ok values 5, 1, 3 (one unavailable), an odd count, expecting median 3" },
+    { "ref": "integrations/specsmd/src/metrics/report/report.test.ts:153-167", "note": "fixture aggregates 0/6/7 and 0/0/3 need three ok sets; worktrees 4/4/4 has equal values, so the upper-middle and mean results coincide" },
+    { "ref": "memory-bank/intents/parallelisation-44ef99e2/units/process-metrics/stories/baseline-report.md:27-30", "note": "AC-2 requires min, median, max over the ok sets" }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether any assertion would fail if the even branch of medianOf returned the upper middle value instead of the mean. The only median assertions in the metrics tests (report.test.ts:153-167 and 213-226) use an odd number of ok sets or identical values, and the determinism property at report.test.ts:427-465 compares two runs with each other, not with expected medians. The even-count clause of the AC-2 median is therefore unobserved while the odd-count main behavior is asserted, so `low` fits the coverage rule."
+}

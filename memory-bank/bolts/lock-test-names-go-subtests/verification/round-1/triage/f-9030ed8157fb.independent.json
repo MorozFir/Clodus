@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "lock-test-names-go-subtests",
+  "round": 1,
+  "finding": "f-9030ed8157fb",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "memory-bank/intents/gate-test-scan-each/units/lock-test-names/stories/go-dynamic-subtest-names.md:17",
+      "note": "story scope: subtests created with a non-literal t.Run name, which includes a name built as \"case \"+tc.name"
+    },
+    {
+      "ref": "memory-bank/bolts/lock-test-names-go-subtests/vc-01-plan.md:44-45",
+      "note": "plan decision 5 narrows a dynamic call to an <ident>.Run( whose first argument does not start with a quote"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:41-53",
+      "note": "blankGo blanks string contents but keeps the quotes, so t.Run(\"case \"+tc.name still starts with a quote"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:83",
+      "note": "DYNAMIC_RUN rejects a leading quote via (?![\"`]) and accepts any non-space such as ')' in cmd.Run() or 't' in suite.Run(t, ...)"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/go-subtests.ts:104-111",
+      "note": "every DYNAMIC_RUN match increments calls and marks its enclosing Test function, with no check that the receiver is a *testing.T"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:163",
+      "note": "GO_RUN matches t.Run(\" with a leading literal"
+    },
+    {
+      "ref": "integrations/specsmd/src/gate/tests/test-scan.ts:262-279",
+      "note": "the leading literal \"case \" becomes the locked name case_, which go test never reports for this call"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether the story's phrase \"non-literal t.Run name\" covers a name that only starts with a literal, and whether non-testing .Run calls are counted. In go-subtests.ts the quotes stay in place after blankGo, so DYNAMIC_RUN at line 83 treats t.Run(\"case \"+tc.name, ...) as literal, while cmd.Run() and suite.Run(t, ...) match and are counted at lines 104-111; the static scanner then locks TestX/case_ at test-scan.ts:279. The implementation follows plan decision 5, which is narrower than the story wording on concatenated names and broader on what counts as a t.Run call, so the two readings diverge exactly as stated and the bolt owner has to choose one."
+}

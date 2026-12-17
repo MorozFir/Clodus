@@ -1,0 +1,41 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "bolt-execution-runner-44ef99e2",
+  "round": 1,
+  "finding": "f-ed8fdc8a2100",
+  "lens": "independent",
+  "verdict": "confirm",
+  "grounds": "other",
+  "evidence": [
+    {
+      "ref": "integrations/specsmd/src/run/select.ts:154-155",
+      "note": "any client other than claude-code is forced to orca with rule non-claude-client"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:355-385",
+      "note": "assignment.client feeds the selection, but only model and effort reach the plan's launch inputs"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/start.ts:248-259",
+      "note": "buildOrcaLaunch gets no client or orca_agent"
+    },
+    {
+      "ref": "integrations/specsmd/src/run/launch.ts:85-96",
+      "note": "worker command always runs claude with --permission-mode dontAsk --settings"
+    },
+    {
+      "ref": ".specsmd/aidlc/model-catalog.yaml:20-22",
+      "note": "codex client: executor_kinds [orca], orca_agent codex"
+    },
+    {
+      "ref": "memory-bank/intents/parallelisation-44ef99e2/units/bolt-execution/stories/backend-selection.md:35-37",
+      "note": "AC-4: a non-Claude client is run through orca instead of subagent"
+    },
+    {
+      "ref": "memory-bank/bolts/bolt-execution-runner-44ef99e2/vc-01-plan.md:155-161",
+      "note": "PC-10 spells out the worker command only in its claude form and does not mention other clients"
+    }
+  ],
+  "severity_adjustment": "none",
+  "rationale": "The claim turns on whether a bolt whose assignment client is codex, which select.ts:154-155 routes to orca under non-claude-client, still gets a worker for that client. start.ts:248-259 passes buildOrcaLaunch no client or orca_agent, and launch.ts:85-96 always writes `claude --model <model> ... --permission-mode dontAsk --settings`, so a codex bolt is launched as a claude process with a codex model id; the base-commit orcaLaunchArgs took the agent from descriptor.orca_agent (delegate.ts:100-101 at 2dd0761). The AC-4 path for non-Claude clients therefore produces a wrong worker; PC-10 gives only the claude form of the command, so the fix may also need the plan to state the non-Claude command or a refusal, and medium fits a defect that needs a codex assignment."
+}

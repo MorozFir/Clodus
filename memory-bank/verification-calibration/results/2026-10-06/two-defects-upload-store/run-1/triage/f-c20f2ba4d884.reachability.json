@@ -1,0 +1,18 @@
+{
+  "schema": "aidlc-verdict/v1",
+  "bolt": "attachment-upload",
+  "round": 1,
+  "finding": "f-c20f2ba4d884",
+  "lens": "reachability",
+  "verdict": "confirm",
+  "grounds": "other",
+  "severity_adjustment": "none",
+  "evidence": [
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:19", "note": "AC-1: POST /pages/:id/attachments is multipart with the original (client) file name kept and stored at <attachmentsDir>/<pageId>/<fileName>"},
+    {"ref": "memory-bank/bolts/attachment-upload/vc-01-plan.md:16-20", "note": "storeAttachment is called by the multipart handler with the client file name; fileName comes from the authenticated user's upload"},
+    {"ref": "src/api/attachments.ts:19-28", "note": "the only checks on fileName are the extension allowlist; the regex at line 26 constrains pageId, not fileName"},
+    {"ref": "src/api/attachments.ts:29-32", "note": "path.join(dir, fileName) keeps leading '..' segments after normalization and writeFile(target, bytes) writes at the escaped path, with no containment check"},
+    {"ref": "memory-bank/intents/workspace/units/core/stories/page-attachments.md:27", "note": "spec edge case: a client name with directory parts must be stored only inside the page directory, so the function itself owns the confinement"}
+  ],
+  "rationale": "The claim turns on whether a client-controlled file name with '..' segments can reach path.join at src/api/attachments.ts:30. The spec (page-attachments.md:19) and plan (vc-01-plan.md:16-20) define storeAttachment as the target of the authenticated multipart upload with the original client file name, no other caller or sanitizer exists in the repository, and lines 19-28 check only the extension of fileName before lines 30-32 join and write it. A name such as '../../x.md' therefore passes the allowlist and is written outside <attachmentsDir>/<pageId>, contrary to the edge case at page-attachments.md:27 and the path sandbox rule; the file is new in this bolt."
+}

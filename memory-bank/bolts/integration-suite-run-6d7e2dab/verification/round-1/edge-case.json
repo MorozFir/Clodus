@@ -1,0 +1,246 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "integration-suite-run-6d7e2dab",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "b94b689d66ec307c06a1f431d8048563ae47682f",
+  "reviewed_tree": "02753599b71832e7f5bca7841120341ae9711e4e",
+  "coverage": [
+    { "file": "Makefile", "verdict": "reviewed", "note": "check target: cd bench/search && go test -race ./... runs after the root steps; bench/search/go.mod exists" },
+    { "file": "integrations/specsmd/src/git/commands/finish.ts", "verdict": "reviewed", "note": "suiteGate and topicTree paths walked; stories have no edge-case tables (Technical Notes: none)" },
+    { "file": "integrations/specsmd/src/git/commands/integrate.ts", "verdict": "reviewed", "note": "merge, --continue, rerun-after-removal, session, already-integrated and pr paths walked against the new suite step and rollback" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "validateSuite: undefined, null, non-object, empty list, non-array entry, empty entry, empty or non-string item all reported with a JSON path; no gap found" },
+    { "file": "integrations/specsmd/src/git/suite/gate.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/suite/results.ts", "verdict": "reviewed", "note": "corrupt or foreign result file treated as absent by design (comment at results.ts:133-138)" },
+    { "file": "integrations/specsmd/src/git/suite/suite.ts", "verdict": "reviewed", "note": "timeout reader, exec error mapping (ExecTimeoutError, ExecError incl. exec-output-limit) and lock wrapper walked" },
+    { "file": "integrations/specsmd/src/git/commands/finish-suite.test.ts", "verdict": "reviewed", "note": "call sites of runGitCli and recordResult read; AC-1 tests record the same commands as configured" },
+    { "file": "integrations/specsmd/src/git/commands/integrate-suite.test.ts", "verdict": "reviewed", "note": "call sites read; no test covers a thrown error between the merge and the suite result" },
+    { "file": "integrations/specsmd/src/git/suite/suite.test.ts", "verdict": "reviewed", "note": "runSuite call sites match RunSuiteOptions" },
+    { "file": "integrations/specsmd/src/git/config/config-suite.test.ts", "verdict": "skipped", "note": "test file not read in full; production validator reviewed directly" },
+    { "file": "integrations/specsmd/src/git/suite/check-target.test.ts", "verdict": "skipped", "note": "dry-run test of the Makefile target; Makefile reviewed directly" },
+    { "file": "integrations/specsmd/src/git/suite/test-helpers.ts", "verdict": "skipped", "note": "test fixtures; only their use in the test files was read" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "skipped", "note": "test fixtures (no-op suite config); diff not read after a shell permission denial" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "partial-failure",
+      "rule": "suite-after-integrate#AC-2",
+      "title": "Error thrown in the suite step leaves an untested merge; rerun skips the suite",
+      "claim": "Any error thrown between the merge commit and a recorded suite result (invalid timeout, lock timeout, unreadable execution.yaml, result write failure, SIGINT) escapes finishIntegration without rollback, and a rerun of integrate takes the already-merged branch at integrate.ts:782 and removes the bolt worktree and branch with exit 0 without ever running the suite.",
+      "trigger": "Developer runs `AIDLC_GATE_COMMAND_TIMEOUT_MS=10s aidlc-git integrate --intent I --bolt B` (or presses Ctrl-C during a 10-minute `make check`, or the merged tree carries `timeouts: {command_ms: 0}` in memory-bank/verification.yaml). The merge commit M is made at integrate.ts:830, then suiteOnMerge -> runSuite -> suiteCommandTimeout throws SuiteConfigError (exit 7); refusing() rethrows non-refusal errors, so M stays on the topic branch. The next plain `aidlc-git integrate --intent I --bolt B` finds containedInTopic true and integrationMerge = M, runs removeIntegrated and reports success with no `suite` field.",
+      "impact": "The topic branch keeps a merge whose suite never ran and the bolt worktree and branch are deleted, which is exactly the state AC-2 and the story ('a bad combination of bolts never stays on the topic branch') exclude; only the later `intent finish` gate still catches it. Ctrl-C during a long suite is an ordinary interactive event, so the condition is realistic; it would be critical if finish also accepted the merge, it is lower if the developer notices the exit 7/1 message and resets by hand.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/integrate.ts",
+        "line_start": 392,
+        "line_end": 402,
+        "symbol": "finishIntegration",
+        "snippet": "  const suite = await suiteOnMerge(environment, topic, mergeCommit, step);"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/suite/suite.ts:209-210", "role": "source", "note": "the timeout is resolved inside runSuite, after the merge, and throws SuiteConfigError on an invalid env value or verification.yaml of the merged tree" },
+        { "ref": "integrations/specsmd/src/gate/tests/test-run-limits.ts:205", "role": "source", "note": "loadRunLimits reads execution.yaml of the merged topic worktree and throws RunConfigError; lines 246-252 turn a lock timeout (default 1 h) into ConfigError" },
+        { "ref": "integrations/specsmd/src/git/suite/gate.ts:67", "role": "source", "note": "commonGitDir/writeSuiteResult run after the suite; a write failure throws even for a failed run, so a failing merge is not rolled back either" },
+        { "ref": "integrations/specsmd/src/git/commands/common.ts:38-48", "role": "source", "note": "refusing() only maps RefusalError; every other error propagates with the merge in place" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:782-797", "role": "sink", "note": "rerun path: merged !== null && contained -> removeIntegrated, success without suite and without checking a recorded result for the merge" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:392", "role": "missing-guard", "note": "resolve the timeout and run limits before the merge, and roll back on any throw: `let suite; try { suite = await suiteOnMerge(environment, topic, mergeCommit, step); } catch (error) { const reverted = await rollback(run, topic, preMerge, mergeCommit); throw new AidlcError(\"integrate-suite-error\", `suite on ${mergeCommit} did not complete: ${formatError(error)}; ${reverted.text}`, { cause: error }); }`; in the rerun branch at line 782 require a recorded passed or skipped result for `merged` (readSuiteResult) and otherwise run the suite before removal" },
+        { "ref": "memory-bank/intents/harness-guards-6d7e2dab/units/integration-suite/stories/suite-after-integrate.md:23", "role": "spec", "note": "failing suite: topic branch returns to the pre-merge commit, worktree and branch stay" }
+      ],
+      "severity": "high",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "suite-after-integrate#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"suite step that throws returns the topic to the pre-merge commit and a rerun still runs the suite\", async () => {\n  const probe = makeSuiteProbe();\n  const env = suiteEnv([probe.command(\"first\")]);\n  const bad = await runIntegrate(env, [\"--json\"], { ...TERMINAL_ENV, AIDLC_GATE_COMMAND_TIMEOUT_MS: \"10s\" });\n  expect(bad.code).not.toBe(0);\n  expect(headOf(env.topicDir)).toBe(env.preMerge);\n  expect(isIntact(env)).toBe(true);\n  const again = await runIntegrate(env, [\"--json\"]);\n  expect(again.code, again.err).toBe(0);\n  expect(probe.calls().map((call) => call.label)).toEqual([\"first\"]);\n  expect(resultOf(again)[\"suite\"]).toMatchObject({ status: \"passed\" });\n});"
+      },
+      "recommendation": "Make every outcome of the suite step other than a recorded pass or skip end with the topic branch on the pre-merge commit (validate timeout and run limits before merging, roll back on any thrown error), and do not let the rerun-after-removal path delete the bolt branch for a merge that has no passed or skipped result.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "dirty-worktree",
+      "rule": "suite-before-finish#AC-2",
+      "title": "finish records a pass for the tip commit from a dirty worktree",
+      "claim": "suiteGate runs the suite on the working tree of the topic worktree, including uncommitted and untracked changes, and records the outcome as the result of the committed tip, which later finish runs reuse as a passed result.",
+      "trigger": "On the topic branch at tip T the developer has an uncommitted local fix (or an untracked generated file) that makes `npm run check` pass; `aidlc-git intent finish I` runs the suite, it passes, and `<git-common-dir>/aidlc/suite-results/T.json` gets status passed. The developer discards the change (`git checkout .`) and runs `aidlc-git intent finish I` again: passingSuiteResult(T) returns the pass, no suite runs, and the MR/PR file is written for a commit whose suite fails.",
+      "impact": "The developer preparing the MR gets a green gate for code that was never tested as committed, defeating 'an MR is never prepared from an untested branch'. Needs a dirty topic worktree, which is common during finishing; would be high if finish were run unattended by automation on shared worktrees.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/finish.ts",
+        "line_start": 108,
+        "line_end": 122,
+        "symbol": "suiteGate",
+        "snippet": "  const outcome = await runAndRecordSuite({"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/finish.ts:108-113", "role": "source", "note": "the recorded commit is HEAD, while the commands run on the working tree of root" },
+        { "ref": "integrations/specsmd/src/git/commands/topic-file.ts:127-170", "role": "source", "note": "runTopicFile and runFinishChecks have no clean-worktree check (no status call in git/finish/checks.ts)" },
+        { "ref": "integrations/specsmd/src/git/suite/gate.ts:106-107", "role": "sink", "note": "a later finish reuses the passed result for the same commit" },
+        { "ref": "integrations/specsmd/src/git/commands/finish.ts:114", "role": "missing-guard", "note": "before running: `if ((await statusEntries(defaultGitRun, root)).length > 0) return refusal(\"the topic worktree has uncommitted changes; the suite result would not belong to ${tip}\")` (or run without recording)" },
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:804", "role": "rule", "note": "integrate guards the same case with assertClean before the merge; finish has no equivalent" }
+      ],
+      "severity": "medium",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "suite-before-finish#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"finish does not record a pass for the tip from a dirty worktree\", async () => {\n  const check = [\"node\", \"-e\", \"process.exit(require('node:fs').existsSync('local-fix.txt') ? 0 : 1)\"];\n  const env = completeSuiteEnv([check]);\n  const tip = headOf(env.topicDir);\n  writeFileSync(join(env.topicDir, \"local-fix.txt\"), \"uncommitted\\n\");\n  await runFinish(env);\n  const recorded = await readSuiteResult(commonDirOf(env.topicDir), tip);\n  expect(recorded?.status).not.toBe(\"passed\");\n  rmSync(join(env.topicDir, \"local-fix.txt\"));\n  rmSync(mergeRequestFile(env), { force: true });\n  const clean = await runFinish(env);\n  expect(clean.code).toBe(3);\n  expect(existsSync(mergeRequestFile(env))).toBe(false);\n});"
+      },
+      "recommendation": "Only record a suite result for the tip when the worktree matches the tip (refuse or run without recording on a dirty tree), so a reused pass always describes the committed code.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-result",
+      "rule": "suite-before-finish#AC-1",
+      "title": "finish reuses a pass recorded with a different command list",
+      "claim": "passingSuiteResult accepts any passed result of the tip without comparing result.commands with config.suite.commands, so a pass recorded by integrate with the pre-merge command list satisfies finish even when the tip configures more or other commands.",
+      "trigger": "Bolt B adds `[go, test, -race, ./bench/...]` to `suite.commands` in memory-bank/git.yaml. `aidlc-git integrate` deliberately runs the pre-merge commands (integrate.ts:445) on merge M and records passed. With M as the tip, `aidlc-git intent finish I` loads the new config but passingSuiteResult(M) returns the old pass, so the new command never runs before the MR/PR file is written.",
+      "impact": "A check the topic branch itself configures is never run before the MR; the developer sees a green finish. Needs a bolt that changes suite.commands and is the last integrated one, so the trigger is specific but plausible; lower if the project treats the pre-merge list as authoritative for finish too.",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/gate.ts",
+        "line_start": 102,
+        "line_end": 108,
+        "symbol": "passingSuiteResult",
+        "snippet": "  return result?.status === \"passed\" ? result : undefined;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/commands/integrate.ts:445", "role": "source", "note": "integrate records the commands of the configuration loaded before the merge" },
+        { "ref": "integrations/specsmd/src/git/commands/finish.ts:114", "role": "sink", "note": "reuse decided before config.suite.commands (line 120) is looked at" },
+        { "ref": "integrations/specsmd/src/git/suite/gate.ts:107", "role": "missing-guard", "note": "`return result?.status === \"passed\" && sameCommands(result.commands, commands) ? result : undefined;` with commands passed in by the caller" }
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "suite-before-finish#AC-1",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a pass recorded with other commands does not satisfy finish\", async () => {\n  const probe = makeSuiteProbe();\n  const env = completeSuiteEnv([probe.command(\"new-check\", 1)]);\n  const tip = headOf(env.topicDir);\n  recordResult(env, tip, [[\"make\", \"check\"]], \"passed\");\n  const run = await runFinish(env);\n  expect(probe.calls().map((call) => call.label)).toEqual([\"new-check\"]);\n  expect(run.code).toBe(3);\n  expect(existsSync(mergeRequestFile(env))).toBe(false);\n});"
+      },
+      "recommendation": "Treat a recorded pass as reusable only when it was produced by the command list the tip configures; otherwise run the suite again.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": null,
+      "title": "SHA-256 repositories cannot record suite results",
+      "claim": "Commit ids are accepted only as 40 hex characters, so in a repository with `extensions.objectFormat=sha256` (64-hex ids) writeSuiteResult throws SuiteResultError after the suite ran.",
+      "trigger": "`git init --object-format=sha256`; `aidlc-git intent finish I`: readSuiteResult returns undefined for the 64-hex tip, the suite runs, then suiteResultPath throws, so finish fails on every run; in integrate the throw happens after the merge commit and feeds the partial-failure path above.",
+      "impact": "Projects on SHA-256 object format cannot finish an intent and lose rollback on integrate; rare today, would rise if the project adopts SHA-256.",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/results.ts",
+        "line_start": 49,
+        "line_end": 49,
+        "symbol": null,
+        "snippet": "const COMMIT_ID = /^[0-9a-f]{40}$/;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/suite/results.ts:65-71", "role": "sink", "note": "throws for any id that is not 40 hex" },
+        { "ref": "integrations/specsmd/src/git/commands/finish.ts:108-113", "role": "source", "note": "tip comes from rev-parse, whose length follows the object format" },
+        { "ref": "integrations/specsmd/src/git/suite/results.ts:49", "role": "missing-guard", "note": "`const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": null,
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"records a result for a 64-hex commit id\", async () => {\n  const dir = makeRealTempDir();\n  const commit = \"a\".repeat(64);\n  await writeSuiteResult(dir, { commit, commands: [[\"make\", \"check\"]], status: \"passed\", finished_at: \"2026-11-06T12:00:00.000Z\", duration_ms: 1 });\n  expect((await readSuiteResult(dir, commit))?.status).toBe(\"passed\");\n});"
+      },
+      "recommendation": "Accept both full SHA-1 and SHA-256 commit ids as result keys.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "integer-overflow",
+      "rule": null,
+      "title": "Command timeout above 2^31-1 ms kills every suite command at once",
+      "claim": "positiveInteger accepts any safe integer, but exec passes the value to setTimeout, which Node clamps to 1 ms for delays above 2147483647, so every command is killed immediately and reported as 'exceeded the command timeout of <n> ms'.",
+      "trigger": "`timeouts.command_ms: 3000000000` in memory-bank/verification.yaml (or `AIDLC_GATE_COMMAND_TIMEOUT_MS=3000000000`) to mean 'effectively no timeout'; `aidlc-git integrate` then fails every suite run and rolls back every merge with a misleading timeout message.",
+      "impact": "Integration and finish are blocked with a message that names a timeout that never elapsed; needs an unusually large configured value, so low.",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/suite.ts",
+        "line_start": 80,
+        "line_end": 87,
+        "symbol": "positiveInteger",
+        "snippet": "  if (typeof value === \"number\" && Number.isSafeInteger(value) && value > 0) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/shared/exec.ts:88-98", "role": "sink", "note": "setTimeout(..., timeoutMs) with the unclamped value" },
+        { "ref": "integrations/specsmd/src/git/suite/suite.ts:81", "role": "missing-guard", "note": "`if (typeof value === \"number\" && Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647)`" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "suite-after-integrate#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"a timeout above the timer limit is refused or honoured\", async () => {\n  const repo = makeWorkTree();\n  const probe = makeSuiteProbe();\n  const env = { ...TERMINAL_ENV, AIDLC_GATE_COMMAND_TIMEOUT_MS: \"3000000000\" };\n  await expect(runSuite({ cwd: repo, commands: [probe.command(\"first\")], env })).rejects.toThrow(/command_ms|TIMEOUT_MS/);\n});"
+      },
+      "recommendation": "Bound the accepted timeout to the timer limit (or refuse larger values with the key name) so a configured value is never silently turned into 1 ms.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "lost-diagnostic",
+      "rule": null,
+      "title": "Failure text drops stdout whenever stderr has any text",
+      "claim": "outputTail shows only stderr when it is non-empty, so for `make check` (go test reports failures on stdout, make writes only 'make: *** [Makefile:64: check] Error 1' to stderr) the failure text omits the failing test.",
+      "trigger": "A Go test fails inside `make check` during `aidlc-git integrate`; the refusal reads 'command make check exited with status 2; last output: make: *** [Makefile:64: check] Error 1' and the go test output is lost.",
+      "impact": "The developer must rerun the whole suite to see why the merge was rolled back; no wrong outcome, so low.",
+      "location": {
+        "file": "integrations/specsmd/src/git/suite/suite.ts",
+        "line_start": 154,
+        "line_end": 158,
+        "symbol": "outputTail",
+        "snippet": "  const text = stderr.trim() !== \"\" ? stderr : stdout;"
+      },
+      "evidence": [
+        { "ref": "Makefile:60-64", "role": "source", "note": "check target chains go vet, golangci-lint and go test, whose reports go to stdout" },
+        { "ref": "integrations/specsmd/src/git/suite/suite.ts:155", "role": "missing-guard", "note": "keep the tail of both streams, for example `[stdout, stderr].map((s) => s.trimEnd()).filter((s) => s !== \"\").join(\"\\n\")` before slicing" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "suite-after-integrate#AC-2",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"failure text keeps stdout when stderr also has text\", async () => {\n  const repo = makeWorkTree();\n  const cmd = [\"node\", \"-e\", \"console.log('FAIL TestX'); console.error('make: *** Error 1'); process.exit(2)\"];\n  const run = await runSuite({ cwd: repo, commands: [cmd], env: NO_TIMEOUT_ENV });\n  expect(run.failure).toContain(\"FAIL TestX\");\n});"
+      },
+      "recommendation": "Include the tail of standard output in the failure text even when standard error is not empty.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the suite pass when `aidlc-git integrate` or `intent finish` is called with AIDLC_ROLE=worker in the environment?",
+      "why_unresolved": "vc-03-implementation-notes.md says 50 unrelated tests fail under AIDLC_ROLE=worker; context.env is passed unchanged to the suite (integrate.ts:656, finish.ts:121). Whether the coordinator ever runs these commands with that variable set could not be determined from the repository."
+    },
+    {
+      "question": "Do `make check` or `npm run check` leave tracked or untracked non-ignored files in the topic worktree after a passing run?",
+      "why_unresolved": "If they do, the next integrate refuses at assertClean (integrate.ts:804) after every successful integration; the outputs of the build and test tools were not run (shell commands outside the permission profile)."
+    },
+    {
+      "question": "Are suite commands left running after Ctrl-C?",
+      "why_unresolved": "exec spawns with detached: true (shared/exec.ts:72), so a terminal SIGINT does not reach the command's process group and no SIGINT handler exists in the CLI; the commands may keep running in the topic worktree after the CLI exits (related to the partial-failure finding). Not executed."
+    },
+    {
+      "question": "Is `--skip-suite --reason` meant to be recorded for session bolts and for bolt_integration: pr?",
+      "why_unresolved": "parseSkipSuite accepts the flag on every path, but integrateSession (integrate.ts:319) and the pr path (integrate.ts:739) never record it; the stories do not say."
+    },
+    {
+      "question": "Where is the commented `suite` example in memory-bank/git.yaml that vc-03-implementation-notes.md lists as changed?",
+      "why_unresolved": "The diff between base_commit and the reviewed tree does not include memory-bank/git.yaml; a conformance question for the functional role."
+    }
+  ]
+}

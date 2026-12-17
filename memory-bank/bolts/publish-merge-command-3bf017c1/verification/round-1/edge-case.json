@@ -1,0 +1,222 @@
+{
+  "schema": "aidlc-findings/v1",
+  "bolt": "publish-merge-command-3bf017c1",
+  "round": 1,
+  "role": "edge-case",
+  "base_commit": "821bc13906446fc454f090c90e0e96f2ec4cfc6f",
+  "reviewed_tree": "acd7a52814398e40aec4d7c13abb1a2a0d5e9d53",
+  "coverage": [
+    { "file": "integrations/specsmd/src/git/commands/pr.ts", "verdict": "reviewed", "note": "runMerge: worker-role check, target==topic refusal, merged/dry-run outcome mapping" },
+    { "file": "integrations/specsmd/src/git/commands/publish.ts", "verdict": "reviewed", "note": "runSteps re-run skips (remote ref equality, open MR/PR lookup), DeliveryStepError report; non-fast-forward push fails without force as required by publish-merge-failure-report#AC-4" },
+    { "file": "integrations/specsmd/src/git/commands/start-context.ts", "verdict": "reviewed", "note": "only new optional deps fields" },
+    { "file": "integrations/specsmd/src/git/config/config.ts", "verdict": "reviewed", "note": "require_ci boolean check and ci_wait_ms via pickPositiveInteger" },
+    { "file": "integrations/specsmd/src/git/finish/delivery-report.ts", "verdict": "reviewed", "note": "" },
+    { "file": "integrations/specsmd/src/git/finish/pr-merge.ts", "verdict": "reviewed", "note": "gh mergeable UNKNOWN stopping the merge is planned in vc-01-plan.md:66 and not reported; CI read errors aborting the wait follow the no-retry rule of publish-merge-failure-report#AC-2" },
+    { "file": "integrations/specsmd/src/git/finish/publish-plan.ts", "verdict": "reviewed", "note": "isGlabTool and assertPrTool moved here" },
+    { "file": "integrations/specsmd/src/git/test-helpers.ts", "verdict": "reviewed", "note": "fake pr_tool; glab ci get falls through to the generic [] answer, so the glab CI gate path is never exercised" },
+    { "file": "integrations/specsmd/src/git/commands/pr-merge-ci.test.ts", "verdict": "skipped", "note": "test file; read only for fixture shapes" },
+    { "file": "integrations/specsmd/src/git/commands/pr-merge.test.ts", "verdict": "skipped", "note": "test file; read only for fixture shapes" },
+    { "file": "integrations/specsmd/src/git/commands/publish-rerun.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/git/commands/role-refusal.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/git/config/merge-request-limit.test.ts", "verdict": "skipped", "note": "test file" },
+    { "file": "integrations/specsmd/src/git/config/pr-merge-config.test.ts", "verdict": "skipped", "note": "test file" }
+  ],
+  "ac_verdicts": [],
+  "previous": [],
+  "findings": [
+    {
+      "category": "unhandled-branch",
+      "rule": "pr-merge-command#AC-4",
+      "title": "Exit 0 of the merge call is reported as merged even when pr_tool only queued it",
+      "claim": "mergePullRequest sets merged: true from the exit status of the merge call alone and never reads the MR/PR state afterwards, so a merge call that enqueues the PR (gh with a merge-queue branch) or sets auto-merge (glab mr merge, whose --auto-merge flag defaults to true in current glab) is reported as a completed merge.",
+      "trigger": "target branch protected with a GitHub merge queue: `gh pr merge <n> --merge --match-head-commit <sha>` adds the PR to the queue and exits 0; or pr_tool glab while the MR head pipeline is still running (for example a merge-request pipeline that `glab ci get --branch` does not see): GitLab sets merge-when-pipeline-succeeds and glab exits 0.",
+      "impact": "The command prints `merged MR/PR #n` with `merge commit: unknown` and returns merged: true while the MR/PR is still open; the autonomous flow then treats delivery as done. Raise to high if this project's target branch uses a merge queue; lower to low if neither merge queues nor glab are in use.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 678,
+        "line_end": 682,
+        "symbol": "mergePullRequest",
+        "snippet": "merged: true,"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:663-677", "role": "source", "note": "only the exit status decides success" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:264", "role": "missing-guard", "note": "guard: request the state too (`--json url,mergeCommit,state`; glab `state`) and treat anything but MERGED/merged as a DeliveryStepError: `if (view.state?.toUpperCase() !== \"MERGED\") throw new DeliveryStepError(\"pr merge\", { finished, failed: line, error: `pr_tool exited 0 but the MR/PR is ${view.state ?? \"in an unknown state\"}`, url: request.url, remaining: [rerunCommand(input.intent)] });`" },
+        { "ref": "integrations/specsmd/src/git/commands/pr.ts:86", "role": "sink", "note": "merged: true reported to the caller" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:243", "role": "spec", "note": "glab merge argv carries no --auto-merge=false" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "pr-merge-command#AC-4",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"reports a failure when the merge call exits 0 but the PR stays open (merge queue)\", async () => {\n  const merge = await makeMergeEnv({ configExtra: CI_OFF });\n  const harness = harnessFor(merge);\n  // fake: `pr merge` exits 0 with stdout 'will be added to the merge queue' and leaves the PR OPEN; `pr view` returns { url, mergeCommit: null, state: 'OPEN' }\n  harness.runner.onMerge({ status: 0, stdout: '! Pull request #1 will be added to the merge queue for dev when ready', keepOpen: true });\n  const run = await runPrMerge(merge.env.repo, harness.deps, { confirm: true });\n  expect(run.code).not.toBe(0);\n  expect(run.out).not.toMatch(/^merged MR\\/PR/m);\n});"
+      },
+      "recommendation": "Confirm the merge by reading the MR/PR state after the call; report a non-merged state as a failed step with the MR/PR URL, and pass --auto-merge=false to glab so no auto-merge is ever set.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "stale-handle",
+      "rule": "pr-merge-ci-gate#AC-5",
+      "title": "glab CI gate reads the latest branch pipeline without pinning it to the MR head SHA",
+      "claim": "For pr_tool glab, readChecks reads the jobs of the latest pipeline of the topic branch and never compares the pipeline sha with request.head, so a green pipeline of an earlier commit satisfies the gate for an untested head.",
+      "trigger": "topic branch pushed at commit B whose pipeline was not created (commit message with [skip ci], workflow:rules excluding branch pipelines, or the pipeline not yet created right after the push); the latest branch pipeline is the successful one of the previous commit A; `aidlc-git pr merge --confirm` with pr_tool glab.",
+      "impact": "The merge of head B proceeds with CI that never ran on B, defeating the CI requirement of pr-merge-ci-gate. Only projects with pr_tool glab are affected (system-context.md: no project use today); raise to high once glab is in use.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 323,
+        "line_end": 323,
+        "symbol": "readChecks",
+        "snippet": "const entries: unknown = isRecord(raw) ? raw[\"jobs\"] : raw;"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:257", "role": "source", "note": "glab ci get --branch <topic>: branch-scoped, not head-scoped" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:323", "role": "missing-guard", "note": "guard: `if (glab) { const sha = isRecord(raw) ? textField(raw, \"sha\") : undefined; if (sha !== head) return []; }` (treat a pipeline of another commit as no checks, or as pending until ci_wait_ms) with `head` passed from ciGate" },
+        { "ref": "integrations/specsmd/src/git/test-helpers.ts:1957-1962", "role": "test", "note": "fake answers any other glab read with [], so the glab checks path is untested" }
+      ],
+      "severity": "medium",
+      "confidence": 0.7,
+      "origin": "introduced",
+      "spec_ref": "pr-merge-ci-gate#AC-5",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"glab: a successful pipeline of another commit does not satisfy the CI gate\", async () => {\n  const merge = await makeMergeEnv({ toolName: \"glab\" }); // require_ci true\n  const harness = harnessFor(merge);\n  harness.runner.answer([\"ci\", \"get\"], { status: 0, stdout: JSON.stringify({ sha: \"a\".repeat(40), status: \"success\", jobs: [{ name: \"test\", status: \"success\" }] }) });\n  const run = await runPrMerge(merge.env.repo, harness.deps, { confirm: true });\n  expect(run.code).toBe(3);\n  expect(harness.runner.callsOf(\"merge\")).toEqual([]);\n});"
+      },
+      "recommendation": "Bind the glab CI result to the MR head: compare the pipeline sha with the head SHA (or query the MR head pipeline) and treat a mismatch as missing or pending checks.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "unhandled-branch",
+      "rule": "pr-merge-ci-gate#AC-3",
+      "title": "glab detailed_merge_status of running CI stops the merge before the CI wait",
+      "claim": "glabMergeable maps every detailed_merge_status other than `mergeable` (including ci_still_running, ci_must_pass, checking, unchecked) to a non-MERGEABLE value, and the mergeable precondition is evaluated before ciGate, so on GitLab projects with 'pipelines must succeed' a running pipeline is refused as 'not mergeable without conflicts' instead of being polled.",
+      "trigger": "pr_tool glab, project setting 'Pipelines must succeed', `aidlc-git pr merge --intent <id> --confirm` while the MR pipeline runs: `glab mr list` returns detailed_merge_status `ci_still_running`.",
+      "impact": "The CI wait of ci_wait_ms never applies for such projects and the refusal message names a conflict that does not exist; fails closed, no wrong merge. Raise to medium once glab is in use.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 160,
+        "line_end": 160,
+        "symbol": "glabMergeable",
+        "snippet": "return detailed === \"mergeable\" ? \"MERGEABLE\" : detailed.toUpperCase();"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:585-589", "role": "sink", "note": "refusal text says 'not mergeable without conflicts'" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:160", "role": "missing-guard", "note": "guard: `if ([\"ci_still_running\", \"ci_must_pass\"].includes(detailed)) return \"MERGEABLE\";` (CI is decided by ciGate) and map only `conflict`/`need_rebase` to CONFLICTING" }
+      ],
+      "severity": "low",
+      "confidence": 0.75,
+      "origin": "introduced",
+      "spec_ref": "pr-merge-ci-gate#AC-3",
+      "repro": {
+        "kind": "test",
+        "language": "ts",
+        "sketch": "it(\"glab: ci_still_running is polled by the CI gate, not refused as a conflict\", async () => { /* glab record detailed_merge_status: 'ci_still_running', has_conflicts: false; expect no 'mergeable' failure in preconditions */ });"
+      },
+      "recommendation": "Separate conflict state from CI-related merge statuses: only conflict-like statuses fail the mergeable precondition; CI statuses are left to the CI gate.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "silent-failure",
+      "rule": "standards/coding-standards.md#error-handling",
+      "title": "Failed view after merge is swallowed and reported as 'pr_tool did not report it'",
+      "claim": "readView catches every ToolReadError (authentication failure, network error, non-JSON output, rate limit) and returns {}, and pr.ts then prints `merge commit: unknown (pr_tool did not report it)`, so the error that prevented reading the merge commit is lost.",
+      "trigger": "the merge call succeeds and the following `gh pr view <n> --json url,mergeCommit` exits non-zero (expired token, HTTP 502).",
+      "impact": "The developer gets no merge commit and a wrong explanation; the merge itself is done, so no data is affected.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 702,
+        "line_end": 704,
+        "symbol": "readView",
+        "snippet": "if (error instanceof ToolReadError) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:699-706", "role": "source", "note": "try/catch inside a library function returns an empty object" },
+        { "ref": "integrations/specsmd/src/git/commands/pr.ts:96", "role": "sink", "note": "message blames pr_tool for not reporting" },
+        { "ref": "memory-bank/standards/coding-standards.md:134", "role": "rule", "note": "TS: `try/catch` only at boundaries." },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:703", "role": "missing-guard", "note": "guard: `return { viewError: error.detail };` and print `merge commit: unknown (<command>: <detail>)`" }
+      ],
+      "severity": "low",
+      "confidence": 0.85,
+      "origin": "introduced",
+      "spec_ref": "pr-merge-command#AC-4",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Carry the view error to the output so the missing merge commit is explained by the actual failure.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "partial-failure",
+      "rule": "publish-merge-failure-report#AC-1",
+      "title": "Non-ToolReadError failures of pr merge --confirm bypass the failure report",
+      "claim": "mergePullRequest converts only ToolReadError into a DeliveryStepError report; SuiteResultError from readSuiteResult (EACCES, EISDIR on the result file) and AidlcError from commonGitDir propagate without the finished steps, failed step and remaining command.",
+      "trigger": "`<git-common-dir>/aidlc/suite-results/<sha>.json` exists but is unreadable (mode 000, or a directory), then `aidlc-git pr merge --intent <id> --confirm`.",
+      "impact": "Exit 1 with a bare error instead of the report required by publish-merge-failure-report#AC-1; nothing is merged, so only the hand-off quality suffers.",
+      "location": {
+        "file": "integrations/specsmd/src/git/finish/pr-merge.ts",
+        "line_start": 637,
+        "line_end": 640,
+        "symbol": "mergePullRequest",
+        "snippet": "if (error instanceof ToolReadError) {"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/suite/results.ts:150-157", "role": "source", "note": "non-ENOENT read errors throw SuiteResultError" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:566-567", "role": "source", "note": "commonGitDir and readSuiteResult are called inside evaluate" },
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:640", "role": "missing-guard", "note": "guard: map SuiteResultError (and the common-dir error) to a failed 'suite result' precondition or to readFailure with the file path as the failed step" }
+      ],
+      "severity": "low",
+      "confidence": 0.8,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-1",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Report every failure inside the precondition evaluation of --confirm in the stop-and-report format, or as a failed precondition.",
+      "needs_decision": false,
+      "attack": null
+    },
+    {
+      "category": "call-contract-mismatch",
+      "rule": "publish-merge-failure-report#AC-3",
+      "title": "gh pr list --head matches fork PRs with the same branch name",
+      "claim": "openListArgv filters gh by `--head <branch>` (branch name only, no owner), so publish re-run treats an open PR from a fork branch with the same name as the intent's own MR/PR and skips creating it.",
+      "trigger": "public GitHub repository; a fork has an open PR from its branch `feature/x` to `dev`; the intent topic branch is also `feature/x`, its push succeeded and the MR/PR creation failed in the first run; the re-run of `publish --intent --confirm` finds the fork PR at open[0].",
+      "impact": "publish reports the fork PR URL as the intent's MR/PR and creates none; pr merge then fails closed on the head check. Requires a branch-name collision with a fork.",
+      "location": {
+        "file": "integrations/specsmd/src/git/commands/publish.ts",
+        "line_start": 342,
+        "line_end": 342,
+        "symbol": "runSteps",
+        "snippet": "const existing = open[0];"
+      },
+      "evidence": [
+        { "ref": "integrations/specsmd/src/git/finish/pr-merge.ts:136-147", "role": "source", "note": "gh list filters by head branch name" },
+        { "ref": "integrations/specsmd/src/git/commands/publish.ts:342", "role": "missing-guard", "note": "guard: request `headRepositoryOwner,isCrossRepository` and keep only `isCrossRepository === false` entries" }
+      ],
+      "severity": "low",
+      "confidence": 0.6,
+      "origin": "introduced",
+      "spec_ref": "publish-merge-failure-report#AC-3",
+      "repro": { "kind": "none", "language": "", "sketch": "" },
+      "recommendation": "Restrict the open MR/PR lookup to PRs whose head repository is the repository being published.",
+      "needs_decision": false,
+      "attack": null
+    }
+  ],
+  "unknowns": [
+    {
+      "question": "Does the installed glab default `mr merge --auto-merge` to true, and does `glab ci get --output json` carry `jobs` and `sha` keys?",
+      "why_unresolved": "Running gh/glab is denied by the bolt permission profile; the first finding's glab part and the second finding rely on the documented glab behavior."
+    },
+    {
+      "question": "Does `gh pr checks <n> --json name,state` exit 8/1 with JSON on stdout, or 0, for pending/failing checks in the gh version in use?",
+      "why_unresolved": "gh could not be run; readJson accepts both, so only the empty-output stderr regex `no checks reported` depends on the version text."
+    },
+    {
+      "question": "Should a glab job that failed with allow_failure: true block the merge?",
+      "why_unresolved": "classify treats any `failed` job as failing while GitLab treats the pipeline as passed; the stories do not say. Fails closed."
+    }
+  ]
+}
