@@ -474,7 +474,11 @@ async function installSteps(
       const build = await ctx.runner.run(
         "go",
         ["build", "-trimpath", "-o", binaryPath, "./cmd/clodus"],
-        { cwd: source },
+        // EN: The build uses only go.mod of the checkout: the workspace file and GOFLAGS of the caller (for example
+        // EN: -mod=mod, refused in workspace mode) do not apply.
+        // RU: Сборка использует только go.mod исходников: файл workspace и GOFLAGS вызывающего (например -mod=mod,
+        // RU: запрещенный в режиме workspace) не применяются.
+        { cwd: source, env: { GOWORK: "off", GOFLAGS: "-mod=readonly" } },
       );
       if (build.status !== 0) {
         ctx.err(`clodus install: go build failed: ${build.stderr.trim()}`);
