@@ -31,6 +31,20 @@ npm-пакет `clodus` устанавливает инструментарий 
 
 ## 3. Установка
 
+### 3.0 Установка одной командой
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh
+curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh -s -- --dry-run
+```
+
+`scripts/bootstrap.sh` проверяет git, node, npm и Go (код выхода 3 со списком отсутствующих), клонирует репозиторий на
+ссылке `CLODUS_REF` (по умолчанию `main`) в `CLODUS_SRC_DIR` (по умолчанию `$XDG_DATA_HOME/clodus/src`, иначе
+`$HOME/.local/share/clodus/src`) или переводит существующий каталог на эту ссылку, выполняет `npm ci` и собирает пакеты
+`integrations/specsmd` и `integrations/installer`, затем запускает `clodus install --from-source` с переданными опциями в
+каталоге, из которого запущен скрипт. `CLODUS_REPO_URL` переопределяет адрес репозитория. Повторный запуск скрипта
+обновляет исходники и установку.
+
 ```sh
 npx clodus install
 ```
