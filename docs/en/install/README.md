@@ -35,12 +35,28 @@ curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootst
 curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh -s -- --dry-run
 ```
 
-`scripts/bootstrap.sh` checks git, node, npm and Go (exit code 3 with the list of missing ones), clones the repository at
-`CLODUS_REF` (default `main`) into `CLODUS_SRC_DIR` (default `$XDG_DATA_HOME/clodus/src`, else
-`$HOME/.local/share/clodus/src`) or moves an existing checkout to that ref, runs `npm ci` and builds the
-`integrations/specsmd` and `integrations/installer` packages, then runs `clodus install --from-source` with the given
-options in the directory the script was started from. `CLODUS_REPO_URL` overrides the repository address. Running the
-script again updates the checkout and the installation.
+`scripts/bootstrap.sh` needs only `curl` (or `wget`) and `sh`; it installs everything else:
+
+1. git, tar, gzip and curl through `apt-get`, `dnf` or `brew` (as root or through `sudo`) when they are missing.
+2. Node.js 22 from nodejs.org into `<data>/clodus/node` with SHA-256 verification when `node` is missing or older than
+   20.19; `node`, `npm` and `npx` are linked into the bin directory.
+3. The repository at `CLODUS_REF` (default `main`) is cloned into `CLODUS_SRC_DIR` (default `$XDG_DATA_HOME/clodus/src`,
+   else `$HOME/.local/share/clodus/src`), or an existing checkout is moved to that ref. `CLODUS_REPO_URL` overrides the
+   repository address.
+4. Go from go.dev into `<data>/clodus/go` with SHA-256 verification when `go` is missing or older than 1.21.
+5. `npm ci`, then the build of `integrations/specsmd` and `integrations/installer`.
+6. `clodus install --from-source --yes` with the given options in the directory the script was started from; prompts
+   such as the `sudo` password read the terminal.
+7. The bin directory (`CLODUS_BIN_DIR`, default `$HOME/.local/bin`) is added to `PATH` in `~/.profile`, `~/.bashrc` and
+   `~/.zshrc` when it was not in `PATH`; the installer CLI is linked as `clodus-installer`.
+
+Run the script inside the project repository: the MCP registration is written into the project (`.mcp.json`,
+`.clodus/`) and is skipped outside a git repository. Running the script again updates the checkout and the installation:
+changed tools are reinstalled and the binary is rebuilt also when the version is the same. Exit codes: 3 missing
+prerequisite that cannot be installed, 4 unsupported platform, 5 checksum failure, otherwise the code of the failed step.
+
+After a bootstrap installation the `clodus` command is the binary; the installer commands of this page run as
+`clodus-installer <command>` (`clodus-installer doctor`, `clodus-installer upgrade`, `clodus-installer uninstall`).
 
 ```sh
 npx clodus install

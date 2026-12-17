@@ -38,12 +38,28 @@ curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootst
 curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh -s -- --dry-run
 ```
 
-`scripts/bootstrap.sh` проверяет git, node, npm и Go (код выхода 3 со списком отсутствующих), клонирует репозиторий на
-ссылке `CLODUS_REF` (по умолчанию `main`) в `CLODUS_SRC_DIR` (по умолчанию `$XDG_DATA_HOME/clodus/src`, иначе
-`$HOME/.local/share/clodus/src`) или переводит существующий каталог на эту ссылку, выполняет `npm ci` и собирает пакеты
-`integrations/specsmd` и `integrations/installer`, затем запускает `clodus install --from-source` с переданными опциями в
-каталоге, из которого запущен скрипт. `CLODUS_REPO_URL` переопределяет адрес репозитория. Повторный запуск скрипта
-обновляет исходники и установку.
+`scripts/bootstrap.sh` нужны только `curl` (или `wget`) и `sh`; все остальное он устанавливает сам:
+
+1. git, tar, gzip и curl через `apt-get`, `dnf` или `brew` (от root или через `sudo`), если их нет.
+2. Node.js 22 с nodejs.org в `<data>/clodus/node` с проверкой SHA-256, если `node` нет или он старше 20.19; `node`, `npm`
+   и `npx` связываются с каталогом bin.
+3. Репозиторий на ссылке `CLODUS_REF` (по умолчанию `main`) клонируется в `CLODUS_SRC_DIR` (по умолчанию
+   `$XDG_DATA_HOME/clodus/src`, иначе `$HOME/.local/share/clodus/src`), или существующий каталог переводится на эту
+   ссылку. `CLODUS_REPO_URL` переопределяет адрес репозитория.
+4. Go с go.dev в `<data>/clodus/go` с проверкой SHA-256, если `go` нет или он старше 1.21.
+5. `npm ci`, затем сборка `integrations/specsmd` и `integrations/installer`.
+6. `clodus install --from-source --yes` с переданными опциями в каталоге, из которого запущен скрипт; запросы, например
+   пароль `sudo`, читают терминал.
+7. Каталог bin (`CLODUS_BIN_DIR`, по умолчанию `$HOME/.local/bin`) добавляется в `PATH` в `~/.profile`, `~/.bashrc` и
+   `~/.zshrc`, если его не было в `PATH`; CLI установщика связывается как `clodus-installer`.
+
+Запускайте скрипт внутри репозитория проекта: регистрация MCP пишется в проект (`.mcp.json`, `.clodus/`) и вне
+git-репозитория пропускается. Повторный запуск скрипта обновляет исходники и установку: измененные инструменты
+переустанавливаются, а бинарный файл пересобирается и при той же версии. Коды выхода: 3 недостающая зависимость,
+которую нельзя установить, 4 платформа не поддерживается, 5 ошибка контрольной суммы, иначе код упавшего шага.
+
+После установки скриптом команда `clodus` - это бинарный файл; команды установщика с этой страницы запускаются как
+`clodus-installer <команда>` (`clodus-installer doctor`, `clodus-installer upgrade`, `clodus-installer uninstall`).
 
 ```sh
 npx clodus install

@@ -40,15 +40,17 @@ The repository currently provides:
 
 ## Installation
 
-Requirements: Node.js `>=20.19`, git, Go; docker only for `--searxng`.
+Requirements: `curl` and `sh`; docker only for `--searxng`.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh
 ```
 
-`scripts/bootstrap.sh` clones the repository into `~/.local/share/clodus/src`, builds it and runs
-`clodus install --from-source` in the current directory; options after `sh -s --` are passed to `clodus install`. Once the
-package is published to npm the same installation runs as `npx clodus install`.
+Run it inside the project repository. `scripts/bootstrap.sh` installs what is missing (git, Node.js, Go), clones the
+repository into `~/.local/share/clodus/src`, builds it and runs `clodus install --from-source --yes` in the current
+directory; options after `sh -s --` are passed to `clodus install`. The installer commands are then available as
+`clodus-installer` (`clodus-installer doctor`). Once the package is published to npm the same installation runs as
+`npx clodus install`.
 
 The command installs the `aidlc-*` tools, the `clodus` binary and the MCP registrations on the machine (system scope)
 and then writes the toolkit files into the current git repository (project scope). Check, upgrade and remove with
