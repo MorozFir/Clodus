@@ -224,7 +224,7 @@ describe("system install", () => {
     expect(code).toBe(EXIT.ok);
     const goCall = fake.calls.find((c) => c.command === "go");
     expect(goCall?.args).toContain("./cmd/clodus");
-    expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly" });
+    expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly", GOTOOLCHAIN: "auto" });
     expect(readRecord(dataDir)?.binary?.origin).toBe("source");
   });
 
