@@ -29,6 +29,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageVersion } from "../cli/version.js";
+import { repositoryRoot } from "../doctor/repo.js";
 import { createRealRunner } from "./runner.js";
 import { deleteRecord, readRecord, writeRecord } from "./record.js";
 import {
@@ -69,6 +70,7 @@ interface Ctx {
   readonly binDir: string;
   readonly dataDir: string;
   readonly toolsSrc: string;
+  readonly projectRoot: string | undefined;
   readonly version: string;
   readonly yes: boolean;
   readonly dryRun: boolean;
@@ -121,6 +123,8 @@ function resolveCtx(opts: SystemOptions): Ctx | undefined {
     binDir,
     dataDir,
     toolsSrc: opts.toolsDir ?? join(packageRoot, "dist", "tools"),
+    projectRoot:
+      opts.projectRoot === null ? undefined : (opts.projectRoot ?? repositoryRoot(process.cwd())),
     version: opts.version ?? packageVersion(),
     yes: opts.yes === true,
     dryRun: opts.dryRun === true,
@@ -352,9 +356,16 @@ async function runConfirmed(
   return true;
 }
 
-function setupArgs(ctx: Ctx, source: string, clients: readonly string[], searxng: boolean): string[] {
+function setupArgs(
+  ctx: Ctx,
+  source: string,
+  clients: readonly string[],
+  searxng: boolean,
+  root: string | undefined = ctx.projectRoot,
+): string[] {
   return [
     "setup",
+    ...(root === undefined ? [] : ["--root", root]),
     "--yes",
     "--source",
     source,
@@ -454,7 +465,12 @@ async function installSteps(
     existing?.binary === undefined ||
     !existsSync(binaryPath) ||
     ctx.opts.fromSource === true;
+  // EN: The registration is written into a project (.mcp.json, .clodus/); outside a git repository it is skipped and
+  // EN: done by the next install inside one.
+  // RU: Регистрация пишется в проект (.mcp.json, .clodus/); вне git-репозитория она пропускается и выполняется
+  // RU: следующей установкой внутри репозитория.
   const mcpNeeded =
+    ctx.projectRoot !== undefined &&
     clients.length > 0 &&
     (changedVersion || clients.some((c) => !existing?.mcp.some((m) => m.client === c)));
   const gitleaksWanted = ctx.opts.gitleaks !== false;
@@ -476,6 +492,8 @@ async function installSteps(
   }
   if (mcpNeeded) {
     plan.push(`register MCP servers in: ${clients.join(", ")} through clodus setup`);
+  } else if (ctx.projectRoot === undefined && clients.some((c) => !rec.mcp.some((m) => m.client === c))) {
+    ctx.out("MCP registration skipped: not inside a git repository (run the install inside a project)");
   }
   if (gitleaksNeeded) {
     plan.push("install gitleaks through the OS package manager");
@@ -574,8 +592,10 @@ async function installSteps(
           source,
           "--clients",
           client,
+          "--root",
+          ctx.projectRoot,
         ]);
-        rec.mcp.push({ client, preExisting: probe.status === 0 });
+        rec.mcp.push({ client, preExisting: probe.status === 0, root: ctx.projectRoot });
       }
     }
     const result = await ctx.runner.run(
@@ -789,10 +809,18 @@ async function uninstallSteps(ctx: Ctx): Promise<number> {
         rec.binary?.origin === "source" && !existsSync(join(ctx.dataDir, "agents"))
           ? (ctx.opts.sourceDir ?? ctx.dataDir)
           : ctx.dataDir;
-      const result = await ctx.runner.run(binary, setupArgs(ctx, source, foreignClients, false));
-      if (result.status !== 0) {
-        ctx.err(`clodus uninstall: clodus setup failed: ${result.stderr.trim()}`);
-        return EXIT.error;
+      // EN: Each project a registration was written to is cleaned; records of older installers have no root.
+      // RU: Очищается каждый проект, в который писалась регистрация; у записей старых установщиков нет root.
+      const roots = [...new Set(rec.mcp.filter((m) => !m.preExisting).map((m) => m.root))];
+      for (const root of roots.length > 0 ? roots : [undefined]) {
+        const result = await ctx.runner.run(
+          binary,
+          setupArgs(ctx, source, foreignClients, false, root),
+        );
+        if (result.status !== 0) {
+          ctx.err(`clodus uninstall: clodus setup failed: ${result.stderr.trim()}`);
+          return EXIT.error;
+        }
       }
       ctx.out(`removed MCP registrations: ${ownClients.join(", ") || "none"}`);
     }

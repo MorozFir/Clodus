@@ -136,6 +136,7 @@ function options(fake: Fake, extra: SystemOptions = {}): SystemOptions {
     nodeVersion: "20.19.0",
     isRoot: false,
     clients: ["claude"],
+    projectRoot: join(root, "project"),
     out: (l) => lines.push(l),
     err: (l) => errors.push(l),
     ...extra,
@@ -181,7 +182,7 @@ describe("system install", () => {
     const record = readRecord(dataDir);
     expect(record?.tools).toHaveLength(TOOL_NAMES.length);
     expect(record?.binary?.origin).toBe("release");
-    expect(record?.mcp).toEqual([{ client: "claude", preExisting: false }]);
+    expect(record?.mcp).toEqual([{ client: "claude", preExisting: false, root: join(root, "project") }]);
     expect(record?.packages).toEqual([{ name: "gitleaks", manager: "apt-get" }]);
   });
 
@@ -205,6 +206,19 @@ describe("system install", () => {
     expect(await systemInstall(options(fake))).toBe(EXIT.ok);
     expect(lines.join("\n")).toContain("tools installed");
     expect(readFileSync(join(dataDir, "tools", "bin", "aidlc-git.js"), "utf8")).toBe("// changed\n");
+  });
+
+  it("the MCP registration is written to the project root and skipped outside a repository", async () => {
+    const fake = makeFake(releaseDownloads(archive));
+    expect(await systemInstall(options(fake, { projectRoot: null }))).toBe(EXIT.ok);
+    expect(fake.calls.some((c) => c.args[0] === "setup")).toBe(false);
+    expect(lines.join("\n")).toContain("MCP registration skipped");
+    expect(readRecord(dataDir)?.mcp).toEqual([]);
+    lines.length = 0;
+    expect(await systemInstall(options(fake))).toBe(EXIT.ok);
+    const setup = fake.calls.find((c) => c.args[0] === "setup" && !c.args.includes("--check"));
+    expect(setup?.args[setup.args.indexOf("--root") + 1]).toBe(join(root, "project"));
+    expect(readRecord(dataDir)?.mcp[0]?.root).toBe(join(root, "project"));
   });
 
   it("AC-5: --dry-run prints the plan and writes nothing", async () => {
