@@ -7,17 +7,17 @@ description: Configures the AI-DLC methodology of the project through questions 
 
 The settings of the methodology live in `memory-bank/`. Each file has two layers: the committed project file
 `memory-bank/<name>.yaml` (shared by the team) and the git-ignored personal file `memory-bank/<name>.local.yaml` (one
-developer). A personal value overrides the project value of the same key. Documentation: `docs/en/install/settings.md`.
+developer). A personal value overrides the project value of the same key. Documentation in the toolkit repository:
+`docs/en/install/settings.md`.
 
 The skill is a conversation: show, ask, confirm, write. Never change a value the developer did not choose.
 
 ## Rules (CRITICAL)
 
-1. **Key classes.** The class of every top-level key is defined in
-   `integrations/specsmd/src/shared/settings-overlay.ts` when the file exists, else in the table of
-   `docs/en/install/settings.md`, section 2. A `project` key is written only to the project file, a `personal` key only
-   to the personal file. For a `both` key ask one question: "for the whole team (project file) or only for you
-   (personal file)?".
+1. **Key classes.** The class of every top-level key is in the table "Key classes" at the end of this file. A
+   `project` key is written only to the project file, a `personal` key only to the personal file. For a `both` key ask
+   one question: "for the whole team (project file) or only for you (personal file)?". A key that is not in the table
+   is not written.
 2. **Autonomy level.** `default_level` and `history` of `memory-bank/autonomy.yaml` are never written by this skill.
    Explain the levels and print the command for the developer to run in the terminal with the `!` prefix:
    `aidlc-run autonomy set --project --level <supervised|assisted|autonomous> --set-by <name>`.
@@ -49,9 +49,11 @@ when it is available. Show one block:
 | 5. Verification and tests | roles {..}; required {..}; coverage thresholds {..} |
 | 6. Models | default client {..}; tiers configured {yes/no} |
 | 7. Autonomy | level {..} |
+| 8. Any other key | every other key of the five files |
 ```
 
-Then ask which sections to configure: all in order, or a list of numbers. On a project without `memory-bank/project.yaml`
+Then ask which sections to configure: all in order, a list of numbers, or a free request ("change the CI wait time",
+"reset the coverage thresholds to the defaults"), which goes to the section that owns the key. On a project without `memory-bank/project.yaml`
 or without standards, recommend "all".
 
 ## Step 2: configure the chosen sections
@@ -124,6 +126,25 @@ Show the current level and this table, then print the command of rule 2 with the
 
 Release, hotfix, targets in `main`, spec conflicts, abort and scope changes stay with the developer at every level.
 
+### 8. Any other key
+
+Every top-level key of `memory-bank/{git,execution,autonomy,verification,model-selection}.yaml` that the sections
+above do not ask (for example `merge_request`, `suite`, `merge_strategy`, `name_max_length`, `worktree_root`, `cost`,
+`tests`, `max_parallel_refuters`, `subagent_resume`, `accept_coordinator_prompts`, `orca_required`, `loop`,
+`blocking`, `checkpoints`, `timeouts`, `mutation`, `exclusions`, `constraints`, `prices`, `discovery`,
+`effort_by_complexity`, `free_routing`) is changed on request:
+
+1. List the keys of the chosen file with their current value and the one-line meaning from the comment above the key
+   in the project file (the files carry an EN comment for every key).
+2. For the chosen key show the allowed values from that comment, the current project value and the personal value,
+   then ask the new value and the file by rule 1.
+3. A nested key (for example `merge_request.require_ci`) is changed alone; its siblings keep their values.
+4. "Reset to the default" removes the key from the personal file, or restores the value of the shipped seed file
+   `<name>.yaml` of the toolkit (`$HOME/.local/share/clodus/src/integrations/installer/src/templates/files/` after a
+   bootstrap installation) when that file has it; otherwise ask the value.
+
+The autonomy keys `default_level` and `history` stay under rule 2.
+
 ## Step 3: validate
 
 Run `clodus-installer doctor` when it is available (checks `project.settings` and `project.personal-settings`), else
@@ -135,3 +156,21 @@ Run `clodus-installer doctor` when it is available (checks `project.settings` an
 List the changed project files. Commit them only after the developer confirms, and only on a topic branch: on `main`,
 `dev` or another protected branch, print the commands for the developer instead. Message:
 `chore(config): <what changed>` with a body listing each file and key. Never stage a personal file.
+
+## Key classes
+
+Same table as `integrations/specsmd/src/shared/settings-overlay.ts` of the toolkit; nested keys take the class of their
+top-level key.
+
+| File | Class | Keys |
+|------|-------|------|
+| `git` | project | `target_branch`, `base_branch`, `protected_branches`, `remote`, `bolt_branches`, `bolt_integration`, `merge_strategy`, `pr_tool`, `name_max_length`, `commit`, `merge_request`, `suite` |
+| `git` | both | `schema`, `worktree_provider`, `worktree_root` |
+| `execution` | project | `orca_required`, `accept_coordinator_prompts`, `audit_log`, `subagent_resume` |
+| `execution` | both | `schema`, `backend`, `cost`, `max_parallel_bolts`, `verifiers_per_bolt`, `max_parallel_refuters`, `min_free_memory_mb`, `tests` |
+| `autonomy` | project | `default_level`, `history` |
+| `autonomy` | both | `schema`, `notify` |
+| `model-selection` | project | `constraints`, `prices`, `on_unavailable`, `default_client`, `discovery`, `effort_by_complexity`, `free_routing` |
+| `model-selection` | personal | `client`, `executor`, `available_models`, `unavailable_models` |
+| `model-selection` | both | `schema`, `clients`, `stages`, `tiers` |
+| `verification` | project | every key (no personal overlay) |
