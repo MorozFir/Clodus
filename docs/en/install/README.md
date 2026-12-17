@@ -28,6 +28,20 @@ A missing prerequisite ends the command with exit code 3 and one line per missin
 
 ## 3. Install
 
+### 3.0 One-command installation
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh
+curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh -s -- --dry-run
+```
+
+`scripts/bootstrap.sh` checks git, node, npm and Go (exit code 3 with the list of missing ones), clones the repository at
+`CLODUS_REF` (default `main`) into `CLODUS_SRC_DIR` (default `$XDG_DATA_HOME/clodus/src`, else
+`$HOME/.local/share/clodus/src`) or moves an existing checkout to that ref, runs `npm ci` and builds the
+`integrations/specsmd` and `integrations/installer` packages, then runs `clodus install --from-source` with the given
+options in the directory the script was started from. `CLODUS_REPO_URL` overrides the repository address. Running the
+script again updates the checkout and the installation.
+
 ```sh
 npx clodus install
 ```

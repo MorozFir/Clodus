@@ -41,11 +41,15 @@ specs.md. Его область охватывает обогащение кон
 
 ## Установка
 
-Требования: Node.js `>=20.19`, git; Go только для `--from-source`, docker только для `--searxng`.
+Требования: Node.js `>=20.19`, git, Go; docker только для `--searxng`.
 
 ```sh
-npx clodus install
+curl -fsSL https://raw.githubusercontent.com/MorozFir/Clodus/main/scripts/bootstrap.sh | sh
 ```
+
+`scripts/bootstrap.sh` клонирует репозиторий в `~/.local/share/clodus/src`, собирает его и запускает
+`clodus install --from-source` в текущем каталоге; опции после `sh -s --` передаются в `clodus install`. После публикации
+пакета в npm та же установка выполняется командой `npx clodus install`.
 
 Команда устанавливает на машину инструменты `aidlc-*`, бинарный файл `clodus` и регистрации MCP (системный уровень), а
 затем записывает файлы инструментария в текущий git-репозиторий (проектный уровень). Проверка, обновление и удаление:
