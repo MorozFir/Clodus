@@ -1,6 +1,6 @@
 ---
 name: aidlc-configure
-description: Configures the AI-DLC methodology of the project through questions - language and personal settings, project standards, git and delivery rules, parallel execution, verification and test policy, models and the autonomy level. Shows the current values, asks one section at a time, writes each answer to the project file or to the personal `*.local.yaml` file by the key class, validates the result and offers a commit of the project files. Use for the first configuration and for any later change of the settings.
+description: Configures the AI-DLC methodology and the toolkit of the project through questions - language and personal settings, project standards, git and delivery rules, parallel execution, verification and test policy, models, the autonomy level, every other settings key, project rules in CLAUDE.md and AGENTS.md, research providers and MCP registration, Claude Code permissions, context loading and the installed components. Shows the current values, asks one section at a time, writes each answer to the project file or to the personal `*.local.yaml` file by the key class, validates the result and offers a commit of the project files. Use for the first configuration and for any later change of the settings.
 ---
 
 # Configure the methodology
@@ -14,10 +14,11 @@ The skill is a conversation: show, ask, confirm, write. Never change a value the
 
 ## Rules (CRITICAL)
 
-1. **Key classes.** The class of every top-level key is in the table "Key classes" at the end of this file. A
+1. **Key classes.** For `memory-bank/{git,execution,autonomy,verification,model-selection}.yaml` the class of every
+   top-level key is in the table "Key classes" at the end of this file. A
    `project` key is written only to the project file, a `personal` key only to the personal file. For a `both` key ask
-   one question: "for the whole team (project file) or only for you (personal file)?". A key that is not in the table
-   is not written.
+   one question: "for the whole team (project file) or only for you (personal file)?". A key of these files that is
+   not in the table is not written. The other files of sections 9-13 name their own project and personal file.
 2. **Autonomy level.** `default_level` and `history` of `memory-bank/autonomy.yaml` are never written by this skill.
    Explain the levels and print the command for the developer to run in the terminal with the `!` prefix:
    `aidlc-run autonomy set --project --level <supervised|assisted|autonomous> --set-by <name>`.
@@ -50,6 +51,11 @@ when it is available. Show one block:
 | 6. Models | default client {..}; tiers configured {yes/no} |
 | 7. Autonomy | level {..} |
 | 8. Any other key | every other key of the five files |
+| 9. Research and MCP | providers {..}; SearXNG {..}; clients {..} (`clodus setup --check`) |
+| 10. Project rules | rules present in `CLAUDE.md` {list}; `AGENTS.md` {present/absent}; personal instructions {yes/no} |
+| 11. Claude Code permissions | project allow/ask/deny {counts}; personal {counts}; toolkit hooks {ok/missing} |
+| 12. Context loading | required and optional standards per agent |
+| 13. Installed components | clients, SearXNG, gitleaks from `clodus-installer doctor` |
 ```
 
 Then ask which sections to configure: all in order, a list of numbers, or a free request ("change the CI wait time",
@@ -145,10 +151,75 @@ above do not ask (for example `merge_request`, `suite`, `merge_strategy`, `name_
 
 The autonomy keys `default_level` and `history` stay under rule 2.
 
+### 9. Research and MCP (`.clodus/config.yaml`, `.mcp.json`, client registrations)
+
+Run `clodus setup --check` and show the report. Ask:
+
+1. Providers: `arxiv`, `deepwiki`, `context7`, `github-search`, `searxng` (multi-select).
+2. SearXNG: `none`, `managed` (local container, needs docker), or the URL of an existing instance.
+3. Clients to register: `claude`, `codex`.
+4. Keys: Context7 from `env` (`CONTEXT7_API_KEY`) or `prompt`; GitHub from `env` (`GITHUB_TOKEN`) or `gh`
+   (`gh auth token`). A secret never passes through this conversation: for `prompt` print `clodus setup` for the
+   developer to run with the `!` prefix.
+
+Apply with `clodus setup --yes --root <project root> --providers <list> --searxng <value> --clients <list>` (add
+`--purge-credentials` when a provider with a stored key is removed), then `clodus setup --check`. Other keys of the
+`research` section (`order`, `timeout_seconds`, `fetch`, `guard`, `limits`, `searxng.allow_public`) are edited in
+`.clodus/config.yaml` like section 8; unknown keys are rejected by `clodus`, so change only the keys of the
+toolkit page `docs/en/research/configuration.md` (`$HOME/.local/share/clodus/src/docs/en/research/configuration.md` after a
+bootstrap installation).
+
+### 10. Project rules (`CLAUDE.md`, `AGENTS.md`) and personal instructions (`CLAUDE.local.md`)
+
+`CLAUDE.md` holds the rules every session of the project follows; `AGENTS.md` is the same text for Codex and is kept
+identical when it exists. Show the rules present, then offer this catalogue; each rule is on or off, and an enabled rule
+is a short section of `CLAUDE.md`:
+
+| Rule | Question |
+|------|----------|
+| Assistant mentions | Forbid mentions of assistants and attribution trailers (`Co-Authored-By`, "Generated with") in code, docs, commits, MR/PR and issues? |
+| Commit and MR/PR text | Style (dry and technical / free), language (`en`/`ru`), MR/PR description sections |
+| Git workflow | Gitflow (`main` + `dev`, topic branches) or trunk (`main` only); who pushes and merges |
+| Documentation languages | One language, or two mirrored trees (`docs/en`, `docs/ru`, `README.md` + `README.ru.md`) |
+| Code comment language | English, Russian, or bilingual (English first) |
+| Documentation per intent | Is an intent complete only with its documentation updated? |
+| Bolt type selection | Code units use `tdd-verified-construction-bolt`, documentation and spikes the simple types? |
+| Identifiers | Kebab-case slugs with the intent hash, never ordinal numbers (keep on) |
+| Validation cadence | Follow `memory-bank/policies/test-execution.md` (keep on) |
+
+Write the chosen rules in English, show the diff of `CLAUDE.md` before writing, change only the sections of the chosen
+rules and keep other text. Free-text rules of the team are added on request. Personal instructions of the developer
+(for example "answer briefly") go to `CLAUDE.local.md` below `agent_language`.
+
+### 11. Claude Code permissions (`.claude/settings.json`, `.claude/settings.local.json`)
+
+The `hooks` of `.claude/settings.json` belong to the toolkit (guards, session start): never remove or change them;
+`clodus-installer doctor` checks them (`project.hooks`). Permission rules (`permissions.allow`, `permissions.ask`,
+`permissions.deny`, for example `Bash(npm test:*)`) are asked per rule: for the team in `.claude/settings.json`, for
+the developer only in `.claude/settings.local.json` (git-ignored like the other personal files, rule 4). Show the JSON
+change before writing and keep the file valid JSON.
+
+### 12. Context loading (`.specsmd/aidlc/context-config.yaml`)
+
+Shows which standards each agent loads (`required_context`, `optional_context`) and what happens when a critical one
+is missing (`on_missing_critical.action`, for example `warn` or `continue`). The file is a toolkit file: a local change is kept by
+`clodus-installer upgrade` and reported as locally modified, and `--force` would overwrite it; say so before editing.
+
+### 13. Installed components (system scope)
+
+Show the `system.*` checks of `clodus-installer doctor`. Changes are installer commands for the developer to run with
+the `!` prefix, because they install packages or change other projects:
+
+- add or remove a client: `clodus-installer install --client claude,codex`;
+- managed SearXNG: `clodus-installer install --searxng` (needs docker);
+- skip gitleaks: `clodus-installer install --no-gitleaks`;
+- repair: `clodus-installer doctor --fix`; update: rerun the bootstrap command; remove: `clodus-installer uninstall`.
+
 ## Step 3: validate
 
-Run `clodus-installer doctor` when it is available (checks `project.settings` and `project.personal-settings`), else
-`npx clodus doctor`. Fix every reported settings error before the summary. Show what changed, per file, as
+Run `clodus-installer doctor` when it is available (checks `project.settings`, `project.personal-settings`,
+`project.hooks` and the system), else `npx clodus doctor`; after section 9 also `clodus setup --check`, after section 5
+`aidlc-gate verifier check`, after section 6 `aidlc-models doctor`. Fix every reported settings error before the summary. Show what changed, per file, as
 `key: old -> new`.
 
 ## Step 4: commit the project files

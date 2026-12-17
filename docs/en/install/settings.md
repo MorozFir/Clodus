@@ -70,7 +70,7 @@ missing, the command analyzes the project state and routes the request.
 
 The skill `/aidlc-configure` (`.claude/skills/aidlc-configure/SKILL.md`) configures the methodology through questions at
 any time; the master command also routes "configure" and "settings" requests to it. It shows the current values of
-seven sections and asks only the chosen ones:
+thirteen sections and asks only the chosen ones; a secret is never entered in the conversation:
 
 | Section | Files |
 |---------|-------|
@@ -81,6 +81,12 @@ seven sections and asks only the chosen ones:
 | 5. Verification and tests: test profile, coverage thresholds, review roles, validation cadence | `memory-bank/verification.yaml`, `memory-bank/policies/test-execution.md` |
 | 6. Models: clients and tiers of the team, models of the developer | `memory-bank/model-selection.yaml`, `memory-bank/model-selection.local.yaml` |
 | 7. Autonomy level | not written: the skill prints `aidlc-run autonomy set ...` for the developer |
+| 8. Any other key, also nested; free requests and reset to the default | the five files above or their personal files |
+| 9. Research and MCP: providers, SearXNG, clients, key sources | `.clodus/config.yaml`, `.mcp.json` through `clodus setup` |
+| 10. Project rules (assistant mentions, commit and MR/PR text, git workflow, documentation and comment languages, documentation per intent, bolt types) and personal instructions | `CLAUDE.md`, `AGENTS.md`, `CLAUDE.local.md` |
+| 11. Client permission rules; the toolkit hooks are kept | `.claude/settings.json`, `.claude/settings.local.json` |
+| 12. Context loading of the agents | `.specsmd/aidlc/context-config.yaml` |
+| 13. Installed components: clients, SearXNG, gitleaks | installer commands printed for the developer |
 
 Each answer goes to the project or the personal file by the key class of section 2; for a `both` key the skill asks
 whether the value is for the team or only for the developer. Afterwards it runs `clodus-installer doctor`, shows the
