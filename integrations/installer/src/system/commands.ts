@@ -23,6 +23,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { createInterface } from "node:readline";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
@@ -53,6 +54,11 @@ export const TOOL_NAMES: readonly string[] = [
 
 const RELEASE_REPO_URL = "https://github.com/MorozFir/clodus/releases";
 const GITLEAKS = "gitleaks";
+/**
+ * EN: npm packages the built tools import at run time; they are copied next to the tools.
+ * RU: npm-пакеты, которые собранные инструменты импортируют при работе; копируются рядом с инструментами.
+ */
+const TOOL_RUNTIME_DEPENDENCIES = ["yaml"] as const;
 
 // EN: Resolved options of one command run.
 // RU: Разрешенные опции одного запуска команды.
@@ -564,6 +570,14 @@ function installTools(ctx: Ctx, rec: InstallRecord, existing: InstallRecord | un
   rmSync(toolsDest, { recursive: true, force: true });
   mkdirSync(ctx.dataDir, { recursive: true });
   cpSync(ctx.toolsSrc, toolsDest, { recursive: true });
+  // EN: The tools run outside any npm project: their ESM marker and run-time dependencies are installed with them.
+  // RU: Инструменты работают вне npm-проекта: маркер ESM и зависимости времени выполнения ставятся вместе с ними.
+  writeFileSync(join(toolsDest, "package.json"), `${JSON.stringify({ private: true, type: "module" })}\n`);
+  const resolve = createRequire(import.meta.url).resolve;
+  for (const dep of TOOL_RUNTIME_DEPENDENCIES) {
+    const depRoot = dirname(resolve(`${dep}/package.json`));
+    cpSync(depRoot, join(toolsDest, "node_modules", dep), { recursive: true, dereference: true });
+  }
   rec.toolsDir = { path: toolsDest, existedBefore };
   rec.tools = [];
   mkdirSync(ctx.binDir, { recursive: true });

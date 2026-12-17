@@ -170,6 +170,8 @@ describe("system install", () => {
     }
     expect(readFileSync(join(binDir, "clodus"), "utf8")).toBe("release-binary");
     expect(existsSync(join(dataDir, "agents", "a.md"))).toBe(true);
+    expect(existsSync(join(dataDir, "tools", "node_modules", "yaml", "package.json"))).toBe(true);
+    expect(JSON.parse(readFileSync(join(dataDir, "tools", "package.json"), "utf8"))).toMatchObject({ type: "module" });
     expect(lines.join("\n")).toContain(`tools installed into ${binDir}`);
     expect(lines.join("\n")).toContain("hint:");
     const setup = fake.calls.find((c) => c.args[0] === "setup" && !c.args.includes("--check"));
