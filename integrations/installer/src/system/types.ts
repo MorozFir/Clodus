@@ -93,7 +93,11 @@ export interface InstallRecord {
   installedAt: string;
   binDir: string;
   dataDir: string;
-  toolsDir?: { path: string; existedBefore: boolean };
+  /**
+   * EN: Installed tools directory; fingerprint is the SHA-256 of the packed tools it was copied from.
+   * RU: Каталог установленных инструментов; fingerprint - SHA-256 упакованных инструментов, из которых он скопирован.
+   */
+  toolsDir?: { path: string; existedBefore: boolean; fingerprint?: string };
   tools: { name: string; link: string; target: string; sha256: string }[];
   binary?: {
     path: string;

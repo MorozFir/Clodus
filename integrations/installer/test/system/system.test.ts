@@ -197,6 +197,16 @@ describe("system install", () => {
     expect(readFileSync(join(dataDir, "install-record.json"), "utf8")).toBe(recordBefore);
   });
 
+  it("a repeated install of the same version reinstalls changed tools", async () => {
+    const fake = makeFake(releaseDownloads(archive));
+    await systemInstall(options(fake));
+    writeFileSync(join(tools, "bin", "aidlc-git.js"), "// changed\n");
+    lines.length = 0;
+    expect(await systemInstall(options(fake))).toBe(EXIT.ok);
+    expect(lines.join("\n")).toContain("tools installed");
+    expect(readFileSync(join(dataDir, "tools", "bin", "aidlc-git.js"), "utf8")).toBe("// changed\n");
+  });
+
   it("AC-5: --dry-run prints the plan and writes nothing", async () => {
     const fake = makeFake(releaseDownloads(archive));
     const code = await systemInstall(options(fake, { dryRun: true }));

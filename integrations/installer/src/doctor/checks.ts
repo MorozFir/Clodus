@@ -178,16 +178,25 @@ async function checkBinary(
       systemRepair(ctx),
     );
   } else {
-    const probe = await ctx.runner.run(path, ["--version"]);
+    // EN: The binary prints `clodus <version> (...)`; a source build reports `devel`, so only a release binary is
+    // EN: compared with the record version.
+    // RU: Бинарный файл печатает `clodus <версия> (...)`; сборка из исходников сообщает `devel`, поэтому с версией
+    // RU: записи сравнивается только бинарный файл релиза.
+    const probe = await ctx.runner.run(path, ["version"]);
     const reported = probe.stdout.trim();
+    const words = reported.split(/\s+/);
     if (probe.status !== 0) {
       result = fail(
         "system.binary",
-        `${path} --version exited with ${String(probe.status)}`,
+        `${path} version exited with ${String(probe.status)}`,
         repair,
         systemRepair(ctx),
       );
-    } else if (reported !== record.version) {
+    } else if (
+      record.binary.origin === "release" &&
+      !words.includes(record.version) &&
+      !words.includes(`v${record.version}`)
+    ) {
       result = fail(
         "system.binary",
         `clodus binary reports version ${reported}, the record has ${record.version}`,

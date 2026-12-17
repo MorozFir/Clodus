@@ -150,6 +150,31 @@ export function goToolchainFor(goMod: string): string {
   return "auto";
 }
 
+/**
+ * EN: SHA-256 over the relative paths and contents of every file under a directory, in sorted order.
+ * RU: SHA-256 по относительным путям и содержимому всех файлов каталога в отсортированном порядке.
+ */
+export function treeFingerprint(root: string): string {
+  const hash = createHash("sha256");
+  const walk = (rel: string): void => {
+    const entries = readdirSync(join(root, rel), { withFileTypes: true }).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    );
+    for (const entry of entries) {
+      const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(child);
+      } else if (entry.isFile()) {
+        hash.update(`${child}\0`);
+        hash.update(readFileSync(join(root, child)));
+        hash.update("\0");
+      }
+    }
+  };
+  walk("");
+  return hash.digest("hex");
+}
+
 function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
@@ -411,12 +436,24 @@ async function installSteps(
       ctx.out(`kept: ${join(ctx.binDir, name)} exists and is not owned by the installer`);
     }
   }
+  // EN: The same version may carry changed tools (a rebuilt checkout) or lack run-time dependencies of an older
+  // EN: installer; a source build is always rebuilt because the checkout may have changed.
+  // RU: Та же версия может нести измененные инструменты (пересобранные исходники) или не иметь зависимостей
+  // RU: времени выполнения от старого установщика; сборка из исходников выполняется всегда, исходники могли измениться.
+  const toolsFingerprint = existsSync(ctx.toolsSrc) ? treeFingerprint(ctx.toolsSrc) : undefined;
   const toolsNeeded =
     changedVersion ||
     existing?.toolsDir === undefined ||
+    existing.toolsDir.fingerprint !== toolsFingerprint ||
+    TOOL_RUNTIME_DEPENDENCIES.some(
+      (dep) => !existsSync(join(ctx.dataDir, "tools", "node_modules", dep, "package.json")),
+    ) ||
     states.some(({ state }) => state === "missing" || state === "stale");
   const binaryNeeded =
-    changedVersion || existing?.binary === undefined || !existsSync(binaryPath);
+    changedVersion ||
+    existing?.binary === undefined ||
+    !existsSync(binaryPath) ||
+    ctx.opts.fromSource === true;
   const mcpNeeded =
     clients.length > 0 &&
     (changedVersion || clients.some((c) => !existing?.mcp.some((m) => m.client === c)));
@@ -482,7 +519,7 @@ async function installSteps(
   rec.installedAt = new Date().toISOString();
 
   if (toolsNeeded) {
-    installTools(ctx, rec, existing);
+    installTools(ctx, rec, existing, toolsFingerprint);
     writeRecord(rec);
     ctx.out(`tools installed into ${ctx.binDir}`);
     const onPath = (ctx.env["PATH"] ?? "").split(delimiter).includes(ctx.binDir);
@@ -564,7 +601,12 @@ async function installSteps(
   return EXIT.ok;
 }
 
-function installTools(ctx: Ctx, rec: InstallRecord, existing: InstallRecord | undefined): void {
+function installTools(
+  ctx: Ctx,
+  rec: InstallRecord,
+  existing: InstallRecord | undefined,
+  fingerprint: string | undefined,
+): void {
   const toolsDest = join(ctx.dataDir, "tools");
   const existedBefore = existing?.toolsDir?.existedBefore ?? exists(toolsDest);
   rmSync(toolsDest, { recursive: true, force: true });
@@ -578,7 +620,11 @@ function installTools(ctx: Ctx, rec: InstallRecord, existing: InstallRecord | un
     const depRoot = dirname(resolve(`${dep}/package.json`));
     cpSync(depRoot, join(toolsDest, "node_modules", dep), { recursive: true, dereference: true });
   }
-  rec.toolsDir = { path: toolsDest, existedBefore };
+  rec.toolsDir = {
+    path: toolsDest,
+    existedBefore,
+    ...(fingerprint === undefined ? {} : { fingerprint }),
+  };
   rec.tools = [];
   mkdirSync(ctx.binDir, { recursive: true });
   for (const name of TOOL_NAMES) {
