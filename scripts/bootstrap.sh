@@ -75,4 +75,12 @@ fetch_source
 build
 say "running clodus install in $start_dir"
 cd "$start_dir"
-exec node "$src_dir/integrations/installer/dist/cli/main.js" install --from-source "$@"
+installer="$src_dir/integrations/installer/dist/cli/main.js"
+# EN: Under `curl | sh` stdin is the script itself, so confirmations would read end of input and decline;
+# EN: the terminal is used for stdin when one can be opened.
+# RU: При `curl | sh` stdin - это сам скрипт, и подтверждения прочитали бы конец ввода и отказали;
+# RU: если терминал можно открыть, stdin берется из него.
+if (: </dev/tty) 2>/dev/null; then
+	exec node "$installer" install --from-source "$@" </dev/tty
+fi
+exec node "$installer" install --from-source "$@"
