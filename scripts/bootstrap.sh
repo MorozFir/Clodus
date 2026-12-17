@@ -267,6 +267,12 @@ export PATH
 say "running clodus install in $start_dir"
 cd "$start_dir"
 installer="$src_dir/integrations/installer/dist/cli/main.js"
+# EN: `clodus` on PATH is the binary; the installer commands (doctor, upgrade, uninstall) stay reachable as
+# EN: clodus-installer.
+# RU: `clodus` в PATH - это бинарный файл; команды установщика (doctor, upgrade, uninstall) доступны как
+# RU: clodus-installer.
+chmod 755 "$installer"
+ln -sf "$installer" "$bin_dir/clodus-installer"
 status=0
 # EN: Under `curl | sh` stdin is the script itself, so prompts (sudo password) read the terminal when one can be opened.
 # RU: При `curl | sh` stdin - это сам скрипт, поэтому запросы (пароль sudo) читают терминал, если его можно открыть.
@@ -276,4 +282,5 @@ else
 	node "$installer" install --from-source --yes "$@" || status=$?
 fi
 ensure_path
+[ "$status" -ne 0 ] || say "done; check the installation with: clodus-installer doctor"
 exit "$status"
