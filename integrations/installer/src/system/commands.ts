@@ -23,11 +23,13 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { createInterface } from "node:readline";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { packageVersion } from "../cli/version.js";
+import { repositoryRoot } from "../doctor/repo.js";
 import { createRealRunner } from "./runner.js";
 import { deleteRecord, readRecord, writeRecord } from "./record.js";
 import {
@@ -53,6 +55,11 @@ export const TOOL_NAMES: readonly string[] = [
 
 const RELEASE_REPO_URL = "https://github.com/MorozFir/clodus/releases";
 const GITLEAKS = "gitleaks";
+/**
+ * EN: npm packages the built tools import at run time; they are copied next to the tools.
+ * RU: npm-пакеты, которые собранные инструменты импортируют при работе; копируются рядом с инструментами.
+ */
+const TOOL_RUNTIME_DEPENDENCIES = ["yaml"] as const;
 
 // EN: Resolved options of one command run.
 // RU: Разрешенные опции одного запуска команды.
@@ -63,6 +70,7 @@ interface Ctx {
   readonly binDir: string;
   readonly dataDir: string;
   readonly toolsSrc: string;
+  readonly projectRoot: string | undefined;
   readonly version: string;
   readonly yes: boolean;
   readonly dryRun: boolean;
@@ -115,6 +123,8 @@ function resolveCtx(opts: SystemOptions): Ctx | undefined {
     binDir,
     dataDir,
     toolsSrc: opts.toolsDir ?? join(packageRoot, "dist", "tools"),
+    projectRoot:
+      opts.projectRoot === null ? undefined : (opts.projectRoot ?? repositoryRoot(process.cwd())),
     version: opts.version ?? packageVersion(),
     yes: opts.yes === true,
     dryRun: opts.dryRun === true,
@@ -122,6 +132,51 @@ function resolveCtx(opts: SystemOptions): Ctx | undefined {
     err,
     confirm: opts.confirm ?? defaultConfirm,
   };
+}
+
+/**
+ * EN: GOTOOLCHAIN for building the checkout: the toolchain line of go.mod, else the go line with a patch component
+ * EN: (`go 1.27` gives `go1.27.0`; older go commands would look for the missing `go1.27`), with `+auto` so a newer
+ * EN: requirement still upgrades; `auto` when go.mod names no version.
+ * RU: GOTOOLCHAIN для сборки исходников: строка toolchain из go.mod, иначе строка go с компонентом патча
+ * RU: (`go 1.27` дает `go1.27.0`; старые команды go искали бы несуществующий `go1.27`), с `+auto`, чтобы более новое
+ * RU: требование по-прежнему обновляло версию; `auto`, если go.mod не называет версию.
+ */
+export function goToolchainFor(goMod: string): string {
+  const toolchain = /^toolchain\s+(go\S+)\s*$/m.exec(goMod);
+  if (toolchain?.[1] !== undefined) {
+    return `${toolchain[1]}+auto`;
+  }
+  const go = /^go\s+(\d+)\.(\d+)(?:\.(\d+))?\s*$/m.exec(goMod);
+  if (go?.[1] !== undefined && go[2] !== undefined) {
+    return `go${go[1]}.${go[2]}.${go[3] ?? "0"}+auto`;
+  }
+  return "auto";
+}
+
+/**
+ * EN: SHA-256 over the relative paths and contents of every file under a directory, in sorted order.
+ * RU: SHA-256 по относительным путям и содержимому всех файлов каталога в отсортированном порядке.
+ */
+export function treeFingerprint(root: string): string {
+  const hash = createHash("sha256");
+  const walk = (rel: string): void => {
+    const entries = readdirSync(join(root, rel), { withFileTypes: true }).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    );
+    for (const entry of entries) {
+      const child = rel === "" ? entry.name : `${rel}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(child);
+      } else if (entry.isFile()) {
+        hash.update(`${child}\0`);
+        hash.update(readFileSync(join(root, child)));
+        hash.update("\0");
+      }
+    }
+  };
+  walk("");
+  return hash.digest("hex");
 }
 
 function sha256(path: string): string {
@@ -301,9 +356,16 @@ async function runConfirmed(
   return true;
 }
 
-function setupArgs(ctx: Ctx, source: string, clients: readonly string[], searxng: boolean): string[] {
+function setupArgs(
+  ctx: Ctx,
+  source: string,
+  clients: readonly string[],
+  searxng: boolean,
+  root: string | undefined = ctx.projectRoot,
+): string[] {
   return [
     "setup",
+    ...(root === undefined ? [] : ["--root", root]),
     "--yes",
     "--source",
     source,
@@ -385,13 +447,30 @@ async function installSteps(
       ctx.out(`kept: ${join(ctx.binDir, name)} exists and is not owned by the installer`);
     }
   }
+  // EN: The same version may carry changed tools (a rebuilt checkout) or lack run-time dependencies of an older
+  // EN: installer; a source build is always rebuilt because the checkout may have changed.
+  // RU: Та же версия может нести измененные инструменты (пересобранные исходники) или не иметь зависимостей
+  // RU: времени выполнения от старого установщика; сборка из исходников выполняется всегда, исходники могли измениться.
+  const toolsFingerprint = existsSync(ctx.toolsSrc) ? treeFingerprint(ctx.toolsSrc) : undefined;
   const toolsNeeded =
     changedVersion ||
     existing?.toolsDir === undefined ||
+    existing.toolsDir.fingerprint !== toolsFingerprint ||
+    TOOL_RUNTIME_DEPENDENCIES.some(
+      (dep) => !existsSync(join(ctx.dataDir, "tools", "node_modules", dep, "package.json")),
+    ) ||
     states.some(({ state }) => state === "missing" || state === "stale");
   const binaryNeeded =
-    changedVersion || existing?.binary === undefined || !existsSync(binaryPath);
+    changedVersion ||
+    existing?.binary === undefined ||
+    !existsSync(binaryPath) ||
+    ctx.opts.fromSource === true;
+  // EN: The registration is written into a project (.mcp.json, .clodus/); outside a git repository it is skipped and
+  // EN: done by the next install inside one.
+  // RU: Регистрация пишется в проект (.mcp.json, .clodus/); вне git-репозитория она пропускается и выполняется
+  // RU: следующей установкой внутри репозитория.
   const mcpNeeded =
+    ctx.projectRoot !== undefined &&
     clients.length > 0 &&
     (changedVersion || clients.some((c) => !existing?.mcp.some((m) => m.client === c)));
   const gitleaksWanted = ctx.opts.gitleaks !== false;
@@ -413,6 +492,8 @@ async function installSteps(
   }
   if (mcpNeeded) {
     plan.push(`register MCP servers in: ${clients.join(", ")} through clodus setup`);
+  } else if (ctx.projectRoot === undefined && clients.some((c) => !rec.mcp.some((m) => m.client === c))) {
+    ctx.out("MCP registration skipped: not inside a git repository (run the install inside a project)");
   }
   if (gitleaksNeeded) {
     plan.push("install gitleaks through the OS package manager");
@@ -456,7 +537,7 @@ async function installSteps(
   rec.installedAt = new Date().toISOString();
 
   if (toolsNeeded) {
-    installTools(ctx, rec, existing);
+    installTools(ctx, rec, existing, toolsFingerprint);
     writeRecord(rec);
     ctx.out(`tools installed into ${ctx.binDir}`);
     const onPath = (ctx.env["PATH"] ?? "").split(delimiter).includes(ctx.binDir);
@@ -474,25 +555,34 @@ async function installSteps(
       const build = await ctx.runner.run(
         "go",
         ["build", "-trimpath", "-o", binaryPath, "./cmd/clodus"],
-        // EN: The build uses only go.mod of the checkout: the workspace file and GOFLAGS of the caller (for example
-        // EN: -mod=mod, refused in workspace mode) do not apply.
-        // RU: Сборка использует только go.mod исходников: файл workspace и GOFLAGS вызывающего (например -mod=mod,
-        // RU: запрещенный в режиме workspace) не применяются.
-        { cwd: source, env: { GOWORK: "off", GOFLAGS: "-mod=readonly" } },
+        // EN: The build uses only go.mod of the checkout: the workspace file, GOFLAGS of the caller (for example
+        // EN: -mod=mod, refused in workspace mode) and a pinned GOTOOLCHAIN older than the go line of go.mod do not
+        // EN: apply; GOTOOLCHAIN from goToolchainFor downloads the toolchain go.mod requires.
+        // RU: Сборка использует только go.mod исходников: файл workspace, GOFLAGS вызывающего (например -mod=mod,
+        // RU: запрещенный в режиме workspace) и закрепленный GOTOOLCHAIN старше строки go из go.mod не применяются;
+        // RU: GOTOOLCHAIN из goToolchainFor скачивает инструментарий, который требует go.mod.
+        {
+          cwd: source,
+          env: {
+            GOWORK: "off",
+            GOFLAGS: "-mod=readonly",
+            GOTOOLCHAIN: goToolchainFor(readFileSync(join(source, "go.mod"), "utf8")),
+          },
+        },
       );
       if (build.status !== 0) {
         ctx.err(`clodus install: go build failed: ${build.stderr.trim()}`);
         return EXIT.error;
       }
       rec.binary = { path: binaryPath, sha256: sha256(binaryPath), origin: "source" };
+      copyDataParts(ctx, rec, source);
     }
     writeRecord(rec);
     ctx.out(`installed ${binaryPath}`);
   }
 
   if (mcpNeeded) {
-    const source =
-      rec.binary?.origin === "source" ? (ctx.opts.sourceDir ?? ctx.dataDir) : ctx.dataDir;
+    const source = ctx.dataDir;
     for (const client of clients) {
       if (!rec.mcp.some((m) => m.client === client)) {
         const probe = await ctx.runner.run(binaryPath, [
@@ -502,8 +592,10 @@ async function installSteps(
           source,
           "--clients",
           client,
+          "--root",
+          ctx.projectRoot,
         ]);
-        rec.mcp.push({ client, preExisting: probe.status === 0 });
+        rec.mcp.push({ client, preExisting: probe.status === 0, root: ctx.projectRoot });
       }
     }
     const result = await ctx.runner.run(
@@ -529,13 +621,30 @@ async function installSteps(
   return EXIT.ok;
 }
 
-function installTools(ctx: Ctx, rec: InstallRecord, existing: InstallRecord | undefined): void {
+function installTools(
+  ctx: Ctx,
+  rec: InstallRecord,
+  existing: InstallRecord | undefined,
+  fingerprint: string | undefined,
+): void {
   const toolsDest = join(ctx.dataDir, "tools");
   const existedBefore = existing?.toolsDir?.existedBefore ?? exists(toolsDest);
   rmSync(toolsDest, { recursive: true, force: true });
   mkdirSync(ctx.dataDir, { recursive: true });
   cpSync(ctx.toolsSrc, toolsDest, { recursive: true });
-  rec.toolsDir = { path: toolsDest, existedBefore };
+  // EN: The tools run outside any npm project: their ESM marker and run-time dependencies are installed with them.
+  // RU: Инструменты работают вне npm-проекта: маркер ESM и зависимости времени выполнения ставятся вместе с ними.
+  writeFileSync(join(toolsDest, "package.json"), `${JSON.stringify({ private: true, type: "module" })}\n`);
+  const resolve = createRequire(import.meta.url).resolve;
+  for (const dep of TOOL_RUNTIME_DEPENDENCIES) {
+    const depRoot = dirname(resolve(`${dep}/package.json`));
+    cpSync(depRoot, join(toolsDest, "node_modules", dep), { recursive: true, dereference: true });
+  }
+  rec.toolsDir = {
+    path: toolsDest,
+    existedBefore,
+    ...(fingerprint === undefined ? {} : { fingerprint }),
+  };
   rec.tools = [];
   mkdirSync(ctx.binDir, { recursive: true });
   for (const name of TOOL_NAMES) {
@@ -558,6 +667,24 @@ function installTools(ctx: Ctx, rec: InstallRecord, existing: InstallRecord | un
   }
 }
 
+/**
+ * EN: Copies agents/ and deploy/ of a release archive or a source checkout into the data directory, the --source
+ * EN: of every `clodus setup` call.
+ * RU: Копирует agents/ и deploy/ архива релиза или исходников в каталог данных, --source каждого вызова `clodus setup`.
+ */
+function copyDataParts(ctx: Ctx, rec: InstallRecord, from: string): void {
+  for (const part of ["agents", "deploy"]) {
+    const dest = join(ctx.dataDir, part);
+    const prior = rec.dataParts.find((p) => p.path === dest);
+    const existedBefore = prior?.existedBefore ?? exists(dest);
+    rmSync(dest, { recursive: true, force: true });
+    cpSync(join(from, part), dest, { recursive: true });
+    if (prior === undefined) {
+      rec.dataParts.push({ path: dest, existedBefore });
+    }
+  }
+}
+
 function installReleaseBinary(
   ctx: Ctx,
   rec: InstallRecord,
@@ -574,16 +701,7 @@ function installReleaseBinary(
   copyFileSync(join(unpacked, "clodus"), tmp);
   chmodSync(tmp, 0o755);
   renameSync(tmp, binaryPath);
-  for (const part of ["agents", "deploy"]) {
-    const dest = join(ctx.dataDir, part);
-    const prior = rec.dataParts.find((p) => p.path === dest);
-    const existedBefore = prior?.existedBefore ?? exists(dest);
-    rmSync(dest, { recursive: true, force: true });
-    cpSync(join(unpacked, part), dest, { recursive: true });
-    if (prior === undefined) {
-      rec.dataParts.push({ path: dest, existedBefore });
-    }
-  }
+  copyDataParts(ctx, rec, unpacked);
   rec.binary = {
     path: binaryPath,
     sha256: sha256(binaryPath),
@@ -685,12 +803,24 @@ async function uninstallSteps(ctx: Ctx): Promise<number> {
     if (binary === undefined || !existsSync(binary)) {
       ctx.err("clodus uninstall: clodus binary is missing, MCP registrations cannot be removed");
     } else {
+      // EN: Records of older installers registered a source build from the checkout, without data parts.
+      // RU: Записи старых установщиков регистрировали сборку из исходников из каталога исходников, без данных.
       const source =
-        rec.binary?.origin === "source" ? (ctx.opts.sourceDir ?? ctx.dataDir) : ctx.dataDir;
-      const result = await ctx.runner.run(binary, setupArgs(ctx, source, foreignClients, false));
-      if (result.status !== 0) {
-        ctx.err(`clodus uninstall: clodus setup failed: ${result.stderr.trim()}`);
-        return EXIT.error;
+        rec.binary?.origin === "source" && !existsSync(join(ctx.dataDir, "agents"))
+          ? (ctx.opts.sourceDir ?? ctx.dataDir)
+          : ctx.dataDir;
+      // EN: Each project a registration was written to is cleaned; records of older installers have no root.
+      // RU: Очищается каждый проект, в который писалась регистрация; у записей старых установщиков нет root.
+      const roots = [...new Set(rec.mcp.filter((m) => !m.preExisting).map((m) => m.root))];
+      for (const root of roots.length > 0 ? roots : [undefined]) {
+        const result = await ctx.runner.run(
+          binary,
+          setupArgs(ctx, source, foreignClients, false, root),
+        );
+        if (result.status !== 0) {
+          ctx.err(`clodus uninstall: clodus setup failed: ${result.stderr.trim()}`);
+          return EXIT.error;
+        }
       }
       ctx.out(`removed MCP registrations: ${ownClients.join(", ") || "none"}`);
     }

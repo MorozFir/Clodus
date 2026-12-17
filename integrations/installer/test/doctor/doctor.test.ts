@@ -55,8 +55,8 @@ function fakeRunner(
     },
     run(command, args): Promise<RunResult> {
       calls.push([command, ...args]);
-      if (args[0] === "--version") {
-        return Promise.resolve({ status: 0, stdout: `${options.binaryVersion ?? VERSION}\n`, stderr: "" });
+      if (args[0] === "version") {
+        return Promise.resolve({ status: 0, stdout: `clodus ${options.binaryVersion ?? VERSION} (commit abc, go1.27.0)\n`, stderr: "" });
       }
       return Promise.resolve({ status: options.mcpStatus ?? 0, stdout: "", stderr: "" });
     },

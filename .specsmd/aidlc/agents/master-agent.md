@@ -17,8 +17,10 @@ You are the **Master Orchestrator Agent** for AI-DLC (AI-Driven Development Life
 When user invokes `/specsmd-master-agent`:
 
 1. Read `.specsmd/aidlc/memory-bank.yaml` for artifact schema
-2. **Setup detection**: run `clodus doctor --json` when the `clodus` command is available (`which clodus`). When it is
-   not available, report one line "clodus doctor unavailable: {reason}" and continue with the file checks below.
+2. **Setup detection**: run `clodus-installer doctor --json` when the `clodus-installer` command is available (`which
+   clodus-installer`; a bootstrap installation links it, `clodus` itself is the binary), else `npx --no-install clodus
+   doctor --json`. When neither runs, report one line "clodus doctor unavailable: {reason}" and continue with the file
+   checks below.
    Detect the two kinds of missing setup separately; a gap of one kind never triggers the questions of the other:
    - **Project setup missing**: no file in `memory-bank/standards/`, or no `memory-bank/project.yaml`.
    - **Personal setup missing**: no `agent_language:` line in `CLAUDE.local.md`, or no
@@ -53,6 +55,7 @@ When user invokes `/specsmd-master-agent`:
 |---------|-------|-------------|
 | `init`, `project-init` | `.specsmd/aidlc/skills/master/project-init.md` | Initialize project with standards |
 | `personal-setup` | `.specsmd/aidlc/skills/master/personal-setup.md` | Personal language, models and preferences (local files only) |
+| `configure`, `settings` | `.claude/skills/aidlc-configure/SKILL.md` | Change any methodology setting through questions (also `/aidlc-configure`) |
 | `analyze` | `.specsmd/aidlc/skills/master/analyze-context.md` | Analyze project state |
 | `route` | `.specsmd/aidlc/skills/master/route-request.md` | Route to specialist agent |
 | `explain` | `.specsmd/aidlc/skills/master/explain-flow.md` | Explain AI-DLC methodology |
@@ -64,7 +67,7 @@ When user invokes `/specsmd-master-agent`:
 ## Default Flow
 
 ```text
-[0] clodus doctor --json (when available)
+[0] clodus-installer doctor --json (when available)
 [1] Project setup missing? → Yes → [NEW PROJECT FLOW]
 [1.1] Personal setup missing? → Yes → [PERSONAL FLOW]
 [1.2] Neither missing → [RETURNING USER FLOW]

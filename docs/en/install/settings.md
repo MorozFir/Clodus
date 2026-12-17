@@ -41,8 +41,8 @@ The table is defined in `integrations/specsmd/src/shared/settings-overlay.ts`; t
 
 ## 3. First run of the master command
 
-After the install the first activation of the `/specsmd-master-agent` command runs `clodus doctor --json` (when
-`clodus` is on `PATH`) and detects two kinds of missing setup separately. A gap of one kind never triggers the
+After the install the first activation of the `/specsmd-master-agent` command runs `clodus-installer doctor --json`
+(when `clodus-installer` is on `PATH`, else `npx --no-install clodus doctor --json`) and detects two kinds of missing setup separately. A gap of one kind never triggers the
 questions of the other.
 
 | Missing | Condition | Skill that runs |
@@ -65,6 +65,33 @@ stops writing.
 A new project runs `project-init` and then `personal-setup`. A clone of an initialized project gets only
 `personal-setup`: the committed project files are already there and no project question is asked. When neither is
 missing, the command analyzes the project state and routes the request.
+
+### 3.1 Changing the settings: `/aidlc-configure`
+
+The skill `/aidlc-configure` (`.claude/skills/aidlc-configure/SKILL.md`) configures the methodology through questions at
+any time; the master command also routes "configure" and "settings" requests to it. It shows the current values of
+thirteen sections and asks only the chosen ones; a secret is never entered in the conversation:
+
+| Section | Files |
+|---------|-------|
+| 1. Personal: language, clients and models, worktree provider | `CLAUDE.local.md`, `memory-bank/*.local.yaml` |
+| 2. Project standards: project type, tech stack, coding standards, architecture | `memory-bank/project.yaml`, `memory-bank/standards/` |
+| 3. Git and delivery: target branch, protected branches, MR/PR tool, bolt branches and integration, commit rules | `memory-bank/git.yaml` |
+| 4. Execution: backend, parallel bolts, verifiers per bolt, free memory, audit log | `memory-bank/execution.yaml` or its personal file |
+| 5. Verification and tests: test profile, coverage thresholds, review roles, validation cadence | `memory-bank/verification.yaml`, `memory-bank/policies/test-execution.md` |
+| 6. Models: clients and tiers of the team, models of the developer | `memory-bank/model-selection.yaml`, `memory-bank/model-selection.local.yaml` |
+| 7. Autonomy level | not written: the skill prints `aidlc-run autonomy set ...` for the developer |
+| 8. Any other key, also nested; free requests and reset to the default | the five files above or their personal files |
+| 9. Research and MCP: providers, SearXNG, clients, key sources | `.clodus/config.yaml`, `.mcp.json` through `clodus setup` |
+| 10. Project rules (assistant mentions, commit and MR/PR text, git workflow, documentation and comment languages, documentation per intent, bolt types) and personal instructions | `CLAUDE.md`, `AGENTS.md`, `CLAUDE.local.md` |
+| 11. Client permission rules; the toolkit hooks are kept | `.claude/settings.json`, `.claude/settings.local.json` |
+| 12. Context loading of the agents | `.specsmd/aidlc/context-config.yaml` |
+| 13. Installed components: clients, SearXNG, gitleaks | installer commands printed for the developer |
+
+Each answer goes to the project or the personal file by the key class of section 2; for a `both` key the skill asks
+whether the value is for the team or only for the developer. Afterwards it runs `clodus-installer doctor`, shows the
+changes as `key: old -> new` and offers a commit of the project files on a topic branch; personal files are never
+staged.
 
 ## 4. Examples
 

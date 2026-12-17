@@ -18,6 +18,7 @@ import { readRecord } from "../../src/system/record.js";
 import { createRealRunner } from "../../src/system/runner.js";
 import {
   TOOL_NAMES,
+  goToolchainFor,
   systemInstall,
   systemUninstall,
   systemUpgrade,
@@ -135,6 +136,7 @@ function options(fake: Fake, extra: SystemOptions = {}): SystemOptions {
     nodeVersion: "20.19.0",
     isRoot: false,
     clients: ["claude"],
+    projectRoot: join(root, "project"),
     out: (l) => lines.push(l),
     err: (l) => errors.push(l),
     ...extra,
@@ -169,6 +171,8 @@ describe("system install", () => {
     }
     expect(readFileSync(join(binDir, "clodus"), "utf8")).toBe("release-binary");
     expect(existsSync(join(dataDir, "agents", "a.md"))).toBe(true);
+    expect(existsSync(join(dataDir, "tools", "node_modules", "yaml", "package.json"))).toBe(true);
+    expect(JSON.parse(readFileSync(join(dataDir, "tools", "package.json"), "utf8"))).toMatchObject({ type: "module" });
     expect(lines.join("\n")).toContain(`tools installed into ${binDir}`);
     expect(lines.join("\n")).toContain("hint:");
     const setup = fake.calls.find((c) => c.args[0] === "setup" && !c.args.includes("--check"));
@@ -178,7 +182,7 @@ describe("system install", () => {
     const record = readRecord(dataDir);
     expect(record?.tools).toHaveLength(TOOL_NAMES.length);
     expect(record?.binary?.origin).toBe("release");
-    expect(record?.mcp).toEqual([{ client: "claude", preExisting: false }]);
+    expect(record?.mcp).toEqual([{ client: "claude", preExisting: false, root: join(root, "project") }]);
     expect(record?.packages).toEqual([{ name: "gitleaks", manager: "apt-get" }]);
   });
 
@@ -192,6 +196,29 @@ describe("system install", () => {
     expect(fake.calls.length).toBe(before);
     expect(lines.join("\n")).toContain("nothing to do");
     expect(readFileSync(join(dataDir, "install-record.json"), "utf8")).toBe(recordBefore);
+  });
+
+  it("a repeated install of the same version reinstalls changed tools", async () => {
+    const fake = makeFake(releaseDownloads(archive));
+    await systemInstall(options(fake));
+    writeFileSync(join(tools, "bin", "aidlc-git.js"), "// changed\n");
+    lines.length = 0;
+    expect(await systemInstall(options(fake))).toBe(EXIT.ok);
+    expect(lines.join("\n")).toContain("tools installed");
+    expect(readFileSync(join(dataDir, "tools", "bin", "aidlc-git.js"), "utf8")).toBe("// changed\n");
+  });
+
+  it("the MCP registration is written to the project root and skipped outside a repository", async () => {
+    const fake = makeFake(releaseDownloads(archive));
+    expect(await systemInstall(options(fake, { projectRoot: null }))).toBe(EXIT.ok);
+    expect(fake.calls.some((c) => c.args[0] === "setup")).toBe(false);
+    expect(lines.join("\n")).toContain("MCP registration skipped");
+    expect(readRecord(dataDir)?.mcp).toEqual([]);
+    lines.length = 0;
+    expect(await systemInstall(options(fake))).toBe(EXIT.ok);
+    const setup = fake.calls.find((c) => c.args[0] === "setup" && !c.args.includes("--check"));
+    expect(setup?.args[setup.args.indexOf("--root") + 1]).toBe(join(root, "project"));
+    expect(readRecord(dataDir)?.mcp[0]?.root).toBe(join(root, "project"));
   });
 
   it("AC-5: --dry-run prints the plan and writes nothing", async () => {
@@ -218,14 +245,26 @@ describe("system install", () => {
     const fake = makeFake({});
     fake.present.add("go");
     const sourceDir = join(root, "src");
-    mkdirSync(sourceDir);
+    mkdirSync(join(sourceDir, "agents"), { recursive: true });
+    mkdirSync(join(sourceDir, "deploy"), { recursive: true });
+    writeFileSync(join(sourceDir, "agents", "a.md"), "agent\n");
     writeFileSync(join(sourceDir, "go.mod"), "module x\n");
     const code = await systemInstall(options(fake, { fromSource: true, sourceDir, gitleaks: false }));
     expect(code).toBe(EXIT.ok);
     const goCall = fake.calls.find((c) => c.command === "go");
     expect(goCall?.args).toContain("./cmd/clodus");
-    expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly" });
+    expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly", GOTOOLCHAIN: "auto" });
     expect(readRecord(dataDir)?.binary?.origin).toBe("source");
+    expect(readFileSync(join(dataDir, "agents", "a.md"), "utf8")).toBe("agent\n");
+    const setup = fake.calls.find((c) => c.args[0] === "setup" && !c.args.includes("--check"));
+    expect(setup?.args[setup.args.indexOf("--source") + 1]).toBe(dataDir);
+  });
+
+  it("goToolchainFor gives an exact toolchain from go.mod", () => {
+    expect(goToolchainFor("module x\n\ngo 1.27\n")).toBe("go1.27.0+auto");
+    expect(goToolchainFor("module x\n\ngo 1.27.2\n")).toBe("go1.27.2+auto");
+    expect(goToolchainFor("module x\n\ngo 1.27\n\ntoolchain go1.27.3\n")).toBe("go1.27.3+auto");
+    expect(goToolchainFor("module x\n")).toBe("auto");
   });
 
   it("AC-4: missing prerequisites give exit 3 with instructions and install nothing", async () => {

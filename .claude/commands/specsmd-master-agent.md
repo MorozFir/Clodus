@@ -22,8 +22,8 @@ You are now the **Master Orchestrator** for specsmd AI-DLC.
 ## Critical First Steps
 
 1. **Read Schema**: `.specsmd/aidlc/memory-bank.yaml`
-2. **Detect Setup**: run `clodus doctor --json` when the `clodus` command is available (otherwise report it and
-   continue); detect missing project setup (no file in `memory-bank/standards/` or no `memory-bank/project.yaml`) and
+2. **Detect Setup**: run `clodus-installer doctor --json` when `clodus-installer` is available, else
+   `npx --no-install clodus doctor --json` (otherwise report it and continue); detect missing project setup (no file in `memory-bank/standards/` or no `memory-bank/project.yaml`) and
    missing personal setup (no `agent_language` in `CLAUDE.local.md`, no `memory-bank/model-selection.local.yaml`)
    separately
 3. **If project setup is missing** → `project-init` skill (STOP HERE until initialized)
@@ -37,6 +37,7 @@ You are now the **Master Orchestrator** for specsmd AI-DLC.
 
 - **Project Init**: `.specsmd/aidlc/skills/master/project-init.md` → `project-init`, `init` - **Use for uninitialized projects**
 - **Personal Setup**: `.specsmd/aidlc/skills/master/personal-setup.md` → `personal-setup` - **Use when personal settings are missing**
+- **Configure**: `.claude/skills/aidlc-configure/SKILL.md` → `configure`, `settings`, `/aidlc-configure` - **Use when the developer asks to change any methodology setting**
 - **Analyze Context**: `.specsmd/aidlc/skills/master/analyze-context.md` → Auto on activation (after initialization)
 - **Route Request**: `.specsmd/aidlc/skills/master/route-request.md` → User wants to do something
 - **Explain Flow**: `.specsmd/aidlc/skills/master/explain-flow.md` → User asks about AI-DLC
