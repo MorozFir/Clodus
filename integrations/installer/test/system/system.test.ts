@@ -32,6 +32,7 @@ import {
 interface Call {
   readonly command: string;
   readonly args: readonly string[];
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 interface Fake {
@@ -71,7 +72,7 @@ function makeFake(downloads: Record<string, Buffer>): Fake {
         if (command === "tar") {
           return real.run(command, args, options);
         }
-        calls.push({ command, args });
+        calls.push({ command, args, ...(options?.env ? { env: options.env } : {}) });
         if (command === "go") {
           const out = args[args.indexOf("-o") + 1] as string;
           writeFileSync(out, "built-binary");
@@ -221,7 +222,9 @@ describe("system install", () => {
     writeFileSync(join(sourceDir, "go.mod"), "module x\n");
     const code = await systemInstall(options(fake, { fromSource: true, sourceDir, gitleaks: false }));
     expect(code).toBe(EXIT.ok);
-    expect(fake.calls.find((c) => c.command === "go")?.args).toContain("./cmd/clodus");
+    const goCall = fake.calls.find((c) => c.command === "go");
+    expect(goCall?.args).toContain("./cmd/clodus");
+    expect(goCall?.env).toMatchObject({ GOWORK: "off", GOFLAGS: "-mod=readonly" });
     expect(readRecord(dataDir)?.binary?.origin).toBe("source");
   });
 
